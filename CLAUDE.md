@@ -3,6 +3,17 @@
 MATLAB/Simulink simulation: yaw-modulated observability of IMU bias and wind for
 quadrotor trajectory tracking under GNSS denial in turbulent wind.
 
+## Layout and entry points
+
+- `run_tests` runs the unit/integration tests in `tests/` (errors if any fail).
+- `run_all` reproduces every result into `results/` (gitignored);
+  `run_all('quick')` is a ~2 min smoke test.
+- Parameters live in `src/config/default_params.m`; yaw policies in
+  `src/sim/scenario_list.m`.
+- Keep code runnable in GNU Octave too (no toolboxes, no string objects,
+  `print` instead of `exportgraphics`, no `tiledlayout`): Octave is how the
+  code is checked when MATLAB is not available.
+
 ## Running MATLAB
 
 - Run scripts non-interactively from the repo root: `matlab -batch "script_name"`.
