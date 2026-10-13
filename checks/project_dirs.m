@@ -1,0 +1,6 @@
+function dirs = project_dirs()
+%PROJECT_DIRS Folders required by the PLAN.md repository tree.
+dirs = {'config', fullfile('config', 'scenarios'), 'model', 'wind', 'sensors', ...
+        'control', 'estimator', 'excitation', 'retrodiction', 'bound', 'analysis', ...
+        'experiments', 'checks', 'tests', 'figures', 'results', 'paper'};
+end

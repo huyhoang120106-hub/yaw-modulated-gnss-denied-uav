@@ -1,31 +1,70 @@
-# yaw-modulated-gnss-denied-uav
+# yaw-modulated-gnss-denied-uav — ERR (Excite – Retrodict – Return)
 
-MATLAB/Simulink simulation: yaw-modulated observability of IMU bias and wind for
-quadrotor trajectory tracking under GNSS denial in turbulent wind.
+Quadrotor mất GNSS và camera trong gió giật. Đọc `PLAN.md` trước mọi việc:
+đó là kế hoạch gốc (pha, cổng go/no-go, baseline, chỉ số, rủi ro).
 
-## Layout and entry points
+## Cấu trúc repo
 
-- `run_tests` runs the unit/integration tests in `tests/` (errors if any fail).
-- `run_all` reproduces every result into `results/` (gitignored);
-  `run_all('quick')` is a ~2 min smoke test.
-- Parameters live in `src/config/default_params.m`; yaw policies in
-  `src/sim/scenario_list.m`.
-- Keep code runnable in GNU Octave too (no toolboxes, no string objects,
-  `print` instead of `exportgraphics`, no `tiledlayout`): Octave is how the
-  code is checked when MATLAB is not available.
+```
+yaw-modulated-gnss-denied-uav/
+├── CLAUDE.md      quy tắc cho Claude Code (file này)
+├── PLAN.md        bản Markdown của kế hoạch (ảnh trong docs/plan-media/)
+├── config/        params_default.m, scenarios/S1..S4
+├── model/         6-DoF, lực đẩy, lực cản
+├── wind/          gió trung bình + Dryden 3 trục
+├── sensors/       IMU (bias, hệ số tỉ lệ), từ kế, baro, GNSS + mất tín hiệu
+├── control/       bám quỹ đạo SE(3), sinh quỹ đạo, nối lại min-jerk
+├── estimator/     ES-EKF đề xuất, baseline B0–B3
+├── excitation/    luật quay yaw xen kẽ, kích hoạt theo sự kiện
+├── retrodiction/  bộ đệm Φ, P, ΔX; RTS online; quay về
+├── bound/         cận TSE, T_safe
+├── analysis/      kiểm tra quan sát symbolic, Gramian
+├── experiments/   script Monte Carlo theo kịch bản
+├── checks/        check_phase0.m … check_phase8.m → PASS/FAIL
+├── tests/         matlab.unittest cho từng module
+├── figures/       script vẽ hình từ results/
+├── results/       file .mat kết quả (không đưa lên git)
+├── paper/         LaTeX
+└── prototype/     bản nháp trước PLAN.md (ENU, không theo quy tắc dưới); chỉ để tham khảo
+```
 
-## Running MATLAB
+## Quy tắc bắt buộc (từ PLAN.md)
 
-- Run scripts non-interactively from the repo root: `matlab -batch "script_name"`.
-  `-batch` starts MATLAB without the desktop, runs the command, and exits with a
-  non-zero status on error, so a failed run is visible in the shell.
-- Simulink models: `matlab -batch "out = sim('model_name');"`.
-- Save figures with `exportgraphics`/`saveas` instead of leaving them open;
-  nothing is displayed in `-batch` mode.
+1. Phiên bản: MATLAB R2022b, có Symbolic Math Toolbox. Không dùng hàm ra đời
+   sau R2022b. Không phụ thuộc Aerospace Blockset: tự viết bộ lọc Dryden. Không
+   dùng toolbox khác nếu chưa được duyệt.
+2. Quy ước: đơn vị SI; hệ trục NED; quaternion Hamilton, phần vô hướng đứng đầu
+   `[w x y z]`; R quay từ hệ thân sang NED; góc tính bằng radian bên trong code.
+3. Tham số: truyền bằng struct `p`. Không dùng biến global. Không viết cứng con
+   số trong hàm.
+4. Ngẫu nhiên: mỗi lần chạy dùng `RandStream` với seed riêng, và seed được lưu
+   vào kết quả. Các phương pháp so sánh dùng chung seed.
+5. Tách biệt truth và bộ ước lượng: bộ ước lượng không bao giờ đọc truth. Truth
+   chỉ dùng để tính sai số khi ghi log.
+6. Kiểm thử: module nào cũng có unit test. Pha nào cũng có
+   `checks/check_phaseN.m` in ra PASS/FAIL theo ngưỡng số cụ thể. Không tự ý sửa
+   ngưỡng.
+7. Kết quả: lưu dạng struct gồm `t, x_true, x_hat, P_diag, events, params, seed`.
+   Trong `events` ghi `t_loss`, các thời điểm kích hoạt quay yaw, thời điểm truy
+   ngược.
+8. Hình vẽ: chỉ sinh từ file trong `results/`, để ai cũng tái tạo được.
+9. Git: commit sau mỗi check PASS, gắn tag `phaseN-pass`. Không commit thư mục
+   `results/`.
+10. Khi gặp mâu thuẫn với PLAN.md: dừng lại và hỏi, không tự thay đổi phương pháp.
 
-## Workflow
+## Bổ sung
 
-- After a change, run the affected script with `matlab -batch` and fix any error
-  before committing.
-- Once it runs cleanly, commit with a descriptive message and push the current
-  branch (`git push -u origin <branch>`).
+- Tham số: baseline chính là Chen & Bai, IEEE TAES 62 (2026) 528–537 (SK8).
+  Giá trị nào bài đó có thì dùng bài đó; bảng tham số trong PLAN.md chỉ là giả
+  định. Mỗi giá trị trong `config/params_default.m` ghi nguồn `[CB]`, `[PLAN]`,
+  `[EST]` hoặc `[TODO]` (NaN, chưa có nguồn).
+- Mỗi phiên Claude Code chỉ làm một pha. Pha xong khi `check_phaseN` in PASS
+  và người dùng đã xem số liệu; tag `phaseN-pass` chỉ gắn sau khi chạy trên MATLAB.
+- Chạy từ gốc repo:
+  `matlab -batch "addpath('checks'); check_phase0"`,
+  `matlab -batch "addpath('checks'); check_phase1"`,
+  `matlab -batch "addpath('checks'); add_project_paths; results = runtests('tests')"`.
+  `-batch` thoát với mã lỗi khác 0 khi có lỗi; check FAIL cũng báo lỗi.
+- Tests viết dạng script-based (matlab.unittest qua `runtests`), không dùng hàm
+  cục bộ, để cũng chạy được bằng `run` trong GNU Octave khi kiểm tra trên máy
+  không có MATLAB. `analysis/` và `checks/` giữ tương thích Octave (gói symbolic).

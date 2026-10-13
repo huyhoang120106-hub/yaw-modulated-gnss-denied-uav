@@ -1,2 +1,4 @@
-results/
+results/*
+!results/.gitkeep
 octave-workspace
+*.asv
