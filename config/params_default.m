@@ -69,6 +69,9 @@ p.wind.sigma_u = 1.5;               % [m/s] ASSUMPTION: PLAN.md; CB report no tu
 p.wind.altitude = 20;               % [m] ASSUMPTION: PLAN.md
 p.wind.V_min = 2;                   % [m/s] ASSUMPTION: PLAN.md, floor on the Dryden convection speed
 p.wind.standard = 'MIL-F-8785C';    % ASSUMPTION: PLAN.md and CLAUDE.md rule 1, own shaping filters
+% MIL-F-8785C low altitude (h < 1000 ft): L_u = L_v = h/(0.177 + 0.000823 h)^1.2,
+% sigma_v = sigma_u, h and L in ft (local function MIL_LOW_ALTITUDE_LENGTH).
+p.wind.L_u = mil_low_altitude_length(p.wind.altitude);   % [m] SOURCE: MIL-F-8785C low-altitude scale length, computed from p.wind.altitude (116 m at 20 m)
 
 % --- IMU: TDK InvenSense ICM-20689 ----------------------------------------------
 % CB name only "Pixhawk in-built IMU" (Table II); the part is the user's choice.
@@ -133,6 +136,7 @@ p.baro.noise = 0.3;                 % [m] ASSUMPTION: PLAN.md
 p.gnss.rate = 5;                    % [Hz] SOURCE: CB Table II and Sec. IV-A
 p.gnss.sigma_h = 1.5;               % [m] ASSUMPTION: PLAN.md, horizontal, first-order Gauss-Markov
 p.gnss.gm_tau = 60;                 % [s] ASSUMPTION: PLAN.md
+p.gnss.sigma_white = 0.5;           % [m] ASSUMPTION: PLAN.md names a white-noise term without a value; per axis, per fix
 
 % --- Outage ---------------------------------------------------------------------
 p.outage.t_loss = 60;               % [s] ASSUMPTION: PLAN.md, at least 60 s with GNSS before the loss
@@ -205,6 +209,84 @@ a.gramian.y_sigma.qnorm = 0.01;     % [-] ASSUMPTION: output scale
 a.gramian.null_tol = 1e-12;         % [-] ASSUMPTION: numerical, eigenvalue / max below this = unobservable
                                     % (structural zeros are ~1e-17 of the max, the weakest real direction ~1e-8)
 p.analysis = a;
+
+% --- Phase 2: 2D prototype -------------------------------------------------------
+% Horizontal plane (N, E) at constant altitude. Linearised attitude: body x-y and
+% N-E differ by the heading psi only; theta (2x1, N-E) is the horizontal thrust
+% acceleration divided by g. Truth: CB quadratic drag (p.drag), mean wind plus an
+% Ornstein-Uhlenbeck gust on both horizontal axes, IMU errors drawn per run from
+% the ICM bounds above (bias, scale factor, cross-axis, temperature drift), unknown
+% to the estimator. Estimator: EKF on p, v, theta, psi, b_a (x, y), b_g (x, y, z),
+% mean wind, gust, GNSS error; its D2 is the truth times (1 + u), u uniform in
+% +/- p.drag.est_rel_error per axis and run.
+q.psi0 = 0;                         % [rad] ASSUMPTION: heading at t_loss (North), 30 deg off the wind
+q.t_end = p.outage.t_loss + p.outage.duration;   % [s] SOURCE: computed, 60 s with GNSS + 120 s outage
+q.t_gate = 60;                      % [s] SOURCE: PLAN.md Gate 2, TSE at 60 s after t_loss
+q.t_report = [30 60 120];           % [s] SOURCE: PLAN.md metrics, 30/60/120/180 s after t_loss (the outage ends at 120 s)
+q.log_dt = 1;                       % [s] ASSUMPTION: logging interval of a run (results file size)
+q.n_sub = round(p.sim.dt_filter/p.sim.dt_truth);   % [-] SOURCE: computed, truth sub-steps per filter step (5)
+% Reference before t_loss (same for every policy): hover, then a figure-eight
+% (Gerono lemniscate) with a +/-90 deg yaw manoeuvre, then hover at the origin.
+% CLAUDE.md: manoeuvres before t_loss, so the EKF estimates the biases with GNSS.
+q.traj.t_start = 5;                 % [s] ASSUMPTION: hover before the manoeuvre
+q.traj.t_stop = 50;                 % [s] ASSUMPTION: end of the manoeuvre, 10 s hover before t_loss
+q.traj.amp = 10;                    % [m] ASSUMPTION: figure-eight half width (peak ground speed 2.8 m/s)
+q.traj.yaw_amp = 90*d2r;            % [rad] ASSUMPTION: heading manoeuvre amplitude
+q.traj.yaw_cycles = 2;              % [-] ASSUMPTION: heading cycles during the figure-eight
+% After t_loss: position hold at the origin; heading by policy, started at t_loss,
+% amplitude p.yaw.amp and rate p.yaw.rate (EXCITATION/YAW_POLICY).
+q.policies = {'fixed', 'oneway', 'alternating'};   % SOURCE: PLAN.md Phase 2, fixed yaw / one-way / alternating
+% Controller on the estimate: PD on position with drag feed-forward, first-order
+% tilt loop, proportional heading loop.
+q.ctrl.wn = 0.8;                    % [rad/s] ASSUMPTION: position loop natural frequency
+q.ctrl.zeta = 0.9;                  % [-] ASSUMPTION: position loop damping
+q.ctrl.tau_tilt = 0.1;              % [s] ASSUMPTION: tilt loop time constant
+q.ctrl.k_yaw = 2;                   % [1/s] ASSUMPTION: heading loop gain
+q.ctrl.tilt_max = 0.6;              % [-] ASSUMPTION: limit on |theta| (31 deg)
+% Truth gust: OU per axis, sigma_u and tau_u = L_u/V (MIL-F-8785C: sigma_v = sigma_u, L_v = L_u).
+q.gust.V = max(p.wind.mean_speed, p.wind.V_min);   % [m/s] SOURCE: computed, PLAN.md V = max(|v_r|, V_min) at hover in the mean wind
+q.gust.sigma = p.wind.sigma_u;      % [m/s] SOURCE: computed, = p.wind.sigma_u
+q.gust.tau = p.wind.L_u/q.gust.V;   % [s] SOURCE: computed, L_u/V (16.6 s)
+% Estimator. Gust model off the truth (PLAN.md: deliberately mismatched Dryden
+% parameters): sigma and tau = truth x (1 + u), u uniform in +/- gust_rel_error.
+e.gust_rel_error = 0.2;             % [-] ASSUMPTION: bound of the per-run mismatch of the filter gust model
+e.sig0_v = 0.5;                     % [m/s] ASSUMPTION: initial velocity uncertainty, starts in hover
+e.sig0_wbar = 0.7;                   % [m/s] ASSUMPTION: mean-wind error from the drag-model error at the start (7.5% of 7 m/s airspeed, P2D_EKF_INIT)
+e.q_v = 0.02;                       % [m/s^2/sqrt(Hz)] ASSUMPTION: velocity process noise (drag and tilt linearisation)
+e.q_wbar = 0.01;                    % [m/s/sqrt(s)] ASSUMPTION: mean-wind random walk (truth mean is constant)
+% Bias random walk of the filter: covers the temperature drift, a ramp of
+% temp_coef*dT over the outage (uniform draw, std bound/sqrt(3)).
+e.q_ba = p.imu.acc.temp_coef_bound/sqrt(3)*p.imu.temp.dT/sqrt(p.outage.duration);    % [m/s^2/sqrt(s)] SOURCE: computed from ICM Table 2 and p.imu.temp.dT
+e.q_bg = p.imu.gyro.temp_coef_bound/sqrt(3)*p.imu.temp.dT/sqrt(p.outage.duration);   % [rad/s/sqrt(s)] SOURCE: computed from ICM Table 1 and p.imu.temp.dT
+e.acc_model_sigma = 0.05;           % [m/s^2] ASSUMPTION: white error of the accelerometer model other than the drag coefficient (scale factor, cross-axis: 2% of ~2 m/s^2)
+e.drag_inverse_iter = 20;           % [-] ASSUMPTION: numerical, Newton iterations of P2D_DRAG_INVERSE
+q.est = e;
+% Gate 2 (PLAN.md). Criterion 2 is run with every gyro scale factor set to
+% g.sg (configuration 'sg_gate'); criterion 1 and NEES with the drawn IMU
+% errors (configuration 'main').
+g.tse_ratio_min = 1.5;              % [-] SOURCE: PLAN.md Gate 2, alternating reduces TSE >= 1.5x vs fixed yaw at 60 s
+g.sg = 0.005;                       % [-] SOURCE: PLAN.md Gate 2, one-way rotation with S_g = 0.5%
+g.nees_conf = 0.95;                 % [-] SOURCE: PLAN.md Gate 3, chi^2 95% band
+g.nees_frac_min = 0.90;             % [-] ASSUMPTION: Gate 2 gives no fraction; Gate 3's "at least 90% of the time" is used
+g.nees_window = [0 q.t_gate];       % [s] ASSUMPTION: NEES over the outage up to the gate time (after t_loss)
+g.nees_policy = 'alternating';      % ASSUMPTION: NEES gate on the proposed policy; the other policies are logged
+g.nees_window_gnss = [10 - p.outage.t_loss, 0];   % [s] ASSUMPTION: GNSS-phase NEES (logged), after 10 s of convergence
+q.gate = g;
+q.configs(1) = struct('name', 'main', 'gyro_scale', NaN, ...           % ASSUMPTION: user, IMU errors drawn per run
+    'policies', {q.policies});
+q.configs(2) = struct('name', 'sg_gate', 'gyro_scale', g.sg, ...       % SOURCE: PLAN.md Gate 2, S_g = 0.5%
+    'policies', {{'oneway', 'alternating'}});
+q.mc.runs = p.mc.runs_report;       % [-] SOURCE: computed, CLAUDE.md N = 200 for reported results
+q.mc.seed0 = p.mc.seed0;            % [-] SOURCE: computed, report seeds seed0 .. seed0 + runs - 1
+q.mc.dev_seed0 = 10001;             % [-] ASSUMPTION: development and tuning seeds, disjoint from the report seeds
+p.proto2d = q;
+end
+
+function L = mil_low_altitude_length(h)
+% MIL-F-8785C low-altitude Dryden scale length L_u = L_v [m] at altitude h [m].
+ft = 0.3048;                        % [m] international foot
+h_ft = h/ft;
+L = ft*h_ft/(0.177 + 0.000823*h_ft)^1.2;
 end
 
 function J = inertia_x_frame(uav)

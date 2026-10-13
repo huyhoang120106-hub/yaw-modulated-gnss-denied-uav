@@ -11,5 +11,6 @@ Chạy từ thư mục gốc (MATLAB R2022b + Symbolic Math Toolbox):
 ```
 matlab -batch "addpath('checks'); check_phase0"
 matlab -batch "addpath('checks'); check_phase1"
+matlab -batch "addpath('checks'); check_phase2"
 matlab -batch "addpath('checks'); add_project_paths; assertSuccess(runtests('tests'))"
 ```

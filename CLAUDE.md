@@ -81,6 +81,8 @@ yaw-modulated-gnss-denied-uav/
 - Chạy từ gốc repo:
   `matlab -batch "addpath('checks'); check_phase0"`,
   `matlab -batch "addpath('checks'); check_phase1"`,
+  `matlab -batch "addpath('checks'); check_phase2"` (Monte Carlo 200 lần, ghi
+  `results/phase2_proto2d.mat`; `check_phase2(file)` chỉ đánh giá file có sẵn),
   `matlab -batch "addpath('checks'); add_project_paths; results = runtests('tests')"`.
   `-batch` thoát với mã lỗi khác 0 khi có lỗi; check FAIL cũng báo lỗi.
 - Tests viết dạng script-based (matlab.unittest qua `runtests`), không dùng hàm
