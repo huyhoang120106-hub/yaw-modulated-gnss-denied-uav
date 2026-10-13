@@ -9,6 +9,7 @@ function s = obs_gramian_summary(W, tol)
 %                   worst-observed b_a direction when every other state is
 %                   unknown too (0 = not observable)
 %   s.ba_info_rel   the same divided by the largest eigenvalue of W
+%   s.ba_observable s.ba_info_rel above tol (below it the value is rounding noise)
 names = obs_state_names();
 [V, D] = eig(0.5*(W + W.'));
 [lam, order] = sort(diag(D));
@@ -27,4 +28,5 @@ S = 0.5*(S + S.');
 s.ba_info = sort(eig(S));
 s.ba_info_min = s.ba_info(1);
 s.ba_info_rel = s.ba_info_min/lam(end);
+s.ba_observable = s.ba_info_rel > tol;
 end

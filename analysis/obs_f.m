@@ -11,7 +11,7 @@ function xdot = obs_f(x, u, mdl)
 %   v'  = g e3 - (T/m) R e3 + (1/m) R f_d(v_r),   v_r = R'(v - w)
 %   q'  = q * [0; omega_m - b_g] / 2
 %   b_a' = b_g' = w' = 0
-%   f_d(v_r) = -D1 v_r - D2 |v_r| v_r
+%   f_d(v_r) = -(d0 + D1 v_r + D2 |v_r| v_r)   (OBS_DRAG)
 v = x(4:6);
 q = x(7:10);
 bg = x(14:16);

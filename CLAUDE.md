@@ -56,8 +56,26 @@ yaw-modulated-gnss-denied-uav/
 
 - Tham số: baseline chính là Chen & Bai, IEEE TAES 62 (2026) 528–537 (SK8).
   Giá trị nào bài đó có thì dùng bài đó; bảng tham số trong PLAN.md chỉ là giả
-  định. Mỗi giá trị trong `config/params_default.m` ghi nguồn `[CB]`, `[PLAN]`,
-  `[EST]` hoặc `[TODO]` (NaN, chưa có nguồn).
+  định. IMU là ICM-20689, datasheet DS-000114 rev. 2.2 (Table 1–2). Mỗi giá trị
+  trong `config/params_default.m` phải có `SOURCE: <nguồn>`, hoặc gắn
+  `ASSUMPTION` (kèm lý do) hay `NO_SOURCE` (không có dữ liệu, là biến quét);
+  `check_phase0` kiểm tra điều này (`checks/param_source_tags.m`). Danh sách
+  tài liệu: `refs/README.md`.
+- Quyết định của người dùng (2026-10-13), áp dụng cho các pha sau:
+  - Lực cản: truth dùng bậc hai của CB, D2 = diag(0.36, 0.28, 0.35), D1 = 0;
+    code giữ dạng tổng quát d0 + D1 v + D2 |v| v. Bộ ước lượng dùng D2 lệch
+    ±15% so với truth (tránh inverse crime). Ca độ nhạy: fit tuyến tính của CB.
+  - Không tuyên bố "kết quả giống khi lực cản đối xứng" nếu chưa có số liệu
+    ghi lại; Phase 1 ghi kết quả cho cả x = y và x ≠ y.
+  - J: ước lượng từ hình học khung (ASSUMPTION), thêm ca độ nhạy ±30%.
+  - Bias IMU: không giả định bias còn sót. Bias truth rút mỗi lần chạy, đều
+    trong dung sai ban đầu của datasheet; EKF tự ước lượng trong pha có GNSS.
+    Quỹ đạo trước t_loss phải có cơ động (không chỉ hover). Bias còn sót tại
+    t_loss là một ĐẦU RA được ghi log.
+  - Hệ số tỉ lệ và cross-axis rút đều mỗi lần chạy; ma trận lệch trục bộ ước
+    lượng không biết. Trôi bias theo nhiệt độ: hệ số datasheet × ΔT.
+  - Monte Carlo: N = 50 khi phát triển; N = 200 cho mọi kết quả báo cáo và
+    cổng kiểm tra có thống kê độ bao phủ.
 - Mỗi phiên Claude Code chỉ làm một pha. Pha xong khi `check_phaseN` in PASS
   và người dùng đã xem số liệu; tag `phaseN-pass` chỉ gắn sau khi chạy trên MATLAB.
 - Chạy từ gốc repo:

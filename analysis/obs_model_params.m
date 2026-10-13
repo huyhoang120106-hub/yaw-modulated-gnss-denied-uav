@@ -13,6 +13,7 @@ if nargin < 2
 end
 mdl.m = p.uav.m;
 mdl.g = p.g;
+mdl.d0 = p.drag.d0;
 mdl.D1 = p.drag.D1;
 mdl.D2 = p.drag.D2;
 mdl.B = p.analysis.B_ned;

@@ -4,13 +4,15 @@ function G = obs_empirical_gramian(p, hp, amp)
 %   its wind while the heading follows OBS_YAW_PROFILE with amplitude amp at
 %   rate p.yaw.rate for one period 4*p.yaw.amp/p.yaw.rate (amp = 0: fixed
 %   heading over the same time). At every step the attitude and thrust are
-%   the hover trim for the current heading (thrust line fixed in the wind,
-%   rotation about it); body rates come from consecutive attitudes.
+%   the hover trim for the current heading; body rates come from consecutive
+%   attitudes. With symmetric horizontal drag (D_x = D_y) the thrust line
+%   stays fixed and the vehicle turns about it; with D_x ~= D_y the drag,
+%   and so the trim tilt, changes with the heading relative to the wind.
 %   Each state j is perturbed by +/-eps and the open-loop responses
 %   (inputs unchanged, RK4) give
 %       W = sum_k dY_k' * dY_k * dt / (4 eps^2),  dY_k(:, j) = y_k(x0 + eps e_j) - y_k(x0 - eps e_j),
 %   with the outputs p.analysis.gramian.sensors divided by y_sigma.
-%   G.W, G.eig (ascending), G.t, G.psi.
+%   G.W, G.eig (ascending), G.t, G.psi, G.tilt (trim tilt along the profile).
 
 a = p.analysis;
 ga = a.gramian;
@@ -27,9 +29,11 @@ t = (0:N)*dt;
 psi = zeros(1, N+1);
 qn = zeros(4, N+1);
 T = zeros(1, N+1);
+tilt = zeros(1, N+1);
 for k = 1:N+1
     psi(k) = obs_yaw_profile(t(k), a.hover_yaw, amp, p.yaw.rate);
     [R, T(k)] = obs_trim_attitude(mdl, w, psi(k), a.trim_tol, a.trim_maxit);
+    tilt(k) = acos(R(3, 3));
     qn(:, k) = rot2quat_hamilton(R);
     if k > 1 && qn(:, k).'*qn(:, k-1) < 0
         qn(:, k) = -qn(:, k);
@@ -76,6 +80,7 @@ G.W = W;
 G.eig = sort(eig(W));
 G.t = t;
 G.psi = psi;
+G.tilt = tilt;
 G.amp = amp;
 G.thrust = T;
 end

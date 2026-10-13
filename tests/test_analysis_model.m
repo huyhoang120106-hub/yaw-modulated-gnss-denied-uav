@@ -23,11 +23,36 @@ assert(norm(rot2quat_hamilton(R) - q) < 1e-12);
 assert(norm(quat2rot_hamilton(2*q) - R) < 1e-14);
 assert(norm(quat2rot_hamilton(q, false) - R) < 1e-14);
 
-%% Drag opposes the air-relative velocity
+%% Drag opposes the air-relative velocity; d0 adds a constant body force
 R = quat2rot_hamilton([0.95; 0.05; 0.1; 0.28]/norm([0.95; 0.05; 0.1; 0.28]));
 dv = [2; -5; 1];
 fd = obs_drag(R, dv, mdl);
 assert(fd.'*(R.'*dv) < 0);
+vr = R.'*dv;
+assert(norm(fd + p.drag.D2*norm(vr)*vr) < 1e-14);
+mdl0 = mdl;
+mdl0.d0 = [0.4; -0.2; 0.1];
+assert(norm(obs_drag(R, dv, mdl0) - fd + mdl0.d0) < 1e-14);
+mdl1 = mdl;
+mdl1.D1 = p.drag.linear_fit.D1;
+mdl1.D2 = p.drag.linear_fit.D2;
+assert(norm(obs_drag(R, dv, mdl1) + p.drag.linear_fit.D1*vr) < 1e-14);
+
+%% Trim tilt depends on the heading only when the horizontal drag is asymmetric
+w = p.analysis.x0.w;
+tilt = zeros(3, 2);
+for k = 1:3
+    mk = mdl;
+    mk.d0 = p.analysis.drag(k).d0;
+    mk.D1 = p.analysis.drag(k).D1;
+    mk.D2 = p.analysis.drag(k).D2;
+    for j = 1:2
+        R = obs_trim_attitude(mk, w, 0.3 + 1.1*(j - 1), 1e-15, 5000);
+        tilt(k, j) = acos(R(3, 3));
+    end
+end
+assert(abs(tilt(2, 1) - tilt(2, 2)) < 1e-12);
+assert(abs(tilt(1, 1) - tilt(1, 2)) > 1e-4 && abs(tilt(3, 1) - tilt(3, 2)) > 1e-4);
 
 %% Hover trim is an equilibrium
 w = p.analysis.x0.w;
@@ -48,10 +73,12 @@ x = [1; 2; -3; 0.4; -0.2; 0.1; [0.9; 0.1; -0.3; 0.2]/norm([0.9; 0.1; -0.3; 0.2])
      0.02; -0.01; 0.03; 0.004; -0.002; 0.001; 5; 2; 1];
 u.omega_m = [1; -2; 30]/100;
 u.T = 80;
+us.omega_m = sym([1; -2; 30])/100;
+us.T = sym(80);
 xs = sym('x', [19 1]);
 mdl_s = obs_model_params(p, true);
-fs = double(subs(obs_f(xs, u, mdl_s), xs, vpa(x, 40)));
-hs = double(subs(obs_h(xs, u, mdl_s, {'gps', 'baro', 'acc', 'mag', 'qnorm'}), xs, vpa(x, 40)));
+fs = double(subs(obs_f(xs, us, mdl_s), xs, vpa(x, 40)));
+hs = double(subs(obs_h(xs, us, mdl_s, {'gps', 'baro', 'acc', 'mag', 'qnorm'}), xs, vpa(x, 40)));
 assert(norm(fs - obs_f(x, u, mdl)) < 1e-10);
 assert(norm(hs - obs_h(x, u, mdl, {'gps', 'baro', 'acc', 'mag', 'qnorm'})) < 1e-10);
 
