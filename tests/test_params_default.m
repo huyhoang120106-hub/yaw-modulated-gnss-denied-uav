@@ -1,6 +1,7 @@
 % TEST_PARAMS_DEFAULT Script-based matlab.unittest tests for config/params_default.
 % Run: addpath('checks'); add_project_paths; runtests('tests/test_params_default.m')
 % (GNU Octave: run('tests/test_params_default.m') after add_project_paths.)
+% Each section is one test and uses only the variables defined above the first section.
 
 p = params_default();
 
