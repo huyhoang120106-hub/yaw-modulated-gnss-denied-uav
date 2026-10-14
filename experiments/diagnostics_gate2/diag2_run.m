@@ -10,6 +10,12 @@ function r = diag2_run(p, d, cs, policy, seed)
 %                    periods before t_loss, for every policy (DIAG2_REFERENCE)
 %     cs.aug         estimator with the gyro scale factor and cross-axis states
 %                    (DIAG2_AUG_PREDICT); their estimate and truth are logged
+%     cs.wind        (optional, DIAG2_WIND_CELLS) wind of the sweep: truth gust
+%                    sigma, tau (the filter follows them with its usual +/-20%
+%                    mismatch, P2D_EKF_MODEL, unless filter_gust = [sigma, tau]
+%                    is given) and a linear drift of the mean wind, ramp
+%                    [m/s^2], from t = 0, in a direction drawn per seed after
+%                    all other draws (so they are unchanged)
 %   Logged every d.log_dt, besides the P2D_RUN fields (x_true, x_hat and P_diag
 %   hold the 18 Phase 2 states):
 %     tilt_err     |theta_hat - theta| [rad]
@@ -17,6 +23,7 @@ function r = diag2_run(p, d, cs, policy, seed)
 %     aug_hat, aug_sd  estimate and standard deviation of the extra states
 %                  (3 x n, D3 only; empty otherwise)
 %     t_sweep      start of the sweep before t_loss (Inf: none)
+[p, pf, ramp] = wind_setup(p, cs);
 q = p.proto2d;
 q.log_dt = d.log_dt;
 ix = p2d_ekf_index();
@@ -45,13 +52,15 @@ Nacc = stream_randn(rs, 2, nk);
 Nmag = stream_randn(rs, 1, nk);
 Nbeta = stream_randn(rs, 2, nk);
 Ngnss = stream_randn(rs, 2, nk);
+u_dir = stream_rand(rs, 1, 1);
+ramp_dir = [cos(2*pi*u_dir); sin(2*pi*u_dir)];
 
 ie = imu_draw_errors(p.imu, u_imu);
 if cs.gyro_ideal
     ie.Sg = zeros(3);
 end
 tm = p2d_truth_model(p);
-em = p2d_ekf_model(p, u_drag, u_gust);
+em = p2d_ekf_model(pf, u_drag, u_gust);
 cm.kp = q.ctrl.wn^2;
 cm.kd = 2*q.ctrl.zeta*q.ctrl.wn;
 cm.tau_tilt = q.ctrl.tau_tilt;
@@ -107,7 +116,7 @@ for k = 1:nk
     t1 = k*dt;
     ref = diag2_reference(t0, q, policy, t_loss, amp, rate, t_sweep);
     w_cmd = p2d_controller(xh(1:ix.n), ref, cm, em);
-    [xt, f_body] = p2d_truth_step(xt, w_cmd, wbar, tm, Ngust(:, (k - 1)*nsub + (1:nsub)));
+    [xt, f_body] = p2d_truth_step(xt, w_cmd, wbar + ramp*t0*ramp_dir, tm, Ngust(:, (k - 1)*nsub + (1:nsub)));
     dT = dT_end*min(max((t1 - t_loss)/p.outage.duration, 0), 1);
     [gyro, acc] = p2d_imu(w_cmd, f_body, ie, dT, s_gyro*Ngyro(:, k), s_acc*Nacc(:, k));
     beta = a_beta*beta + s_beta*Nbeta(:, k);
@@ -133,7 +142,7 @@ for k = 1:nk
     if mod(k, n_log) == 0
         j = j + 1;
         ref = diag2_reference(t1, q, policy, t_loss, amp, rate, t_sweep);
-        r = log_sample(r, j, xt, xh, P, ref, f_body, beta, wbar, ie, dT, ix.n);
+        r = log_sample(r, j, xt, xh, P, ref, f_body, beta, wbar + ramp*t1*ramp_dir, ie, dT, ix.n);
     end
 end
 
@@ -150,6 +159,10 @@ r.params.u_gust = u_gust;
 r.params.D2_est = em.drag.D2;
 r.params.gust_sigma_est = em.gust_sigma;
 r.params.gust_tau_est = em.gust_tau;
+r.params.gust_sigma = q.gust.sigma;
+r.params.gust_tau = q.gust.tau;
+r.params.ramp = ramp;
+r.params.ramp_dir = ramp_dir;
 r.params.amp = amp;
 r.seed = seed;
 r.policy = policy;
@@ -157,6 +170,23 @@ r.config = cs.name;
 r.t_sweep = t_sweep;
 jl = find(r.t >= t_loss - 1e-9, 1, 'first');
 r.ba_resid_tloss = r.x_hat(ix.ba, jl) - r.ba_eff(:, jl);
+end
+
+function [p, pf, ramp] = wind_setup(p, cs)
+% Truth wind of the sweep (cs.wind) in p, the filter's gust model in pf.
+ramp = 0;
+pf = p;
+if ~isfield(cs, 'wind') || isempty(cs.wind)
+    return;
+end
+p.proto2d.gust.sigma = cs.wind.sigma;
+p.proto2d.gust.tau = cs.wind.tau;
+ramp = cs.wind.ramp;
+pf = p;
+if ~isempty(cs.wind.filter_gust)
+    pf.proto2d.gust.sigma = cs.wind.filter_gust(1);
+    pf.proto2d.gust.tau = cs.wind.filter_gust(2);
+end
 end
 
 function r = log_sample(r, j, xt, xh, P, ref, f_body, beta, wbar, ie, dT, n0)

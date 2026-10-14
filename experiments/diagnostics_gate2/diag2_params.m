@@ -35,6 +35,22 @@ d.pre_sweep_periods = 2;            % [-] ASSUMPTION: D2, D3 sweep over the last
 % does, so the two cannot be told apart.
 d.aug_sig0 = [p.imu.gyro.scale_bound; p.imu.gyro.cross_axis_bound*[1; 1]]/sqrt(3);   % [-] SOURCE: computed, std of the uniform ICM bounds (Table 1)
 
+% Wind non-stationarity sweep (DIAG2_WIND_SWEEP): the D2 setup (sweep also with
+% GNSS) under other winds. OU family: truth gust sigma x tau, the filter's
+% gust model follows with its +/-20% mismatch (Phase 2 rule). Ramp family: no
+% gusts, mean wind drifting linearly from t = 0 in a direction drawn per seed;
+% the filter either follows the truth (no gust model, only the Gate 2
+% mean-wind random walk: the drift is not modelled) or keeps the Phase 2 gust
+% model (the drift is covered by a gust model it does not match).
+d.wind.base = 'D2';                 % [-] SOURCE: user (2026-10-14), sweep on the D2 setup
+d.wind.ou_sigma = [0.25 0.5 1.0 1.5];   % [m/s] SOURCE: user (2026-10-14)
+d.wind.ou_tau = [14 40 100];        % [s] SOURCE: user (2026-10-14)
+d.wind.ramp = [0 0.002 0.005 0.01 0.02 0.05];   % [m/s^2] SOURCE: user (2026-10-14), no gusts
+d.wind.ramp_tau = p.proto2d.gust.tau;   % [s] SOURCE: computed, = Phase 2 gust tau; no effect with sigma = 0
+d.wind.ramp_filters = {'truth', 'phase2'};   % [-] ASSUMPTION: filter gust model in the ramp family, see above ('phase2' added to show how much the result depends on it)
+d.wind.T_eff = p.proto2d.t_gate;    % [s] SOURCE: computed, = Gate 2 time (60 s): horizon of the effective drift rate of an OU wind
+d.wind.ratio_req = p.proto2d.gate.tse_ratio_min;   % [-] SOURCE: computed, = Gate 2 threshold 1.5 (used for the map only)
+
 d.cases(1) = struct('name', 'D0', 'desc', 'Gate 2 setup (reference)', ...   % SOURCE: user (2026-10-14), D0
     'gyro_ideal', false, 'pre_sweep', false, 'aug', false, 'amp', p.yaw.amp, ...
     'policies', {{'fixed', 'alternating'}}, 'fixed_from', '');
