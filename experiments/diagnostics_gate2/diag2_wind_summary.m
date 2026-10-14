@@ -14,16 +14,25 @@ function s = diag2_wind_summary(res, out_md)
 %     nees_after        fraction of log samples in (0, t_gate] with the mean
 %                       NEES of p, v inside the chi^2 95% band, [fixed, alt]
 %     r_eff             drift rate of the wind (DIAG2_WIND_CELLS) [m/s^2]
-%     r_star, dth_req   analytic boundary: the alternating policy reaches the
-%                       ratio d.wind.ratio_req at T = t_gate only if its TSE is
-%                       below tse_fix/ratio_req; a tilt error dth gives
-%                       g dth T^2/2, so dth_req = 2 tse_fix/(ratio_req g T^2),
-%                       and a wind drift r looks like the tilt r/g, so the
-%                       sweep can help only if r_eff < r_star = g dth_req
-%                       (necessary, not sufficient)
+%     ref               the calm cell the requirement is taken from: the
+%                       ramp-0 cell of the same filter (for OU cells the
+%                       'truth' ramp-0 cell, the sigma -> 0 limit of the family)
+%     r_star, dth_req   analytic boundary: for the ratio d.wind.ratio_req at
+%                       T = t_gate the alternating TSE must stay below
+%                       TSE_fix,calm/ratio_req; a tilt error dth gives
+%                       g dth T^2/2, so dth_req = 2 TSE_fix,calm/(ratio_req g T^2);
+%                       a wind drift r looks like the tilt r/g, so the sweep can
+%                       help only if r_eff < r_star = g dth_req (necessary, not
+%                       sufficient). From the cell itself if its calm cell was not run.
+%     r_15              the drift rate where the ratio is predicted to fall to
+%                       ratio_req when both policies take the drift-aliased
+%                       tilt on top of their calm errors (RMS sum):
+%                       (2/T^2) sqrt((F^2 - req^2 A^2)/(req^2 - 1)), F, A the
+%                       calm fixed and alternating TSE (NaN if the calm ratio
+%                       is already below req)
 %   s.boundary(f): for the ramp family with filter f, the drift rate where
 %   the 60 s ratio crosses d.wind.ratio_req (log-linear interpolation; NaN if
-%   it never does), and the median r_star of those cells.
+%   it never does), next to r_star and r_15 of its calm cell.
 if nargin < 2
     out_md = '';
 end
@@ -70,14 +79,34 @@ for c = run_cells
     e.tilt_tloss = sqrt(mean(Ga(:, j0).^2));
     e.nees_after = [in_band(v.nees(:, :, 1), wa, s.band), in_band(v.nees(:, :, 2), wa, s.band)];
     e.tse_fix_gate = sqrt(mean(Tf(:, kg).^2));
-    e.dth_req = 2*e.tse_fix_gate/(d.wind.ratio_req*p.g*T^2);
-    e.r_star = p.g*e.dth_req;
+    e.tse_alt_gate = sqrt(mean(Ta(:, kg).^2));
+    e.ref = '';
+    e.dth_req = NaN;
+    e.r_star = NaN;
+    e.r_15 = NaN;
     e.ratio_gate = sqrt(mean(Tf(:, kg).^2)/mean(Ta(:, kg).^2));
     e.ci_gate = boot_ratio(Tf, Ta, kg, d);
     if isfield(s, 'cell')
         s.cell(end+1) = e;
     else
         s.cell = e;
+    end
+end
+% Requirement from the calm cell (ramp 0) of the same filter; OU uses the 'truth' one.
+req = d.wind.ratio_req;
+for c = 1:numel(s.cell)
+    f = s.cell(c).filter;
+    j = find(strcmp({s.cell.family}, 'ramp') & strcmp({s.cell.filter}, f) & [s.cell.ramp] == 0, 1);
+    if isempty(j)
+        j = c;
+    end
+    F = s.cell(j).tse_fix_gate;
+    A = s.cell(j).tse_alt_gate;
+    s.cell(c).ref = s.cell(j).name;
+    s.cell(c).dth_req = 2*F/(req*p.g*T^2);
+    s.cell(c).r_star = p.g*s.cell(c).dth_req;
+    if F > req*A
+        s.cell(c).r_15 = 2/T^2*sqrt((F^2 - req^2*A^2)/(req^2 - 1));
     end
 end
 fams = unique({s.cell(strcmp({s.cell.family}, 'ramp')).filter});
@@ -89,7 +118,8 @@ for i = 1:numel(fams)
     y = [cc(o).ratio_gate];
     b.filter = fams{i};
     b.r_cross = crossing(r, y, d.wind.ratio_req);
-    b.r_star = median([cc.r_star]);
+    b.r_star = cc(1).r_star;
+    b.r_15 = cc(1).r_15;
     if isempty(s.boundary)
         s.boundary = b;
     else
@@ -143,7 +173,7 @@ L{end+1} = sprintf(['Wind non-stationarity sweep on %s (sweep also with GNSS), N
 L{end+1} = '';
 L{end+1} = sprintf(['| cell | filter gust model | r_eff [m/s^2] | ratio fixed/alt at %s s | 95%% CI at %s s | ', ...
     'RMS TSE fixed / alt at %g s [m] | tilt err RMS after t_loss fixed / alt [mrad] | tilt err at t_loss [mrad] | ', ...
-    'NEES in band (0,%g] s fixed / alt | r* [m/s^2] (dth_req [mrad]) | r_eff < r* | ratio >= %.1f at %g s |'], ...
+    'NEES in band (0,%g] s fixed / alt | r* [m/s^2] (dth_req [mrad]), from | r_eff < r* | ratio >= %.1f at %g s |'], ...
     tr, tr, T, T, d.wind.ratio_req, T);
 L{end+1} = ['|', repmat('---|', 1, 11)];
 for c = 1:numel(s.cell)
@@ -151,16 +181,17 @@ for c = 1:numel(s.cell)
     ci = strjoin(arrayfun(@(i) sprintf('%.2f-%.2f', e.ci(1, i), e.ci(2, i)), 1:size(e.ci, 2), ...
         'UniformOutput', false), ' / ');
     kg = find(d.t_report == T, 1);
-    L{end+1} = sprintf('| %s | %s | %.4f | %s | %s | %.0f / %.0f | %.1f / %.1f | %.1f | %.0f%% / %.0f%% | %.4f (%.2f) | %s | %s |', ...
+    L{end+1} = sprintf('| %s | %s | %.4f | %s | %s | %.0f / %.0f | %.1f / %.1f | %.1f | %.0f%% / %.0f%% | %.4f (%.2f), %s | %s | %s |', ...
         e.name, e.filter, e.r_eff, strjoin(arrayfun(@(x) sprintf('%.2f', x), e.ratio, 'UniformOutput', false), ' / '), ...
         ci, e.tse_fix(kg), e.tse_alt(kg), 1e3*e.tilt_rms, 1e3*e.tilt_tloss, 100*e.nees_after, ...
-        e.r_star, 1e3*e.dth_req, yesno(e.r_eff < e.r_star), verdict(e.ci_gate, d.wind.ratio_req)); %#ok<AGROW>
+        e.r_star, 1e3*e.dth_req, e.ref, yesno(e.r_eff < e.r_star), verdict(e.ci_gate, d.wind.ratio_req)); %#ok<AGROW>
 end
 L{end+1} = '';
 for i = 1:numel(s.boundary)
     b = s.boundary(i);
-    L{end+1} = sprintf('Ramp family, filter %s: 60 s ratio crosses %.1f at r = %s m/s^2; median r* = %.4f m/s^2.', ...
-        b.filter, d.wind.ratio_req, num2str(b.r_cross, '%.4f'), b.r_star); %#ok<AGROW>
+    L{end+1} = sprintf(['Ramp family, filter %s: the %g s ratio crosses %.1f at r = %s m/s^2; ', ...
+        'analytic r* = %.4f m/s^2, r_1.5 (both policies drift) = %s m/s^2.'], ...
+        b.filter, T, d.wind.ratio_req, num2str(b.r_cross, '%.4f'), b.r_star, num2str(b.r_15, '%.4f')); %#ok<AGROW>
 end
 txt = strjoin(L, sprintf('\n'));
 fprintf('%s\n', txt);
