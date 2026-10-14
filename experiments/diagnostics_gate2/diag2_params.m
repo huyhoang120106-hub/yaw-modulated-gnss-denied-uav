@@ -25,6 +25,8 @@ d.t_report = p.proto2d.t_report;    % [s] SOURCE: computed, as Gate 2 (30/60/120
 d.nees_window_after = [0 p.proto2d.t_gate];   % [s] SOURCE: computed, as Gate 2 criterion (3)
 d.nees_window_before = p.proto2d.gate.nees_window_gnss;   % [s] SOURCE: computed, as logged by check_phase2
 d.fte_window_after = [0 p.proto2d.t_gate];    % [s] ASSUMPTION: FTE increase over the outage up to the gate time
+d.boot_n = 2000;                    % [-] ASSUMPTION: bootstrap resamples of the seeds for the 95% interval of the 60 s ratio
+d.boot_seed = 1;                    % [-] ASSUMPTION: seed of the bootstrap draws (RAND_STREAM)
 d.pre_sweep_periods = 2;            % [-] ASSUMPTION: D2, D3 sweep over the last 2 periods before t_loss (from t = 12 s at 180 deg)
 % D3 extra estimator states: s_z (gyro z scale factor), c = [S_xz; S_yz]
 % (x, y gyro response to the yaw rate). The other gyro terms multiply the
