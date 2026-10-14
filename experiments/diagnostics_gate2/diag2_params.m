@@ -1,0 +1,54 @@
+function d = diag2_params(p)
+%DIAG2_PARAMS Settings of the Gate 2 diagnostics (logged only; no gate decision).
+%   d = DIAG2_PARAMS(p), p = params_default(). Gate 2 failed (PR #1); these
+%   cases look for the cause. They do not change Gate 2, its thresholds or its
+%   seeds. Every value carries SOURCE / ASSUMPTION / NO_SOURCE as in
+%   config/params_default.m (PARAM_SOURCE_TAGS checks this file too).
+%
+%   Cases (same seeds and scenario as Gate 2 unless stated):
+%     D0   Gate 2 setup (reference)
+%     D1   ideal gyro geometry: gyro scale factors and cross-axis zero
+%     D2   option A: the alternating sweep also during the GNSS phase
+%     D3   option A+B: D2 plus estimator states for the gyro scale factor
+%          (z) and the cross-axis terms that couple the yaw rate into x, y
+%     D4a  Gate 2 setup with Psi = +/-90 deg after t_loss
+%     D4b  Gate 2 setup with Psi = +/-45 deg after t_loss
+%   Psi changes only the alternating policy, so D4a and D4b reuse the
+%   fixed-yaw runs of D0 (field fixed_from).
+%   In D2 and D3 the GNSS-phase sweep applies to both policies, so the two
+%   share everything before t_loss, as in Gate 2.
+d2r = pi/180;                       % [rad/deg] SOURCE: definition of the degree
+
+d.seeds = p.proto2d.mc.dev_seed0 + (0:49);   % [-] SOURCE: user (2026-10-14), N = 50 on the development seeds
+d.log_dt = 0.5;                     % [s] ASSUMPTION: finer than Gate 2 (1 s) to catch tilt peaks; sweep period 6 s at 45 deg
+d.t_report = p.proto2d.t_report;    % [s] SOURCE: computed, as Gate 2 (30/60/120 s after t_loss)
+d.nees_window_after = [0 p.proto2d.t_gate];   % [s] SOURCE: computed, as Gate 2 criterion (3)
+d.nees_window_before = p.proto2d.gate.nees_window_gnss;   % [s] SOURCE: computed, as logged by check_phase2
+d.fte_window_after = [0 p.proto2d.t_gate];    % [s] ASSUMPTION: FTE increase over the outage up to the gate time
+d.pre_sweep_periods = 2;            % [-] ASSUMPTION: D2, D3 sweep over the last 2 periods before t_loss (from t = 12 s at 180 deg)
+% D3 extra estimator states: s_z (gyro z scale factor), c = [S_xz; S_yz]
+% (x, y gyro response to the yaw rate). The other gyro terms multiply the
+% roll and pitch rates, small in hover. Accelerometer scale factors are left
+% out: they scale the measured drag exactly as the +/-15% drag-model error
+% does, so the two cannot be told apart.
+d.aug_sig0 = [p.imu.gyro.scale_bound; p.imu.gyro.cross_axis_bound*[1; 1]]/sqrt(3);   % [-] SOURCE: computed, std of the uniform ICM bounds (Table 1)
+
+d.cases(1) = struct('name', 'D0', 'desc', 'Gate 2 setup (reference)', ...   % SOURCE: user (2026-10-14), D0
+    'gyro_ideal', false, 'pre_sweep', false, 'aug', false, 'amp', p.yaw.amp, ...
+    'policies', {{'fixed', 'alternating'}}, 'fixed_from', '');
+d.cases(2) = struct('name', 'D1', 'desc', 'ideal gyro geometry', ...         % SOURCE: user (2026-10-14), D1
+    'gyro_ideal', true, 'pre_sweep', false, 'aug', false, 'amp', p.yaw.amp, ...
+    'policies', {{'fixed', 'alternating'}}, 'fixed_from', '');
+d.cases(3) = struct('name', 'D2', 'desc', 'A: sweep also with GNSS', ...    % SOURCE: user (2026-10-14), D2
+    'gyro_ideal', false, 'pre_sweep', true, 'aug', false, 'amp', p.yaw.amp, ...
+    'policies', {{'fixed', 'alternating'}}, 'fixed_from', '');
+d.cases(4) = struct('name', 'D3', 'desc', 'A+B: D2 + gyro scale/cross-axis states', ...   % SOURCE: user (2026-10-14), D3
+    'gyro_ideal', false, 'pre_sweep', true, 'aug', true, 'amp', p.yaw.amp, ...
+    'policies', {{'fixed', 'alternating'}}, 'fixed_from', '');
+d.cases(5) = struct('name', 'D4a', 'desc', 'Gate 2 setup, Psi = 90 deg', ...   % SOURCE: user (2026-10-14), D4
+    'gyro_ideal', false, 'pre_sweep', false, 'aug', false, 'amp', 90*d2r, ...
+    'policies', {{'alternating'}}, 'fixed_from', 'D0');
+d.cases(6) = struct('name', 'D4b', 'desc', 'Gate 2 setup, Psi = 45 deg', ...   % SOURCE: user (2026-10-14), D4
+    'gyro_ideal', false, 'pre_sweep', false, 'aug', false, 'amp', 45*d2r, ...
+    'policies', {{'alternating'}}, 'fixed_from', 'D0');
+end
