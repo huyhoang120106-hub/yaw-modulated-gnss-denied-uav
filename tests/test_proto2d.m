@@ -8,6 +8,9 @@ q = p.proto2d;
 tm = p2d_truth_model(p);
 em = p2d_ekf_model(p, [0.4; -0.7], [0.3; -0.2]);
 ix = p2d_ekf_index();
+% EKF state away from hover, for the Jacobian and update tests
+x_ekf = [1; -2; 0.3; -0.4; 0.15; -0.05; 0.7; 0.05; -0.03; 0.004; -0.006; 0.002; ...
+    5.5; 3.2; 0.8; -0.6; 0.4; -0.2];
 
 %% Parameters of the 2D prototype
 assert(abs(p.wind.L_u - 116.06) < 0.01);
@@ -115,8 +118,7 @@ assert(norm((x1(5:6) - th)/p.sim.dt_filter - rot2d(0.4)*[0; 0.1]) < 1e-12);
 assert(norm((x1(5:6) - th)/p.sim.dt_filter - rot2d(0.4)*[-0.1; 0]) < 1e-12);
 
 %% EKF transition and measurement Jacobians match finite differences
-x = [1; -2; 0.3; -0.4; 0.15; -0.05; 0.7; 0.05; -0.03; 0.004; -0.006; 0.002; ...
-    5.5; 3.2; 0.8; -0.6; 0.4; -0.2];
+x = x_ekf;
 gyro = [0.02; -0.03; 0.45];
 [~, ~, Phi] = p2d_ekf_predict(x, zeros(ix.n), gyro, em);
 Fn = zeros(ix.n);
@@ -144,8 +146,8 @@ end
 
 %% EKF update: Joseph form keeps P symmetric positive definite and reduces it
 P = diag(linspace(0.1, 2, ix.n));
-[~, H] = p2d_ekf_meas(x, em, 'accmag');
-[x2, P2, nis] = ekf_update(x, P, [0.01; -0.02; 0.001], H, em.R_am);
+[~, H] = p2d_ekf_meas(x_ekf, em, 'accmag');
+[x2, P2, nis] = ekf_update(x_ekf, P, [0.01; -0.02; 0.001], H, em.R_am);
 assert(isequal(P2, P2.') && all(eig(P2) > 0) && trace(P2) < trace(P) && nis > 0);
 assert(numel(x2) == ix.n);
 
