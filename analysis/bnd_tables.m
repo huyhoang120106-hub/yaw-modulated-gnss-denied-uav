@@ -28,7 +28,8 @@ L{end+1} = '';
 L{end+1} = '### Table 1. Rank and null space (deterministic Gramian of the outage window, 27 states, no prior, pure wind ramp)';
 L{end+1} = '';
 L{end+1} = sprintf(['Null: scaled eigenvalue below %g of the largest. Gap: log10 of the largest null and of the smallest ', ...
-    'kept eigenvalue (relative); a kept eigenvalue within two decades of the threshold is a weak direction, marked *.'], b.null_tol);
+    'kept eigenvalue (relative); * = an eigenvalue within two decades of the threshold on either side, a weak direction ', ...
+    '(exact zeros are below 1e-15).'], b.null_tol);
 L{end+1} = '';
 L{end+1} = ['| case | rank | null space, all unknown | gap | calibration known: tilt hidden by the ramp? (axis to air / to B) | ', ...
     'wind rate known: tilt hidden by the calibration? | exact tilt bound [mrad] | excitation index |'];
@@ -220,7 +221,7 @@ end
 
 function s = gap_str(g, b)
 s = sprintf('%.1f / %.1f', log10(max(g(1), 1e-30)), log10(g(2)));
-if g(2) < 100*b.null_tol
+if g(1) > 0.01*b.null_tol || g(2) < 100*b.null_tol
     s = [s, ' *'];
 end
 end
