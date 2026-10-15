@@ -1,11 +1,14 @@
-function [A, H] = bnd_lin(x, u, m, sensors, eps)
+function [A, H] = bnd_lin(x, u, m, sensors, h)
 %BND_LIN Error-state Jacobians of the WP1 model at the nominal point (x, u).
-%   [A, H] = BND_LIN(x, u, m, sensors, eps): A (32 x 32) with d(dx)/dt = A dx,
+%   [A, H] = BND_LIN(x, u, m, sensors, h): A (32 x 32) with d(dx)/dt = A dx,
 %   H with dy = H dx for BND_H(., u, m, sensors). Error state as BND_INDEX: the
 %   true state is x (+) dx, with the attitude q = exp(th) * q_hat (small
 %   world-frame rotation th) and plain differences for the other states.
 %   The derivative of th is 2 vec(dq'), dq = q * q_hat^-1:
-%   dq' = q' * q_hat^-1 + q * (q_hat^-1)'. Central differences of step eps.
+%   dq' = q' * q_hat^-1 + q * (q_hat^-1)'. Complex-step derivative of step h
+%   (Im f(x + i h e_j)/h): exact to rounding, with no subtractive cancellation,
+%   so the small eigenvalues of the Gramian (BND_GRAMIAN) are not lifted by
+%   differencing noise. BND_F, BND_H and BND_RETRACT are analytic for this.
 I = m.I;
 x = x(:);
 f0 = bnd_f(x, u, m);
@@ -21,12 +24,11 @@ else
 end
 for j = 1:I.ne
     d = zeros(I.ne, 1);
-    d(j) = eps;
+    d(j) = 1i*h;
     [ep, yp] = err_rate(x, d, u, m, sensors, f0, qhc, qhc_dot);
-    [em, ym] = err_rate(x, -d, u, m, sensors, f0, qhc, qhc_dot);
-    A(:, j) = (ep - em)/(2*eps);
+    A(:, j) = imag(ep)/h;
     if ~isempty(sensors)
-        H(:, j) = (yp - ym)/(2*eps);
+        H(:, j) = imag(yp)/h;
     end
 end
 end

@@ -5,7 +5,7 @@ function G = bnd_gramian(lin, nom, b, opt)
 %   accelerometer and magnetometer, the barometer if opt.baro, the uplink if
 %   opt.uplink. No process noise and no prior: the wind is a pure ramp
 %   (A(wd, wd) = 0) and the gust and GNSS error states are dropped (27 states).
-%   W = sum_k Phi_k' H_k' R^-1 H_k Phi_k is the Fisher information of the
+%   W = sum_k Phi_k' H_k' R^-1 H_k Phi_k (Phi from BND_EXPM) is the Fisher information of the
 %   window in the error state at t_loss (white sensor noise only).
 %
 %   Rank and null space: on the scaled Gramian D W D, D the prior std of
@@ -66,7 +66,7 @@ for k = k0:k1
     end
     A = lin.A(keep, keep, k);
     A(wd, wd) = 0;
-    Phi = expm(A*b.dt)*Phi;
+    Phi = bnd_expm(A*b.dt)*Phi;
 end
 W = 0.5*(W + W.');
 [~, P0] = bnd_qc(b, opt);

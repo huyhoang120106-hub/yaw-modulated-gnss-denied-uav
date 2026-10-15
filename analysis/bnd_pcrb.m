@@ -15,7 +15,7 @@ function r = bnd_pcrb(lin, nom, b, opt)
 %     closed_loop   store the error map from t_loss (for E)
 %   Recursion on the grid of lin: at each point the measurements (accelerometer and
 %   magnetometer every step; barometer if on; GNSS every b.gnss_every steps before
-%   t_loss; uplink every b.uplink_every steps from t_loss), then the Van Loan
+%   t_loss; uplink every b.uplink_every steps from t_loss), then the Van Loan (BND_EXPM)
 %   discretisation of A with the white process noise of BND_QC to the next point.
 %   At t_loss, before the update: wd and b_m are reset to their prior (zero
 %   cross-covariance) unless kept, then the W3 prior is fused.
@@ -89,7 +89,7 @@ for k = 1:N
     A = A_all(:, :, k);
     A(wd, wd) = -eye(3)/opt.tau_wd;
     dt = lin.t(k + 1) - tk;
-    E = expm([-A, diag(Qc); zeros(n), A.']*dt);
+    E = bnd_expm([-A, diag(Qc); zeros(n), A.']*dt);
     Phi = E(n + 1:end, n + 1:end).';
     Qd = Phi*E(1:n, n + 1:end);
     P = Phi*P*Phi.' + 0.5*(Qd + Qd.');

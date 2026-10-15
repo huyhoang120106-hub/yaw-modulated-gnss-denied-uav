@@ -16,6 +16,9 @@ bs.T_metric = 3;
 bs.T_drift = [3 6];
 bs.T_end = 6;
 hov = struct('traj', 'hover', 'heading', 'fixed', 'T_sweep', 0, 'angle', 0);
+% Hover nominal and its Jacobians on the short grid, shared by the sections below.
+nom = bnd_nominal(p, bs, hov, m);
+lin = bnd_linearize(nom, m, bs);
 
 %% Settings cite a source; decision values as in decision_criterion.md
 [untagged, n_values] = param_source_tags(fullfile(root, 'analysis', 'bnd_params.m'));
@@ -70,7 +73,6 @@ assert(norm(m.g*[0; 0; 1] - (T/m.m)*R(:, 3) + R*fd/m.m - a) < 1e-10 && res < 1e-
 assert(abs(atan2(R(2, 1), R(1, 1)) + 1) < 0.2);
 
 %% Error-state Jacobians: magnetometer, barometer and GNSS rows have their analytic form
-nom = bnd_nominal(p, bs, hov, m);
 k = numel(nom.t);
 u.T = nom.T(k);
 u.omega_m = nom.omega(:, k) + [0.01; -0.02; 0.05];
@@ -102,7 +104,7 @@ for i = 1:50
     k1 = bnd_f(xa, u, m); k2 = bnd_f(xa + h/2*k1, u, m); k3 = bnd_f(xa + h/2*k2, u, m); k4 = bnd_f(xa + h*k3, u, m);
     xm = xa + h/2*k2;
     xm(I.x.q) = xm(I.x.q)/norm(xm(I.x.q));
-    Phi = expm(bnd_lin(xm, u, m, {}, b.jac_eps)*h)*Phi;
+    Phi = bnd_expm(bnd_lin(xm, u, m, {}, b.jac_eps)*h)*Phi;
     xa = xa + h/6*(k1 + 2*k2 + 2*k3 + k4);
     k1 = bnd_f(xb, u, m); k2 = bnd_f(xb + h/2*k1, u, m); k3 = bnd_f(xb + h/2*k2, u, m); k4 = bnd_f(xb + h*k3, u, m);
     xb = xb + h/6*(k1 + 2*k2 + 2*k3 + k4);
@@ -132,7 +134,6 @@ assert(abs(Rk(:, 3).'*(Rk*noms.omega(:, kk(1))))/norm(noms.omega(:, kk(1))) > 0.
 % (barometer, uplink, wind-rate prior add measurements; keeping wd or b_m at
 % t_loss is a different model than the reset, not more information, so it is
 % not tested here)
-lin = bnd_linearize(nom, m, bs);
 o = bnd_opt(bs);
 r = bnd_pcrb(lin, nom, bs, o);
 assert(all(r.P_diag(:) > 0));
@@ -163,6 +164,50 @@ assert(G.full.n_pos == 3 && G.full.n_off == 3 && G.full.n_yaw == 1);
 assert(all(isinf(G.tilt_sig)) && isfinite(G.index) && G.index > 0);
 Gb = bnd_gramian(lin, nom, bs, bnd_opt(bs, 'baro', true));
 assert(Gb.full.n_pos == 2 && Gb.full.n_off == 2);
+
+%% BND_EXPM matches a Taylor reference and keeps the velocity-wind offset exact over the window
+A = lin.A(:, :, end);
+M = A*0.1;
+T = eye(I.ne);
+term = eye(I.ne);
+for n = 1:40
+    term = term*M/n;
+    T = T + term;
+end
+assert(norm(bnd_expm(M) - T) < 1e-13*norm(T));
+off = zeros(I.ne, 1);
+off(I.e.v(1)) = 1;
+off(I.e.wm(1)) = 1;
+y = off;
+for n = 1:600
+    y = bnd_expm(lin.A(:, :, end)*0.1)*y;
+end
+ex = off;
+ex(I.e.p(1)) = 60;
+assert(norm(y - ex) < 1e-9);
+w = [0.3; -0.2; 0.5];
+W = [0, -w(3), w(2); w(3), 0, -w(1); -w(2), w(1), 0];
+a = norm(w);
+assert(norm(bnd_expm(W) - (eye(3) + sin(a)/a*W + (1 - cos(a))/a^2*W*W)) < 1e-14);
+
+%% Complex-step Jacobians agree with central differences and do not depend on the step
+k = numel(nom.t);
+u.T = nom.T(k);
+u.omega_m = nom.omega(:, k) + [0.02; 0.01; -0.03];
+xk = nom.x(:, k);
+xk(I.x.wd) = [0.01; -0.02; 0.005];
+sens = {'acc', 'mag', 'baro', 'gnss', 'uplink'};
+[A1, H1] = bnd_lin(xk, u, m, sens, 1e-20);
+[A2, H2] = bnd_lin(xk, u, m, sens, 1e-30);
+assert(isreal(A1) && isreal(H1));
+assert(norm(A1 - A2) < 1e-13*norm(A1) && norm(H1 - H2) < 1e-13*norm(H1));
+Hf = zeros(size(H1));
+for j = 1:I.ne
+    d = zeros(I.ne, 1);
+    d(j) = 1e-6;
+    Hf(:, j) = (bnd_h(bnd_retract(xk, d, I), u, m, sens) - bnd_h(bnd_retract(xk, -d, I), u, m, sens))/2e-6;
+end
+assert(norm(H1 - Hf) < 1e-7*norm(H1));
 
 %% Class: thresholds of the criterion and the feasibility rule
 f.ok = true;

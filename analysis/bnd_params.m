@@ -72,7 +72,7 @@ b.sig0.bg = p.imu.gyro.bias_bound/sqrt(3);   % [rad/s] SOURCE: computed, uniform
 b.sig0.wm = e.sig0_wbar;            % [m/s] SOURCE: computed, = Phase 2 sig0_wbar
 
 % --- numerics -----------------------------------------------------------------------
-b.jac_eps = 1e-6;                   % [-] ASSUMPTION: numerical, central-difference step of the error-state Jacobians
+b.jac_eps = 1e-20;                  % [-] ASSUMPTION: numerical, complex step of the error-state Jacobians (BND_LIN); exact to rounding for any small step
 b.null_tol = 1e-12;                 % [-] ASSUMPTION: numerical, scaled Gramian eigenvalue / largest below this = unobservable
 b.line_tol = 1e-3;                  % [-] ASSUMPTION: numerical, smallest component written in a null direction
 b.exact_null_tol = 1e-15;           % [-] ASSUMPTION: numerical, as TWS crlb_null_tol, for the Gramian tilt bound (excitation index)

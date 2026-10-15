@@ -27,13 +27,16 @@ L{end+1} = '';
 % Table 1
 L{end+1} = '### Table 1. Rank and null space (deterministic Gramian of the outage window, 27 states, no prior, pure wind ramp)';
 L{end+1} = '';
-L{end+1} = ['| case | rank | null space, all unknown | calibration known: tilt hidden by the ramp? (axis to air / to B) | ', ...
+L{end+1} = sprintf(['Null: scaled eigenvalue below %g of the largest. Gap: log10 of the largest null and of the smallest ', ...
+    'kept eigenvalue (relative); a kept eigenvalue within two decades of the threshold is a weak direction, marked *.'], b.null_tol);
+L{end+1} = '';
+L{end+1} = ['| case | rank | null space, all unknown | gap | calibration known: tilt hidden by the ramp? (axis to air / to B) | ', ...
     'wind rate known: tilt hidden by the calibration? | exact tilt bound [mrad] | excitation index |'];
-L{end+1} = ['|', repmat('---|', 1, 7)];
+L{end+1} = ['|', repmat('---|', 1, 8)];
 for i = 1:numel(E)
     G = E{i}.G;
-    L{end+1} = sprintf('| %s | %d/%d | %s | %s | %s | %s | %.2f |', E{i}.name, G.rank, G.n, split_str(G.full), ...
-        ramp_str(G.cal_known), cal_str(G.wd_known), sig_str(G.tilt_sig), G.index); %#ok<AGROW>
+    L{end+1} = sprintf('| %s | %d/%d | %s | %s | %s | %s | %s | %.2f |', E{i}.name, G.rank, G.n, split_str(G.full), ...
+        gap_str(G.full.gap, b), ramp_str(G.cal_known), cal_str(G.wd_known), sig_str(G.tilt_sig), G.index); %#ok<AGROW>
 end
 L{end+1} = '';
 L{end+1} = 'Tilt-carrying null directions with the calibration known (per 1 mrad of tilt; m/s, m/s^2, rad):';
@@ -213,6 +216,13 @@ end
 
 function s = split_str(n)
 s = sprintf('%d = %d pos + %d off + %d yaw + %d cal + **%d tilt**', n.null_dim, n.n_pos, n.n_off, n.n_yaw, n.n_cal, n.n_tilt);
+end
+
+function s = gap_str(g, b)
+s = sprintf('%.1f / %.1f', log10(max(g(1), 1e-30)), log10(g(2)));
+if g(2) < 100*b.null_tol
+    s = [s, ' *'];
+end
 end
 
 function s = ramp_str(n)
