@@ -8,6 +8,7 @@ function txt = wp1b_tables(res, out_md)
 %   Table 4  largest gyro-drift level that reaches each class
 %   Table 5  STRONG cases ranked by position PCRB at 60 s, then energy
 %   Table 6  all rows
+%   Table 7  T_safe for corridor half-widths 5 / 15 / 30 / 50 m (rows that carry a series)
 if nargin < 2
     out_md = '';
 end
@@ -165,6 +166,27 @@ for i = 1:numel(R)
     L{end+1} = sprintf('| %s | x %g | %s | %g | %.1f / %.1f | %.2f / %.2f | %s | %s |', r.traj, r.q_scale, up_str(r), r.range, ...
         r.pos, 1e3*r.tilt, cls_str(r, w), yesno(r.external)); %#ok<AGROW>
 end
+if isfield(R, 'ser') && ~isempty(R)
+    wid = [5 15 30 50];
+    L{end+1} = '';
+    L{end+1} = sprintf(['### Table 7. T_safe [s]: first time the position PCRB reaches the corridor half-width ', ...
+        '(RMS bound / 95 %% bound = 2.45 x larger principal std); half-widths %s m; Inf = not within %g s'], ...
+        strjoin(arrayfun(@(x) sprintf('%g', x), wid, 'UniformOutput', false), ' / '), w.b.T_end);
+    L{end+1} = '';
+    L{end+1} = ['| trajectory | q_bg | uplink [m/s] | range [m] | ', strjoin(arrayfun(@(x) sprintf('w = %g m', x), wid, ...
+        'UniformOutput', false), ' | '), ' |'];
+    L{end+1} = ['|', repmat('---|', 1, numel(wid) + 4)];
+    for i = 1:numel(R)
+        r = R(i);
+        if ~(isnan(r.uplink) || (r.uplink == w.uplink_sigma(1) && any(r.range == [0 100])))
+            continue;
+        end
+        a = wp1b_tsafe(r.ser, wid, 'rms');
+        c = wp1b_tsafe(r.ser, wid, '95');
+        cells = arrayfun(@(k) sprintf('%s / %s', ts_str(a(k)), ts_str(c(k))), 1:numel(wid), 'UniformOutput', false);
+        L{end+1} = sprintf('| %s | x %g | %s | %g | %s |', r.traj, r.q_scale, up_str(r), r.range, strjoin(cells, ' | ')); %#ok<AGROW>
+    end
+end
 txt = strjoin(L, sprintf('\n'));
 fprintf('%s\n', txt);
 if ~isempty(out_md)
@@ -209,6 +231,14 @@ if isnan(r.uplink)
     s = 'none';
 else
     s = sprintf('%g', r.uplink);
+end
+end
+
+function s = ts_str(x)
+if isinf(x)
+    s = 'Inf';
+else
+    s = sprintf('%.0f', x);
 end
 end
 
