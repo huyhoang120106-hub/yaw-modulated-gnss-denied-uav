@@ -9,7 +9,8 @@ function res = wp1b_run(p, out_file, traj_idx)
 %   trajectories (default all), so the work can be split and merged (WP1B_MERGE);
 %   the file is saved after each trajectory and a run with the same file resumes.
 %   res.rows(i): traj, q_scale, uplink (NaN = none), range, pos (at w.T_report),
-%   tilt (larger / smaller at t_loss + b.T_metric), feas, cost, external.
+%   tilt (larger / smaller at t_loss + b.T_metric), feas, cost, external, ser
+%   (position PCRB series, WP1B_SERIES, for T_safe).
 w = wp1b_params(p);
 b = w.b;
 m = bnd_model_params(p, b);
@@ -20,7 +21,7 @@ end
 res.params = w;
 res.traj = T;
 res.rows = struct('traj', {}, 'q_scale', {}, 'uplink', {}, 'range', {}, 'pos', {}, 'tilt', {}, ...
-    'feas', {}, 'cost', {}, 'external', {});
+    'feas', {}, 'cost', {}, 'external', {}, 'ser', {});
 res.done = {};
 if nargin >= 2 && ~isempty(out_file) && exist(out_file, 'file')
     S = load(out_file);
@@ -53,7 +54,8 @@ for ti = traj_idx
             o = bnd_opt(bq);
             o.uplink = up{k, 1};
             o.uplink_extra_var = wp1b_uplink_range(w, up{k, 2});
-            s = bnd_summary(bnd_pcrb(lin, nom, bq, o), nom, bq);
+            rr = bnd_pcrb(lin, nom, bq, o);
+            s = bnd_summary(rr, nom, bq);
             row.traj = t.name;
             row.q_scale = q;
             row.uplink = NaN;
@@ -66,6 +68,7 @@ for ti = traj_idx
             row.feas = nom.feas;
             row.cost = nom.cost;
             row.external = ~isempty(up{k, 1});
+            row.ser = wp1b_series(rr, bq);
             res.rows(end+1) = row;
         end
         fprintf('%-18s q_bg x %-4g  no uplink: pos %5.1f / %5.1f m, tilt %.2f mrad\n', t.name, q, ...

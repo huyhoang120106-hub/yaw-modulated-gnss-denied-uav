@@ -15,6 +15,7 @@ for i = 1:numel(sensors)
         case 'acc'
             md = m;
             md.D2 = diag(1 + x(I.x.kd))*m.D2;
+            md.D1 = diag(1 + x(I.x.kd))*m.D1;
             fd = obs_drag(R, x(I.x.v) - x(I.x.wm) - x(I.x.wg), md);
             yi = -(u.T/m.m)*[0; 0; 1] + fd/m.m + x(I.x.ba);
         case 'mag'
