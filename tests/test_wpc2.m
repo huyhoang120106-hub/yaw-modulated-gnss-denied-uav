@@ -62,11 +62,15 @@ od.dryden = c2.dryden;
 [xc, ~] = wpc_step(x0, P0, D.gyro(:, 1), D.am(:, 1), [], D.em, od);
 assert(norm(xc - xa) > 0);
 
-%% Held states stay at their nominal values (c in all; s and kd in H5, also with the UKF)
-for nm = {'A1', 'H2', 'H4a', 'H4b', 'H5'}
+%% Held states stay at their nominal values (c in all; s and kd in H5)
+for nm = {'A1', 'H2', 'H4a', 'H5'}
     assert(all(all(E.(nm{1}).x(ix.c, :) == 0)) && all(all(E.(nm{1}).Pd(ix.c, :) == 0)), nm{1});
     assert(all(isfinite(E.(nm{1}).x(:))), nm{1});
 end
+% the UKF draws its sigma points by eigendecomposition when c has zero variance:
+% c stays at 0 to rounding
+assert(max(max(abs(E.H4b.x(ix.c, :)))) < 1e-12 && max(max(abs(E.H4b.Pd(ix.c, :)))) < 1e-20);
+assert(all(isfinite(E.H4b.x(:))));
 assert(all(all(E.H5.x(ix.s, :) == 0)) && all(all(E.H5.x(ix.kd, :) == 1)) && all(E.H5.Pd(ix.kd(1), :) > 0));
 assert(any(E.A1.x(ix.kd(1), :) ~= 1) && max(abs(E.H4a.x(:) - E.A1.x(:))) > 0);
 
