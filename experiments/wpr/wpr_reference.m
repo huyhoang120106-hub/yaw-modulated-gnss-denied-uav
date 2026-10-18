@@ -5,8 +5,13 @@ function ref = wpr_reference(t, q, w, t_loss)
 %   with its heading manoeuvre). From w.t_straight: straight along w.course,
 %   minimum-jerk speed-up from rest to w.V over w.T_ramp, then constant speed.
 %   Heading: q.psi0 until t_loss, then YAW_POLICY(w.policy) with w.yaw_amp, w.yaw_rate.
+%   Optional w.pre_sweep_start (WP-C2 H1): from that time on, the heading is
+%   YAW_POLICY(w.policy) started there, during the GNSS phase too (it overrides the
+%   figure-eight heading pattern; with a whole number of sweep periods before
+%   t_loss the post-loss heading is unchanged).
 if t < w.t_straight
     ref = p2d_reference(t, q, 'fixed', t_loss, w.yaw_amp, w.yaw_rate);
+    ref = pre_sweep(ref, t, q, w);
     return;
 end
 T = w.T_ramp;
@@ -27,4 +32,12 @@ ref(1:2) = d*u;
 ref(3:4) = sp*u;
 ref(5:6) = ac*u;
 [ref(7), ref(8)] = yaw_policy(w.policy, t - t_loss, q.psi0, w.yaw_amp, w.yaw_rate);
+ref = pre_sweep(ref, t, q, w);
+end
+
+function ref = pre_sweep(ref, t, q, w)
+% Heading sweep started at w.pre_sweep_start (absent: no change).
+if isfield(w, 'pre_sweep_start') && t >= w.pre_sweep_start
+    [ref(7), ref(8)] = yaw_policy(w.policy, t - w.pre_sweep_start, q.psi0, w.yaw_amp, w.yaw_rate);
+end
 end
