@@ -71,8 +71,8 @@ for k = 1:numel(names)
     r.s_smooth = sum(ts)/max(sum(nr), 1);
     r.s_run = median(tr);
     r.trig_frac = mean(~isnan(trig));
-    r.trig_med = median(trig(~isnan(trig)));
-    r.iter_med = median(it);
+    r.trig_med = med0(trig(~isnan(trig)));
+    r.iter_med = med0(it);
     S.(nm) = r;
 end
 e0 = S.E0.e;
@@ -157,5 +157,14 @@ if nargin >= 2 && ~isempty(md_file)
     fid = fopen(md_file, 'w');
     fprintf(fid, '%s\n', txt);
     fclose(fid);
+end
+end
+
+function m = med0(v)
+% Median, NaN for an empty set.
+if isempty(v)
+    m = NaN;
+else
+    m = median(v);
 end
 end
