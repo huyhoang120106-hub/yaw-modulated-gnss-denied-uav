@@ -8,7 +8,9 @@ function em = wpr_model(p, w, u_drag, u_gust)
 %            constant (no process noise);
 %     R_am   accelerometer white noise + model error, magnetometer heading; the
 %            drag-model error enters through kd, so no drag term is added;
-%     sig0   priors of s, c (ICM tolerance) and kd (+/-15%);
+%     sig0   priors of s, c (ICM tolerance) and kd (+/-15%); w.est.sig0_bg and
+%            w.est.sig0_ba, when present, replace the gyro and accelerometer bias
+%            priors (IMU levels other than G1, WPT_LEVEL);
 %     em18   the Phase 2 model with the G1 gyro bias (for E0-P2).
 em = p2d_ekf_model(p, u_drag, u_gust);
 ix = wpr_index();
@@ -23,6 +25,12 @@ em.Qd = diag(qd);
 em.sig0.s = w.est.sig0_s;
 em.sig0.c = w.est.sig0_c;
 em.sig0.kd = w.est.sig0_kd;
+if isfield(w.est, 'sig0_bg')
+    em.sig0.bg = w.est.sig0_bg;
+end
+if isfield(w.est, 'sig0_ba')
+    em.sig0.ba = w.est.sig0_ba;
+end
 em.jac_floor = w.est.jac_floor;
 em.n = ix.n;
 end

@@ -5,13 +5,19 @@ function [S, txt] = wpc3_summary(dev, fresh, c3, md_file)
 %   seeds (both with fields est.A1 and est.E0). Returns:
 %     S.tau, S.kreq (dev), S.knots, S.k (knot values), S.dev_cover (at t_eval)
 %     S.cover, S.cover_ci (fresh, at t_eval), S.success
-%     S.tsafe(w): med, p10, p90, censored share; S.fc(w): seeds with a false
+%     S.tsafe(w): med, p10, p90, p25, p75, censored share, per-seed ts; S.fc(w): seeds with a false
 %     continue (share, CP interval), share of continue points
 %     S.med_h1, S.med_e0 (with bootstrap intervals), S.red (paired, interval)
+%   c3.calib_rank, when present, replaces the order statistic ceil(cover x n) of
+%   the calibration (WP-T recalibration: rank n covers every development seed).
 cg = c3.c2.chi2_2_95;
 [d2, ~, tau] = stats(dev, c3);
 n = size(d2, 1);
 m = ceil(c3.cover*n);
+if isfield(c3, 'calib_rank')
+    m = c3.calib_rank;
+end
+S.calib_rank = m;
 q = sort(d2, 1);
 S.tau = tau;
 S.kreq = max(c3.k_min, sqrt(q(m, :)/cg));
@@ -57,10 +63,13 @@ for i = 1:numel(c3.widths)
     tf = ts(isfinite(ts));
     S.tsafe(i).w = wdt;
     S.tsafe(i).cens = mean(~isfinite(ts));
+    S.tsafe(i).ts = ts;
     if isempty(tf)
         S.tsafe(i).med = Inf;
         S.tsafe(i).p10 = Inf;
         S.tsafe(i).p90 = Inf;
+        S.tsafe(i).p25 = Inf;
+        S.tsafe(i).p75 = Inf;
     else
         tsc = ts;
         tsc(~isfinite(tsc)) = Inf;
@@ -68,6 +77,8 @@ for i = 1:numel(c3.widths)
         S.tsafe(i).med = st(ceil(0.5*nf));
         S.tsafe(i).p10 = st(max(1, ceil(0.1*nf)));
         S.tsafe(i).p90 = st(ceil(0.9*nf));
+        S.tsafe(i).p25 = st(max(1, ceil(0.25*nf)));
+        S.tsafe(i).p75 = st(ceil(0.75*nf));
     end
     S.fc(i).w = wdt;
     S.fc(i).seeds = mean(fc);
