@@ -10,10 +10,20 @@ function [x, P, dc] = wpc_step(x, P, gyro, z_am, z_gnss, em, opt)
 %     opt.oc        [] or the analytic null space at the start and end of the
 %                   step, {N0, N1} (23 x 4 each, WPC_NULL): Phi and H replaced by
 %                   their minimum-norm corrections with Phi N0 = N1 and H N1 = 0
+%     opt.dryden    (optional, WP-C2 H2) [L_u, V_min]: the filter's gust time
+%                   constant is L_u/max(|vr|, V_min) at the current estimate
+%                   (decay, Jacobian and process noise of the gust follow it)
 %   dc = [max |Phi* - Phi|, max |H* - H|] (zero without opt.oc).
 ix = wpr_index();
 n = numel(x);
 dc = [0 0];
+if isfield(opt, 'dryden') && ~isempty(opt.dryden)
+    R0 = rot2d(x(ix.psi));
+    vr = R0.'*(x(ix.v) - x(ix.wbar) - x(ix.wg));
+    em.gust_tau = opt.dryden(1)/max(sqrt(vr.'*vr), opt.dryden(2));
+    [em.gust_a, s_g] = gauss_markov_coeffs(em.dt, em.gust_tau, em.gust_sigma);
+    em.Qd(ix.wg, ix.wg) = s_g^2*eye(2);
+end
 Phi = wpr_jac(x, gyro, em);
 if ~isempty(opt.oc)
     N0 = opt.oc{1};
