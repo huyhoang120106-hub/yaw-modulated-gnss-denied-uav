@@ -93,6 +93,25 @@ for k = 1:numel(names)
     S.(nm) = r;
 end
 S.e1_diff = max([R.e1_diff]);
+% E0 diagnostics: accelerometer-bias residual at t_loss (a logged output, CLAUDE.md),
+% mean-wind error at t_loss and at the eval times, drag-scale error at the end
+ix = wpr_index();
+dg.ba = zeros(N, 1);
+dg.ba_n = zeros(N, 1);
+dg.wbar = zeros(N, 1 + ne);
+dg.kd = zeros(N, 1);
+for s = 1:N
+    o = R(s).est.E0;
+    d = o.x_hat(ix.ba, jloss) - R(s).x_true(ix.ba, jloss);
+    dg.ba(s) = norm(d);
+    dg.ba_n(s) = norm(d)/sqrt(sum(o.P_diag(ix.ba, jloss)));
+    jj = [jloss, jl];
+    for i = 1:numel(jj)
+        dg.wbar(s, i) = norm(o.x_hat(ix.wbar, jj(i)) - R(s).x_true(ix.wbar, jj(i)));
+    end
+    dg.kd(s) = max(abs(o.x_hat(ix.kd, end) - R(s).x_true(ix.kd, end)));
+end
+S.diag = dg;
 % best model-based estimator per time (E0-E6) and the learning decision
 mb = {'E0', 'E1', 'E2', 'E3', 'E4', 'E5', 'E6'};
 S.best = cell(1, ne);
@@ -151,6 +170,8 @@ end
 L{end+1} = '';
 L{end+1} = sprintf('Triggers: E2 %.0f%% of runs (median %.0f s after t_loss), E3 %.0f%% (median %.0f s). Gauss-Newton iterations per run (median): E2 %.0f, E3 %.0f, E5 %.0f.', ...
     100*S.E2.trig_frac, S.E2.trig_med, 100*S.E3.trig_frac, S.E3.trig_med, S.E2.iter_med, S.E3.iter_med, S.E5.iter_med);
+L{end+1} = sprintf('E0 diagnostics (median over seeds): b_a residual at t_loss %.3f m/s^2 (%.1f x its sqrt(tr P_ba)); mean-wind error %.2f / %.2f / %.2f m/s at t_loss / %d s / %d s; max |kd error| at the end %.2f.', ...
+    median(dg.ba), median(dg.ba_n), median(dg.wbar, 1), w.t_eval(1), w.t_eval(2), median(dg.kd));
 L{end+1} = 'Runtimes: GNU Octave 8.4 on this machine; relative values only. E0-P2: the Phase 2 18-state EKF (logged, no decision).';
 txt = strjoin(L, sprintf('\n'));
 if nargin >= 2 && ~isempty(md_file)
