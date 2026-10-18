@@ -73,14 +73,25 @@ GNSS phase only and reports b_a at t_loss (medians over 5 seeds):
 | exact drag (estimator D2 = truth, kd known) | 0.479 | 6.7 |
 | exact gust model | 0.314 | 4.2 |
 | no gust | 0.035 | 2.0 |
-S_TABLE_PLACEHOLDER
+| A1 with s also held, WP-R truth and models | 0.322 | 4.6 |
+| A1 with s also held, ideal IMU geometry | 0.304 | 4.3 |
 
-- **The gust is the trigger.** Ideal IMU geometry, exact drag or an exact gust model
-  each leave the bias. Removing the gust removes it.
-- **Comparison with WP-G.** In `wpg_diag_cstate`, with s and c both held and exact
-  models, b_a was consistent (0.029 m/s², 1.5σ). A1 holds c but still estimates s,
-  the gyro z scale factor.
-- S_CONCLUSION_PLACEHOLDER
+The last two rows come from `results/wpc_diag_remaining_s.md`
+(`wpc_diag_remaining(10001:10005, ..., [6 7])`).
+
+- **The gust is the trigger.** Removing it removes the bias; every other change
+  tested leaves it.
+- **Comparison with WP-G.** In `wpg_diag_cstate` (case S2), b_a was consistent
+  (0.029 m/s², 1.5σ). That case combined four things: ideal IMU truth, exact gust and
+  drag models, s, c and kd held, and no A1 tilt noise.
+- **No single change tested here is enough.** In A1, none of these alone brings b_a
+  down: ideal IMU geometry, exact drag with kd known, an exact gust model, or
+  holding s as well. All of them leave 0.30–0.48 m/s².
+- **Not isolated.** The source of the remaining bias was not found. The pieces that
+  together give consistency in S2 have not been taken apart one by one inside A1. A
+  candidate not yet tested is the A1 tilt noise itself, which weakens the separation
+  of tilt and b_a during the heading manoeuvre.
+- **Small sample.** These are 5-seed medians; read them as indications.
 
 ## Truth-model PCRB: checks and choices
 
