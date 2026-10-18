@@ -1,10 +1,12 @@
-function txt = wpc_diag_remaining(seeds, md_file)
+function txt = wpc_diag_remaining(seeds, md_file, cases)
 %WPC_DIAG_REMAINING What still biases b_a at t_loss in A1 (logged only, no decision).
 %   txt = WPC_DIAG_REMAINING(seeds, md_file): GNSS phase only (run ends at
 %   t_loss), A1 (WPC_ESTIMATORS) in five truths/models: the WP-R ones; ideal IMU
 %   geometry in the truth; exact drag (estimator D2 = truth); exact gust model;
-%   no gust. Medians over the seeds of A1's b_a residual at t_loss, absolute and
-%   in sigma.
+%   no gust; then A1 with the gyro z scale s also held (prior std 1e-9) in the
+%   WP-R truth and with ideal IMU geometry. cases (optional) selects rows
+%   (default all). Medians over the seeds of A1's b_a residual at t_loss,
+%   absolute and in sigma.
 root = add_project_paths();
 addpath(fullfile(root, 'experiments', 'wpr'));
 addpath(fullfile(root, 'experiments', 'wpc'));
@@ -13,15 +15,19 @@ w0 = wpr_params(p0);
 c = wpc_params(p0, w0);
 ix = wpr_index();
 names = {'WP-R truth and models', 'ideal IMU geometry (truth)', 'exact drag (estimator D2 = truth)', ...
-    'exact gust model (estimator sigma, tau = truth)', 'no gust'};
+    'exact gust model (estimator sigma, tau = truth)', 'no gust', ...
+    'A1 with s held, WP-R truth and models', 'A1 with s held, ideal IMU geometry (truth)'};
+if nargin < 3 || isempty(cases)
+    cases = 1:numel(names);
+end
 L = {'A1 at t_loss (GNSS phase only), medians over the seeds. Logged diagnostic, no decision.', ''};
 L{end+1} = '| case | b_a residual [m/s^2] | b_a residual [sigma] |';
 L{end+1} = '|---|---|---|';
-for i = 1:numel(names)
+for i = cases(:).'
     p = p0;
     p.proto2d.t_end = p.outage.t_loss;
     switch i
-        case 2
+        case {2, 7}
             p.imu.acc.scale_bound = 0;
             p.imu.acc.cross_axis_bound = 0;
             p.imu.gyro.scale_bound = 0;
@@ -37,6 +43,9 @@ for i = 1:numel(names)
     w.est = w0.est;                 % estimator priors as WP-R (s, c, kd)
     if i == 3
         w.est.sig0_kd = 1e-9;       % kd known: truth D2 = estimator D2
+    end
+    if i >= 6
+        w.est.sig0_s = 1e-9;        % s held at 0
     end
     v = zeros(numel(seeds), 2);
     for j = 1:numel(seeds)
