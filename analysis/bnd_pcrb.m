@@ -10,7 +10,8 @@ function r = bnd_pcrb(lin, nom, b, opt)
 %                   the heading by mag_acc (1 sigma)
 %     mag_cal       keep the GNSS-phase information on b_m at t_loss (M5)
 %     keep_wd       keep the GNSS-phase information on wd at t_loss (W1)
-%     uplink        [] or the ground-station wind accuracy [m/s] (W2, after t_loss)
+%     uplink        [] or the ground-station wind accuracy [m/s] (W2, after t_loss);
+%                   per-sample noise uplink^2 + b.uplink_extra^2 + opt.uplink_extra_var
 %     wd_prior      [] or the std of a wind-rate prior fused at t_loss (W3) [m/s^2]
 %     closed_loop   store the error map from t_loss (for E)
 %   Recursion on the grid of lin: at each point the measurements (accelerometer and
@@ -45,7 +46,7 @@ Ra.mag = b.mag_density^2/b.dt*ones(3, 1);
 Ra.baro = b.baro_density^2/b.dt;
 Ra.gnss = [b.gnss_white^2; b.gnss_white^2; b.gnss_white_v^2];
 if ~isempty(opt.uplink)
-    Ra.uplink = (opt.uplink^2 + b.uplink_extra^2)*ones(2, 1);
+    Ra.uplink = (opt.uplink^2 + b.uplink_extra^2 + opt.uplink_extra_var)*ones(2, 1);
 end
 for k = 1:N
     tk = lin.t(k);
