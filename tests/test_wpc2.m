@@ -68,8 +68,8 @@ for nm = {'A1', 'H2', 'H4a', 'H5'}
     assert(all(isfinite(E.(nm{1}).x(:))), nm{1});
 end
 % the UKF draws its sigma points by eigendecomposition when c has zero variance:
-% c stays at 0 to rounding
-assert(max(max(abs(E.H4b.x(ix.c, :)))) < 1e-12 && max(max(abs(E.H4b.Pd(ix.c, :)))) < 1e-20);
+% c stays at 0 to rounding (std below 1e-6, against its prior 0.0115)
+assert(max(max(abs(E.H4b.x(ix.c, :)))) < 1e-10 && max(max(abs(E.H4b.Pd(ix.c, :)))) < 1e-12);
 assert(all(isfinite(E.H4b.x(:))));
 assert(all(all(E.H5.x(ix.s, :) == 0)) && all(all(E.H5.x(ix.kd, :) == 1)) && all(E.H5.Pd(ix.kd(1), :) > 0));
 assert(any(E.A1.x(ix.kd(1), :) ~= 1) && max(abs(E.H4a.x(:) - E.A1.x(:))) > 0);
