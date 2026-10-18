@@ -21,6 +21,7 @@ function D = wpr_simulate(p, w, seed)
 %       t_loss (column 1 = filtered state at t_loss; Xp, Pp column 1 unused)
 %     e0.x_loss, e0.P_loss (filtered at t_loss); e0.time (s, filter only)
 %     pcrb.Ppp (2 x 2 x nl), pcrb.Pd (23 x nl)
+%     xt_k (23 x nk) true state after every step (for the truth-model PCRB, WP-C)
 q = p.proto2d;
 ix = wpr_index();
 dt = p.sim.dt_filter;
@@ -115,6 +116,7 @@ D.e0.Pf = zeros(ix.n, ix.n, ns);
 D.e0.Pp = zeros(ix.n, ix.n, ns);
 D.pcrb.Ppp = zeros(2, 2, nl);
 D.pcrb.Pd = zeros(ix.n, nl);
+D.xt_k = zeros(ix.n, nk);
 D = log_sample(D, 1, xtp, xh, P, Pb, ix);
 t_filter = 0;
 jl = 1;
@@ -150,6 +152,7 @@ for k = 1:nk
     Phi = wpr_jac(xtp, gyro, et);
     Pb = Phi*Pb*Phi.' + et.Qd;
     xtp = true23(xt, f_body, beta, bgm, dT);
+    D.xt_k(:, k) = xtp;
     [~, H, Rm] = wpr_meas(xtp, et, 'accmag');
     Pb = joseph(Pb, H, Rm);
     if ~isempty(z_g)
