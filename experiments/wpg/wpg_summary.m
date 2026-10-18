@@ -5,7 +5,7 @@ function [S, txt] = wpg_summary(res, md_file)
 %   is in the band), nees (mean at t_eval), med, rms (current error at t_eval),
 %   red (1 - median/median(E0)), gap, ba_sig (median b_a residual at t_loss in
 %   sigma), ba_ok (share of seeds below g.ba_sigma_ok), kd_loss, kd_end (median
-%   max-axis kd error), time (median filter seconds per run), and the three conditions and success (G1-G3).
+%   max-axis kd error), wbar (median mean-wind error at t_loss and t_eval), time (median filter seconds per run), and the three conditions and success (G1-G3).
 %   S.pcrb, S.success (WP-G), S.N.
 g = res.g;
 names = res.names;
@@ -36,6 +36,7 @@ for k = 1:numel(names)
     kdl = zeros(N, 1);
     kde = zeros(N, 1);
     tf = zeros(N, 1);
+    wb = zeros(N, 1 + ne);
     for s = 1:N
         o = R(s).est.(nm);
         d = o.x_hat(1:2, :) - R(s).x_true(1:2, :);
@@ -48,6 +49,10 @@ for k = 1:numel(names)
         kdl(s) = max(abs(o.x_hat(ix.kd, jloss) - R(s).x_true(ix.kd, jloss)));
         kde(s) = max(abs(o.x_hat(ix.kd, end) - R(s).x_true(ix.kd, end)));
         tf(s) = o.time;
+        jj = [jloss, jl];
+        for i = 1:numel(jj)
+            wb(s, i) = norm(o.x_hat(ix.wbar, jj(i)) - R(s).x_true(ix.wbar, jj(i)));
+        end
     end
     mn = mean(nees, 1);
     r.nees_series = mn;
@@ -62,6 +67,7 @@ for k = 1:numel(names)
     r.kd_loss = median(kdl);
     r.kd_end = median(kde);
     r.time = median(tf);
+    r.wbar = median(wb, 1);
     S.(nm) = r;
 end
 for k = 1:numel(names)
@@ -104,6 +110,8 @@ for k = 1:numel(names)
         yn{1 + r.c_nees}, yn{1 + r.c_gap}, yn{1 + r.c_err}, sc, r.time); %#ok<AGROW>
 end
 L{end+1} = '';
+L{end+1} = sprintf('Mean-wind error, median [m/s] at t_loss / %d / %d s: %s.', g.t_eval, ...
+    strjoin(cellfun(@(nm) sprintf('%s %.2f / %.2f / %.2f', nm, S.(nm).wbar), names, 'UniformOutput', false), '; '));
 L{end+1} = 'G3c: logged only (G3 + gyro cross-axis c as consider parameters). Runtimes: GNU Octave 8.4, relative values only.';
 txt = strjoin(L, sprintf('\n'));
 if nargin >= 2 && ~isempty(md_file)
