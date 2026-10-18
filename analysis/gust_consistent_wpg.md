@@ -122,4 +122,4 @@ results = runtests('tests/test_wpg.m')
 
 - **Octave run time.** About 1.5 h on 4 processes (`wpg_monte_carlo` on
   `g.seeds(i:4:end)`, then `wpr_merge`).
-- **Tests (Octave 8.4).** `test_wpg`: all 7 sections pass.
+- **Tests (Octave 8.4).** `test_wpg`: 7/7 sections pass, both in one process and with each section in a fresh process.
