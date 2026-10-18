@@ -45,6 +45,7 @@ for k = 1:numel(names)
     nees = zeros(N, numel(t));
     e = zeros(N, ne);
     ba = zeros(N, 1);
+    bam = zeros(N, 1);
     tf = zeros(N, 1);
     dc = [0 0];
     for s = 1:N
@@ -56,6 +57,7 @@ for k = 1:numel(names)
         e(s, :) = sqrt(sum(d(:, jl).^2, 1));
         db = o.x_hat(ix.ba, jloss) - Rc(s).x_true(ix.ba, jloss);
         ba(s) = norm(db)/sqrt(sum(o.P_diag(ix.ba, jloss)));
+        bam(s) = norm(db);
         tf(s) = o.time;
         if isfield(o, 'dc')
             dc = max(dc, o.dc);
@@ -72,6 +74,7 @@ for k = 1:numel(names)
     r.gap_wpr = (r.rms - S.wpr_pcrb)./S.wpr_pcrb;
     r.ba_sig = median(ba);
     r.ba_ok = mean(ba < c.ba_sigma_ok);
+    r.ba_abs = median(bam);
     r.time = median(tf);
     r.dc = dc;
     S.(nm) = r;
@@ -124,8 +127,8 @@ else
     L{end+1} = sprintf('**Inconsistency removed by %s** (first step with NEES share >= %.0f%% and b_a <= %g sigma).', S.removed_by, 100*c.nees_frac_min, c.ba_sigma_ok);
 end
 L{end+1} = '';
-L{end+1} = sprintf('| estimator | NEES in band [%% of time] | NEES mean %d / %d s | b_a at t_loss [sigma] median (share < 2) | current error median [m] | RMS [m] | vs E0 | gap to truth-model PCRB | gap to WP-R PCRB | conditions NEES / gap / error | success | filter [s/run] |', c.t_eval, c.t_eval);
-L{end+1} = '|---|---|---|---|---|---|---|---|---|---|---|---|';
+L{end+1} = sprintf('| estimator | NEES in band [%% of time] | NEES mean %d / %d s | b_a at t_loss [sigma] median (share < 2) | b_a at t_loss [m/s^2] median | current error median [m] | RMS [m] | vs E0 | gap to truth-model PCRB | gap to WP-R PCRB | conditions NEES / gap / error | success | filter [s/run] |', c.t_eval);
+L{end+1} = '|---|---|---|---|---|---|---|---|---|---|---|---|---|';
 rows = [c.ref_names, {'A1', 'A2', 'A3', 'A4'}];
 for k = 1:numel(rows)
     nm = rows{k};
@@ -138,8 +141,8 @@ for k = 1:numel(rows)
     if strcmp(nm, 'A4')
         lab = sprintf('A4 (OC on %s)', S.best);
     end
-    L{end+1} = sprintf('| %s | %.0f%% | %.2f / %.2f | %.1f (%.0f%%) | %.1f / %.1f | %.1f / %.1f | %+.0f%% / %+.0f%% | %+.0f%% / %+.0f%% | %+.0f%% / %+.0f%% | %s / %s / %s | %s | %.0f |', ...
-        lab, 100*r.nees_frac, r.nees, r.ba_sig, 100*r.ba_ok, r.med, r.rms, 100*r.red, 100*r.gap_tm, 100*r.gap_wpr, ...
+    L{end+1} = sprintf('| %s | %.0f%% | %.2f / %.2f | %.1f (%.0f%%) | %.3f | %.1f / %.1f | %.1f / %.1f | %+.0f%% / %+.0f%% | %+.0f%% / %+.0f%% | %+.0f%% / %+.0f%% | %s / %s / %s | %s | %.0f |', ...
+        lab, 100*r.nees_frac, r.nees, r.ba_sig, 100*r.ba_ok, r.ba_abs, r.med, r.rms, 100*r.red, 100*r.gap_tm, 100*r.gap_wpr, ...
         yn{1 + r.c_nees}, yn{1 + r.c_gap}, yn{1 + r.c_err}, sc, r.time); %#ok<AGROW>
 end
 L{end+1} = '';
