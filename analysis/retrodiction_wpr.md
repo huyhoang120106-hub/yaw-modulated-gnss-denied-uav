@@ -103,6 +103,19 @@ and RTS-smoothed errors over the outage, with the smoother run at t_loss + 120 s
 
 ## Source of the inconsistency (logged diagnostic)
 
+> **Correction (WP-G, `analysis/gust_consistent_wpg.md`).** The "ideal IMU
+> geometry" row below kept the gyro cross-axis states c (S_xz, S_yz) free in the
+> estimator, so it did not separate two effects. WP-G's diagnostic
+> (`wpg_diag_cstate`) shows:
+> - the b_a bias travels through c, which drifts to about 6σ under gusts, even with
+>   ideal IMU truth and exact gust and drag models;
+> - the kd drift is a separate gust × quadratic drag × free kd effect.
+>
+> The two bullets "The cause is the gust, not the IMU geometry" and "Mechanism"
+> are therefore incomplete: the gust is needed for both effects, but the b_a
+> channel is the c states. A gust-averaged drag model (WP-G G1) only partly
+> corrects it.
+
 `results/wpr_diag_gust.md` (`wpr_diag_gust(10001:10010)`) runs E0 up to t_loss
 (GNSS phase only) in three truths. The estimator is unchanged. Values are medians.
 
