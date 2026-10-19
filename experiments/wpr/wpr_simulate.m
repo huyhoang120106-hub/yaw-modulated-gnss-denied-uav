@@ -10,6 +10,13 @@ function D = wpr_simulate(p, w, seed)
 %   PCRB: the covariance recursion of the same 23-state model with the Jacobians at
 %   the true state (gyro reading as input), the true gust parameters and kd at its
 %   true value (estimator D2 x kd = truth D2), from E0's initial covariance.
+%   Options (WP-T): w.no_pcrb = true skips the PCRB (D.pcrb NaN); w.lvl (WPT_LEVEL)
+%   replaces the IMU error model of G1 by another level: Gaussian turn-on biases
+%   sqrt(2) erfinv(u) x lvl.sig0_bg / sig0_ba from the same uniform draws, no scale
+%   factor or cross-axis (lvl.scale = false), accelerometer thermal drift x
+%   lvl.acc_thermal, the gyro Gauss-Markov bias from lvl.bg_gm_sig0 at t = 0, and an
+%   accelerometer Gauss-Markov bias (lvl.ba_gm_*) whose draws (2 initial values,
+%   2 x nk increments) follow all the others.
 %
 %   D fields:
 %     seed, t (log grid), k_loss, nk, n_log, em (WPR_MODEL), ie (IMU errors)
@@ -45,9 +52,31 @@ Nbeta = stream_randn(rs, 2, nk);
 Ngnss = stream_randn(rs, 2, nk);
 z_gm = stream_randn(rs, 3, 1);
 Ngm = stream_randn(rs, 3, nk);
+with_pcrb = ~(isfield(w, 'no_pcrb') && w.no_pcrb);
+has_lvl = isfield(w, 'lvl');
 
 ie = imu_draw_errors(p.imu, u_imu);
 ie.cg = w.g1.gyro_thermal*ie.cg;
+bam = zeros(2, 1);
+a_am = 0;
+s_am = 0;
+if has_lvl
+    L = w.lvl;
+    z_am = stream_randn(rs, 2, 1);
+    Nam = stream_randn(rs, 2, nk);
+    if L.turn_on_gauss
+        zu = sqrt(2)*erfinv(u_imu(:));
+        ie.ba0 = L.sig0_ba(:).*zu(1:3);
+        ie.bg0 = L.sig0_bg*zu(16:18);
+    end
+    if ~L.scale
+        ie.Sa = zeros(3);
+        ie.Sg = zeros(3);
+    end
+    ie.ca = L.acc_thermal*ie.ca;
+    [a_am, s_am] = gauss_markov_coeffs(dt, L.ba_gm_tau, sqrt(L.ba_gm_q*L.ba_gm_tau/2));
+    bam = L.ba_gm_sig0*z_am;
+end
 tm = p2d_truth_model(p);
 em = wpr_model(p, w, u_drag, u_gust);
 cm.kp = q.ctrl.wn^2;
@@ -77,6 +106,9 @@ wbar = tm.wbar;
 wg = q.gust.sigma*z_init(1:2);
 beta = p.gnss.sigma_h*z_init(3:4);
 bgm = w.g1.bg_gm_sigma*z_gm;
+if has_lvl
+    bgm = w.lvl.bg_gm_sig0*z_gm;
+end
 xt = [zeros(4, 1); p2d_trim_tilt(wbar + wg, q.psi0, tm); q.psi0; wg];
 fd = p2d_drag(rot2d(q.psi0).'*(-wbar - wg), tm.drag);
 f_body = [fd/tm.m; -tm.g*sqrt(1 + xt(5:6).'*xt(5:6))];
@@ -85,9 +117,12 @@ mag0 = wrap_pi(q.psi0 + p.mag.disturbance + s_mag*z_init(7));
 gnss0 = xt(1:2) + beta + s_gnss*z_init(8:9);
 [xh, P] = wpr_init(acc0, mag0, gnss0, em);
 Pb = P;
-true23 = @(xt, f_body, beta, bgm, dT) [xt(1:7); ie.ba0(1:2) + ie.ca(1:2)*dT + ie.Sa(1:2, :)*f_body; ...
+true23 = @(xt, f_body, beta, bgm, bam, dT) [xt(1:7); ie.ba0(1:2) + ie.ca(1:2)*dT + ie.Sa(1:2, :)*f_body + bam; ...
     ie.bg0 + ie.cg*dT + bgm; wbar; xt(8:9); beta; s_true; c_true; kd_true];
-xtp = true23(xt, f_body, beta, bgm, 0);
+xtp = true23(xt, f_body, beta, bgm, bam, 0);
+if ~with_pcrb
+    Pb = NaN(ix.n);
+end
 
 % --- storage -----------------------------------------------------------------------
 nl = floor(nk/n_log) + 1;
@@ -133,6 +168,10 @@ for k = 1:nk
     [gyro, acc] = p2d_imu(w_cmd, f_body, ie, dT, s_gyro*Ngyro(:, k), s_acc*Nacc(:, k));
     gyro = gyro + bgm;
     bgm = a_gm*bgm + s_gm*Ngm(:, k);
+    if has_lvl
+        acc = acc + bam;
+        bam = a_am*bam + s_am*Nam(:, k);
+    end
     beta = a_beta*beta + s_beta*Nbeta(:, k);
     mag = wrap_pi(xt(7) + p.mag.disturbance + s_mag*Nmag(k));
     z_am = [acc; mag];
@@ -149,15 +188,19 @@ for k = 1:nk
     t_filter = t_filter + toc(tic_f);
 
     % PCRB along the truth (Jacobians at the true state before / after the step)
-    Phi = wpr_jac(xtp, gyro, et);
-    Pb = Phi*Pb*Phi.' + et.Qd;
-    xtp = true23(xt, f_body, beta, bgm, dT);
+    if with_pcrb
+        Phi = wpr_jac(xtp, gyro, et);
+        Pb = Phi*Pb*Phi.' + et.Qd;
+    end
+    xtp = true23(xt, f_body, beta, bgm, bam, dT);
     D.xt_k(:, k) = xtp;
-    [~, H, Rm] = wpr_meas(xtp, et, 'accmag');
-    Pb = joseph(Pb, H, Rm);
-    if ~isempty(z_g)
-        [~, H, Rm] = wpr_meas(xtp, et, 'gnss');
+    if with_pcrb
+        [~, H, Rm] = wpr_meas(xtp, et, 'accmag');
         Pb = joseph(Pb, H, Rm);
+        if ~isempty(z_g)
+            [~, H, Rm] = wpr_meas(xtp, et, 'gnss');
+            Pb = joseph(Pb, H, Rm);
+        end
     end
 
     if k >= k_loss
