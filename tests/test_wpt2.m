@@ -80,3 +80,54 @@ assert(numel(jobs) == 21);
 first = [t2.t.cells([jobs(1:6).cell]).sigma];
 assert(all(abs(first - 1.5) < 1e-12) && all(strcmp({jobs(4:6).set}, 'fixed')));
 assert(sum(strcmp({jobs.set}, 'fresh')) == 9 && sum(strcmp({jobs.set}, 'dev')) == 9);
+
+%% The summary on synthetic runs: rank calibration, paired yaw comparison, attribution rule
+% E0 error e; A1 = 2e and Ct = 2e in scenario H1 (the gap), H4a = e (tilt noise off
+% removes it); in scenario F, A1 = E0 = e (yaw off removes it too).
+ts = t2;
+ts.dev_seeds = 1:60;
+ts.fresh_seeds = 101:140;
+ts.yaw_seeds = 1:60;
+ts.rank = wpt2_rank(60, 0.95, 0.95);
+tl = 60;
+tt = 0:180;
+sd = 1 + max(tt - tl, 0)/10;
+sets = {ts.dev_seeds, ts.fresh_seeds, ts.yaw_seeds};
+made = cell(1, 3);
+for m = 1:3
+    sds = sets{m};
+    runs = struct([]);
+    for s = 1:numel(sds)
+        rs = rand_stream(sds(s));    % the same seed gives the same error in both scenarios
+        e = [sd; sd].*stream_randn(rs, 2, numel(tt));
+        z = zeros(ix.n - 2, numel(tt));
+        Pp = reshape(kron(sd.^2, eye(2)), 2, 2, []);
+        f2 = 2 - (m == 3);           % scenario F (m = 3): A1 = E0
+        est = struct('E0', struct('x_hat', [e; z], 'Ppp', Pp), 'A1', struct('x_hat', [f2*e; z], 'Ppp', Pp), ...
+            'H4a', struct('x_hat', [e; z], 'Ppp', Pp), 'Ct', struct('x_hat', [2*e; z], 'Ppp', Pp));
+        r = struct('seed', sds(s), 't', tt, 't_loss', tl, 'x_true', zeros(ix.n, numel(tt)), 'est', est);
+        if isempty(runs)
+            runs = r;
+        else
+            runs(s) = r;
+        end
+    end
+    made{m} = struct('runs', runs);
+end
+nc = numel(ts.t.cells);
+fx = cell(1, nc);
+for i = 1:nc
+    if abs(ts.t.cells(i).sigma - 1.5) < 1e-12
+        fx{i} = made{3};
+    end
+end
+Rs = wpt2_summary(ts, repmat(made(1), 1, nc), repmat(made(2), 1, nc), fx);
+assert(numel(Rs.T) == nc && Rs.T(1).S.calib_rank == ts.rank && Rs.T(1).S.dev_cover_all == 1);
+y = Rs.yaw(2).A1;                   % G1: sweeps (A1 = 2e) against fixed (A1 = e)
+assert(all(abs(y.red + 1) < 1e-12) && all(y.diff < 0) && all(y.red_ci(2, :) < 0));
+y0 = Rs.yaw(2).E0;                  % E0 = e in both scenarios: no difference
+assert(all(abs(y0.diff) < 1e-12));
+g = Rs.diag(1);
+assert(all(abs(g.gap.red - 0.5) < 1e-12) && all(g.gap_sig));
+assert(isequal(g.removes, [true false true]));
+assert(~isempty(strfind(g.conclusion, 'tilt noise')) && ~isempty(strfind(g.conclusion, 'yaw')));
