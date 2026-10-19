@@ -43,6 +43,13 @@ for i = 1:nc
     end
 end
 [T, txt] = wpt_summary(t, dev, fresh, fullfile(root, 'results', 'wpt_summary.md'));
+for i = 1:numel(T)                  % function handles (k(t)) cannot be saved to a MAT file
+    T(i).S1 = rmfield(T(i).S1, 'kfun');
+    T(i).S = rmfield(T(i).S, 'kfun');
+    if T(i).recal
+        T(i).S2 = rmfield(T(i).S2, 'kfun');
+    end
+end
 cells = t.cells; %#ok<NASGU>
 save(fullfile(root, 'results', 'wpt_summary.mat'), 'T', 'cells', '-v7');
 fig_wpt_tsafe(fullfile(root, 'results', 'wpt_summary.mat'));

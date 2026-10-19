@@ -39,7 +39,8 @@ for j = 1:numel(levels)
         lo(i) = q.p25;
         hi(i) = q.p75;
     end
-    errorbar(ax, sg, med, med - lo, hi - med, 'Color', colors{j}, 'LineStyle', 'none', 'LineWidth', 1);
+    he = errorbar(ax, sg, med, med - lo, hi - med);
+    set(he, 'Color', colors{j}, 'LineStyle', 'none', 'LineWidth', 1);
     h(j) = plot(ax, sg, med, marks{j}, 'Color', colors{j}, 'MarkerFaceColor', colors{j}, 'LineWidth', 1.5, 'MarkerSize', 7);
     rc = [r.recal];
     if any(rc)
