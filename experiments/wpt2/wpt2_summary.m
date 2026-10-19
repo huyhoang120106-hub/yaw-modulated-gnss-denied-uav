@@ -10,19 +10,24 @@ function [R, txt] = wpt2_summary(t2, dev, fresh, fixed, md_file)
 %     R.yaw(l)  Part 2 per level: estimator A1 and E0, medians and paired differences
 %     R.diag(l) Part 3 per level of t2.diag_levels: 8 medians, gap, residual gaps,
 %               conclusion
+%   Cells whose fresh{i} is empty are left out of Part 1 (partial summary).
 %   txt is the Markdown report, also written to md_file when given.
 c = t2.t.cells;
 nc = numel(c);
 c3 = t2.t.c3;
 c3.calib_rank = t2.rank;
 c3.fresh_seeds = t2.fresh_seeds;
+R.T = struct([]);
 for i = 1:nc
+    if isempty(fresh{i})
+        continue;
+    end
     S = wpc3_summary(dev{i}, fresh{i}, c3);
     r = struct('name', c(i).name, 'level', c(i).level, 'sigma', c(i).sigma, 'S', S, 'recal', false);
-    if i == 1
+    if isempty(R.T)
         R.T = r;
     else
-        R.T(i) = r;
+        R.T(end + 1) = r;
     end
 end
 tau = c3.t_eval;
@@ -151,7 +156,7 @@ L{end+1} = sprintf('WP-T2. Criterion analysis/decision_criterion_wpt2.md. Calibr
     t2.rank, numel(t2.dev_seeds), 100*t2.q_conf, 100*t2.q, numel(t2.fresh_seeds), min(t2.fresh_seeds), max(t2.fresh_seeds));
 L{end+1} = '';
 ok = arrayfun(@(r) r.S.success, T);
-L{end+1} = sprintf('**Part 1: %d of %d cells pass.**', sum(ok), numel(T));
+L{end+1} = sprintf('**Part 1: %d of %d cells pass** (%d of %d cells summarized).', sum(ok), numel(T), numel(T), numel(t2.t.cells));
 L{end+1} = '';
 L{end+1} = '| cell | k(t) knots 0/30/60/90/120 s | dev cover 60 / 120 s | fresh 60 s [CP 95%] | fresh 120 s [CP 95%] | result |';
 L{end+1} = '|---|---|---|---|---|---|';
