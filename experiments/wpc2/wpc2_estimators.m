@@ -8,6 +8,8 @@ function E = wpc2_estimators(D, p, w, c2, names)
 %     H4a  no added tilt noise (qc = 0)
 %     H4b  unscented filter on A1's model (WPR_UKF_STEP, c held, tilt noise added)
 %     H5   s and kd also held (consider parameters)
+%     Ct   (WP-T2) c estimated as in E0, with A1's tilt noise (WPC_STEP opt.tilt)
+%     E0r  (WP-T2) c estimated, no tilt noise: E0 replayed (= the in-loop E0)
 %   E.(name): x, Pd (23 x nl), Ppp (2 x 2 x nl), time. Reads the sensor data only.
 ix = wpr_index();
 for i = 1:numel(names)
@@ -26,6 +28,12 @@ for i = 1:numel(names)
                 ukf = true;
             case 'H5'
                 opt.consider = [ix.s, ix.kd];
+            case 'Ct'
+                opt.no_c = false;
+                opt.tilt = true;
+            case 'E0r'
+                opt.no_c = false;
+                opt.qc = 0;
             otherwise
                 error('wpc2_estimators:name', 'Unknown variant ''%s''.', parts{j});
         end
@@ -40,8 +48,10 @@ ix = wpr_index();
 nk = D.nk;
 nl = numel(D.t);
 [x, P] = wpr_init(D.z0{1}, D.z0{2}, D.z0{3}, em);
-P(ix.c, :) = 0;
-P(:, ix.c) = 0;
+if opt.no_c
+    P(ix.c, :) = 0;
+    P(:, ix.c) = 0;
+end
 R.x = zeros(ix.n, nl);
 R.Pd = zeros(ix.n, nl);
 R.Ppp = zeros(2, 2, nl);

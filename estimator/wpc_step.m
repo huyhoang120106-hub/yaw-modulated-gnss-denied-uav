@@ -10,6 +10,8 @@ function [x, P, dc] = wpc_step(x, P, gyro, z_am, z_gnss, em, opt)
 %     opt.oc        [] or the analytic null space at the start and end of the
 %                   step, {N0, N1} (23 x 4 each, WPC_NULL): Phi and H replaced by
 %                   their minimum-norm corrections with Phi N0 = N1 and H N1 = 0
+%     opt.tilt      (optional, WP-T2 Ct) true: the tilt process noise opt.qc r^2
+%                   is added also when c is estimated (opt.no_c false)
 %     opt.dryden    (optional, WP-C2 H2) [L_u, V_min]: the filter's gust time
 %                   constant is L_u/max(|vr|, V_min) at the current estimate
 %                   (decay, Jacobian and process noise of the gust follow it)
@@ -34,7 +36,7 @@ if ~isempty(opt.oc)
 end
 x = wpr_fx(x, gyro, em);
 Q = em.Qd;
-if opt.no_c
+if opt.no_c || (isfield(opt, 'tilt') && opt.tilt)
     r = gyro(3) - x(ix.bg(3));
     Q(ix.th, ix.th) = Q(ix.th, ix.th) + opt.qc*r^2*em.dt*eye(2);
 end
