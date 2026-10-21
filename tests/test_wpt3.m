@@ -61,3 +61,45 @@ assert(sum(strcmp({jh.set}, 'dev')) == 5 && sum(strcmp({jh.set}, 'fresh')) == 9)
 assert(~any(strcmp({t3.t2.t.cells([jh(strcmp({jh.set}, 'dev')).cell]).level}, 'G0')));
 ja = wpt3_jobs(t3, 'p2', 'A1');
 assert(numel(ja) == 9 && all(strcmp({ja.set}, 'fresh')));
+
+%% The summary on synthetic runs: A1h >= best rule, win decision, Part 2 with A1h
+% E0 error e, A1 = 1.3 e, A1h = e in G1 (A1h >= best); in G2 A1h = 1.5 e (worse).
+tl = 60;
+tt = 0:180;
+sd = 1 + max(tt - tl, 0)/10;
+fac = {[1 1 1], [1 1.3 1], [1 1.3 1.5]};    % G0, G1, G2: [E0 A1 A1h]
+p1 = cell(1, 3);
+for l = 1:3
+    runs = struct([]);
+    for s = 1:60
+        rs = rand_stream(s);
+        e = [sd; sd].*stream_randn(rs, 2, numel(tt));
+        z = zeros(ix.n - 2, numel(tt));
+        Pp = reshape(kron(sd.^2, eye(2)), 2, 2, []);
+        f = fac{l};
+        est = struct('E0', struct('x_hat', [f(1)*e; z], 'Ppp', Pp), 'A1', struct('x_hat', [f(2)*e; z], 'Ppp', Pp), ...
+            'A1h', struct('x_hat', [f(3)*e; z], 'Ppp', 1.5^2*Pp));
+        r = struct('seed', s, 't', tt, 't_loss', tl, 'x_true', zeros(ix.n, numel(tt)), 'est', est);
+        if isempty(runs)
+            runs = r;
+        else
+            runs(s) = r;
+        end
+    end
+    p1{l} = struct('runs', runs);
+end
+ts = t3;
+ts.dev_seeds = 1:60;
+ts.fresh_seeds = 1:60;
+ts.rank = wpt2_rank(60, 0.95, 0.5);
+nc = numel(ts.t2.t.cells);
+fr = cell(1, nc);
+fr{1} = p1{2};
+Rs = wpt3_summary(ts, p1, 'A1h', fr, fr);
+assert(all(Rs.p1(1).holds) && all(abs(Rs.p1(1).vs_e0.red) < 1e-12));
+assert(all(Rs.p1(2).holds) && all(abs(Rs.p1(2).vs_e0.red) < 1e-12) && all(Rs.p1(2).vs_a1.red_ci(1, :) > 0));
+assert(~any(Rs.p1(3).holds) && ~Rs.wins);
+% Part 2 reads the A1h estimates: its covariance is 1.5^2 Ppp, so k(t) sits below the A1 one
+assert(numel(Rs.T) == 1 && strcmp(Rs.T(1).name, ts.t2.t.cells(1).name));
+Ra = wpt3_summary(ts, p1, 'A1', fr, fr);
+assert(all(Rs.T(1).S.kreq <= Ra.T(1).S.kreq + 1e-12) && any(Rs.T(1).S.kreq < Ra.T(1).S.kreq));
