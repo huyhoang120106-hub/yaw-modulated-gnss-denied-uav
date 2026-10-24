@@ -3,7 +3,8 @@ function [R, txt] = wps_run_all(stage, partial)
 %   [R, txt] = WPS_RUN_ALL('A') summarizes Part A (results/wps_A_summary.md, .mat,
 %   fig_wps_policies.png, fig_wps_since.png) and prints the chosen policies.
 %   WPS_RUN_ALL('B') Part B (needs the Part A summary), WPS_RUN_ALL('C') Part C
-%   (results/wps_C_summary.md, .mat, fig_wps_tsafe.png), WPS_RUN_ALL('D') Part D.
+%   (results/wps_C_summary.md, .mat, fig_wps_tsafe.png), WPS_RUN_ALL('D') Part D,
+%   WPS_RUN_ALL('E') Part E (needs the Part A and Part C summaries).
 %   The runs are made by WPS_RUN over WPS_JOBS (parallel workers); their part files
 %   are merged here in memory. partial = true (default false) accepts incomplete
 %   jobs (development checks only; the reported summaries need every seed).
@@ -75,6 +76,20 @@ switch stage
         save_txt(rf('wps_C_summary.md'), txt);
         save(rf('wps_C_summary.mat'), 'R', 'T', 'cells', '-v7');
         fig_wpt_tsafe(rf('wps_C_summary.mat'), rf('fig_wps_tsafe.png'), sprintf('%s (A1)', strrep(A.R.best, '_', ' ')));
+    case 'E'
+        A = load(rf('wps_A_summary.mat'));
+        C = load(rf('wps_C_summary.mat'));
+        jobs = wps_jobs(s, 'E', A.R);
+        runs = cell(1, numel(jobs));
+        kc = struct('knots', {}, 'k', {});
+        for i = 1:numel(jobs)
+            runs{i} = job_runs(jobs(i), rf, partial);
+            S = C.T(strcmp({C.T.name}, jobs(i).cell)).S;
+            kc(i) = struct('knots', S.knots, 'k', S.k);
+        end
+        [R, txt] = wps_summary_e(s, runs, kc);
+        save_txt(rf('wps_E_summary.md'), txt);
+        save(rf('wps_E_summary.mat'), 'R', '-v7');
     case 'D'
         A = load(rf('wps_A_summary.mat'));
         [R, txt] = wps_summary_d(s, A.R);
