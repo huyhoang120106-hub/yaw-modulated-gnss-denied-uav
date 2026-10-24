@@ -39,7 +39,11 @@ for sd = seeds(:).'
         continue;
     end
     t0 = tic;
-    out = wps_simulate(p, w, s, sd, pols, ests, struct('delta', job.delta));
+    opt = struct('delta', job.delta);
+    if isfield(job, 'trunk')
+        opt.trunk = job.trunk;
+    end
+    out = wps_simulate(p, w, s, sd, pols, ests, opt);
     out.wall = toc(t0);
     if isempty(res.runs)
         res.runs = out;

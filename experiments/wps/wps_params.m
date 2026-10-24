@@ -41,6 +41,13 @@ s.mag_sigma = p.mag.heading_noise*cos(p.mag.inclination);   % [-] ASSUMPTION: pe
 s.mag_eps = 1e-6;                   % [rad] ASSUMPTION: numerical, central-difference step of the 3-axis Jacobian
 s.b_names = {'E0', 'E0on', 'A1', 'A1on'};   % SOURCE: criterion file, E0 (in the loop, OFF) and the replays
 
+% --- Part E: landing recalibration (analysis/decision_criterion_wps_E.md) ----------
+s.land_after = [20 40];             % [s] SOURCE: user, landing at t_loss + 20 s and + 40 s
+s.land_dur = 10;                    % [s] SOURCE: user, 10 s on the ground
+s.land_Ts = w.T_ramp;               % [s] SOURCE: criterion file E, stop over 5 s (mirror of the path take-off ramp)
+s.tau_contact = 0.1;                % [s] ASSUMPTION: tilt relaxation to the level ground on contact
+s.zupt_sigma = 0.02;                % [m/s] ASSUMPTION: zero-velocity update noise per axis
+
 % --- Part C: overbound with the chosen policy ---------------------------------------
 s.dev_seeds = 70201:70500;          % [-] SOURCE: user, 300 development seeds
 s.fresh_seeds = 70501:70700;        % [-] SOURCE: user, 200 new fresh seeds

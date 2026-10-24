@@ -1,4 +1,4 @@
-function [x, P] = wps_ekf_step(x, P, gyro, acc, zm, zg, em, o)
+function [x, P] = wps_ekf_step(x, P, gyro, acc, zm, zg, em, o, ground)
 %WPS_EKF_STEP One step of E0 or A1 (23 states, WPR_INDEX) in one function (WP-S).
 %   [x, P] = WPS_EKF_STEP(x, P, gyro, acc, zm, zg, em, o): the model of
 %   WPR_EKF_STEP (E0) and of WPC_STEP with opt.no_c (A1), written out in one
@@ -14,10 +14,18 @@ function [x, P] = wps_ekf_step(x, P, gyro, acc, zm, zg, em, o)
 %   A1's c states are held by their zero covariance (WPC_INIT); no gain reaches them.
 %   The constant parts (WPS_EKF_CONSTS) are computed here when o lacks them; pass
 %   o = WPS_EKF_CONSTS(em, o) to compute them once per run.
+%   ground (optional, default false; WP-S Part E): the vehicle stands on level
+%   ground. Process: p and v held (contact), tilt and heading from the gyros as in
+%   flight. Measurements: accelerometer h = b_a - g R' theta (leveling) instead of
+%   the drag model, the magnetometer as in flight, and v = 0 with noise
+%   o.zupt_sigma per axis (zero-velocity update).
 dt = em.dt;
 g = em.g;
 m = em.m;
 dm = em.drag;
+if nargin < 9
+    ground = false;
+end
 if ~isfield(o, 'Phi0')
     o = wps_ekf_consts(em, o);
 end
@@ -49,9 +57,13 @@ Phi(5:6, 10:12) = [-RS, RS*c2]*dt;
 Phi(5:6, 20:21) = (-RS*r)*dt;
 Phi(7, 12) = (-(1 - x(19)))*dt;
 Phi(7, 19) = (-r)*dt;
-ac = g*x(5:6) + R*fd/m;
-x(1:2) = x(1:2) + dt*x(3:4) + (0.5*dt^2)*ac;
-x(3:4) = x(3:4) + dt*ac;
+if ground
+    Phi(1:4, :) = o.I23(1:4, :);
+else
+    ac = g*x(5:6) + R*fd/m;
+    x(1:2) = x(1:2) + dt*x(3:4) + (0.5*dt^2)*ac;
+    x(3:4) = x(3:4) + dt*ac;
+end
 x(5:6) = x(5:6) + dt*[-cp*wxy(2) - sn*wxy(1); -sn*wxy(2) + cp*wxy(1)];
 x(7) = x(7) + dt*(1 - x(19))*r;
 x(15:16) = em.gust_a*x(15:16);
@@ -87,7 +99,21 @@ if o.mag3
 else
     res = [acc - (fd/m + x(8:9)); wrap_pi(zm - x(7))];
 end
-[x, P] = update(x, P, res, H, o.Ram, o.I23);
+if ground
+    % leveling and zero-velocity update replace the drag model
+    H(1:2, :) = 0;
+    H(1, 8) = 1;
+    H(2, 9) = 1;
+    H(1:2, 5:6) = -g*R.';
+    H(1:2, 7) = -g*[-sn, cp; -cp, -sn]*x(5:6);
+    nz = size(H, 1);
+    H(nz + (1:2), 3:4) = o.I2;
+    res(1:2) = acc - (x(8:9) - g*(R.'*x(5:6)));
+    res(nz + (1:2)) = -x(3:4);
+    [x, P] = update(x, P, res, H, blkdiag(o.Ram, o.zupt_sigma^2*o.I2), o.I23);
+else
+    [x, P] = update(x, P, res, H, o.Ram, o.I23);
+end
 if ~isempty(zg)
     [x, P] = update(x, P, zg - x(1:2) - x(17:18), o.Hg, em.R_gnss, o.I23);
 end

@@ -5,10 +5,12 @@ function jobs = wps_jobs(s, stage, chosen)
 %   chosen.best_b, estimators E0, E0on, A1, A1on.
 %   jobs = WPS_JOBS(s, 'C', chosen): Part C, the 9 cells x {dev, fresh}, policy
 %   chosen.best, estimators E0 and A1.
+%   jobs = WPS_JOBS(s, 'E', chosen): Part E, one job per level, policy chosen.best
+%   (trunk) and its landing variants at t_loss + s.land_after, E0 and A1.
 %   Fields: stage, level, sigma, cell (name), set, delta, pols (names), ests (names),
-%   seeds.
+%   seeds, trunk (the policy the shared part flies).
 jobs = struct('stage', {}, 'level', {}, 'sigma', {}, 'cell', {}, 'set', {}, 'delta', {}, ...
-    'pols', {}, 'ests', {}, 'seeds', {});
+    'pols', {}, 'ests', {}, 'seeds', {}, 'trunk', {});
 pall = wps_policies(s);
 switch stage
     case 'A'
@@ -32,6 +34,14 @@ switch stage
                 jobs(end + 1) = job('C', c.level, c.sigma, c.name, sets{k}, 0, {chosen.best}, {'E0', 'A1'}, seeds{k}); %#ok<AGROW>
             end
         end
+    case 'E'
+        pl = [{chosen.best}, arrayfun(@(a) sprintf('%s_L%d', chosen.best, a), s.land_after, 'UniformOutput', false)];
+        for l = 1:numel(s.levels)
+            j = job('E', s.levels{l}, s.sigma, sprintf('%s_su%03d', s.levels{l}, round(100*s.sigma)), ...
+                'E', 0, pl, {'E0', 'A1'}, s.seeds);
+            j.trunk = chosen.best;
+            jobs(end + 1) = j; %#ok<AGROW>
+        end
     otherwise
         error('wps_jobs:stage', 'Unknown stage ''%s''.', stage);
 end
@@ -39,5 +49,5 @@ end
 
 function j = job(stage, level, sigma, cell, set, delta, pols, ests, seeds)
 j = struct('stage', stage, 'level', level, 'sigma', sigma, 'cell', cell, 'set', set, 'delta', delta, ...
-    'pols', {pols}, 'ests', {ests}, 'seeds', seeds);
+    'pols', {pols}, 'ests', {ests}, 'seeds', seeds, 'trunk', 'P0');
 end

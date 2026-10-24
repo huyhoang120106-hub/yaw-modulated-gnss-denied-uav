@@ -23,7 +23,18 @@ function out = wps_simulate(p, w, s, seed, pols, ests, opt)
 %   Policies that share the flight up to some step are simulated once up to it and
 %   branched there (the trunk flies P0); the result equals separate runs.
 %   opt (optional): delta (default 0), t_loss and t_draw (tests), legacy (tests:
-%   one run on the WPR_REFERENCE path of w, with p.outage.t_loss, as WPR_SIMULATE).
+%   one run on the WPR_REFERENCE path of w, with p.outage.t_loss, as WPR_SIMULATE),
+%   trunk (name of the policy the shared part flies; default P0; another trunk
+%   only branches its landing variants).
+%   Landing (Part E, analysis/decision_criterion_wps_E.md): a policy with pol.land
+%   finite (WPS_POLICIES '<name>_L<s>') stops at t_l = t_loss + pol.land over
+%   s.land_Ts (minimum jerk), stays s.land_dur on the ground (truth: position
+%   fixed, zero velocity, tilt relaxing to the level ground with s.tau_contact,
+%   specific force -g R' theta; estimators: WPS_EKF_STEP ground mode with the
+%   zero-velocity update and leveling), takes off over w.T_ramp and continues the
+%   delayed path; the heading is held from t_l to the end of the take-off, then
+%   the post-loss sweeps resume phase-continuously. Full states at t_l and at
+%   lift-off: x_true_land, est.(name).x_hat_land (23 x 2; NaN without landing).
 %   out: seed, t_loss, t_det, delta, alpha, d_psi, params, pol(i) with name, t
 %   (s.log_tau after t_loss), x_true (2 x nt position), x_true_full (23 x numel
 %   s.full_tau), est.(name) (x_hat, Ppp, P_diag over s.log_tau for the position;
@@ -158,10 +169,16 @@ C.ntau = numel(s.log_tau);
 C.jfull = round(s.full_tau) + 1;
 C.J_zz = s.J_zz;
 C.mag3 = any([ests.mag3]);
+C.land_Ts = s.land_Ts;
+C.land_dur = s.land_dur;
+C.land_Tr = w.T_ramp;
+C.ec = exp(-dt/s.tau_contact);
+C.V = w.V;
+C.u = [cos(w.course); sin(w.course)];
 C.ests = ests;
 for e = 1:numel(ests)
     C.opts(e) = wps_ekf_consts(em, struct('qc', ests(e).qc, 'mag3', ests(e).mag3, 'Bn', Bn, ...
-        'R_m3', s.mag_sigma^2*eye(3), 'h_eps', s.mag_eps));
+        'R_m3', s.mag_sigma^2*eye(3), 'h_eps', s.mag_eps, 'zupt_sigma', s.zupt_sigma));
 end
 % base path: the WP-R path with the figure-eight heading held at psi0 (no pre-sweep)
 qb = q;
@@ -200,20 +217,24 @@ for e = 1:numel(ests)
 end
 S.log.x_true = zeros(2, C.ntau);
 S.log.x_true_full = zeros(ix.n, numel(C.jfull));
+S.log.x_true_land = NaN(ix.n, 2);
 for e = 1:numel(ests)
     S.log.est(e) = struct('x_hat', zeros(2, C.ntau), 'Ppp', zeros(2, 2, C.ntau), 'P_diag', zeros(2, C.ntau), ...
-        'x_hat_full', zeros(ix.n, numel(C.jfull)), 'P_diag_full', zeros(ix.n, numel(C.jfull)));
+        'x_hat_full', zeros(ix.n, numel(C.jfull)), 'P_diag_full', zeros(ix.n, numel(C.jfull)), 'x_hat_land', NaN(ix.n, 2));
 end
 S.cost = struct('pre_T', 0, 'pre_rot', 0, 'pre_duty', 0, 'pre_dev2', 0, 'pre_E', 0, ...
     'post_T', 0, 'post_rot', 0, 'post_duty', 0, 'post_E', 0, 'r_prev', 0, 't_last', NaN);
 
 % --- policies: trunk (P0) and branches -----------------------------------------------
-P0pol = struct('name', 'P0', 'kind', 'P0', 'T', NaN, 'L', NaN, 'pre_rate', NaN, 'amp', s.yaw_amp, 'rate', s.yaw_rate);
+P0pol = struct('name', 'P0', 'kind', 'P0', 'T', NaN, 'L', NaN, 'pre_rate', NaN, 'amp', s.yaw_amp, 'rate', s.yaw_rate, 'land', NaN);
+if isfield(opt, 'trunk') && ~strcmp(opt.trunk, 'P0')
+    P0pol = wps_policies(s, {opt.trunk});
+end
 np = numel(pols);
 kdiv = zeros(1, np);
 alias = zeros(1, np);
 for i = 1:np
-    [kdiv(i), alias(i)] = divergence(pols(i), pols, C);
+    [kdiv(i), alias(i)] = divergence(pols(i), pols, C, P0pol);
 end
 if legacy
     leg = pols(1);
@@ -233,7 +254,7 @@ for i = br
     T = advance(T, kdiv(i) - 1, P0pol, C);
     snaps{i} = T;
 end
-i0 = find(strcmp({pols.kind}, 'P0'));
+i0 = find(strcmp({pols.name}, P0pol.name));
 if ~isempty(i0)
     T = advance(T, nk, P0pol, C);
     for i = i0
@@ -264,10 +285,24 @@ out.d_psi = C.d_psi;
 out.params = struct('imu', ie, 'u_drag', u_drag, 'u_gust', u_gust, 'D2_est', em.drag.D2);
 end
 
-function [kd, al] = divergence(pol, pols, C)
-% First step whose heading reference may differ from P0's (earlier is safe), and
+function [kd, al] = divergence(pol, pols, C, trunk)
+% First step whose reference may differ from the trunk's (earlier is safe), and
 % the index of an identical policy already listed (P2 with no cycle before t_det = P1).
 al = 0;
+if isfield(pol, 'land') && isfinite(pol.land)
+    if ~strcmp(trunk.kind, pol.kind) || ~isequaln([trunk.T, trunk.L, trunk.pre_rate], [pol.T, pol.L, pol.pre_rate])
+        error('wps_simulate:trunk', 'Landing variant %s needs its base policy as the trunk.', pol.name);
+    end
+    kd = max(1, floor((C.t_loss + pol.land)/C.dt));
+    return;
+end
+if strcmp(pol.name, trunk.name)
+    kd = Inf;
+    return;
+end
+if ~strcmp(trunk.kind, 'P0')
+    error('wps_simulate:trunk', 'Only landing variants branch from a trunk other than P0.');
+end
 switch pol.kind
     case 'P0'
         kd = Inf;
@@ -302,11 +337,30 @@ em = C.em;
 ie = C.ie;
 ne = numel(C.ests);
 ge = em.gnss_every;
+land = isfield(pol, 'land') && isfinite(pol.land);
+kl = Inf;
+kg0 = Inf;
+kg1 = -Inf;
+kr = Inf;
+if land
+    tl = C.t_loss + pol.land;
+    kl = round(tl/dt);
+    kg0 = kl + round(C.land_Ts/dt);
+    kg1 = kg0 + round(C.land_dur/dt);
+    kr = kg1 + round(C.land_Tr/dt);
+    tl = kl*dt;
+    pb = wpr_reference(tl, C.qb, C.wb, Inf);
+    pl = pb(1:2);
+    [psi_h, r_h] = wps_heading(pol, tl, C.t_loss, C.t_det, C.psi0);
+end
 for k = S.k + 1:k_end
     t0 = (k - 1)*dt;
     t1 = k*dt;
+    ground = k > kg0 && k <= kg1;
     if C.legacy
         ref = wpr_reference(t0, C.q, C.w, C.t_loss);
+    elseif land && k > kl
+        ref = land_ref(t0, kl, kg0, kg1, kr, pl, psi_h, r_h, pol, C);
     else
         ref = wpr_reference(t0, C.qb, C.wb, Inf);
         [ref(7), ref(8)] = wps_heading(pol, t0, C.t_loss, C.t_det, C.psi0);
@@ -315,8 +369,24 @@ for k = S.k + 1:k_end
     xh = S.x{1};
     emc = em;
     emc.drag.D2 = em.drag.D2*diag(xh(22:23));
-    w_cmd = p2d_controller(xh, ref, C.cm, emc);
-    [S.xt, f_body] = p2d_truth_step(S.xt, w_cmd, C.wbar, tm, C.Ngust(:, (k - 1)*C.nsub + (1:C.nsub)));
+    if ground
+        % contact: position fixed, zero velocity, tilt relaxing to the level ground
+        th = S.xt(5:6);
+        thn = C.ec*th;
+        R = rot2d(S.xt(7));
+        b = R.'*(thn - th)/dt;
+        w_cmd = [b(2); -b(1); 0];
+        wgt = S.xt(8:9);
+        ng = C.Ngust(:, (k - 1)*C.nsub + (1:C.nsub));
+        for i = 1:C.nsub
+            wgt = tm.gust_a*wgt + tm.gust_s*ng(:, i);
+        end
+        S.xt = [S.xt(1:2); 0; 0; thn; S.xt(7); wgt];
+        f_body = [-tm.g*(R.'*thn); -tm.g];
+    else
+        w_cmd = p2d_controller(xh, ref, C.cm, emc);
+        [S.xt, f_body] = p2d_truth_step(S.xt, w_cmd, C.wbar, tm, C.Ngust(:, (k - 1)*C.nsub + (1:C.nsub)));
+    end
     dT = C.dT_end*min(max((t1 - C.t_loss)/C.duration, 0), 1);
     [gyro, acc] = p2d_imu(w_cmd, f_body, ie, dT, C.s_gyro*C.Ngyro(:, k), C.s_acc*C.Nacc(:, k));
     gyro = gyro + S.bgm;
@@ -341,9 +411,17 @@ for k = S.k + 1:k_end
         else
             zm = mag;
         end
-        [S.x{e}, S.P{e}] = wps_ekf_step(S.x{e}, S.P{e}, gyro, acc, zm, zg, em, C.opts(e));
+        [S.x{e}, S.P{e}] = wps_ekf_step(S.x{e}, S.P{e}, gyro, acc, zm, zg, em, C.opts(e), ground);
     end
     S.k = k;
+    if k == kl || k == kg1
+        jl = 1 + (k == kg1);
+        S.log.x_true_land(:, jl) = [S.xt(1:7); ie.ba0(1:2) + ie.ca(1:2)*dT + ie.Sa(1:2, :)*f_body + S.bam; ...
+            ie.bg0 + ie.cg*dT + S.bgm; C.wbar; S.xt(8:9); S.beta; C.s_true; C.c_true; C.kd_true];
+        for e = 1:ne
+            S.log.est(e).x_hat_land(:, jl) = S.x{e};
+        end
+    end
     if k >= C.k_loss && mod(k - C.k_loss, C.n_log) == 0
         j = (k - C.k_loss)/C.n_log + 1;
         if j <= C.ntau
@@ -368,6 +446,63 @@ for k = S.k + 1:k_end
         end
     end
 end
+end
+
+function ref = land_ref(t, kl, kg0, kg1, kr, pl, psi_h, r_h, pol, C)
+% Reference with the landing (criterion E): stop, ground, take-off, delayed path.
+dt = C.dt;
+V = C.V;
+Ts = C.land_Ts;
+Tr = C.land_Tr;
+tl = kl*dt;
+tg0 = kg0*dt;
+tg1 = kg1*dt;
+tr = kr*dt;
+if t < tg0
+    tau = (t - tl)/Ts;
+    [da, sa, aa] = ramp(tau, V, Ts);
+    d = V*Ts*tau - da;
+    sp = V - sa;
+    ac = -aa;
+elseif t < tg1
+    d = V*Ts/2;
+    sp = 0;
+    ac = 0;
+elseif t < tr
+    [da, sa, aa] = ramp((t - tg1)/Tr, V, Tr);
+    d = V*Ts/2 + da;
+    sp = sa;
+    ac = aa;
+else
+    d = V*Ts/2 + V*Tr/2 + V*(t - tr);
+    sp = V;
+    ac = 0;
+end
+ref = zeros(8, 1);
+ref(1:2) = pl + d*C.u;
+ref(3:4) = sp*C.u;
+ref(5:6) = ac*C.u;
+if t < tr || strcmp(pol.kind, 'P0')
+    ref(7) = psi_h;
+    ref(8) = 0;
+else
+    o = (psi_h - C.psi0)/pol.amp;
+    if r_h < 0
+        s0 = 2 - o;
+    elseif o >= 0
+        s0 = o;
+    else
+        s0 = 4 + o;
+    end
+    [ref(7), ref(8)] = yaw_policy('alternating', s0*pol.amp/pol.rate + t - tr, C.psi0, pol.amp, pol.rate);
+end
+end
+
+function [d, sp, ac] = ramp(tau, V, T)
+% Minimum-jerk speed-up from rest to V over T (as WPR_REFERENCE).
+d = V*T*(2.5*tau^4 - 3*tau^5 + tau^6);
+sp = V*(10*tau^3 - 15*tau^4 + 6*tau^5);
+ac = V/T*(30*tau^2 - 60*tau^3 + 30*tau^4);
 end
 
 function c = cost_step(c, t0, ref, C)
@@ -398,6 +533,7 @@ r.name = pol.name;
 r.t = C.t_loss + (0:C.ntau - 1);
 r.x_true = S.log.x_true;
 r.x_true_full = S.log.x_true_full;
+r.x_true_land = S.log.x_true_land;
 for e = 1:numel(C.ests)
     r.est.(C.ests(e).name) = S.log.est(e);
 end
