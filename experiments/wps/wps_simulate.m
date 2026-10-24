@@ -34,7 +34,8 @@ function out = wps_simulate(p, w, s, seed, pols, ests, opt)
 %   zero-velocity update and leveling), takes off over w.T_ramp and continues the
 %   delayed path; the heading is held from t_l to the end of the take-off, then
 %   the post-loss sweeps resume phase-continuously. Full states at t_l and at
-%   lift-off: x_true_land, est.(name).x_hat_land (23 x 2; NaN without landing).
+%   lift-off: x_true_land, est.(name).x_hat_land (23 x 2; NaN without landing; the
+%   fields exist only when some policy of the call lands).
 %   out: seed, t_loss, t_det, delta, alpha, d_psi, params, pol(i) with name, t
 %   (s.log_tau after t_loss), x_true (2 x nt position), x_true_full (23 x numel
 %   s.full_tau), est.(name) (x_hat, Ppp, P_diag over s.log_tau for the position;
@@ -217,10 +218,16 @@ for e = 1:numel(ests)
 end
 S.log.x_true = zeros(2, C.ntau);
 S.log.x_true_full = zeros(ix.n, numel(C.jfull));
-S.log.x_true_land = NaN(ix.n, 2);
+C.has_land = isfield(pols, 'land') && any(isfinite([pols.land]));
 for e = 1:numel(ests)
     S.log.est(e) = struct('x_hat', zeros(2, C.ntau), 'Ppp', zeros(2, 2, C.ntau), 'P_diag', zeros(2, C.ntau), ...
-        'x_hat_full', zeros(ix.n, numel(C.jfull)), 'P_diag_full', zeros(ix.n, numel(C.jfull)), 'x_hat_land', NaN(ix.n, 2));
+        'x_hat_full', zeros(ix.n, numel(C.jfull)), 'P_diag_full', zeros(ix.n, numel(C.jfull)));
+end
+if C.has_land
+    S.log.x_true_land = NaN(ix.n, 2);
+    for e = 1:numel(ests)
+        S.log.est(e).x_hat_land = NaN(ix.n, 2);
+    end
 end
 S.cost = struct('pre_T', 0, 'pre_rot', 0, 'pre_duty', 0, 'pre_dev2', 0, 'pre_E', 0, ...
     'post_T', 0, 'post_rot', 0, 'post_duty', 0, 'post_E', 0, 'r_prev', 0, 't_last', NaN);
@@ -533,7 +540,9 @@ r.name = pol.name;
 r.t = C.t_loss + (0:C.ntau - 1);
 r.x_true = S.log.x_true;
 r.x_true_full = S.log.x_true_full;
-r.x_true_land = S.log.x_true_land;
+if C.has_land
+    r.x_true_land = S.log.x_true_land;
+end
 for e = 1:numel(C.ests)
     r.est.(C.ests(e).name) = S.log.est(e);
 end

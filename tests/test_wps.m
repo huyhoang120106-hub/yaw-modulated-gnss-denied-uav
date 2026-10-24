@@ -168,3 +168,22 @@ assert(numel(jb) == 4 && isequal(jb(1).pols, {'P1', 'P2_60'}) && isequal(jb(1).e
 jc = wps_jobs(s, 'C', ch);
 assert(numel(jc) == 18 && all(cellfun(@(c) isequal(c, {'P4_15'}), {jc.pols})));
 assert(sum(strcmp({jc.set}, 'dev')) == 9 && isequal(jc(1).seeds, s.dev_seeds) && isequal(jc(end).seeds, s.fresh_seeds));
+
+%% Landing (Part E): trunk = no landing, branch = separate run, contact holds the truth
+sl = s;
+sl.outage = 30;
+sl.log_tau = 0:30;
+sl.full_tau = [0 15 30];
+ol = struct('t_loss', 30.0031, 't_draw', 70, 'trunk', 'P1');
+B = wps_simulate(pg, wg, sl, 70005, wps_policies(s, {'P1', 'P1_L5'}), ests, ol);
+U = wps_simulate(pg, wg, sl, 70005, wps_policies(s, {'P1_L5'}), ests, ol);
+V = wps_simulate(pg, wg, sl, 70005, wps_policies(s, {'P1'}), ests, rmfield(ol, 'trunk'));
+assert(isequal(B.pol(2).est, U.pol.est) && isequal(B.pol(1).est.A1.x_hat, V.pol.est.A1.x_hat));
+assert(all(isnan(B.pol(1).x_true_land(:))) && all(isfinite(B.pol(2).x_true_land(:))));
+xl = B.pol(2).x_true_land;
+assert(all(xl(3:4, 2) == 0) && norm(xl(5:6, 2)) < 1e-6);
+for e = {'E0', 'A1'}
+    d = B.pol(2).est.(e{1}).x_hat_land - xl;
+    assert(norm(d(3:4, 2)) < 0.05);
+end
+assert(~isfield(V.pol, 'x_true_land'));
