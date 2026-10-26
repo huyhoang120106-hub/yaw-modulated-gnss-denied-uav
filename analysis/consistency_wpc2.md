@@ -1,5 +1,10 @@
 # WP-C2: the remaining b_a bias, and covariance overbounding
 
+> **Correction (WP-S, 2026-10-22).** In H1 the GNSS-phase yaw sweeps start at
+> t_loss − 48 s, so the vehicle "knows" when GNSS will be lost. In practice t_loss is
+> random and unknown. Every H1 result in this report is therefore a best-case upper
+> bound, not a realistic result. Results without this assumption: `analysis/wps.md`.
+
 The criterion and every definition were committed before any result
 (`analysis/decision_criterion_wpc2.md`, 0b1d554) and are not changed here.
 
