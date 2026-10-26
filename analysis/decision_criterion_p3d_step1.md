@@ -163,6 +163,105 @@ The sampling is now scaled to each axis and speed; the pass rule is unchanged.
 
 **Step 1 passes** when C1, C2 and C3 all pass.
 
+## Amendment 2 (user, 2026-10-26, before the re-run): no unsourced single value
+
+User request (verbatim):
+
+> Remove all NO_SOURCE single-value assumptions from Step 1 before Step 2.
+> Add to CLAUDE.md: "No unsourced single-value assumption. Every parameter is either
+> sourced, estimated as a filter state with a broad prior, or a reported sensitivity range."
+> 1. SK8 rotor speed / motor-speed sensor: remove. Use Chen & Bai's PWM-thrust model
+>    (eq. 30) with PWM as the known input. No motor-speed sensor for SK8. If the paper
+>    reports the fit residual, use it as thrust-model noise; otherwise make thrust-model
+>    error a sensitivity range (0, 5, 10 %) reported separately, not a default.
+> 2. Iris: motor constant and max rotor speed from PX4 iris.sdf.jinja (already sourced).
+>    Motor-speed sensor only if a sourced ESC-telemetry resolution is found; otherwise drop it.
+> 3. Magnetometer motor interference: linear in current (or throttle for SK8), magnitude
+>    30% (main) and 60% (stress) of the Earth field at full throttle. Source: ArduPilot
+>    "Advanced Compass Setup" (CompassMot: <30% acceptable, 31-60% grey zone).
+>    The estimator will estimate the linear compensation coefficients during the GNSS phase.
+> 4. Hard/soft iron: model as offsets estimated by the filter with a broad prior.
+> 5. Magnetometer noise/resolution: take from the Pixhawk 4 magnetometer datasheet; cite it.
+> Re-run check_p3d_step1, update analysis/p3d_step1.md, list remaining assumptions (should be none).
+
+**Classes.** Every value in `config/p3_params.m` carries one of these tags, checked by
+`checks/p3_param_classes.m`; ASSUMPTION and NO_SOURCE are not allowed:
+- `SOURCE:` sourced, or computed from sourced values;
+- `STATE:` estimated by the filter. The truth is drawn per run from the stated
+  sourced prior;
+- `RANGE:` a reported sensitivity range. Runs use its middle value unless a sweep
+  says otherwise;
+- `NUMERIC:` / `CHECK:` numerical settings and the thresholds of this criterion.
+
+**Changes to the truth and sensors** (they replace the corresponding lines above):
+- **SK8.**
+  - The rotor-speed model and the motor-speed sensor are removed. The thrust is CB
+    eq. (30), with PWM as the known input.
+  - **Blocked.** The normalization of PWM and battery voltage in eq. (30), and
+    whether CB report its fit residual, are not in the repository (the paper is the
+    user's PDF). With the battery voltage normalized to 1, eq. (30) has no hover
+    solution.
+  - SK8 is therefore not simulated in this step. It is reported as blocked on
+    information, not assumed.
+  - The thrust-model error is the range {0, 5, 10} %.
+- **Iris.** Rotor constants from PX4 `iris.sdf.jinja`, including the rotor z offset
+  0.023 m. The motor-speed sensor is dropped: no sourced ESC-telemetry resolution.
+- **Magnetometer, Pixhawk 4 IST8310** (iSentek IST8310 datasheet v1.5, Sec. 4.4):
+  - output quantized to 0.3 µT/LSB; ODR 200 Hz; clipped at ±1600 µT (x, y) and
+    ±2500 µT (z);
+  - the datasheet gives no noise density, so the quantization is the only noise.
+  - **Earth field:** |B| ∈ {25, 50, 65} µT (NOAA WMM range 25,000–65,000 nT) and
+    inclination ∈ {0, 30, 60}°, as RANGE. Middle values: 50 µT, 30°.
+  - **Hard iron (STATE):** truth uniform ±60 µT per axis (ArduPilot: "offsets
+    exceeds 600 [mGauss] indicating likely magnetic interference"). Filter prior
+    bound ±180 µT (ArduPilot `COMPASS_OFFS_MAX` default 1800 mGauss).
+  - **Soft iron:**
+    - truth (I + S), with S symmetric and entries uniform within ±{0, 0.05, 0.2}
+      (RANGE, middle 0.05);
+    - filter prior (STATE): ArduPilot `CompassCalibrator` acceptance, diagonal in
+      (0.2, 5) and |off-diagonal| < 1.
+  - **Motor interference (STATE coefficients):** k_mc · c(t).
+    - |k_mc| = 0.30 |B| (main) or 0.60 |B| (stress) at full current (ArduPilot
+      CompassMot, `compassmot.cpp`: interference % of the expected field at full
+      throttle / current; docs: < 30 % acceptable, 31–60 % grey zone).
+    - Direction uniform on the sphere per run.
+    - c(t) = Σ Ω_i² / (4 Ω_max²) for Iris: motor current ∝ rotor torque ∝ Ω² (PX4
+      motor model).
+- **Barometer, Pixhawk 4 MS5611** (TE MS5611-01BA03 datasheet, 06/2017):
+  - noise 0.012 mbar (resolution at OSR 4096) per sample;
+  - bias (STATE) uniform ±1.5 mbar (accuracy at 25 °C, 750 mbar);
+  - converted to height with the ISA sea-level density 1.225 kg/m³;
+  - 20 Hz (PLAN; conversion 8.22 ms at OSR 4096).
+- **GNSS** (5 Hz: CB Table II, PX4 SITL default):
+  - horizontal Gauss–Markov σ ∈ {0.75, 1.5, 3} m;
+  - τ ∈ {12, 60, 300} s (60 s: PLAN and PX4 SITL `gps_corellation_time_`);
+  - white noise ∈ {0, 0.5, 1} m;
+  - vertical factor ∈ {1, 1.5, 2};
+  - all RANGE, middle values used.
+- **Other RANGE parameters:**
+  - mean-wind speed {6.13, 7.00, 8.49} m/s (CB Table III) and direction
+    {0, 30, 90}°;
+  - σ_u {0.5, 1.5, 3} m/s, altitude {10, 20, 50} m and outage {30, 120, 300} s
+    (PLAN sweeps);
+  - V_min {1, 2, 4} m/s;
+  - accelerometer temperature change dT {0, 2, 5} °C (user sweep), linear over the
+    flight;
+  - SK8 J × {0.7, 1, 1.3} (user).
+
+**Changes to the checks:**
+- **C1:** Iris only. SK8 is blocked, see above.
+- **C3:**
+  - The motor-speed check is removed.
+  - The magnetometer is checked instead of a white-noise std:
+    - every sample is an integer multiple of 0.3 µT;
+    - |sample − model before quantization| ≤ 0.15 µT;
+    - the drawn hard iron, soft iron and |k_mc| are within their bounds;
+    - the interference is linear in c(t): k_mc recovered from two throttle levels
+      to < 1 % of |k_mc|.
+  - **Barometer:** noise std / 0.012 mbar within ±5 %; bias within ±1.5 mbar.
+  - **GNSS:** checked at the middle of its ranges, with the same tolerances.
+- The other thresholds are unchanged.
+
 ## Not changed
 
 The values above are not tuned after seeing results. A change would be a new,
