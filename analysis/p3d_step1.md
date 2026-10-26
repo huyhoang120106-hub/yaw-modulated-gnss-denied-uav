@@ -1,90 +1,140 @@
-# Phase 3D, Step 1: 6-DoF truth (SK8 + Iris), Dryden 3-axis, sensors, random GNSS loss
+# Phase 3D, Step 1: 6-DoF truth, Dryden 3-axis, sensors, random GNSS loss
 
-The criterion was committed before any result (`analysis/decision_criterion_p3d_step1.md`,
-65e30b2). It was amended once, also before any result (d62aa26): the Dryden PSD sampling is
-now scaled per axis and speed, because 1024 s segments cannot resolve the lowest u band.
-The pass rule is unchanged.
+The criterion is `analysis/decision_criterion_p3d_step1.md`, committed before any result
+(65e30b2). It has two amendments, both made before the result they govern:
+1. Dryden PSD sampling (d62aa26).
+2. The user's rule of no unsourced single value (104428c).
 
-**Result: `check_p3d_step1` PASS (C1, C2, C3)**, in GNU Octave 8.4 (about 10 min).
-The MATLAB run and the `phase3d-step1` tag are the user's.
+**Result after amendment 2: `check_p3d_step1` PASS** (C1, C2, C3), in GNU Octave 8.4.
+- **Iris** is simulated.
+- **SK8 is blocked** on information from Chen & Bai eq. (30); see "Blocked" below.
+- The MATLAB run and the tag are the user's.
 
-## What was built
+## Rule (CLAUDE.md, user 2026-10-26)
 
-| file | content |
+**No unsourced single-value assumption.** Every parameter is one of:
+- **sourced**;
+- **estimated** as a filter state with a broad prior;
+- **a reported sensitivity range**.
+
+In `config/p3_params.m` every value carries one class tag, checked by
+`checks/p3_param_classes.m` (and in `tests/test_p3d_step1.m`). ASSUMPTION and NO_SOURCE
+no longer appear in the file.
+
+| tag | meaning |
 |---|---|
-| `config/p3_params.m` | Platforms SK8 (main) and Iris; wind; G1 IMU; magnetometer residuals; baro; motor speeds; GNSS; t_loss; check thresholds. Every value tagged. |
-| `model/p3_deriv.m`, `p3_truth_step.m` | PLAN.md 6-DoF model (NED, Hamilton quaternion body → NED), rotor thrust and yaw reaction, first-order motors (τ_up / τ_down), quadratic and linear body drag; RK4 at 1 ms. |
-| `model/p3_trim.m` | Hover trim in still air (linear mixer solve) and in a mean wind (Newton on roll, pitch, thrust). |
-| `wind/dryden3_disc.m`, `dryden3_psd.m`, `dryden3_frame.m` | MIL-F-8785C low-altitude Dryden on 3 axes. Exact discretization of the shaping filters (Van Loan), with variance set by the Lyapunov equation. Mean-wind frame. |
-| `sensors/p3_draw_run.m` | One `RAND_STREAM(seed)` per run, fixed draw order. IMU errors, magnetometer residuals, initial Gauss–Markov states and t_loss, then all noise sequences. |
-| `sensors/p3_imu.m`, `p3_mag.m` | G1 IMU: ICM errors, Rudyk Gauss–Markov gyro bias, accelerometer warm-up drift. Magnetometer (I + S_si) Rᵀ B + b_hi + k_mc ΣΩ²/ΣΩ_h² + n. |
-| `experiments/p3d/*` | Check helpers: Dryden sampler, Welch PSD, sensors at the trim. |
-| `checks/check_p3d_step1.m`, `tests/test_p3d_step1.m` | The checks below, and unit tests (Octave: pass). |
+| `SOURCE:` | sourced, or computed from sourced values |
+| `STATE:` | estimated by the filter (Step 2); the truth is drawn per run from the sourced prior |
+| `RANGE:` | reported sensitivity range; runs use the middle value |
+| `NUMERIC:`, `CHECK:` | numerical settings; thresholds of the criterion |
 
-**Not sourced** (NO_SOURCE, sweep variables):
-- SK8 rotor constants. CB give only a PWM thrust model, so these are assumed: hover
-  rotor speed 450 rad/s, k_Q/k_T = 0.016 m, motor time constant 0.05 s,
-  Ω_max = 1.6 Ω_h.
-- Magnetometer residual bounds: soft iron ±0.02, hard iron ±0.02 |B|, motor-current
-  field ≤ 0.03 |B|.
-- Rotor-speed telemetry noise: 0.5 % of hover speed.
+## Parameters by class
 
-The Iris values are re-read from PX4 `iris.sdf.jinja` (2026-10-26).
+| group | value | class | source |
+|---|---|---|---|
+| Iris mass, inertia, rotor poses and directions | as in `iris.sdf.jinja` | SOURCE | PX4 `iris.sdf.jinja` |
+| Iris k_T, k_Q / k_T, τ_up / τ_down, Ω_max | 5.84e-6, 0.06 m, 0.0125 / 0.025 s, 1100 rad/s | SOURCE | PX4 `iris.sdf.jinja` |
+| Iris rotor drag | D1 = 4 Ω_h c_d diag(1, 1, 0) | SOURCE | PX4 `iris.sdf.jinja` (c_d), PX4 motor model |
+| Iris motor-speed sensor | dropped | — | no sourced ESC-telemetry resolution |
+| IMU (ICM-20689, G1) | noise, bias, scale factor, cross-axis; Gauss–Markov gyro bias | SOURCE | ICM DS-000114 Tables 1–2; Rudyk et al. (G1) |
+| accelerometer temperature change dT | {0, 2, 5} °C, linear over the flight | RANGE | user sweep |
+| magnetometer resolution, rate, full scale | 0.3 µT/LSB (quantization only: no noise density given), 200 Hz, ±1600 / ±2500 µT | SOURCE | IST8310 datasheet v1.5, Sec. 4.4 (Pixhawk 4) |
+| Earth field | \|B\| {25, 50, 65} µT; inclination {0, 30, 60}° | RANGE | NOAA WMM: 25,000–65,000 nT |
+| hard iron | truth uniform ±60 µT; filter prior ±180 µT | STATE | ArduPilot: offsets > 600 mGauss indicate interference; `COMPASS_OFFS_MAX` default 1800 mGauss |
+| soft iron | truth S symmetric, entries ±{0, 0.05, 0.2} | RANGE | — |
+| soft iron, filter prior | diagonal (0.2, 5), \|off-diagonal\| < 1 | STATE | ArduPilot `CompassCalibrator` acceptance |
+| motor interference | k_mc · Σ Ω²/(4 Ω_max²); \|k_mc\| = 30 % (main) or 60 % (stress) of \|B\| at full current; direction random | STATE | user; ArduPilot CompassMot (< 30 % acceptable, 31–60 % grey zone; `compassmot.cpp` % of the expected field at full throttle / current) |
+| barometer noise | 0.012 mbar per sample, 20 Hz | SOURCE | MS5611-01BA03 datasheet 06/2017, resolution at OSR 4096; PLAN rate |
+| barometer bias | ±1.5 mbar | STATE | MS5611 accuracy at 25 °C, 750 mbar |
+| barometer pressure-to-height | ρ = 1.225 kg/m³ | SOURCE | ISA |
+| GNSS Gauss–Markov σ_h | {0.75, 1.5, 3} m | RANGE | PLAN nominal 1.5 |
+| GNSS τ | {12, 60, 300} s | RANGE | PLAN, PX4 SITL 60 s |
+| GNSS white noise | {0, 0.5, 1} m | RANGE | — |
+| GNSS vertical factor | {1, 1.5, 2} | RANGE | — |
+| GNSS rate | 5 Hz | SOURCE | CB Table II, PX4 SITL |
+| t_loss | uniform [120, 600] s | SOURCE | user |
+| outage | {30, 120, 300} s | RANGE | PLAN sweep |
+| mean wind speed | {6.13, 7.00, 8.49} m/s | RANGE | CB Table III |
+| mean wind direction | {0, 30, 90}° | RANGE | — |
+| σ_u | {0.5, 1.5, 3} m/s | RANGE | PLAN |
+| altitude | {10, 20, 50} m | RANGE | PLAN |
+| V_min | {1, 2, 4} m/s | RANGE | — |
+| Dryden σ_v, σ_w, L_u, L_v, L_w | from σ_u and altitude | SOURCE | MIL-F-8785C low altitude |
+| SK8 mass, motor-to-motor distance, body drag D2, thrust polynomial (eq. 30) | as in CB | SOURCE | CB |
+| SK8 thrust-model error | {0, 5, 10} % | RANGE | user |
+| SK8 J | × {0.7, 1, 1.3} | RANGE | user |
 
-## Checks
+**Remaining single-value assumptions in `config/p3_params.m`: none** (class checker passes).
 
-### C1, hover trim
+**Model scope** — modelling decisions in the criterion, not parameters:
+- no rotational aerodynamic damping;
+- no ground effect;
+- no rotational gust;
+- Dryden components in the mean-wind frame;
+- IMU samples are means over 5 ms.
 
-| platform | trim residual | rotor speeds [rad/s] | 10 s open-loop hold | trim in a 7 m/s wind |
-|---|---|---|---|---|
-| SK8 | 2.2e-14 | 450 × 4 (max 720) | \|Δp\| 9e-11 m, Δatt 0 | residual 2.4e-14, tilt 12.2° |
-| Iris | 1.3e-14 | 807 × 4 (max 1100) | \|Δp\| 3e-11 m, Δatt 0 | residual 1.7e-14, tilt 14.6° |
+## Blocked: SK8 (CB eq. 30)
+
+The rotor-speed model and the motor-speed sensor are removed. The thrust is CB eq. (30):
+
+f_c = a1 − a2 Σ p_i − a3 V + a4 Σ p_i² + a5 Σ p_i V,
+
+where p_i is the normalized PWM and V the normalized battery voltage. To use it, the
+following are needed from the paper:
+1. **How p_i and V are normalized**, and the battery voltage range in the flights.
+   With V = 1, eq. (30) never reaches m g (minimum 77.59 N > 77.57 N), so V cannot
+   be normalized to 1 at full charge.
+2. **Whether CB report the fit residual** (RMS or R²). It would be the thrust-model
+   noise; otherwise the error stays the range {0, 5, 10} %.
+3. **Whether the SK8 is in X or + configuration.** Is the motor-to-motor 1.0414 m
+   the diagonal?
+4. **A yaw-torque model and the motor response time**, if CB give any. Otherwise both
+   become ranges.
+
+Until then SK8 is not simulated, and C1 runs on Iris only.
+
+## Checks (after amendment 2)
+
+### C1, hover trim (Iris)
+
+| check | result |
+|---|---|
+| trim residual | 1.3e-14 |
+| rotor speeds | 807 × 4 rad/s (max 1100) |
+| 10 s open-loop hold | \|Δp\| 3e-11 m, Δatt 0 |
+| trim in a 7 m/s wind | residual 1.7e-14, tilt 14.6° |
+
+**Result: PASS.**
 
 ### C2, Dryden PSD
 
-Ratio of estimated to theoretical PSD in 8 log bands from 0.1 f_c to 10 f_c, then
-the variance ratio. Pass is ±10 %.
+The test points are V = 2 and 7 m/s, with the u, v and w axes.
+- **Band ratios:** estimated/theoretical PSD in 8 bands, 0.983–1.03.
+- **Variance ratios:** 0.998–1.004.
 
-| V | axis | band ratios | variance |
-|---|---|---|---|
-| 2 m/s | u | 0.995–1.02 | 1.000 |
-| 2 m/s | v | 0.994–1.03 | 1.004 |
-| 2 m/s | w | 0.990–1.01 | 0.999 |
-| 7 m/s | u | 0.986–1.01 | 0.998 |
-| 7 m/s | v | 0.994–1.01 | 1.004 |
-| 7 m/s | w | 0.983–1.02 | 1.001 |
+**Result: PASS** (±10 %).
 
 ### C3, sensor statistics
 
-SK8 at the trim; 20 seeds of 600 s (80001–80020).
-- **White-noise std / model** (gyro, accelerometer, magnetometer, rotor speed,
-  barometer): 1.000–1.001. Pass is ±5 %.
-- **Drawn errors** within their bounds in every seed. **No GNSS fix** at or after
-  t_loss.
-- **G1 gyro Gauss–Markov bias:** std / σ = 0.979 (±15 %); τ = 83 s against the
-  model's 100 s (±25 %).
-- **GNSS horizontal:** 1 s mean std / σ_GM = 1.022 (±15 %); white std / σ = 1.011
-  (±10 %).
-- **t_loss over 200 seeds:** KS distance 0.067 (critical 0.096); range 125–599 s.
+Iris at the trim; 20 seeds of 600 s.
+- **White-noise std / model:** gyro 1.000, accelerometer 1.000, barometer 1.004
+  (±5 %).
+- **Magnetometer:**
+  - every sample is on the 0.3 µT grid;
+  - each is within half an LSB of the unquantized model;
+  - the motor interference is linear, with k_mc recovered to 1 %.
+- **Drawn values** — hard iron, soft iron, \|k_mc\| = 0.30 \|B\| and barometer bias —
+  are within their priors in every seed.
+- **G1 gyro Gauss–Markov bias:** std / σ = 0.979; τ = 83 s against the model's 100 s.
+- **GNSS horizontal:** Gauss–Markov std ratio 0.981; white std ratio 1.018.
+- **No fix** at or after t_loss.
+- **t_loss:** KS distance 0.067 (critical 0.096).
 
-## Choices and caveats
-
-- **Not included** (stated as ASSUMPTION in the criterion): rotational aerodynamic
-  damping, ground effect, rotational gusts, rotor z offsets (Iris, 0.023 m) and
-  battery voltage sag.
-- **Accelerometer temperature drift** is a warm-up over the first 600 s of flight,
-  no longer tied to t_loss, because t_loss is now random.
-- **Not in Step 1:** no controller and no estimator.
-  - The truth was checked open loop at the trim, and the sensors with the truth held
-    at the trim.
-  - Closed-loop flight (SE(3) on the estimate) and the 0.3 m tracking gate of
-    PLAN P3 come in Step 3.
-- **The gyro τ estimate (83 s)** is inside the band. With 20 × 600 s it is a short
-  sample of a 100 s process, and the lag-1 estimator is biased low.
+**Result: PASS.**
 
 ## Reproduce
 
 ```
-addpath('checks'); check_p3d_step1                     % prints PASS / FAIL, results/p3d_step1.mat
+addpath('checks'); check_p3d_step1                     % PASS / FAIL, results/p3d_step1.mat
 addpath('checks'); add_project_paths; results = runtests('tests/test_p3d_step1.m')
 ```
