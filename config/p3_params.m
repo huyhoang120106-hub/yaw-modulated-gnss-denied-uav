@@ -14,8 +14,7 @@ d2r = pi/180;                       % [rad/deg] SOURCE: definition of the degree
 sk.name = 'SK8';                    % SOURCE: CB Table II
 sk.m = p.uav.m;                     % [kg] SOURCE: CB Table II (params_default)
 sk.J = p.uav.J;                     % [kg m^2] SOURCE: computed, params_default frame geometry (ASSUMPTION there)
-sk.arm = p.uav.arm;                 % [m] SOURCE: computed, CB motor-to-motor / 2 (params_default)
-sk.r = sk.arm/sqrt(2)*[1 -1 1 -1; 1 -1 -1 1; 0 0 0 0];   % [m] ASSUMPTION: X frame, rotors at 45 deg (PX4 order)
+sk.r = p.uav.arm/sqrt(2)*[1 -1 1 -1; 1 -1 -1 1; 0 0 0 0];   % [m] ASSUMPTION: X frame, arm = CB motor-to-motor / 2, rotors at 45 deg (PX4 order)
 sk.s = [1 1 -1 -1];                 % [-] ASSUMPTION: turning directions as PX4 quad X (+1 = counter-clockwise from above)
 sk.w_hover = 450;                   % [rad/s] NO_SOURCE: CB give a PWM thrust model only; assumed hover rotor speed
 sk.kT = sk.m*p.g/(4*sk.w_hover^2);  % [N/(rad/s)^2] SOURCE: computed, 4 kT w_hover^2 = m g
@@ -42,7 +41,7 @@ ir.w_hover = sqrt(ir.m*p.g/(4*ir.kT));   % [rad/s] SOURCE: computed, 4 kT w^2 = 
 ir.d0 = zeros(3, 1);                % [N] SOURCE: [PXi] gazebo_motor_model, no constant drag (as WP1b-sourced)
 ir.D1 = 4*ir.w_hover*0.000175*diag([1 1 0]);   % [N s/m] SOURCE: [PXi] rotorDragCoefficient 0.000175 x 4 rotors x hover speed (as WP1b-sourced)
 ir.D2 = zeros(3);                   % [N s^2/m^2] SOURCE: [PXi], no quadratic body drag
-p3.plat = [sk, ir];                 % SOURCE: user, SK8 (main) + Iris
+p3.plat = [orderfields(sk), orderfields(ir)];   % SOURCE: user, SK8 (main) + Iris
 
 % --- wind: mean + Dryden MIL-F-8785C low altitude, 3 axes --------------------------------
 h = p.wind.altitude;                % [m] SOURCE: computed, params_default (PLAN.md 20 m)
@@ -91,6 +90,7 @@ c.psd_seg_fc = 100;                 % [-] SOURCE: criterion file (amended), Welc
 c.psd_bands = 8;                    % [-] SOURCE: criterion file, log bands between 0.1 f_c and min(10 f_c, 1 Hz)
 c.psd_f_hi = 1;                     % [Hz] SOURCE: criterion file
 c.psd_tol = 0.10;                   % [-] SOURCE: criterion file (PLAN.md P3, +/-10%)
+c.psd_seed = 80901;                 % [-] ASSUMPTION: seed of the Dryden check (stream per axis and speed: seed + 10 axis + speed index)
 c.sens_seeds = 80001:80020;         % [-] SOURCE: criterion file, sensor-statistics seeds
 c.sens_T = 600;                     % [s] SOURCE: criterion file
 c.white_tol = 0.05;                 % [-] SOURCE: criterion file
