@@ -126,14 +126,22 @@ NO_SOURCE):
 
 ### C2, Dryden PSD
 
+Amended on 2026-10-26, before any result. The first version sampled every case for
+7200 s at 20 Hz with 1024 s segments. That resolution (0.001 Hz) leaves the lowest
+bands of the u axis at V = 2 m/s (0.1 f_c ≈ 0.0003 Hz) without any frequency bin.
+The sampling is now scaled to each axis and speed; the pass rule is unchanged.
+
 - **Test points:** V ∈ {V_min = 2 m/s, 7 m/s}; σ_u = 1.5 m/s.
-- **Data:** 20 independent runs of 7200 s, sampled at 20 Hz. The generator is exact
-  at any step.
-- **PSD:** one-sided, Welch, Hann window, 1024 s segments with 50 % overlap, averaged
-  over segments and runs.
-- **Pass, per axis (u, v, w) and V:**
-  - in each of 8 log-spaced bands between 0.1 f_c and min(10 f_c, 1 Hz)
-    (f_c = V/(2πL)), the band mean of estimated/theoretical PSD is within ±10 %;
+- **Bands.** For each axis (u, v, w) and V, the band is [0.1 f_c, f_hi], with
+  f_c = V/(2πL) and f_hi = min(10 f_c, 1 Hz).
+- **Sampling.**
+  - Sample interval 1/(20 f_hi). The generator is exact at any step; aliasing at
+    f ≤ f_hi is below 1 %.
+  - Welch segments of 100/f_c (resolution 0.01 f_c), Hann window, 50 % overlap.
+  - 20 independent runs of 10.5 segments each, so about 400 averaged segments.
+- **Pass, per axis and V:**
+  - in each of 8 log-spaced bands between 0.1 f_c and f_hi, the band mean of
+    estimated/theoretical PSD is within ±10 %;
   - the sample variance is within ±10 % of σ².
 
 ### C3, sensor statistics
