@@ -181,7 +181,12 @@ gust jump. In closed loop this feeds back and runs away:
 - a bigger V gives a bigger gust.
 
 The same fault was found in the 2D WP-N truth and fixed there in 64d88c9
-(`wind/wpn_dryden2.m`, branch `claude/modest-euler-f9qmgh`).
+(`wind/wpn_dryden2.m`, branch `claude/modest-euler-f9qmgh`). After the merge of that
+branch, `wpn_dryden2` returns the u and v blocks (states 1–3) of `dryden3_disc`, so the
+filter code exists once. Its output is bitwise identical to the 64d88c9 version (checked
+for V = 1–15 m/s, steps 1–10 ms, σ_u = eps, 0.5, 1.5, L = 30, 116, 300 m).
+`tests/test_wpn.m` no longer compares it with the time-domain form; the test below does
+that for all three axes.
 
 **Fix.** The filters are written in the spatial variable s, the distance flown through
 the gust field:
@@ -195,7 +200,7 @@ Each step is the distance V dt (Van Loan, as before). As a result:
   by a positive diagonal scaling, so the Cholesky factor scales the same way.
 - The interface (`D.Phi`, `D.L`, `D.C`, `D.V`) is unchanged.
 - When the step covariance is numerically singular, `D.L` falls back to an
-  eigendecomposition root, as in `wpn_dryden2`. It did not trigger at
+  eigendecomposition root (from 64d88c9's `wpn_dryden2`). It did not trigger at
   `p.sim.dt_truth` = 1 ms for altitudes 10, 20, 50 m and V = 1–15 m/s.
 - `experiments/p3d/p3_dryden_samples.m` starts from `D.P0` instead of iterating the
   covariance recursion.
