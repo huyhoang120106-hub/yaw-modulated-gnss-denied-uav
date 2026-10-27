@@ -116,7 +116,7 @@ DOB uses the accelerometer, the only disturbance measurement independent of v̂.
 |---|---|---|---|
 | training | 91001–91100 | 100 × 300 s, each flown with and without wind | NN weights, input standardization, b_N, ω_d |
 | validation | 91501–91520 | 20 × 300 s, the same | early stopping; R of the pseudo-measurements |
-| test | 92001–92050 | 50 | the results below; not used for anything else |
+| test | 92101–92150 (amendment 1) | 50 | the results below; not used for anything else |
 
 - **Training and validation flights:**
   - **Path:** random smooth paths. 10 s hover, then per axis a constant velocity
@@ -165,6 +165,30 @@ DOB uses the accelerometer, the only disturbance measurement independent of v̂.
   TSE; ties when the CI includes 0), and whether the NN's gain is in NSE or FTE.
 - **N = 50 is a development result** (CLAUDE.md). A reported result needs N = 200
   fresh seeds, and a real measured wind dataset later.
+
+## Amendment 1 (2026-10-27, before any data generation or result)
+
+**Trigger.** A development smoke test showed that a random mean-wind direction makes
+the test path infeasible for part of the seeds.
+- The test used seeds 92001 and 92002, with t_loss = 60 s, a 30 s outage, and N0, N2
+  and N3 only (no network).
+- With a 7 m/s headwind, the 5 m/s path needs more tilt than the 0.6 rad limit allows.
+  The vehicle saturates, and FTE reached 80 m at 30 s.
+- Training flights could likewise reach 18 m/s airspeed.
+
+**Changes:**
+- **Test wind direction:** p.wind.mean_dir = 30°, the direction of every earlier WP
+  (WP-R … WP-S), instead of U[0, 2π).
+- **Test seeds:** 92101–92150, instead of 92001–92050. 92001–92050 were touched by the
+  smoke test and are not used.
+- **Training and validation wind:** mean speed U[0, 8] m/s (was U[0, 10]).
+- **Training and validation paths:** also scaled down until the mean airspeed
+  |v_ref − w̄| ≤ 10 m/s on the check grid. The velocity is scaled about zero by
+  bisection; with the wind cap, hover always satisfies it.
+- **Clarification:** the pseudo-measurement noise R uses the validation samples after
+  t_loss, where it is used.
+
+Nothing else changes.
 
 ## Not changed
 
