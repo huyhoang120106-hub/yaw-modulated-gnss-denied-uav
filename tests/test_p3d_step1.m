@@ -7,7 +7,8 @@ root = add_project_paths();
 addpath(fullfile(root, 'experiments', 'p3d'));
 p = params_default();
 p3 = p3_params(p);
-ir = p3.plat(1);
+ir = p3.plat(3);
+sk = p3.plat(1);
 
 %% Every value of p3_params carries one class tag; none is ASSUMPTION or NO_SOURCE
 [bad, n_values] = p3_param_classes(fullfile(root, 'config', 'p3_params.m'));
@@ -15,7 +16,9 @@ assert(isempty(bad), strjoin(bad, '; '));
 assert(n_values >= 80);
 txt = fileread(fullfile(root, 'config', 'p3_params.m'));
 assert(isempty(strfind(txt, 'ASSUMPTION')) && isempty(strfind(txt, 'NO_SOURCE')));
-assert(strcmp(ir.name, 'Iris') && numel(p3.plat) == 1 && strncmp(p3.sk8.status, 'blocked', 7));
+assert(isequal({p3.plat.name}, {'SK8-X', 'SK8-+', 'Iris'}) && ~isfield(p3.sk8, 'status'));
+g = p3.gnss;
+assert(abs(g.sigma_h^2 + g.white^2 - (g.cep/1.1774)^2) < 1e-3 && abs(g.sigma_tot - 2.1233) < 1e-4);
 
 %% Mixer and forces: hover specific force, free fall, pitch and yaw moment signs
 [x, w] = p3_trim(ir, p.g);
@@ -32,6 +35,27 @@ assert(xd(12) > 0);
 x1(14:17) = w.*[1.01; 1.01; 1; 1];             % counter-clockwise rotors faster: yaw torque > 0
 xd = p3_deriv(x1, x1(14:17), zeros(3, 1), ir, p.g);
 assert(xd(13) > 0);
+
+%% SK8 rotors: T-Motor table rows reproduced, Om^2 outside, throttle map, hover inside the table
+tb = sk.tab;
+[T, Q, c] = p3_rotor(tb.w(:), sk);
+assert(norm(T - tb.T(:)) < 1e-12 && norm(Q - tb.Q(:)) < 1e-12 && abs(c(end) - 1) < 1e-12);
+assert(abs(tb.T(9)/p.g - 1.975) < 1e-12 && abs(tb.w(9) - 3705*pi/30) < 1e-12);   % 56% row: 1975 g, 3705 rpm
+[T, Q, c] = p3_rotor(0.5*tb.w(1), sk);
+assert(abs(T - tb.T(1)/4) < 1e-12 && abs(Q - tb.Q(1)/4) < 1e-12 && abs(c - tb.I(1)/tb.I(end)/4) < 1e-12);
+assert(norm(p3_throttle([0; 0.2; 0.56; 1], sk) - [0; tb.w(1)/2; tb.w(9); tb.w(end)]) < 1e-9);
+for i = 1:2
+    [x, w, u] = p3_trim(p3.plat(i), p.g);
+    [T, Q] = p3_rotor(w, p3.plat(i));
+    assert(norm(T - sk.m*p.g/4) < 1e-9 && all(u > 0.56 & u < 0.58) && norm(p3_throttle(u, sk) - w) < 1e-9);
+    assert(all(Q./T > 0.017 & Q./T < 0.019));   % yaw-torque / thrust near hover from the table
+    xd = p3_deriv(x, w, zeros(3, 1), p3.plat(i), p.g);
+    assert(norm(xd(4:6)) < 1e-9 && norm(xd(11:13)) < 1e-9);
+end
+x1 = x;
+x1(14:17) = w.*[1.01; 1.01; 1; 1];             % counter-clockwise rotors faster: yaw torque > 0
+xd = p3_deriv(x1, x1(14:17), zeros(3, 1), p3.plat(2), p.g);
+assert(xd(13) > 0 && abs(xd(11)) < 1e-9);       % +: rotors 1, 2 on the y axis, opposite: no roll
 
 %% Drag opposes the air-relative velocity; the wind trim leans the thrust into the wind
 x = p3_trim(ir, p.g);

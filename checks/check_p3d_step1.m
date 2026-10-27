@@ -1,7 +1,7 @@
 function ok = check_p3d_step1()
 %CHECK_P3D_STEP1 Phase 3D Step 1: hover trim, Dryden PSD, sensor statistics.
 %   ok = CHECK_P3D_STEP1() prints PASS / FAIL per check (thresholds fixed in
-%   analysis/decision_criterion_p3d_step1.md, amendment 2; values in P3_PARAMS) and saves
+%   analysis/decision_criterion_p3d_step1.md, amendment 3; values in P3_PARAMS) and saves
 %   results/p3d_step1.mat. Errors (non-zero exit of matlab -batch) if any check fails.
 root = add_project_paths();
 addpath(fullfile(root, 'experiments', 'p3d'));
@@ -12,10 +12,9 @@ res = struct();
 
 % --- C1 hover trim ---------------------------------------------------------------------
 c1 = true;
-fprintf('C1 SK8: not simulated (%s)\n', p3.sk8.status);
 for i = 1:numel(p3.plat)
     pl = p3.plat(i);
-    [x, w] = p3_trim(pl, p.g);
+    [x, w, u] = p3_trim(pl, p.g);
     xd = p3_deriv(x, w, zeros(3, 1), pl, p.g);
     r0 = norm(xd(4:6)) + norm(xd(11:13));
     x1 = x;
@@ -24,14 +23,20 @@ for i = 1:numel(p3.plat)
     end
     dp = norm(x1(1:3) - x(1:3));
     datt = 2*acos(min(1, abs(x1(7:10).'*x(7:10))));
-    [xw, ww] = p3_trim(pl, p.g, p3.wind.mean, 0);
+    [xw, ww, uw] = p3_trim(pl, p.g, p3.wind.mean, 0);
     xdw = p3_deriv(xw, ww, p3.wind.mean, pl, p.g);
     rw = norm(xdw(4:6)) + norm(xdw(11:13));
     pass = r0 < c.trim_tol && all(w > 0) && all(w < c.w_frac_max*pl.w_max) && dp < c.hold_dp && ...
         datt < c.hold_datt && rw < c.trim_wind_tol && all(ww > 0) && all(ww < c.w_frac_max*pl.w_max);
-    fprintf('C1 %-5s trim residual %.2e, rotor speeds %s rad/s (max %.0f); 10 s hold |dp| %.2e m, d att %.2e rad; wind trim residual %.2e, tilt %.2f deg: %s\n', ...
-        pl.name, r0, mat2str(w.', 5), pl.w_max, dp, datt, rw, 2*acos(min(1, abs(xw(7))))*180/pi, pf(pass));
-    res.c1(i) = struct('name', pl.name, 'resid', r0, 'w', w, 'dp', dp, 'datt', datt, 'resid_wind', rw, 'w_wind', ww, 'pass', pass);
+    thr = '';
+    if ~isempty(pl.tab)
+        % table platform: still-air and wind trim throttles inside the bench table
+        pass = pass && all([u; uw] >= pl.tab.u(1)) && all([u; uw] <= pl.tab.u(end));
+        thr = sprintf(', throttle %s / wind %s (table %.0f-%.0f%%)', mat2str(100*u.', 4), mat2str(100*uw.', 4), 100*pl.tab.u(1), 100*pl.tab.u(end));
+    end
+    fprintf('C1 %-5s trim residual %.2e, rotor speeds %s rad/s (max %.0f); 10 s hold |dp| %.2e m, d att %.2e rad; wind trim residual %.2e, tilt %.2f deg%s: %s\n', ...
+        pl.name, r0, mat2str(w.', 5), pl.w_max, dp, datt, rw, 2*acos(min(1, abs(xw(7))))*180/pi, thr, pf(pass));
+    res.c1(i) = struct('name', pl.name, 'resid', r0, 'w', w, 'u', u, 'dp', dp, 'datt', datt, 'resid_wind', rw, 'w_wind', ww, 'u_wind', uw, 'pass', pass);
     c1 = c1 && pass;
 end
 

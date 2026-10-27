@@ -22,7 +22,8 @@ for k = 1:n
     out.bgm(:, k) = bgm;
     bgm = a_gm*bgm + s_gm*D.Ngm(:, k);
 end
-c = sum(w.^2)/(4*pl.w_max^2);
+[~, ~, ci] = p3_rotor(w, pl);
+c = mean(ci);
 nm = round(T*p3.mag.rate);
 [m, m0] = p3_mag(R, c, D, p3);
 out.mag = repmat(m, 1, nm);
