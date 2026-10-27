@@ -262,6 +262,83 @@ User request (verbatim):
   - **GNSS:** checked at the middle of its ranges, with the same tolerances.
 - The other thresholds are unchanged.
 
+## Amendment 3 (user, 2026-10-27, before the re-run): SK8 from the manufacturer bench data
+
+User answers (summary of the user message of 2026-10-27; Chen & Bai Sec. IV-B and Table II):
+1. **Eq. (30).** The normalization constants are not published, and a1 − a3 ≈ m g,
+   so eq. (30) is a local fit around hover. It is **not used for simulation**; it is
+   cited only as the paper's hover fit. Instead, the rotor model comes from the
+   manufacturer bench data of the CB Table II hardware: motor T-Motor MN505-S 320 kV,
+   propeller T-Motor MF2009.
+2. **Fit residual:** not reported. The thrust-model error stays RANGE {0, 5, 10} %.
+3. **Layout:** not stated. RANGE {X with 1.0414 m diagonal, + with 1.0414 m
+   opposite-motor distance}.
+4. **Yaw moment:** from the T-Motor torque column. **Motor time constant:** not
+   published, so RANGE.
+5. **Sensor suite:** SK8 flew with a Cube Orange and a Here2 GPS (CB Table II). Ours is
+   the Pixhawk 4 suite (ICM-20689, IST8310, MS5611); the platform is stated as "SK8
+   airframe with Pixhawk 4 sensor suite".
+6. **GNSS:** horizontal accuracy from the u-blox NEO-M8 data sheet (Here2 / M8N class),
+   if it can be fetched; otherwise keep the RANGE.
+
+**Data used** (fetched 2026-10-27, before any SK8 result):
+- **[TM] T-Motor MN505-S KV320 test data**, store.tmotor.com goods.php?id=698. The test
+  is at 24 V and ambient 9.5 °C. Its columns are throttle, thrust, torque, current, RPM,
+  power and efficiency, at throttle 40, 42, …, 70, 75, 80, 90, 100 %.
+  - The page lists two propellers, P20*6 and P22*6.6. **There is no MF2009 row.** The
+    MF2009 is 20.4 in (515.8 mm) with a 7.3 in pitch (T-Motor store), and no
+    MN505-S + MF2009 table was found.
+  - The **P20*6 rows** are used as the closest 20-inch propeller, and labeled as such.
+- **[UBX] u-blox NEO-M8 data sheet**, UBX-15031086 R14 (30-Sep-2025), Table 1:
+  - horizontal position accuracy 2.5 m CEP (GPS & GLONASS), 2.0 m with SBAS;
+  - conditions: CEP 50 %, 24 h static, −130 dBm, > 6 SVs;
+  - NEO-M8N maximum navigation rate 5 Hz (GPS & GLONASS).
+
+**Changes to the truth:**
+- **SK8 rotors** (the rotor-speed state Ω and its first-order lag stay):
+  - **Command.** The command is the throttle u_i. The steady rotor speed is the
+    [TM] RPM column, piecewise linear in u.
+  - **Forces.** Thrust and torque are the [TM] columns, piecewise linear in Ω. The yaw
+    reaction is s_i · Q_i, so the yaw-torque/thrust ratio comes from the table.
+  - **Outside the table** (u < 40 %): the steady speed is linear from 0 at u = 0;
+    thrust, torque and current scale as Ω² from the 40 % row. This is model scope;
+    the trims of C1 lie inside the table.
+  - **Current.** It is the [TM] current column. The motor-interference fraction is
+    c(t) = mean_i I_i / I(100 %).
+  - **Bench voltage.** The table is at 24 V. Battery-voltage sag is not modelled
+    (model scope).
+  - **Motor time constant.** τ_up is RANGE {0.0125, 0.05, 0.1} s; the lower end is
+    the PX4 Iris value. τ_down = 2 τ_up (the PX4 Iris ratio).
+  - **Rotor height.** It does not enter the model: thrust is along body z, and there
+    is no rotor drag moment.
+- **SK8 layout** RANGE:
+  - X (default): rotors at 45° on a 1.0414/2 m arm;
+  - +: rotors on the body axes at 1.0414/2 m.
+  - Spin directions are those of the PX4 quad X / quad + mixers.
+  - J is the same for both: the point-mass frame-geometry estimate of
+    `params_default` is invariant under a 90°-symmetric rotation. It is scaled by the
+    user's RANGE × {0.7, 1, 1.3}.
+- **SK8 mass and body drag:** CB Table II (7.910 kg) and the CB quadratic fit D2,
+  with d0 = 0 and D1 = 0 (user decision 2026-10-13).
+- **Eq. (30):** kept in `p3_params` as a citation only, not used.
+- **GNSS horizontal error.** The total per-axis std is σ = CEP / 1.1774 (circular
+  Gaussian), with CEP RANGE {2.0 (SBAS), 2.5} m; runs use 2.5 m, so σ = 2.123 m.
+  - It is split into a Gauss–Markov part σ √(1 − w²) and a white part σ w, with the
+    white fraction w RANGE {0, 0.3, 0.5}; runs use 0.3.
+  - τ and the vertical factor stay RANGE. The rate is 5 Hz ([UBX] NEO-M8N maximum
+    with GPS & GLONASS; CB Table II).
+
+**Changes to the checks:**
+- **C1:**
+  - Run for SK8-X, SK8-+ and Iris. The pass rule is unchanged, with Ω_max of SK8 =
+    the [TM] 100 % RPM.
+  - Added for SK8: the still-air and wind trim throttles lie inside the table,
+    40 % ≤ u ≤ 100 %.
+- **C3:**
+  - Run on SK8-X (the first platform); c(t) from the [TM] current.
+  - The GNSS checks use σ_GM and σ_white above, with unchanged tolerances.
+- No other threshold changes.
+
 ## Not changed
 
 The values above are not tuned after seeing results. A change would be a new,
