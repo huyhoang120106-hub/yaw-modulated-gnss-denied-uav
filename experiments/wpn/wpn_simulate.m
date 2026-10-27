@@ -11,7 +11,9 @@ function out = wpn_simulate(p, w, n, seed, mode, opt)
 %     post (after t_loss).
 %   mode 'test': the WP-S path with the heading held, t_loss ~ U(n.t_loss_range); the
 %     shared stack to t_det, then one branch per method in opt.methods (N0 ... N4).
-%     opt.nn (net, bound, R) for N4, opt.dob (omega, R) for N1. out.res.(method): t,
+%     opt.nn (net, bound, R) for N4, opt.dob (omega, R) for N1. Exploratory ablations
+%     (not in the criterion): N1c, N4c = the control of N1, N4 without the wind
+%     pseudo-measurement (navigation filter E0 unchanged). out.res.(method): t,
 %     x_true, x_hat, P_diag, p_ref, w_true, w_hat (1 Hz from t_loss), events, diverged
 %     (time at which the branch diverged: non-finite state or ground speed > 50 m/s; it
 %     stops there, later log entries stay NaN; NaN = not diverged), n_skip (non-finite
@@ -206,7 +208,7 @@ else
     methods = opt.methods;
     for i = 1:numel(methods)
         B = T;
-        if strcmp(methods{i}, 'N4')
+        if any(strcmp(methods{i}, {'N4', 'N4c'}))
             B = nn_eval(B, C);
         end
         B = advance(B, nk, methods{i}, C);
@@ -256,9 +258,9 @@ for k = S.k + 1:k_end
             [w_cmd, th] = wpn_controller(xh, ref, C.cm, emc, struct('mode', 'ekf'), zeros(2, 1));
         case 'N0'
             [w_cmd, th] = wpn_controller(xh, ref, C.cm, emc, struct('mode', 'wind', 'w', zeros(2, 1)), zeros(2, 1));
-        case 'N1'
+        case {'N1', 'N1c'}
             [w_cmd, th] = wpn_controller(xh, ref, C.cm, emc, struct('mode', 'dob', 'd', S.dob(:, 1)), zeros(2, 1));
-        case 'N4'
+        case {'N4', 'N4c'}
             [w_cmd, th] = wpn_controller(xh, ref, C.cm, emc, struct('mode', 'wind', 'w', zeros(2, 1)), ...
                 rot2d(xh(7))*S.dth);
     end
@@ -321,7 +323,7 @@ for k = S.k + 1:k_end
             S.log.dob(:, :, j) = S.dob;
             S.log.a_own(:, j) = rot2d(S.x(7))*p2d_drag(Rt*S.x(3:4), emk.drag)/em.m;
             S.log.post(j) = k >= C.k_loss;
-        elseif strcmp(method, 'N4') && k > C.k_det
+        elseif any(strcmp(method, {'N4', 'N4c'})) && k > C.k_det
             S = nn_eval(S, C);
         end
     end
@@ -358,6 +360,8 @@ for k = S.k + 1:k_end
             switch method
                 case {'N1', 'N4'}
                     S.log.w_hat(:, j) = S.what;
+                case {'N1c', 'N4c'}
+                    S.log.w_hat(:, j) = NaN;
                 otherwise
                     S.log.w_hat(:, j) = S.x(13:14) + S.x(15:16);
             end
