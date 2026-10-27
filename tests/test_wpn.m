@@ -1,0 +1,106 @@
+% TEST_WPN Script-based matlab.unittest tests for WP-N (learned wind-induced control).
+% Run: addpath('checks'); add_project_paths; runtests('tests/test_wpn.m')
+% (GNU Octave: run('tests/test_wpn.m') after add_project_paths.)
+% Each section is one test and uses only the variables defined above the first section.
+
+root = add_project_paths();
+for d = {'wpr', 'wps', 'wpn'}
+    addpath(fullfile(root, 'experiments', d{1}));
+end
+p = params_default();
+w = wpr_params(p);
+n = wpn_params(p);
+em = wpr_model(p, w, [0.3; -0.5], [0.2; 0.1]);
+cm = struct('kp', 0.64, 'kd', 1.44, 'tau_tilt', 0.1, 'k_yaw', 2, 'tilt_max', 0.6);
+xh = zeros(23, 1);
+xh(1:7) = [1; -2; 0.5; 0.3; 0.02; -0.01; 0.4];
+xh(13:16) = [3; -1; 0.4; 0.2];
+xh(22:23) = 1;
+ref = [0; 0; 1; 0; 0.1; 0; 0.4; 0];
+
+%% Parameter file: one class tag per value; network below the size limit
+[bad, nv] = p3_param_classes(fullfile(root, 'experiments', 'wpn', 'wpn_params.m'));
+assert(isempty(bad), strjoin(bad, '; '));
+assert(nv > 40);
+sz = [n.nn.n_feat*n.nn.window*n.nn.rate, n.nn.hidden, 2];
+np = sum(sz(1:end - 1).*sz(2:end)) + sum(sz(2:end));
+assert(np == 3314 && np < n.nn.max_params);
+
+%% Controller: the 'ekf' feed-forward equals P2D_CONTROLLER; 'wind' with the estimate's wind too
+w1 = p2d_controller(xh, ref, cm, em);
+[w2, th2] = wpn_controller(xh, ref, cm, em, struct('mode', 'ekf'), zeros(2, 1));
+w3 = wpn_controller(xh, ref, cm, em, struct('mode', 'wind', 'w', xh(13:14) + xh(15:16)), zeros(2, 1));
+assert(norm(w1 - w2) < 1e-12 && norm(w2 - w3) < 1e-12 && norm(th2) <= cm.tilt_max + 1e-12);
+R = rot2d(xh(7));
+d = R*p2d_drag(R.'*(xh(3:4) - xh(13:14) - xh(15:16)), em.drag)/em.m;
+w4 = wpn_controller(xh, ref, cm, em, struct('mode', 'dob', 'd', d), zeros(2, 1));
+assert(norm(w4 - w1) < 1e-12);
+[~, th5] = wpn_controller(xh, ref, cm, em, struct('mode', 'wind', 'w', zeros(2, 1)), [0.01; -0.02]);
+[~, th6] = wpn_controller(xh, ref, cm, em, struct('mode', 'wind', 'w', zeros(2, 1)), zeros(2, 1));
+assert(norm(th5 - th6 - [0.01; -0.02]) < 1e-12);
+
+%% Dryden 2D: stationary covariance is invariant, gust variance sigma^2 on both axes
+D = wpn_dryden2(7, 1e-3, 1.5, 116);
+P1 = D.Phi*D.P0*D.Phi.' + D.L*D.L.';
+assert(norm(P1 - D.P0) < 1e-9*norm(D.P0));
+assert(norm(diag(D.C*D.P0*D.C.') - 1.5^2*[1; 1]) < 1e-9);
+D2 = wpn_dryden2(2, 1e-3, 1.5, 116);
+assert(D2.Phi(1, 1) > D.Phi(1, 1));   % slower convection: slower decay
+
+%% Consider states: no measurement moves the wind; without the mask the step is unchanged
+o = wps_ekf_consts(em, struct('qc', 0, 'mag3', false));
+P = 0.01*eye(23);
+x0 = xh;
+[xa, Pa] = wps_ekf_step(x0, P, [0; 0; 0.01], [-1; 0.5], 0.4, [1.2; -1.9], em, o);
+o.keep = ones(23, 1);
+[xb, Pb] = wps_ekf_step(x0, P, [0; 0; 0.01], [-1; 0.5], 0.4, [1.2; -1.9], em, o);
+assert(isequal(xa, xb) && isequal(Pa, Pb));
+o.keep(13:16) = 0;
+[xc, Pc] = wps_ekf_step(x0, P, [0; 0; 0.01], [-1; 0.5], 0.4, [1.2; -1.9], em, o);
+assert(norm(xc(13:14) - x0(13:14)) < 1e-15 && norm(xc(15:16) - em.gust_a*x0(15:16)) < 1e-15);
+assert(norm(xa(13:14) - x0(13:14)) > 0 && norm(xc(1:2) - xa(1:2)) < 1e-12 && all(eig((Pc + Pc.')/2) > 0));   % one step: other gains unchanged
+
+%% Wind pseudo-measurement pulls the wind estimate to the measurement
+[x1, P1w] = wpn_wind_update(xh, eye(23), [5; 5], 1e-6*eye(2));
+assert(norm(x1(13:14) + x1(15:16) - [5; 5]) < 1e-3 && trace(P1w(13:16, 13:16)) < 4);
+
+%% Training paths respect the speed, acceleration and airspeed limits
+u = 0.37 + 0.6*mod((1:21).'*0.618, 1);
+wbar = [6; -4];
+P = wpn_train_path(u, n, wbar);
+vm = 0;
+am = 0;
+air = 0;
+for t = 0:0.5:n.T_train
+    r = wpn_path_ref(t, P);
+    vm = max(vm, norm(r(3:4)));
+    am = max(am, norm(r(5:6)));
+    air = max(air, norm(r(3:4) - wbar));
+end
+assert(vm <= n.path.v_max + 1e-9 && am <= n.path.a_max + 1e-9 && air <= n.path.air_max + 1e-6);
+r0 = wpn_path_ref(5, P);
+assert(norm(r0(1:6)) == 0 && r0(7) == P.psi0);
+
+%% Network: training lowers the loss on a smooth toy map; bounded forward pass
+nn = n.nn;
+nn.hidden = [8 8];
+nn.epochs = 60;
+nn.batch = 64;
+nn.patience = 60;
+X = reshape(sin((1:4*600).'*0.37), 4, 600);
+Y = [X(1, :).*X(2, :); tanh(X(3, :) - X(4, :))];
+[net, hist] = wpn_nn_train(X, Y, X(:, 1:100), Y(:, 1:100), nn);
+assert(hist.val(end) < 0.5*hist.val(1) && hist.n_params == 4*8 + 8 + 8*8 + 8 + 8*2 + 2);
+Yh = wpn_nn_forward(net, X);
+assert(isequal(size(Yh), [2 600]) && all(isfinite(Yh(:))));
+
+%% Simulator: deterministic per seed; zero-wind flight has zero truth wind
+nq = n;
+nq.T_train = 4;
+nq.loss_train = [2 3];
+a = wpn_simulate(p, w, nq, 91001, 'train', struct());
+b = wpn_simulate(p, w, nq, 91001, 'train', struct());
+c = wpn_simulate(p, w, nq, 91001, 'train', struct('wind_off', true));
+assert(isequal(a.log, b.log) && all(c.log.w_true(:) == 0) && any(a.log.w_true(:) ~= 0));
+assert(size(a.log.feat, 1) == n.nn.n_feat && size(a.log.feat, 2) == nq.T_train*n.nn.rate);
+assert(any(a.log.post) && ~all(a.log.post));

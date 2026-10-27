@@ -1,0 +1,40 @@
+function D = wpn_dryden2(V, h, sigma_u, L)
+%WPN_DRYDEN2 Horizontal Dryden gust (MIL-F-8785C, u and v blocks of DRYDEN3_DISC), one step h.
+%   D = WPN_DRYDEN2(V, h, sigma_u, L), V the convection speed (>= V_min applied by the
+%   caller), sigma_u = sigma_v, L = L_u = L_v (low altitude). Gust state x (3x1):
+%     u: 1/(1 + T s)                       (state 1)
+%     v: (1 + sqrt(3) T s)/(1 + T s)^2     (states 2, 3),  T = L/V,
+%   x(k+1) = D.Phi x + D.L n, n standard normal (3x1); gust in the mean-wind frame
+%   (along, across) = D.C x. D.P0: stationary covariance of x; D.V the speed used.
+D.Phi = zeros(3);
+D.L = zeros(3);
+D.C = zeros(2, 3);
+D.P0 = zeros(3);
+D.V = V;
+T = L/V;
+k = 0;
+for a = 1:2
+    if a == 1
+        A = -1/T;
+        B = 1;
+        C = 1;
+    else
+        A = [0, 1; -1/T^2, -2/T];
+        B = [0; 1];
+        C = [1/T^2, sqrt(3)/T];
+    end
+    n = numel(B);
+    P = reshape(-(kron(eye(n), A) + kron(A, eye(n)))\reshape(B*B.', [], 1), n, n);
+    qv = sigma_u^2/(C*P*C.');
+    M = expm([-A, qv*(B*B.'); zeros(n), A.']*h);
+    Phi = M(n + 1:end, n + 1:end).';
+    Qd = Phi*M(1:n, n + 1:end);
+    Qd = (Qd + Qd.')/2;
+    ix = k + (1:n);
+    D.Phi(ix, ix) = Phi;
+    D.L(ix, ix) = chol(Qd + 1e-300*eye(n), 'lower');
+    D.C(a, ix) = C;
+    D.P0(ix, ix) = qv*P;
+    k = k + n;
+end
+end

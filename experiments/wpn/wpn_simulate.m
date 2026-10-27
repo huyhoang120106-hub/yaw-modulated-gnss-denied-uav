@@ -1,0 +1,356 @@
+function out = wpn_simulate(p, w, n, seed, mode, opt)
+%WPN_SIMULATE One WP-N flight (analysis/decision_criterion_wpn.md).
+%   out = WPN_SIMULATE(p, w, n, seed, mode, opt), p = params_default(), w = WPR_PARAMS(p)
+%   (IMU level G1), n = WPN_PARAMS(p).
+%   mode 'train': a training / validation flight of n.T_train s on a WPN_TRAIN_PATH
+%     path, GNSS lost at U(n.loss_train), the shared stack (E0, P2D controller with E0's
+%     wind feed-forward) throughout. opt.wind_off = true flies it with zero wind (same
+%     draws). out.log (5 Hz, sample j at t = j/n.nn.rate): feat (11), th_cmd (2, N-E,
+%     mean over the interval), psi_hat, v_hat (2), kd_hat (2), w_true (2, N-E), dob
+%     (2 x numel(n.dob_omega), N-E drag acceleration), a_own (2, N-E: R f_d(R' v_hat)/m),
+%     post (after t_loss).
+%   mode 'test': the WP-S path with the heading held, t_loss ~ U(n.t_loss_range); the
+%     shared stack to t_det, then one branch per method in opt.methods (N0 ... N4).
+%     opt.nn (net, bound, R) for N4, opt.dob (omega, R) for N1. out.res.(method): t,
+%     x_true, x_hat, P_diag, p_ref, w_true, w_hat (1 Hz from t_loss), events.
+%   opt.drag_u: estimator D2 = truth x (1 + 0.15 u); NaN (default) draws u per seed.
+%   Draws (RAND_STREAM(seed)), the same in both modes: IMU errors, drag and gust
+%   mismatch, initial noise, wind (speed, direction, sigma_u, altitude), t_loss, path,
+%   then the noise sequences and the initial Dryden state. The estimators never read
+%   the truth (CLAUDE.md rule 5).
+if nargin < 6
+    opt = struct();
+end
+if ~isfield(opt, 'drag_u')
+    opt.drag_u = NaN;
+end
+train = strcmp(mode, 'train');
+wind_off = isfield(opt, 'wind_off') && opt.wind_off;
+q = p.proto2d;
+dt = p.sim.dt_filter;
+nsub = q.n_sub;
+if train
+    T_draw = n.T_train;
+else
+    T_draw = n.t_loss_range(2) + n.outage;
+end
+nkd = round(T_draw/dt);
+
+% --- draws ------------------------------------------------------------------------------
+rs = rand_stream(seed);
+u_imu = 2*stream_rand(rs, 30, 1) - 1;
+u_drag = 2*stream_rand(rs, 2, 1) - 1;
+u_gust = 2*stream_rand(rs, 2, 1) - 1;
+z_init = stream_randn(rs, 9, 1);
+u_wind = stream_rand(rs, 4, 1);
+u_loss = stream_rand(rs, 1, 1);
+u_path = stream_rand(rs, 3 + 6*n.path.n_sin, 1);
+C.Ngyro = stream_randn(rs, 3, nkd);
+C.Nacc = stream_randn(rs, 2, nkd);
+C.Nmag = stream_randn(rs, 1, nkd);
+C.Nbeta = stream_randn(rs, 2, nkd);
+C.Ngnss = stream_randn(rs, 2, nkd);
+z_gm = stream_randn(rs, 3, 1);
+C.Ngm = stream_randn(rs, 3, nkd);
+C.Ndry = stream_randn(rs, 3, nkd*nsub);
+z_dry = stream_randn(rs, 3, 1);
+if isfinite(opt.drag_u)
+    u_drag = opt.drag_u*[1; 1];
+end
+ie = imu_draw_errors(p.imu, u_imu);
+ie.cg = w.g1.gyro_thermal*ie.cg;
+
+% --- wind, path, loss ----------------------------------------------------------------------
+if train
+    spd = n.train_speed(1) + diff(n.train_speed)*u_wind(1);
+    sig = n.train_sigma(1) + diff(n.train_sigma)*u_wind(3);
+    alt = n.train_alt(1) + diff(n.train_alt)*u_wind(4);
+    t_loss = n.loss_train(1) + diff(n.loss_train)*u_loss;
+    chi = 2*pi*u_wind(2);
+    C.path = wpn_train_path(u_path, n, spd*[cos(chi); sin(chi)]);
+    C.psi0 = C.path.psi0;
+else
+    spd = n.test_speed;
+    sig = n.test_sigma;
+    alt = n.test_alt;
+    t_loss = n.t_loss_range(1) + diff(n.t_loss_range)*u_loss;
+    C.psi0 = q.psi0;
+    chi = n.test_dir;
+end
+C.Lw = alt/(0.177 + 0.000823*alt)^1.2;
+C.sig = sig;
+C.wbar = spd*[cos(chi); sin(chi)];
+C.Rw = [cos(chi), -sin(chi); sin(chi), cos(chi)];
+if wind_off
+    C.wbar = zeros(2, 1);
+    C.sig = 0;
+end
+C.V_min = n.V_min;
+C.V_band = n.V_band;
+% estimator gust model from the flight's nominal wind (criterion), same with wind_off
+p.proto2d.gust.sigma = sig;
+p.proto2d.gust.tau = C.Lw/max(spd, n.V_min);
+p.wind.sigma_u = sig;
+k_loss = round(t_loss/dt);
+t_loss = k_loss*dt;
+if train
+    nk = nkd;
+else
+    nk = k_loss + round(n.outage/dt);
+end
+em = wpr_model(p, w, u_drag, u_gust);
+ge = em.gnss_every;
+k_det = ceil(k_loss/ge)*ge;
+tm = p2d_truth_model(p);
+
+% --- context ----------------------------------------------------------------------------------
+C.train = train;
+C.tm = tm;
+C.em = em;
+C.ie = ie;
+C.dt = dt;
+C.nsub = nsub;
+C.k_loss = k_loss;
+C.k_det = k_det;
+C.t_loss = t_loss;
+C.nk = nk;
+C.cm = struct('kp', q.ctrl.wn^2, 'kd', 2*q.ctrl.zeta*q.ctrl.wn, 'tau_tilt', q.ctrl.tau_tilt, ...
+    'k_yaw', q.ctrl.k_yaw, 'tilt_max', q.ctrl.tilt_max);
+C.s_gyro = p.imu.gyro.noise_density/sqrt(dt);
+C.s_acc = p.imu.acc.noise_density/sqrt(dt);
+C.s_mag = p.mag.heading_noise;
+C.s_gnss = p.gnss.sigma_white;
+[C.a_beta, C.s_beta] = gauss_markov_coeffs(dt, p.gnss.gm_tau, p.gnss.sigma_h);
+[C.a_gm, C.s_gm] = gauss_markov_coeffs(dt, w.g1.bg_gm_tau, w.g1.bg_gm_sigma);
+C.dT_end = p.imu.temp.dT;
+C.duration = p.outage.duration;
+Bn = p.mag.B_ned(:);
+C.d_psi = -atan2(Bn(2), Bn(1));
+C.o = wps_ekf_consts(em, struct('qc', 0, 'mag3', false));
+C.o_consider = C.o;
+C.o_consider.keep = ones(23, 1);
+C.o_consider.keep(13:16) = 0;
+C.n_s = round(1/(n.nn.rate*dt));
+C.n_win = round(n.nn.window*n.nn.rate);
+C.n_pseudo = round(n.pseudo_dt/dt);
+C.n_log = round(1/dt);
+C.ntau = numel(n.log_tau);
+if train
+    C.omega = n.dob_omega;
+else
+    C.omega = [];
+    if isfield(opt, 'dob')
+        C.omega = opt.dob.omega;
+    end
+end
+C.a_dob = exp(-C.omega*dt);
+qb = q;
+qb.traj.yaw_amp = 0;
+C.qb = qb;
+C.wb = w;
+if isfield(opt, 'nn')
+    C.nn = opt.nn;
+end
+if isfield(opt, 'dob')
+    C.dob = opt.dob;
+end
+
+% --- initial state -------------------------------------------------------------------------
+V0 = max(norm(C.wbar), C.V_min);
+D = wpn_dryden2(V0, tm.h, max(C.sig, eps), C.Lw);
+if wind_off
+    D.L(:) = 0;
+    xg = zeros(3, 1);
+else
+    xg = chol(D.P0 + 1e-300*eye(3), 'lower')*z_dry;
+end
+S.D = D;
+S.k = 0;
+wg = C.Rw*D.C*xg;
+S.beta = p.gnss.sigma_h*z_init(3:4);
+S.bgm = w.g1.bg_gm_sigma*z_gm;
+S.xt = [zeros(4, 1); p2d_trim_tilt(C.wbar + wg, C.psi0, tm); C.psi0; xg];
+fd = p2d_drag(rot2d(C.psi0).'*(-C.wbar - wg), tm.drag);
+f_body = [fd/tm.m; -tm.g*sqrt(1 + S.xt(5:6).'*S.xt(5:6))];
+[~, acc0] = p2d_imu(zeros(3, 1), f_body, ie, 0, zeros(3, 1), C.s_acc*z_init(5:6));
+mag0 = wrap_pi(C.psi0 + C.d_psi + C.s_mag*z_init(7));
+gnss0 = S.xt(1:2) + S.beta + C.s_gnss*z_init(8:9);
+[S.x, S.P] = wpr_init(acc0, mag0, gnss0, em);
+S.dob = repmat(rot2d(S.x(7))*(acc0 - S.x(8:9)), 1, numel(C.omega));
+S.acc_sum = zeros(2, 1);
+S.gyro_sum = zeros(3, 1);
+S.th_sum = zeros(2, 1);
+S.th_cmd = S.x(5:6);
+S.buf = zeros(11, C.n_win);
+S.dth = zeros(2, 1);
+S.what = zeros(2, 1);
+S.wg = wg;
+
+if train
+    ns = floor(nk/C.n_s);
+    S.log = struct('feat', zeros(11, ns), 'th_cmd', zeros(2, ns), 'psi_hat', zeros(1, ns), ...
+        'v_hat', zeros(2, ns), 'kd_hat', zeros(2, ns), 'w_true', zeros(2, ns), ...
+        'dob', zeros(2, numel(C.omega), ns), 'a_own', zeros(2, ns), 'post', false(1, ns));
+    S = advance(S, nk, 'N2', C);
+    out.log = S.log;
+else
+    S.log = struct('x_true', NaN(2, C.ntau), 'x_hat', NaN(2, C.ntau), 'P_diag', NaN(2, C.ntau), ...
+        'p_ref', NaN(2, C.ntau), 'w_true', NaN(2, C.ntau), 'w_hat', NaN(2, C.ntau), 'dth', NaN(1, C.ntau));
+    T = advance(S, k_det, 'N2', C);
+    methods = opt.methods;
+    for i = 1:numel(methods)
+        B = T;
+        if strcmp(methods{i}, 'N4')
+            B = nn_eval(B, C);
+        end
+        B = advance(B, nk, methods{i}, C);
+        r = B.log;
+        r.t = t_loss + n.log_tau;
+        r.events = struct('t_loss', t_loss, 't_det', k_det*dt, 'yaw_triggers', [], 'retrodiction', []);
+        out.res.(methods{i}) = r;
+    end
+end
+out.seed = seed;
+out.mode = mode;
+out.t_loss = t_loss;
+out.t_det = k_det*dt;
+out.params = struct('imu', ie, 'u_drag', u_drag, 'u_gust', u_gust, 'D2_est', em.drag.D2, ...
+    'wbar', C.wbar, 'sigma_u', C.sig, 'L', C.Lw, 'psi0', C.psi0, 'wind_off', wind_off);
+if train
+    out.params.path = C.path;
+end
+end
+
+function S = advance(S, k_end, method, C)
+% Steps S.k + 1 .. k_end flown with the method (N2 = the shared stack).
+dt = C.dt;
+tm = C.tm;
+em = C.em;
+ie = C.ie;
+ge = em.gnss_every;
+o = C.o;
+if strcmp(method, 'N3')
+    o = C.o_consider;
+end
+for k = S.k + 1:k_end
+    t0 = (k - 1)*dt;
+    t1 = k*dt;
+    if C.train
+        ref = wpn_path_ref(t0, C.path);
+    else
+        ref = wpr_reference(t0, C.qb, C.wb, Inf);
+    end
+    xh = S.x;
+    emc = em;
+    emc.drag.D2 = em.drag.D2*diag(xh(22:23));
+    switch method
+        case {'N2', 'N3'}
+            [w_cmd, th] = wpn_controller(xh, ref, C.cm, emc, struct('mode', 'ekf'), zeros(2, 1));
+        case 'N0'
+            [w_cmd, th] = wpn_controller(xh, ref, C.cm, emc, struct('mode', 'wind', 'w', zeros(2, 1)), zeros(2, 1));
+        case 'N1'
+            [w_cmd, th] = wpn_controller(xh, ref, C.cm, emc, struct('mode', 'dob', 'd', S.dob(:, 1)), zeros(2, 1));
+        case 'N4'
+            [w_cmd, th] = wpn_controller(xh, ref, C.cm, emc, struct('mode', 'wind', 'w', zeros(2, 1)), ...
+                rot2d(xh(7))*S.dth);
+    end
+    % truth: Dryden discretization follows the convection speed
+    V = max(norm(S.xt(3:4) - C.wbar), C.V_min);
+    if abs(V/S.D.V - 1) > C.V_band && C.sig > 0
+        Dn = wpn_dryden2(V, tm.h, C.sig, C.Lw);
+        S.D = Dn;
+    end
+    [S.xt, f_body, S.wg] = wpn_truth_step(S.xt, w_cmd, C.wbar, C.Rw, S.D, tm, C.Ndry(:, (k - 1)*C.nsub + (1:C.nsub)));
+    dT = C.dT_end*min(max((t1 - C.t_loss)/C.duration, 0), 1);
+    [gyro, acc] = p2d_imu(w_cmd, f_body, ie, dT, C.s_gyro*C.Ngyro(:, k), C.s_acc*C.Nacc(:, k));
+    gyro = gyro + S.bgm;
+    S.bgm = C.a_gm*S.bgm + C.s_gm*C.Ngm(:, k);
+    S.beta = C.a_beta*S.beta + C.s_beta*C.Nbeta(:, k);
+    mag = wrap_pi(S.xt(7) + C.d_psi + C.s_mag*C.Nmag(k));
+    zg = [];
+    if k < C.k_loss && mod(k, ge) == 0
+        zg = S.xt(1:2) + S.beta + C.s_gnss*C.Ngnss(:, k);
+    end
+    [S.x, S.P] = wps_ekf_step(S.x, S.P, gyro, acc, mag, zg, em, o);
+    % DOB: low-pass of the drag acceleration measured by the accelerometer (N-E)
+    if ~isempty(C.omega)
+        z = rot2d(S.x(7))*(acc - S.x(8:9));
+        S.dob = C.a_dob.*S.dob + (1 - C.a_dob).*z;
+    end
+    S.acc_sum = S.acc_sum + acc;
+    S.gyro_sum = S.gyro_sum + gyro;
+    S.th_sum = S.th_sum + th;
+    S.k = k;
+    % 5 Hz samples: network inputs (heading frame), training log, network output
+    if mod(k, C.n_s) == 0
+        j = k/C.n_s;
+        Rt = rot2d(S.x(7)).';
+        thm = S.th_sum/C.n_s;
+        f = [S.acc_sum/C.n_s; S.gyro_sum/C.n_s; Rt*S.x(5:6); Rt*S.x(3:4); Rt*thm];
+        S.buf = [S.buf(:, 2:end), f];
+        S.acc_sum(:) = 0;
+        S.gyro_sum(:) = 0;
+        S.th_sum(:) = 0;
+        if C.train
+            emk = em;
+            emk.drag.D2 = em.drag.D2*diag(S.x(22:23));
+            S.log.feat(:, j) = f;
+            S.log.th_cmd(:, j) = thm;
+            S.log.psi_hat(j) = S.x(7);
+            S.log.v_hat(:, j) = S.x(3:4);
+            S.log.kd_hat(:, j) = S.x(22:23);
+            S.log.w_true(:, j) = C.wbar + S.wg;
+            S.log.dob(:, :, j) = S.dob;
+            S.log.a_own(:, j) = rot2d(S.x(7))*p2d_drag(Rt*S.x(3:4), emk.drag)/em.m;
+            S.log.post(j) = k >= C.k_loss;
+        elseif strcmp(method, 'N4') && k > C.k_det
+            S = nn_eval(S, C);
+        end
+    end
+    % 1 Hz wind pseudo-measurements of N1 and N4
+    if k > C.k_det && mod(k - C.k_det, C.n_pseudo) == 0 && any(strcmp(method, {'N1', 'N4'}))
+        emk = em;
+        emk.drag.D2 = em.drag.D2*diag(S.x(22:23));
+        R = rot2d(S.x(7));
+        if strcmp(method, 'N1')
+            fw = em.m*(R.'*S.dob(:, 1));
+            Rp = C.dob.R;
+        else
+            fw = p2d_drag(R.'*S.x(3:4), emk.drag) - em.m*em.g*S.dth;
+            Rp = C.nn.R;
+        end
+        vr = p2d_drag_inverse(fw, emk.drag, 5);
+        S.what = S.x(3:4) - R*vr;
+        [S.x, S.P] = wpn_wind_update(S.x, S.P, S.what, Rp);
+    end
+    % 1 Hz log after t_loss
+    if ~C.train && k >= C.k_loss && mod(k - C.k_loss, C.n_log) == 0
+        j = (k - C.k_loss)/C.n_log + 1;
+        if j <= C.ntau
+            S.log.x_true(:, j) = S.xt(1:2);
+            S.log.x_hat(:, j) = S.x(1:2);
+            S.log.P_diag(:, j) = [S.P(1, 1); S.P(2, 2)];
+            refl = wpr_reference(t1, C.qb, C.wb, Inf);
+            S.log.p_ref(:, j) = refl(1:2);
+            S.log.w_true(:, j) = C.wbar + S.wg;
+            switch method
+                case {'N1', 'N4'}
+                    S.log.w_hat(:, j) = S.what;
+                otherwise
+                    S.log.w_hat(:, j) = S.x(13:14) + S.x(15:16);
+            end
+            S.log.dth(j) = norm(S.dth);
+        end
+    end
+end
+end
+
+function S = nn_eval(S, C)
+% Network output (heading frame) from the input window, bounded radially.
+y = wpn_nn_forward(C.nn.net, S.buf(:));
+ny = norm(y);
+if ny > C.nn.bound
+    y = y*C.nn.bound/ny;
+end
+S.dth = y;
+end

@@ -19,6 +19,8 @@ function [x, P] = wps_ekf_step(x, P, gyro, acc, zm, zg, em, o, ground)
 %   flight. Measurements: accelerometer h = b_a - g R' theta (leveling) instead of
 %   the drag model, the magnetometer as in flight, and v = 0 with noise
 %   o.zupt_sigma per axis (zero-velocity update).
+%   o.keep (optional, WP-N): 23x1 of 0 / 1; the gain rows of the zeros are set to 0
+%   (consider states: no measurement updates them; Joseph form keeps P exact).
 dt = em.dt;
 g = em.g;
 m = em.m;
@@ -28,6 +30,10 @@ if nargin < 9
 end
 if ~isfield(o, 'Phi0')
     o = wps_ekf_consts(em, o);
+end
+keep = [];
+if isfield(o, 'keep')
+    keep = o.keep;
 end
 % --- Jacobian at the prior (WPR_JAC) and the deterministic step (WPR_FX) ------
 r = gyro(3) - x(12);
@@ -110,19 +116,22 @@ if ground
     H(nz + (1:2), 3:4) = o.I2;
     res(1:2) = acc - (x(8:9) - g*(R.'*x(5:6)));
     res(nz + (1:2)) = -x(3:4);
-    [x, P] = update(x, P, res, H, blkdiag(o.Ram, o.zupt_sigma^2*o.I2), o.I23);
+    [x, P] = update(x, P, res, H, blkdiag(o.Ram, o.zupt_sigma^2*o.I2), o.I23, keep);
 else
-    [x, P] = update(x, P, res, H, o.Ram, o.I23);
+    [x, P] = update(x, P, res, H, o.Ram, o.I23, keep);
 end
 if ~isempty(zg)
-    [x, P] = update(x, P, zg - x(1:2) - x(17:18), o.Hg, em.R_gnss, o.I23);
+    [x, P] = update(x, P, zg - x(1:2) - x(17:18), o.Hg, em.R_gnss, o.I23, keep);
 end
 end
 
-function [x, P] = update(x, P, r, H, Rm, I)
-% Kalman update in Joseph form (as WPR_EKF_STEP).
+function [x, P] = update(x, P, r, H, Rm, I, keep)
+% Kalman update in Joseph form (as WPR_EKF_STEP); keep: consider-state mask or [].
 PHt = P*H.';
 K = PHt/(H*PHt + Rm);
+if ~isempty(keep)
+    K = K.*keep;
+end
 x = x + K*r;
 IKH = I - K*H;
 P = IKH*P*IKH.' + K*Rm*K.';
