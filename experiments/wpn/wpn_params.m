@@ -1,0 +1,68 @@
+function n = wpn_params(p)
+%WPN_PARAMS Settings of WP-N (learned wind-induced control after GNSS loss, 2D).
+%   n = WPN_PARAMS(p), p = params_default(). Criterion fixed before any result in
+%   analysis/decision_criterion_wpn.md. Classes as CLAUDE.md (P3_PARAM_CLASSES):
+%   SOURCE / STATE / RANGE / NUMERIC / CHECK.
+d2r = pi/180;                       % SOURCE: definition of the degree [rad/deg]
+
+% --- seeds and flights ----------------------------------------------------------------------
+n.seeds_train = 91001:91100;        % [-] CHECK: criterion, 100 training flights
+n.seeds_val = 91501:91520;          % [-] CHECK: criterion, 20 validation flights
+n.seeds_test = 92101:92150;         % [-] CHECK: criterion amendment 1, N = 50 held-out test seeds
+n.T_train = 300;                    % [s] CHECK: criterion, training / validation flight length
+n.loss_train = [150 180];           % [s] CHECK: criterion, training GNSS loss time, uniform, to the end
+n.t_loss_range = [120 600];         % [s] SOURCE: user (WP-S), test t_loss uniform, unknown to the vehicle
+n.outage = p.outage.duration;       % [s] SOURCE: computed, test flight ends at t_loss + 120 s (params_default)
+n.t_eval = [30 60 120];             % [s] SOURCE: user, TSE / NSE / FTE at t_loss + 30, 60, 120 s
+n.log_tau = 0:120;                  % [s] CHECK: criterion, 1 s log after t_loss
+
+% --- wind (truth) ----------------------------------------------------------------------------
+n.train_speed = [0 8];              % [m/s] CHECK: criterion amendment 1, training mean-wind speed, uniform
+n.train_sigma = [0.5 3];            % [m/s] CHECK: criterion, training sigma_u, uniform (PLAN sweep range)
+n.train_alt = [10 50];              % [m] CHECK: criterion, training altitude, uniform (PLAN sweep range)
+n.test_speed = p.wind.mean_speed;   % [m/s] SOURCE: CB Table III calibration 7.00 (params_default)
+n.test_dir = p.wind.mean_dir;       % [rad] SOURCE: criterion amendment 1, params_default direction (as WP-R ... WP-S)
+n.test_sigma = p.wind.sigma_u;      % [m/s] SOURCE: computed, params_default sigma_u (PLAN middle of the 0.5-3 range)
+n.test_alt = p.wind.altitude;       % [m] SOURCE: computed, params_default altitude (PLAN middle of the 10-50 range)
+n.V_min = p.wind.V_min;             % [m/s] SOURCE: computed, params_default V_min (PLAN)
+n.V_band = 0.02;                    % [-] NUMERIC: Dryden discretization recomputed when V leaves a 2% band
+
+% --- training paths --------------------------------------------------------------------------
+n.path.hover = 10;                  % [s] CHECK: criterion, hover before the path
+n.path.ramp = 10;                   % [s] NUMERIC: minimum-jerk envelope from hover into the path
+n.path.n_sin = 3;                   % [-] CHECK: criterion, sinusoids per axis
+n.path.amp_max = 20;                % [m] NUMERIC: sinusoid amplitude, uniform in [0, 20] m
+n.path.period = [20 120];           % [s] NUMERIC: sinusoid period, uniform
+n.path.vc_max = 5;                  % [m/s] NUMERIC: constant velocity, uniform in a disc of this radius
+n.path.v_max = 8;                   % [m/s] CHECK: criterion, speed limit (scaled down when exceeded)
+n.path.a_max = 3;                   % [m/s^2] CHECK: criterion, acceleration limit
+n.path.check_dt = 0.5;              % [s] NUMERIC: grid of the limit check
+n.path.air_max = 10;                % [m/s] CHECK: criterion amendment 1, mean airspeed |v_ref - w_bar| limit (tilt limit 0.6)
+
+% --- methods --------------------------------------------------------------------------------
+n.methods = {'N0', 'N1', 'N2', 'N3', 'N4'};   % SOURCE: criterion, none, DOB, EKF + drag, Dryden-Kalman, NN
+n.dob_omega = [0.5 1 2 5];          % [rad/s] CHECK: criterion, DOB bandwidth grid (chosen on the training flights)
+n.pseudo_dt = 1;                    % [s] CHECK: criterion, wind pseudo-measurements at 1 Hz
+n.drag_cases = {'main', 'Dm', 'Dp'};   % SOURCE: criterion, estimator D2 per seed / -15% / +15%
+n.drag_u = [NaN -1 1];              % [-] SOURCE: criterion, u of the cases (NaN = drawn per seed)
+
+% --- network --------------------------------------------------------------------------------
+n.nn.rate = 5;                      % [Hz] CHECK: criterion, input samples and output rate
+n.nn.window = 2;                    % [s] SOURCE: user, input window <= 2 s
+n.nn.n_feat = 11;                   % [-] CHECK: criterion, acc (2), gyro (3), tilt (2), velocity (2), commanded tilt (2)
+n.nn.hidden = [24 24];              % [-] CHECK: criterion, two tanh layers (3314 parameters < 5000, user)
+n.nn.lr = 1e-3;                     % [-] NUMERIC: Adam learning rate
+n.nn.beta = [0.9 0.999];            % [-] NUMERIC: Adam moment decays
+n.nn.adam_eps = 1e-8;               % [-] NUMERIC: Adam denominator floor
+n.nn.batch = 256;                   % [-] NUMERIC: minibatch size
+n.nn.epochs = 300;                  % [-] NUMERIC: at most 300 epochs
+n.nn.patience = 20;                 % [-] NUMERIC: early stopping on the validation loss
+n.nn.init_seed = 1;                 % [-] NUMERIC: weight initialization (Xavier) and batch order
+n.nn.bound_pct = 99.9;              % [%] CHECK: criterion, output bound = 99.9th percentile of |target| (training)
+n.nn.max_params = 5000;             % [-] SOURCE: user, < 5k parameters
+
+% --- statistics ------------------------------------------------------------------------------
+n.boot_n = 2000;                    % [-] CHECK: criterion, bootstrap resamples
+n.boot_seed = 1;                    % [-] CHECK: criterion, bootstrap seed
+n.d2r = d2r;                        % SOURCE: computed, degree
+end
