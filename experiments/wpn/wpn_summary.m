@@ -1,4 +1,4 @@
-function S = wpn_summary()
+function S = wpn_summary(o)
 %WPN_SUMMARY WP-N tables and decision (analysis/decision_criterion_wpn.md).
 %   S = WPN_SUMMARY() reads results/wpn_test_<case>_part*.mat (WPN_RUN) and
 %   results/wpn_net.mat (WPN_TRAIN); writes results/wpn_summary.md and .mat. Per drag
@@ -8,19 +8,29 @@ function S = wpn_summary()
 %   the RMS wind-estimate error of each method after t_det. A branch that diverged
 %   (WPN_SIMULATE) has infinite errors from its divergence on (criterion amendment 2);
 %   divergences are counted per method.
+%   S = WPN_SUMMARY(o) (WP-N diagnostic): o.tag (result files wpn_<tag>_<case>_part*),
+%   o.methods, o.net (network file in results/), o.out (output name in results/). The
+%   decision is still N4 against N0-N3; other methods (N4b) get their own paired table.
+if nargin < 1
+    o = struct();
+end
 root = add_project_paths();
 for d = {'wpr', 'wps', 'wpn'}
     addpath(fullfile(root, 'experiments', d{1}));
 end
 p = params_default();
 n = wpn_params(p);
-L = load(fullfile(root, 'results', 'wpn_net.mat'));
+o = fill(o, struct('tag', 'test', 'methods', {n.methods}, 'net', 'wpn_net', 'out', 'wpn_summary'));
+L = load(fullfile(root, 'results', [o.net '.mat']));
 M = L.M;
-mt = n.methods;
+mt = o.methods;
 nm = numel(mt);
 te = n.t_eval;
 nt = numel(te);
-names = struct('N0', 'no compensation', 'N1', 'DOB', 'N2', 'EKF + drag model', 'N3', 'Dryden-Kalman predictor', 'N4', 'NN');
+names = struct('N0', 'no compensation', 'N1', 'DOB', 'N2', 'EKF + drag model', 'N3', 'Dryden-Kalman predictor', 'N4', 'NN', ...
+    'N4b', 'NN control only (diagnostic)');
+iN4 = find(strcmp(mt, 'N4'));
+icmp = find(ismember(mt, {'N0', 'N1', 'N2', 'N3'}));
 L = {};
 L{end + 1} = '# WP-N summary (criterion analysis/decision_criterion_wpn.md)';
 L{end + 1} = '';
@@ -32,7 +42,7 @@ L{end + 1} = sprintf(['Network: %d parameters, best epoch %d; bound %.3f rad; va
 S.net = M;
 for c = 1:numel(n.drag_cases)
     dc = n.drag_cases{c};
-    runs = load_runs(root, dc);
+    runs = load_runs(root, o.tag, dc);
     if isempty(runs)
         continue;
     end
@@ -90,19 +100,25 @@ for c = 1:numel(n.drag_cases)
         end
     end
     % paired reduction of the NN against each method, and the best method per time
-    L{end + 1} = '';
-    L{end + 1} = '**TSE: 1 - med(N4)/med(Nx), paired 95% CI.**';
-    L{end + 1} = ['| against | ' strjoin(arrayfun(@(t) sprintf('%d s', t), te, 'UniformOutput', false), ' | ') ' |'];
-    L{end + 1} = ['|---|' repmat('---|', 1, nt)];
-    red_lo = zeros(nm - 1, nt);
-    for m = 1:nm - 1
-        row = sprintf('| %s |', mt{m});
-        for k = 1:nt
-            [rd, ci] = paired(E.TSE(:, k, nm), E.TSE(:, k, m), B);
-            red_lo(m, k) = ci(1);
-            row = [row sprintf(' %+.0f%% [%+.0f, %+.0f] |', 100*rd, 100*ci)]; %#ok<AGROW>
+    for ix = find(ismember(mt, {'N4', 'N4b'}))
+        L{end + 1} = ''; %#ok<AGROW>
+        L{end + 1} = sprintf('**TSE: 1 - med(%s)/med(Nx), paired 95%% CI.**', mt{ix}); %#ok<AGROW>
+        L{end + 1} = ['| against | ' strjoin(arrayfun(@(t) sprintf('%d s', t), te, 'UniformOutput', false), ' | ') ' |']; %#ok<AGROW>
+        L{end + 1} = ['|---|' repmat('---|', 1, nt)]; %#ok<AGROW>
+        lo = zeros(numel(icmp), nt);
+        for a = 1:numel(icmp)
+            m = icmp(a);
+            row = sprintf('| %s |', mt{m});
+            for k = 1:nt
+                [rd, ci] = paired(E.TSE(:, k, ix), E.TSE(:, k, m), B);
+                lo(a, k) = ci(1);
+                row = [row sprintf(' %+.0f%% [%+.0f, %+.0f] |', 100*rd, 100*ci)]; %#ok<AGROW>
+            end
+            L{end + 1} = row; %#ok<AGROW>
         end
-        L{end + 1} = row; %#ok<AGROW>
+        if ix == iN4
+            red_lo = lo;
+        end
     end
     S.(dc).red_lo = red_lo;
     k60 = find(te == 60);
@@ -138,10 +154,10 @@ if isfield(S, 'main')
     L{end + 1} = sprintf('- Robust to the drag-model error (D-, D+ as well): %s.', yesno(rob));
 end
 S.lines = L;
-fid = fopen(fullfile(root, 'results', 'wpn_summary.md'), 'w');
+fid = fopen(fullfile(root, 'results', [o.out '.md']), 'w');
 fprintf(fid, '%s\n', L{:});
 fclose(fid);
-save(fullfile(root, 'results', 'wpn_summary.mat'), 'S', '-v7');
+save(fullfile(root, 'results', [o.out '.mat']), 'S', '-v7');
 fprintf('%s\n', L{:});
 end
 
@@ -196,9 +212,19 @@ else
 end
 end
 
-function runs = load_runs(root, dc)
+function o = fill(o, d)
+% Default fields of d where o lacks them.
+fd = fieldnames(d);
+for i = 1:numel(fd)
+    if ~isfield(o, fd{i})
+        o.(fd{i}) = d.(fd{i});
+    end
+end
+end
+
+function runs = load_runs(root, tag, dc)
 % All parts of one drag case, ordered by seed.
-fs = dir(fullfile(root, 'results', sprintf('wpn_test_%s_part*.mat', dc)));
+fs = dir(fullfile(root, 'results', sprintf('wpn_%s_%s_part*.mat', tag, dc)));
 runs = struct([]);
 for i = 1:numel(fs)
     S = load(fullfile(fs(i).folder, fs(i).name));

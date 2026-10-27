@@ -19,6 +19,13 @@ function out = wpn_simulate(p, w, n, seed, mode, opt)
 %     stops there, later log entries stay NaN; NaN = not diverged), n_skip (non-finite
 %     wind estimates not fused).
 %   opt.drag_u: estimator D2 = truth x (1 + 0.15 u); NaN (default) draws u per seed.
+%   opt.wind_data (test mode, WP-N diagnostic): measured wind (WPN_WIND_DATA) instead of
+%     mean + Dryden. The seed's u_wind(3) (unused by the Dryden test) picks a segment
+%     start among all starts whose flight fits in one file; the truth wind is the
+%     series linearly interpolated at the 1 ms sub-steps. The estimator keeps the
+%     nominal gust model of the Dryden test. opt.nn.idx: rows of the 11 logged features
+%     the network uses (default all). N4b (= N4c): N4's control without the wind
+%     pseudo-measurement.
 %   Draws (RAND_STREAM(seed)), the same in both modes: IMU errors, drag and gust
 %   mismatch, initial noise, wind (speed, direction, sigma_u, altitude), t_loss, path,
 %   then the noise sequences and the initial Dryden state. The estimators never read
@@ -89,6 +96,20 @@ C.Rw = [cos(chi), -sin(chi); sin(chi), cos(chi)];
 if wind_off
     C.wbar = zeros(2, 1);
     C.sig = 0;
+end
+C.wd = [];
+if ~train && isfield(opt, 'wind_data')
+    W = opt.wind_data;
+    nseg = round(T_draw*W.fs) + 2;
+    ns_day = cellfun(@(x) size(x, 2), W.w) - nseg + 1;
+    k0 = floor(u_wind(3)*sum(ns_day));
+    iday = find(k0 < cumsum(ns_day), 1);
+    s0 = k0 - sum(ns_day(1:iday - 1)) + 1;
+    C.wd = W.w{iday}(:, s0:s0 + nseg - 1);
+    C.wfs = W.fs;
+    C.wbar = zeros(2, 1);
+    C.sig = 0;
+    C.wsrc = struct('file', W.files{iday}, 'start', s0, 'fs', W.fs);
 end
 C.V_min = n.V_min;
 C.V_band = n.V_band;
@@ -164,7 +185,7 @@ end
 % --- initial state -------------------------------------------------------------------------
 V0 = max(norm(C.wbar), C.V_min);
 D = wpn_dryden2(V0, tm.h, max(C.sig, eps), C.Lw);
-if wind_off
+if wind_off || ~isempty(C.wd)
     D.L(:) = 0;
     xg = zeros(3, 1);
 else
@@ -173,6 +194,9 @@ end
 S.D = D;
 S.k = 0;
 wg = C.Rw*D.C*xg;
+if ~isempty(C.wd)
+    wg = C.wd(:, 1);
+end
 S.beta = p.gnss.sigma_h*z_init(3:4);
 S.bgm = w.g1.bg_gm_sigma*z_gm;
 S.xt = [zeros(4, 1); p2d_trim_tilt(C.wbar + wg, C.psi0, tm); C.psi0; xg];
@@ -208,7 +232,7 @@ else
     methods = opt.methods;
     for i = 1:numel(methods)
         B = T;
-        if any(strcmp(methods{i}, {'N4', 'N4c'}))
+        if any(strcmp(methods{i}, {'N4', 'N4b', 'N4c'}))
             B = nn_eval(B, C);
         end
         B = advance(B, nk, methods{i}, C);
@@ -226,6 +250,9 @@ out.t_loss = t_loss;
 out.t_det = k_det*dt;
 out.params = struct('imu', ie, 'u_drag', u_drag, 'u_gust', u_gust, 'D2_est', em.drag.D2, ...
     'wbar', C.wbar, 'sigma_u', C.sig, 'L', C.Lw, 'psi0', C.psi0, 'wind_off', wind_off);
+if ~isempty(C.wd)
+    out.params.wind_source = C.wsrc;
+end
 if train
     out.params.path = C.path;
 end
@@ -260,7 +287,7 @@ for k = S.k + 1:k_end
             [w_cmd, th] = wpn_controller(xh, ref, C.cm, emc, struct('mode', 'wind', 'w', zeros(2, 1)), zeros(2, 1));
         case {'N1', 'N1c'}
             [w_cmd, th] = wpn_controller(xh, ref, C.cm, emc, struct('mode', 'dob', 'd', S.dob(:, 1)), zeros(2, 1));
-        case {'N4', 'N4c'}
+        case {'N4', 'N4b', 'N4c'}
             [w_cmd, th] = wpn_controller(xh, ref, C.cm, emc, struct('mode', 'wind', 'w', zeros(2, 1)), ...
                 rot2d(xh(7))*S.dth);
     end
@@ -280,7 +307,15 @@ for k = S.k + 1:k_end
         Dn = wpn_dryden2(V, tm.h, C.sig, C.Lw);
         S.D = Dn;
     end
-    [S.xt, f_body, S.wg] = wpn_truth_step(S.xt, w_cmd, C.wbar, C.Rw, S.D, tm, C.Ndry(:, (k - 1)*C.nsub + (1:C.nsub)));
+    if isempty(C.wd)
+        [S.xt, f_body, S.wg] = wpn_truth_step(S.xt, w_cmd, C.wbar, C.Rw, S.D, tm, C.Ndry(:, (k - 1)*C.nsub + (1:C.nsub)));
+    else
+        tt = (t0 + tm.h*(1:C.nsub))*C.wfs;
+        i0 = floor(tt);
+        fr = tt - i0;
+        wsub = C.wd(:, i0 + 1).*(1 - fr) + C.wd(:, i0 + 2).*fr;
+        [S.xt, f_body, S.wg] = wpn_truth_step(S.xt, w_cmd, C.wbar, C.Rw, S.D, tm, [], wsub);
+    end
     dT = C.dT_end*min(max((t1 - C.t_loss)/C.duration, 0), 1);
     [gyro, acc] = p2d_imu(w_cmd, f_body, ie, dT, C.s_gyro*C.Ngyro(:, k), C.s_acc*C.Nacc(:, k));
     gyro = gyro + S.bgm;
@@ -323,7 +358,7 @@ for k = S.k + 1:k_end
             S.log.dob(:, :, j) = S.dob;
             S.log.a_own(:, j) = rot2d(S.x(7))*p2d_drag(Rt*S.x(3:4), emk.drag)/em.m;
             S.log.post(j) = k >= C.k_loss;
-        elseif any(strcmp(method, {'N4', 'N4c'})) && k > C.k_det
+        elseif any(strcmp(method, {'N4', 'N4b', 'N4c'})) && k > C.k_det
             S = nn_eval(S, C);
         end
     end
@@ -360,7 +395,7 @@ for k = S.k + 1:k_end
             switch method
                 case {'N1', 'N4'}
                     S.log.w_hat(:, j) = S.what;
-                case {'N1c', 'N4c'}
+                case {'N1c', 'N4b', 'N4c'}
                     S.log.w_hat(:, j) = NaN;
                 otherwise
                     S.log.w_hat(:, j) = S.x(13:14) + S.x(15:16);
@@ -373,7 +408,11 @@ end
 
 function S = nn_eval(S, C)
 % Network output (heading frame) from the input window, bounded radially.
-y = wpn_nn_forward(C.nn.net, S.buf(:));
+xb = S.buf;
+if isfield(C.nn, 'idx')
+    xb = xb(C.nn.idx, :);
+end
+y = wpn_nn_forward(C.nn.net, xb(:));
 ny = norm(y);
 if ny > C.nn.bound
     y = y*C.nn.bound/ny;

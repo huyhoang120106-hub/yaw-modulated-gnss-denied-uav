@@ -116,3 +116,24 @@ c = wpn_simulate(p, w, nq, 91001, 'train', struct('wind_off', true));
 assert(isequal(a.log, b.log) && all(c.log.w_true(:) == 0) && any(a.log.w_true(:) ~= 0));
 assert(size(a.log.feat, 1) == n.nn.n_feat && size(a.log.feat, 2) == nq.T_train*n.nn.rate);
 assert(any(a.log.post) && ~all(a.log.post));
+
+%% Real-wind test path: the measured series replaces mean + gust; feature selection of the network
+nq = n;
+nq.t_loss_range = [2 2];
+nq.outage = 2;
+nq.log_tau = 0:2;
+fs = 20;
+tw = (0:fs*800)/fs;
+Wd.fs = fs;
+Wd.w = {[3 + 0.5*sin(0.3*tw); -1 + 0.2*cos(0.7*tw)]};
+Wd.valid = {true(size(tw))};
+Wd.files = {'synthetic'};
+net0 = struct('mu', zeros(10, 1), 'sd', ones(10, 1), 'ymu', zeros(2, 1), 'ysd', ones(2, 1), ...
+    'W', {{zeros(2, 10)}}, 'b', {{zeros(2, 1)}});
+o = struct('methods', {{'N0', 'N4b'}}, 'wind_data', Wd, 'nn', struct('net', net0, 'bound', 0.1, 'R', eye(2), 'idx', 1:1), ...
+    'dob', struct('omega', 1, 'R', eye(2)));
+r = wpn_simulate(p, w, nq, 92101, 'test', o);
+s0 = r.params.wind_source.start;
+assert(norm(r.res.N0.w_true(:, 1) - Wd.w{1}(:, s0 + round(r.t_loss*fs))) < 1e-9);   % truth wind = the series at t_loss
+assert(all(isfinite(r.res.N0.x_true(:))) && all(r.res.N4b.dth == 0) && isnan(r.res.N4b.w_hat(1, end)));
+assert(r.params.sigma_u == 0 && isfield(r.params, 'wind_source'));

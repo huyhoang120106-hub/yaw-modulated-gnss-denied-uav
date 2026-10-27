@@ -1,4 +1,4 @@
-function [X, Y, info] = wpn_dataset(runs, n, g)
+function [X, Y, info] = wpn_dataset(runs, n, g, idx)
 %WPN_DATASET Network inputs and targets of WP-N flights (WPN_DATA runs).
 %   [X, Y, info] = WPN_DATASET(runs, n, g): for each sample j with a full window, the input
 %   X(:, i) = the n_win feature samples ending at j (stacked) and the target
@@ -7,8 +7,12 @@ function [X, Y, info] = wpn_dataset(runs, n, g)
 %   (after t_loss), y_world (N-E target), v_hat, kd_hat, psi_hat, w_true at j, the DOB
 %   wind-induced control -(dob - a_own)/g at j+1 for each bandwidth (2 x n_omega; against
 %   the target) and at j (dob_now; for the DOB wind at j), and D2_est of the run.
+%   idx (optional): rows of the 11 logged features to use (default all).
 nw = round(n.nn.window*n.nn.rate);
-nf = n.nn.n_feat;
+if nargin < 4
+    idx = 1:n.nn.n_feat;
+end
+nf = numel(idx);
 N = 0;
 for r = 1:numel(runs)
     N = N + size(runs(r).log.feat, 2) - nw;
@@ -25,7 +29,7 @@ for r = 1:numel(runs)
     ns = size(L.feat, 2);
     for j = nw:ns - 1
         i = i + 1;
-        X(:, i) = reshape(L.feat(:, j - nw + 1:j), [], 1);
+        X(:, i) = reshape(L.feat(idx, j - nw + 1:j), [], 1);
         yw = L.th_cmd(:, j + 1) - runs(r).th0(:, j + 1);
         Y(:, i) = rot2d(L.psi_hat(j)).'*yw;
         info.run(i) = r;

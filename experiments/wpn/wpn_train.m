@@ -1,4 +1,4 @@
-function M = wpn_train()
+function M = wpn_train(idx, out)
 %WPN_TRAIN Train the WP-N network, choose the DOB bandwidth, and set the bounds and noises.
 %   M = WPN_TRAIN() reads results/wpn_data_{train,val}_part*.mat (WPN_DATA) and writes
 %   results/wpn_net.mat with M: net, n_params, bound (99.9th percentile of |target|,
@@ -6,16 +6,22 @@ function M = wpn_train()
 %   training samples) and its RMS per bandwidth, R_N and R_D (second moment of the wind
 %   error of the NN and DOB wind estimates on the validation samples after t_loss, 1 Hz),
 %   and the offline metrics on the validation samples (criterion).
+%   M = WPN_TRAIN(idx, out) (WP-N diagnostic): only the feature rows idx of the 11 logged
+%   features, written to results/<out>.mat; M.idx records them.
 root = add_project_paths();
 for d = {'wpr', 'wps', 'wpn'}
     addpath(fullfile(root, 'experiments', d{1}));
 end
 p = params_default();
 n = wpn_params(p);
+if nargin < 1
+    idx = 1:n.nn.n_feat;
+    out = 'wpn_net';
+end
 tr = load_runs(root, 'train');
 va = load_runs(root, 'val');
-[X, Y, it] = wpn_dataset(tr, n, p.g);
-[Xv, Yv, iv] = wpn_dataset(va, n, p.g);
+[X, Y, it] = wpn_dataset(tr, n, p.g, idx);
+[Xv, Yv, iv] = wpn_dataset(va, n, p.g, idx);
 fprintf('training samples %d (%d flights), validation %d (%d flights)\n', size(X, 2), numel(tr), size(Xv, 2), numel(va));
 t0 = tic;
 [net, hist] = wpn_nn_train(X, Y, Xv, Yv, n.nn);
@@ -25,6 +31,7 @@ if hist.n_params >= n.nn.max_params
     error('wpn_train:size', 'Network has %d parameters (limit %d).', hist.n_params, n.nn.max_params);
 end
 M.net = net;
+M.idx = idx;
 M.hist = hist;
 M.n_params = hist.n_params;
 a = sort(sqrt(sum(Y.^2, 1)));
@@ -73,7 +80,7 @@ M.n_val_wind = numel(sel);
 fprintf('bound %.3f rad; DOB omega %.1f rad/s (RMS %s); val RMS %.4f (R^2 %.3f), post %.4f (R^2 %.3f); DOB val RMS %.4f\n', ...
     M.bound, M.omega_d, mat2str(M.dob_rms, 3), M.val.rms, M.val.r2, M.val.rms_post, M.val.r2_post, M.val.dob_rms);
 fprintf('wind RMS after t_loss: NN %.2f m/s, DOB %.2f m/s (%d samples)\n', M.val.wind_rms_N, M.val.wind_rms_D, M.n_val_wind);
-save(fullfile(root, 'results', 'wpn_net.mat'), 'M', '-v7');
+save(fullfile(root, 'results', [out '.mat']), 'M', '-v7');
 end
 
 function runs = load_runs(root, set)
