@@ -169,6 +169,59 @@ SK8-X at the trim (interference fraction c = 0.242 from the [TM] current); 20 se
 
 **Result: PASS.**
 
+## Change after amendment 3: Dryden filters in the spatial form
+
+**Problem.** `wind/dryden3_disc.m` discretized the shaping filters in time, with
+T = L/V. The caller recomputes the discretization when V changes by more than
+`p3.wind.V_rel_step` = 1 %. The v and w filters have two states, and their output
+C = [1/T², √3/T] depends on V. Keeping the old state with the new (Φ, L, C) makes the
+gust jump. In closed loop this feeds back and runs away:
+- a bigger gust gives a bigger airspeed;
+- a bigger airspeed gives a bigger V;
+- a bigger V gives a bigger gust.
+
+The same fault was found in the 2D WP-N truth and fixed there in 64d88c9
+(`wind/wpn_dryden2.m`, branch `claude/modest-euler-f9qmgh`).
+
+**Fix.** The filters are written in the spatial variable s, the distance flown through
+the gust field:
+- u: 1/(1 + L_u d/ds);
+- v, w: (1 + √3 L d/ds)/(1 + L d/ds)², with L_v and L_w = altitude.
+
+Each step is the distance V dt (Van Loan, as before). As a result:
+- C and the new stationary covariance `D.P0` do not depend on V. A state kept across a
+  change of V gives the same gust.
+- At constant V the output process is the same as before. The two state bases differ
+  by a positive diagonal scaling, so the Cholesky factor scales the same way.
+- The interface (`D.Phi`, `D.L`, `D.C`, `D.V`) is unchanged.
+- When the step covariance is numerically singular, `D.L` falls back to an
+  eigendecomposition root, as in `wpn_dryden2`. It did not trigger at
+  `p.sim.dt_truth` = 1 ms for altitudes 10, 20, 50 m and V = 1–15 m/s.
+- `experiments/p3d/p3_dryden_samples.m` starts from `D.P0` instead of iterating the
+  covariance recursion.
+
+**Size of the old jump.** V changed from 7 to 7.07 m/s (one 1 % recompute) with the
+state kept. At σ_v = 1.5 and σ_w = 0.78 m/s, the rms gust jump was 0.020 m/s (v) and
+0.010 m/s (w). The new form gives no jump.
+
+**Test** (`tests/test_p3d_step1.m`, section "Dryden: spatial state"). It runs at
+V = 2 and 7 m/s with dt = 0.01 s and checks:
+- `D.C` and `D.P0` are identical at both speeds;
+- `D.P0` is stationary under (Φ, L), with gust variance σ² on each axis;
+- the 3 × 3 lagged output covariances C Φ^lag P0 Cᵀ, for lag 0–10⁴ steps, match the
+  previous time-domain discretization (rebuilt inside the test) within 10⁻⁶ σ_max².
+  The measured gap is ≤ 1.1 × 10⁻¹¹ relative, at dt = 1 ms, 10 ms and 50 ms.
+
+Against the old file, the test fails on `D.C` (and on the missing `D.P0`). Driven by
+the same noise, old and new gust paths agree to 10⁻¹⁴ m/s.
+
+**Re-run of `check_p3d_step1`** (thresholds unchanged; GNU Octave 8.4): **PASS** (C1, C2, C3).
+C2 (±10 %):
+- Band ratios 0.983–1.03 and variance ratios 0.998–1.004, at V = 2 and 7 m/s on u, v
+  and w.
+- Every printed value is the same as before the change: same seeds, same gust paths
+  to round-off.
+
 ## Reproduce
 
 ```

@@ -102,6 +102,53 @@ assert(abs(wd.sigma_w/wd.sigma_u - (0.177 + 0.000823*wd.altitude)^0.4) < 1e-12 &
 q = p3_wind_case(p3, [3 3 1 3 1]);
 assert(abs(norm(q.wind.mean) - 8.49) < 1e-12 && q.wind.sigma_u == 0.5 && q.wind.altitude == 50 && q.wind.V_min == 1);
 
+%% Dryden: spatial state (D.C, D.P0 independent of V), time-domain discretization at constant V
+wd = p3.wind;
+Ls = [wd.L_u, wd.L_v, wd.L_w];
+sg = [wd.sigma_u, wd.sigma_v, wd.sigma_w];
+dt = 0.01;
+Da = dryden3_disc(2, dt, wd);
+for V = [2 7]
+    D = dryden3_disc(V, dt, wd);
+    % (a) the gust read-out and stationary covariance of the state do not depend on V
+    assert(isequal(D.C, Da.C) && isequal(D.P0, Da.P0));
+    assert(norm(D.Phi*D.P0*D.Phi.' + D.L*D.L.' - D.P0) < 1e-9*norm(D.P0));
+    assert(max(abs(diag(D.C*D.P0*D.C.')./sg(:).^2 - 1)) < 1e-9);
+    % (b) previous time-domain discretization, T = L/V, output C = [1/T^2, sqrt(3)/T]
+    Phit = zeros(5);
+    Qt = zeros(5);
+    Ct = zeros(3, 5);
+    k = 0;
+    for a = 1:3
+        T = Ls(a)/V;
+        if a == 1
+            A = -1/T;
+            B = 1;
+            C = 1;
+        else
+            A = [0, 1; -1/T^2, -2/T];
+            B = [0; 1];
+            C = [1/T^2, sqrt(3)/T];
+        end
+        n = numel(B);
+        P = reshape(-(kron(eye(n), A) + kron(A, eye(n)))\reshape(B*B.', [], 1), n, n);
+        qv = sg(a)^2/(C*P*C.');
+        M = expm([-A, qv*(B*B.'); zeros(n), A.']*dt);
+        ix = k + (1:n);
+        Phit(ix, ix) = M(n + 1:end, n + 1:end).';
+        Qt(ix, ix) = Phit(ix, ix)*M(1:n, n + 1:end);
+        Ct(a, ix) = C;
+        k = k + n;
+    end
+    Qt = (Qt + Qt.')/2;
+    Pt = reshape((eye(25) - kron(Phit, Phit))\Qt(:), 5, 5);
+    for lag = [0 1 10 100 1000 10000]
+        ct = Ct*Phit^lag*Pt*Ct.';
+        cs = D.C*D.Phi^lag*D.P0*D.C.';
+        assert(norm(cs - ct) < 1e-6*max(sg)^2, sprintf('V = %g, lag %d: %g', V, lag, norm(cs - ct)));
+    end
+end
+
 %% Sensors: IMU without errors returns the truth; magnetometer quantized, linear interference
 D = p3_draw_run(p, p3, 80001, 1);
 D0 = D;

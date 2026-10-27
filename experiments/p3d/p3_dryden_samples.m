@@ -5,16 +5,8 @@ function y = p3_dryden_samples(wd, V, axis, dt, n, runs, seed)
 %   each started from the stationary distribution, noise from RAND_STREAM(seed).
 D = dryden3_disc(V, dt, wd);
 rs = rand_stream(seed);
-% stationary start: iterate the covariance recursion to convergence
-P = zeros(5);
-for k = 1:200000
-    Pn = D.Phi*P*D.Phi.' + D.L*D.L.';
-    if max(abs(Pn(:) - P(:))) < 1e-14*max(abs(Pn(:)))
-        break;
-    end
-    P = Pn;
-end
-Lp = chol(Pn + 1e-15*eye(5), 'lower');
+% stationary start
+Lp = chol(D.P0, 'lower');
 x = Lp*stream_randn(rs, 5, runs);
 c = D.C(axis, :);
 y = zeros(n, runs);
