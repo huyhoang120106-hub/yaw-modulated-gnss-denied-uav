@@ -48,9 +48,12 @@ Medians [m] at 30 / 60 / 120 s, main case:
 | N3 | 11.9 / 70.0 / 272.6 | 0.3 / 17.7 / 207.2 |
 | N4 NN | 17.8 / 144.1 / 802.4 | 0.9 / 21.0 / 35.4 |
 
-**The DOB holds the vehicle on its own estimate** (FTE 1.4 m at 120 s). It measures the
-actual drag with the accelerometer, so the control loop sees the real disturbance.
-- The NN's control term also does better than N0 and N2 on FTE (35 m against 96–99 m).
+**N1's small FTE (1.4 m at 120 s) comes from fusing the DOB wind into E0, not from the
+DOB control.** The control-only ablation below has FTE 96 m, like N2.
+- With the fusion, E0's wind and velocity estimates are pulled to agree with the
+  disturbance the controller rejects, so the estimate stays on the path. The true
+  position does not (NSE 182 m).
+- The NN's control term with fusion (N4) also has a low FTE (35 m against 96–99 m).
 - **But TSE is navigation error.** NSE is 120–270 m for N0–N3 at 120 s whatever the
   controller does.
 - **Feeding a wind estimate to E0 makes NSE worse, not better.**
@@ -107,7 +110,29 @@ closed-loop result does not follow from the offline fit.
 
 ## Exploratory ablation (not in the criterion): control only
 
-Running (N1c, N4c, main case); results follow in the next commit.
+N1c and N4c are the control of N1 and N4 without feeding their wind to E0. They use the
+same 50 test seeds, main case (`results/wpn_abl_main_*.mat`). This was run after the
+criterion decision and decides nothing.
+
+| median [m] at 30 / 60 / 120 s | TSE | NSE | FTE |
+|---|---|---|---|
+| N0 | 9.7 / 38.4 / 120.2 | 11.2 / 40.3 / 127.5 | 4.8 / 31.9 / 99.2 |
+| N1 (DOB + fusion) | 11.8 / 37.1 / 185.5 | 12.1 / 38.4 / 181.5 | 0.4 / 1.0 / 1.4 |
+| N1c (DOB control only) | 11.4 / 33.4 / 137.7 | 11.3 / 40.3 / 144.0 | 0.5 / 25.9 / 95.7 |
+| N4 (NN + fusion) | 18.2 / 145.7 / 760.9 | 17.8 / 144.1 / 802.4 | 0.9 / 21.0 / 35.4 |
+| N4c (NN control only) | 12.5 / 45.4 / 146.1 | 13.0 / 48.5 / 146.2 | 1.5 / 27.1 / 106.6 |
+
+**Without the fusion:**
+- **The NN no longer fails catastrophically:** TSE 146 m against 761 m at 120 s.
+- **It does not help either.** Paired 1 − TSE(N4c)/TSE(N0): −28 % [−51, +8], −18 %
+  [−60, +8] and −21 % [−38, +1] at 30 / 60 / 120 s.
+- **The DOB control alone ties N0:** −17 % [−37, +18], +13 % [−7, +37], −15 % [−26, +4].
+
+**Conclusion.**
+- **The fusion makes things worse.** Feeding the learned (or DOB) wind to the
+  navigation filter, as specified, is what makes N4 (and N1) worse.
+- **Control-side compensation does not change TSE significantly,** because TSE is
+  dominated by NSE, which the controller does not affect.
 
 ## Setup (as in the criterion)
 
