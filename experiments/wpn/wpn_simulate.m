@@ -254,6 +254,10 @@ for k = S.k + 1:k_end
             [w_cmd, th] = wpn_controller(xh, ref, C.cm, emc, struct('mode', 'wind', 'w', zeros(2, 1)), ...
                 rot2d(xh(7))*S.dth);
     end
+    if ~all(isfinite(S.xt)) || ~all(isfinite(S.x)) || norm(S.xt(3:4)) > 50
+        error('wpn_simulate:diverged', 'Diverged at t = %.2f s: truth %s, estimate %s', t0, ...
+            mat2str(S.xt.', 4), mat2str(S.x(1:16).', 4));
+    end
     % truth: Dryden discretization follows the convection speed
     V = max(norm(S.xt(3:4) - C.wbar), C.V_min);
     if abs(V/S.D.V - 1) > C.V_band && C.sig > 0

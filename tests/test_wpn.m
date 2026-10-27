@@ -39,13 +39,25 @@ assert(norm(w4 - w1) < 1e-12);
 [~, th6] = wpn_controller(xh, ref, cm, em, struct('mode', 'wind', 'w', zeros(2, 1)), zeros(2, 1));
 assert(norm(th5 - th6 - [0.01; -0.02]) < 1e-12);
 
-%% Dryden 2D: stationary covariance is invariant, gust variance sigma^2 on both axes
+%% Dryden 2D: stationary, sigma^2 on both axes, spatial state independent of V, time form at constant V
 D = wpn_dryden2(7, 1e-3, 1.5, 116);
 P1 = D.Phi*D.P0*D.Phi.' + D.L*D.L.';
 assert(norm(P1 - D.P0) < 1e-9*norm(D.P0));
 assert(norm(diag(D.C*D.P0*D.C.') - 1.5^2*[1; 1]) < 1e-9);
 D2 = wpn_dryden2(2, 1e-3, 1.5, 116);
-assert(D2.Phi(1, 1) > D.Phi(1, 1));   % slower convection: slower decay
+assert(D2.Phi(1, 1) > D.Phi(1, 1) && isequal(D2.C, D.C) && norm(D2.P0 - D.P0) < 1e-12*norm(D.P0));
+wd = struct('sigma_u', 1.5, 'sigma_v', 1.5, 'sigma_w', 1, 'L_u', 116, 'L_v', 116, 'L_w', 20);
+Dt = dryden3_disc(7, 0.01, wd);
+Ds = wpn_dryden2(7, 0.01, 1.5, 116);
+Pt = zeros(5);
+for k = 1:20000
+    Pt = Dt.Phi*Pt*Dt.Phi.' + Dt.L*Dt.L.';
+end
+for lag = [10 100 300]
+    ct = diag(Dt.C(1:2, :)*Dt.Phi^lag*Pt*Dt.C(1:2, :).');
+    cs = diag(Ds.C*Ds.Phi^lag*Ds.P0*Ds.C.');
+    assert(norm(ct - cs) < 1e-3*1.5^2);
+end
 
 %% Consider states: no measurement moves the wind; without the mask the step is unchanged
 o = wps_ekf_consts(em, struct('qc', 0, 'mag3', false));
