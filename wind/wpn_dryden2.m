@@ -6,6 +6,8 @@ function D = wpn_dryden2(V, h, sigma_u, L)
 %     v: (1 + sqrt(3) T s)/(1 + T s)^2     (states 2, 3),  T = L/V,
 %   x(k+1) = D.Phi x + D.L n, n standard normal (3x1); gust in the mean-wind frame
 %   (along, across) = D.C x. D.P0: stationary covariance of x; D.V the speed used.
+%   D.L is the Cholesky factor of the step covariance, or its symmetric square root
+%   when that is numerically singular.
 D.Phi = zeros(3);
 D.L = zeros(3);
 D.C = zeros(2, 3);
@@ -32,7 +34,13 @@ for a = 1:2
     Qd = (Qd + Qd.')/2;
     ix = k + (1:n);
     D.Phi(ix, ix) = Phi;
-    D.L(ix, ix) = chol(Qd + 1e-300*eye(n), 'lower');
+    [Lc, bad] = chol(Qd + 1e-300*eye(n), 'lower');
+    if bad
+        % numerically singular step covariance (short step, long T): symmetric square root
+        [U, E] = eig(Qd);
+        Lc = U*diag(sqrt(max(diag(E), 0)));
+    end
+    D.L(ix, ix) = Lc;
     D.C(a, ix) = C;
     D.P0(ix, ix) = qv*P;
     k = k + n;
