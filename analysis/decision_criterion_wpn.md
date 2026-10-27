@@ -190,6 +190,25 @@ the test path infeasible for part of the seeds.
 
 Nothing else changes.
 
+## Amendment 2 (2026-10-27, during the test run): diverged flights
+
+**Trigger.** A test flight diverged at t = 548 s: one branch's estimate became NaN, and
+the truth then ran away. The criterion had no rule for this.
+
+**What had been seen.** Only one seed's numbers (92102, main case). No summary statistic
+had been computed.
+
+**Rule:**
+- **Divergence.** A branch has diverged when its state is non-finite or the true ground
+  speed exceeds 50 m/s. It stops there, and its TSE, NSE and FTE are infinite from then
+  on. It takes the worst rank in the medians and percentiles, and in the paired
+  bootstrap.
+- **Counting.** Divergences are counted per method and case, and reported.
+- **Non-finite wind estimates** of N1 and N4 are not fused; they are counted.
+- **Training flights.** A divergence there is still an error (none occurred).
+
+**Re-run.** The test runs restart from scratch with this rule. Nothing else changes.
+
 ## Not changed
 
 Earlier WPs and their results. No tag; the MATLAB run is the user's.

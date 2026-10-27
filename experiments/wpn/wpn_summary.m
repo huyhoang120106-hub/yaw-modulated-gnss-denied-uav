@@ -5,7 +5,9 @@ function S = wpn_summary()
 %   case, method and time after t_loss: median and 95th percentile of TSE, NSE, FTE with
 %   percentile-bootstrap 95% CIs (seeds resampled, n.boot_n, RAND_STREAM(n.boot_seed));
 %   the paired reduction 1 - med TSE(N4) / med TSE(Nx); the decision of the criterion;
-%   the RMS wind-estimate error of each method after t_det.
+%   the RMS wind-estimate error of each method after t_det. A branch that diverged
+%   (WPN_SIMULATE) has infinite errors from its divergence on (criterion amendment 2);
+%   divergences are counted per method.
 root = add_project_paths();
 for d = {'wpr', 'wps', 'wpn'}
     addpath(fullfile(root, 'experiments', d{1}));
@@ -40,6 +42,7 @@ for c = 1:numel(n.drag_cases)
         E.(q{1}) = zeros(ns, nt, nm);
     end
     W = zeros(ns, nm);
+    ndiv = zeros(1, nm);
     for s = 1:ns
         for m = 1:nm
             r = runs(s).res.(mt{m});
@@ -49,18 +52,27 @@ for c = 1:numel(n.drag_cases)
                 E.NSE(s, k, m) = norm(r.x_true(:, j) - r.x_hat(:, j));
                 E.FTE(s, k, m) = norm(r.x_hat(:, j) - r.p_ref(:, j));
             end
+            ndiv(m) = ndiv(m) + isfinite(r.diverged);
             jj = n.log_tau >= runs(s).t_det - runs(s).t_loss + 1;
             e = r.w_hat(:, jj) - r.w_true(:, jj);
+            e = e(:, all(isfinite(e), 1));
             W(s, m) = sqrt(mean(e(:).^2));
         end
     end
+    for q = {'TSE', 'NSE', 'FTE'}
+        E.(q{1})(isnan(E.(q{1}))) = Inf;
+    end
     rs = rand_stream(n.boot_seed);
     B = ceil(ns*stream_rand(rs, ns, n.boot_n));
+    S.(dc).ndiv = ndiv;
     S.(dc).E = E;
     S.(dc).W = W;
     S.(dc).seeds = [runs.seed];
     L{end + 1} = '';
     L{end + 1} = sprintf('## Drag case %s (%d seeds)', dc, ns);
+    L{end + 1} = '';
+    L{end + 1} = sprintf('Diverged branches (infinite error from then on): %s.', ...
+        strjoin(arrayfun(@(m) sprintf('%s %d', mt{m}, ndiv(m)), 1:nm, 'UniformOutput', false), ', '));
     for q = {'TSE', 'NSE', 'FTE'}
         L{end + 1} = '';
         L{end + 1} = sprintf('**%s [m]: median [95%% CI]; 95th percentile [95%% CI].**', q{1});
@@ -112,7 +124,7 @@ for c = 1:numel(n.drag_cases)
     end
     L{end + 1} = '';
     L{end + 1} = sprintf('**Wind-estimate RMS error after t_det [m/s], median over seeds:** %s', ...
-        strjoin(arrayfun(@(m) sprintf('%s %.2f', mt{m}, median(W(:, m))), 1:nm, 'UniformOutput', false), ', '));
+        strjoin(arrayfun(@(m) sprintf('%s %.2f', mt{m}, median(W(isfinite(W(:, m)), m))), 1:nm, 'UniformOutput', false), ', '));
 end
 L{end + 1} = '';
 L{end + 1} = '## Decision';
@@ -161,7 +173,11 @@ r = pct/100*nx + 0.5;
 r = min(max(r, 1), nx);
 lo = floor(r);
 hi = ceil(r);
-v = x(lo) + (r - lo)*(x(hi) - x(lo));
+if x(hi) == x(lo)
+    v = x(lo);
+else
+    v = x(lo) + (r - lo)*(x(hi) - x(lo));
+end
 end
 
 function s = strjoin_or(c)

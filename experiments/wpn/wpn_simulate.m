@@ -12,7 +12,10 @@ function out = wpn_simulate(p, w, n, seed, mode, opt)
 %   mode 'test': the WP-S path with the heading held, t_loss ~ U(n.t_loss_range); the
 %     shared stack to t_det, then one branch per method in opt.methods (N0 ... N4).
 %     opt.nn (net, bound, R) for N4, opt.dob (omega, R) for N1. out.res.(method): t,
-%     x_true, x_hat, P_diag, p_ref, w_true, w_hat (1 Hz from t_loss), events.
+%     x_true, x_hat, P_diag, p_ref, w_true, w_hat (1 Hz from t_loss), events, diverged
+%     (time at which the branch diverged: non-finite state or ground speed > 50 m/s; it
+%     stops there, later log entries stay NaN; NaN = not diverged), n_skip (non-finite
+%     wind estimates not fused).
 %   opt.drag_u: estimator D2 = truth x (1 + 0.15 u); NaN (default) draws u per seed.
 %   Draws (RAND_STREAM(seed)), the same in both modes: IMU errors, drag and gust
 %   mismatch, initial noise, wind (speed, direction, sigma_u, altitude), t_loss, path,
@@ -135,6 +138,7 @@ C.n_win = round(n.nn.window*n.nn.rate);
 C.n_pseudo = round(n.pseudo_dt/dt);
 C.n_log = round(1/dt);
 C.ntau = numel(n.log_tau);
+C.v_div = 50;                       % ground speed [m/s] taken as divergence (criterion amendment 2)
 if train
     C.omega = n.dob_omega;
 else
@@ -185,6 +189,8 @@ S.buf = zeros(11, C.n_win);
 S.dth = zeros(2, 1);
 S.what = zeros(2, 1);
 S.wg = wg;
+S.diverged = NaN;
+S.n_skip = 0;
 
 if train
     ns = floor(nk/C.n_s);
@@ -205,6 +211,8 @@ else
         end
         B = advance(B, nk, methods{i}, C);
         r = B.log;
+        r.diverged = B.diverged;
+        r.n_skip = B.n_skip;
         r.t = t_loss + n.log_tau;
         r.events = struct('t_loss', t_loss, 't_det', k_det*dt, 'yaw_triggers', [], 'retrodiction', []);
         out.res.(methods{i}) = r;
@@ -254,9 +262,15 @@ for k = S.k + 1:k_end
             [w_cmd, th] = wpn_controller(xh, ref, C.cm, emc, struct('mode', 'wind', 'w', zeros(2, 1)), ...
                 rot2d(xh(7))*S.dth);
     end
-    if ~all(isfinite(S.xt)) || ~all(isfinite(S.x)) || norm(S.xt(3:4)) > 50
-        error('wpn_simulate:diverged', 'Diverged at t = %.2f s: truth %s, estimate %s', t0, ...
-            mat2str(S.xt.', 4), mat2str(S.x(1:16).', 4));
+    if ~all(isfinite(S.xt)) || ~all(isfinite(S.x)) || norm(S.xt(3:4)) > C.v_div
+        if C.train
+            error('wpn_simulate:diverged', 'Diverged at t = %.2f s: truth %s, estimate %s', t0, ...
+                mat2str(S.xt.', 4), mat2str(S.x(1:16).', 4));
+        end
+        % test: the branch stops; its later errors count as infinite (criterion amendment 2)
+        S.diverged = t0;
+        S.k = k_end;
+        return;
     end
     % truth: Dryden discretization follows the convection speed
     V = max(norm(S.xt(3:4) - C.wbar), C.V_min);
@@ -325,7 +339,11 @@ for k = S.k + 1:k_end
         end
         vr = p2d_drag_inverse(fw, emk.drag, 5);
         S.what = S.x(3:4) - R*vr;
-        [S.x, S.P] = wpn_wind_update(S.x, S.P, S.what, Rp);
+        if all(isfinite(S.what))
+            [S.x, S.P] = wpn_wind_update(S.x, S.P, S.what, Rp);
+        else
+            S.n_skip = S.n_skip + 1;
+        end
     end
     % 1 Hz log after t_loss
     if ~C.train && k >= C.k_loss && mod(k - C.k_loss, C.n_log) == 0
