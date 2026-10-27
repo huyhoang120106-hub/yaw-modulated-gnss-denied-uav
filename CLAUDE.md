@@ -54,6 +54,11 @@ yaw-modulated-gnss-denied-uav/
 
 ## Bổ sung
 
+- **No unsourced single-value assumption.** Every parameter is either sourced, estimated
+  as a filter state with a broad prior, or a reported sensitivity range (user, 2026-10-26).
+  In 3D parameter files the class is the tag: `SOURCE:`, `STATE:`, `RANGE:`; numerical or
+  check settings are `NUMERIC:` or `CHECK:` (`checks/p3_param_classes.m`).
+
 - Tham số: baseline chính là Chen & Bai, IEEE TAES 62 (2026) 528–537 (SK8).
   Giá trị nào bài đó có thì dùng bài đó; bảng tham số trong PLAN.md chỉ là giả
   định. IMU là ICM-20689, datasheet DS-000114 rev. 2.2 (Table 1–2). Mỗi giá trị
