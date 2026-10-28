@@ -140,7 +140,7 @@ for c = 1:numel(n.drag_cases)
     end
     L{end + 1} = '';
     L{end + 1} = sprintf('**Wind-estimate RMS error after t_det [m/s], median over seeds:** %s', ...
-        strjoin(arrayfun(@(m) sprintf('%s %.2f', mt{m}, median(W(isfinite(W(:, m)), m))), 1:nm, 'UniformOutput', false), ', '));
+        strjoin(arrayfun(@(m) sprintf('%s %.2f', mt{m}, med_or_nan(W(isfinite(W(:, m)), m))), 1:nm, 'UniformOutput', false), ', '));
 end
 L{end + 1} = '';
 L{end + 1} = '## Decision';
@@ -209,6 +209,15 @@ if b
     s = 'yes';
 else
     s = 'no';
+end
+end
+
+function v = med_or_nan(x)
+% Median, NaN for no data (a method without a wind estimate).
+if isempty(x)
+    v = NaN;
+else
+    v = median(x);
 end
 end
 
