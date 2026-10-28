@@ -114,4 +114,93 @@ measured wind and all three drag cases.
 
 ## Results
 
-Running (6 branches, 3 drag cases, 50 seeds); results follow in the next commit.
+**Run:** `wpn_run(case, i, 4, o)` with o.net = `wpn_net_imu`, o.wind = the three MoTUS files and
+methods N0–N4 plus N4b; same test seeds 92101–92150 and all three drag cases.
+- Summary: `results/wpn_diag_summary.md`.
+- Runs: `results/wpn_diag_*.mat` (not in git).
+- **No branch diverged.**
+
+### Decision (criterion `analysis/decision_criterion_wpn.md`, unchanged)
+
+**The NN is not useful and not robust.**
+- In the main case N4's median TSE is 2–4.5 × worse than every N0–N3 at 30, 60 and 120 s.
+- Every paired CI lies below 0, in all three drag cases.
+
+### Medians at 30 / 60 / 120 s after t_loss [m], measured wind
+
+| method | main TSE | main NSE | main FTE | D− TSE | D+ TSE |
+|---|---|---|---|---|---|
+| N0 no compensation | 9.9 / 31.5 / 92.9 | 9.0 / 29.6 / 96.4 | 2.4 / 24.0 / 86.3 | 9.9 / 35.2 / **82.6** | 9.3 / 35.7 / 118.4 |
+| N1 DOB | 8.7 / 32.4 / 164.3 | 8.5 / 30.6 / 152.7 | 0.3 / 0.5 / 0.6 | 8.6 / 31.5 / 170.5 | 8.6 / 32.2 / 170.8 |
+| N2 EKF + drag model | **8.6** / 35.4 / **88.0** | 8.4 / 30.0 / 96.4 | 0.4 / 22.4 / 93.6 | **8.5** / 34.1 / 95.0 | **8.5** / 30.5 / **94.8** |
+| N3 Dryden–Kalman predictor | 9.5 / **31.4** / 160.5 | 9.1 / 27.1 / 197.6 | 0.3 / 11.7 / 138.8 | 9.3 / **30.2** / 165.1 | 9.2 / **30.0** / 165.7 |
+| N4 NN (control + wind to E0) | 26.2 / 89.7 / 392.2 | 16.5 / 79.3 / 452.2 | 3.2 / 14.6 / 67.4 | 25.2 / 103.8 / 448.9 | 21.5 / 113.3 / 417.9 |
+| **N4b NN control only** | 17.3 / 67.4 / 162.5 | 15.4 / 61.0 / 176.9 | 2.9 / 20.9 / 92.3 | 17.8 / 76.5 / 168.6 | 16.3 / 71.1 / 171.2 |
+
+**Best by median TSE** (ties: paired CI includes 0):
+- **30 s:** N2 in every case.
+- **60 s:** N3, tied with N0–N2.
+- **120 s:** N2 (main, D+) or N0 (D−), each tied with the other.
+
+### N4b: paired 1 − med TSE(N4b)/med TSE(Nx) (95 % CI)
+
+| case | against | 30 s | 60 s | 120 s |
+|---|---|---|---|---|
+| main | N0 | −73 % [−130, −32] | −114 % [−260, −51] | −75 % [−136, −34] |
+| main | N1 | −99 % [−169, −44] | −108 % [−224, −53] | +1 % [−29, +22] |
+| main | N2 | −102 % [−170, −46] | −90 % [−264, −37] | −85 % [−140, −37] |
+| main | N3 | −81 % [−156, −40] | −115 % [−248, −45] | −1 % [−37, +24] |
+| D− | N0 / N2 at 120 s | | | −104 % [−182, −39] / −77 % [−177, −25] |
+| D+ | N0 / N2 at 120 s | | | −45 % [−111, −11] / −81 % [−141, −44] |
+
+**N4b is worse than N0 and N2 at every time in every case.** It ties N1 and N3 only at
+120 s, where those two are also bad.
+
+**Wind-estimate RMS after t_det** (median over seeds, main): N0 1.74, N1 1.50,
+N2 1.72, N3 1.34, **N4 4.62 m/s**.
+
+## Findings
+
+1. **Removing the GNSS-derived inputs does not rescue the network.**
+   - The IMU-only network fits the training target worse (R² 0.76).
+   - In closed loop it outputs large, wrong "wind" tilts in light wind: up to 0.69 rad
+     on a 1.8 m/s seed. It never saw urban turbulence, and from the accelerometer alone
+     it cannot separate the wind from the vehicle's own velocity.
+2. **Not fusing the network wind (N4b) removes most of the damage.**
+   - TSE at 120 s drops from 392 to 163 m.
+   - It is still worse than doing nothing (N0, 93 m), because the control term itself
+     is wrong: N4b's NSE 177 against N0's 96 m.
+   - The NSE grows because the extra tilt changes the flight that the dead-reckoning
+     filter must follow.
+3. **On measured wind, the model-based E0 stack (N2) is still the best or tied best.**
+   - The DOB again fuses a wind that hurts NSE (153 against 96 m) while it holds FTE
+     near 0.
+4. **A baseline problem appeared that the Dryden test did not show.**
+   - In 3 of 50 test seeds (92121, 92148, 92149), all in headwind segments, the
+     **shared** E0 stack fails before t_loss.
+   - E0's wind estimate converges to a wrong value during the GNSS phase. In seed 92121
+     it is −7 m/s against −2.5 m/s true.
+   - The vehicle then crawls: it is 62–1063 m behind the reference at t_loss, while
+     NSE stays 2–3 m.
+   - This hits every method alike (they share the stack until t_det), so the paired
+     comparisons hold. It produces the 95th-percentile TSE of about 1100 m at 30 s in
+     every row.
+   - The Dryden test's fixed 30° wind is never a headwind on this path, so it never
+     showed this.
+   - **This is an E0 issue to fix before any further WP-N work.**
+
+## Limits
+
+- **N = 50, development.**
+- **Measured wind:** one urban site, light winds (2–2.7 m/s day means), a fixed-point
+  series (no transport with the vehicle), and an unreferenced anemometer north.
+- **Network:** trained on Dryden flights only.
+
+## Next steps (the user's decision)
+
+- **Fix E0's GNSS-phase wind/tilt convergence in headwind** first. It also limits every
+  baseline.
+- **If WP-N continues:** a target that does not need ground velocity (or an explicit v̂
+  input, with the closed-loop leak removed), and training data that includes measured
+  wind.
+
