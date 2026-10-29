@@ -33,7 +33,12 @@ function out = wpn_simulate(p, w, n, seed, mode, opt)
 %     [s]: E0's accelerometer noise plus the accelerometer's own variance over an
 %     exponential window tau (sensor data only). opt.cal_sweep = n: n alternating heading
 %     sweep cycles (+/-p.yaw.amp at p.yaw.rate) from q.traj.t_start, before any loss
-%     (take-off calibration; independent of t_loss).
+%     (take-off calibration; independent of t_loss). opt.vib = k (default 0 = off):
+%     motor-vibration noise, entry k of the n.vib ranges. White, unknown to E0, added to
+%     the accelerometer (per-sample std a_k) and the gyroscope (g-sensitivity x a_k),
+%     both scaled by (Omega/Omega_h)^n.vib.exp_omega = (T/T_h)^(exp_omega/2), T/T_h =
+%     |f_z|/g (thrust over hover thrust). It reuses the white-noise samples (combined
+%     std), so the draws, and every run with opt.vib = 0, are unchanged.
 %   Draws (RAND_STREAM(seed)), the same in both modes: IMU errors, drag and gust
 %   mismatch, initial noise, wind (speed, direction, sigma_u, altitude), t_loss, path,
 %   then the noise sequences and the initial Dryden state. The estimators never read
@@ -177,6 +182,12 @@ C.cm = struct('kp', q.ctrl.wn^2, 'kd', 2*q.ctrl.zeta*q.ctrl.wn, 'tau_tilt', q.ct
     'k_yaw', q.ctrl.k_yaw, 'tilt_max', q.ctrl.tilt_max);
 C.s_gyro = p.imu.gyro.noise_density/sqrt(dt);
 C.s_acc = p.imu.acc.noise_density/sqrt(dt);
+C.vib = isfield(opt, 'vib') && opt.vib > 0;
+if C.vib
+    C.vib_acc = n.vib.acc_rms_range(opt.vib);
+    C.vib_gyro = n.vib.gyro_gsens_range(opt.vib)*C.vib_acc;
+    C.vib_exp = n.vib.exp_omega/2;
+end
 C.s_mag = p.mag.heading_noise;
 C.s_gnss = p.gnss.sigma_white;
 [C.a_beta, C.s_beta] = gauss_markov_coeffs(dt, p.gnss.gm_tau, p.gnss.sigma_h);
@@ -263,7 +274,8 @@ S.bam = bam;
 S.xt = [zeros(4, 1); p2d_trim_tilt(C.wbar + wg, C.psi0, tm); C.psi0; xg];
 fd = p2d_drag(rot2d(C.psi0).'*(-C.wbar - wg), tm.drag);
 f_body = [fd/tm.m; -tm.g*sqrt(1 + S.xt(5:6).'*S.xt(5:6))];
-[~, acc0] = p2d_imu(zeros(3, 1), f_body, ie, 0, zeros(3, 1), C.s_acc*z_init(5:6));
+[~, sa] = imu_sigma(f_body, C);
+[~, acc0] = p2d_imu(zeros(3, 1), f_body, ie, 0, zeros(3, 1), sa*z_init(5:6));
 mag0 = wrap_pi(C.psi0 + C.d_psi + C.s_mag*z_init(7));
 gnss0 = S.xt(1:2) + S.beta + C.s_gnss*z_init(8:9);
 [S.x, S.P] = wpr_init(acc0, mag0, gnss0, em);
@@ -391,7 +403,8 @@ for k = S.k + 1:k_end
         [S.xt, f_body, S.wg] = wpn_truth_step(S.xt, w_cmd, C.wbar, C.Rw, S.D, tm, [], wsub);
     end
     dT = C.dT_end*min(max((t1 - C.t_loss)/C.duration, 0), 1);
-    [gyro, acc] = p2d_imu(w_cmd, f_body, ie, dT, C.s_gyro*C.Ngyro(:, k), C.s_acc*C.Nacc(:, k));
+    [sg, sa] = imu_sigma(f_body, C);
+    [gyro, acc] = p2d_imu(w_cmd, f_body, ie, dT, sg*C.Ngyro(:, k), sa*C.Nacc(:, k));
     gyro = gyro + S.bgm;
     S.bgm = C.a_gm*S.bgm + C.s_gm*C.Ngm(:, k);
     if C.has_lvl
@@ -514,4 +527,15 @@ if ny > C.nn.bound
     y = y*C.nn.bound/ny;
 end
 S.dth = y;
+end
+
+function [sg, sa] = imu_sigma(f_body, C)
+% Per-sample white-noise std of gyroscope and accelerometer, with the optional motor vibration.
+sg = C.s_gyro;
+sa = C.s_acc;
+if C.vib
+    kv = (abs(f_body(3))/C.tm.g)^C.vib_exp;
+    sg = sqrt(sg^2 + (C.vib_gyro*kv)^2);
+    sa = sqrt(sa^2 + (C.vib_acc*kv)^2);
+end
 end

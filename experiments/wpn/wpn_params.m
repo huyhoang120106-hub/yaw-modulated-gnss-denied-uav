@@ -110,6 +110,13 @@ ii.ba_gm_q = 2*ii.ba_gm_sig0^2/ii.ba_gm_tau;   % [m^2/s^5] SOURCE: computed, sta
 ii.sig0_ba = 20.0e-3*9.8*[1; 1; 1]; % [m/s^2] SOURCE: [RS] kDefaultAdisAccelerometerTurnOnBiasSigma (not in the [ADIS] table read; borrowed)
 n.esc2.imu_I = ii;                  % SOURCE: computed, industrial grade (ADIS16448)
 
+% --- motor vibration (WPN_SIMULATE opt.vib = entry of the ranges; off by default) -----------
+% [APv] ArduPilot Copter docs, "Measuring Vibration" (read 2026-10-29): VIBE = RMS of the raw
+%       accelerometer above 5 Hz. [MPU] InvenSense PS-MPU-6000A-00 rev 3.1, Sec. 6.1 (Pixhawk 1).
+n.vib.acc_rms_range = [0 15 30];    % [m/s^2] RANGE: per-sample std at hover: 0 off; [APv] 3DR IRIS normally below 15, peaks to 30 (= limit of normally acceptable); raw level before the autopilot low-pass: an upper bound
+n.vib.gyro_gsens_range = [0 0.015 0.1]*d2r/p.g;   % [rad/s per m/s^2] RANGE: gyro linear-acceleration sensitivity: 0; [ADIS] 0.015 deg/s/g; [MPU] 0.1 deg/s/g (ICM-20689 gives none)
+n.vib.exp_omega = 2;                % [-] SOURCE: rotating-imbalance force m e Omega^2, amplitude ~ Omega^2
+
 % --- statistics ------------------------------------------------------------------------------
 n.boot_n = 2000;                    % [-] CHECK: criterion, bootstrap resamples
 n.boot_seed = 1;                    % [-] CHECK: criterion, bootstrap seed

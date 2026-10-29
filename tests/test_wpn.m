@@ -156,3 +156,17 @@ b = wpn_simulate(p, w, nq, 92101, 'test', struct('methods', {{'N2'}}, 'log_pre',
 assert(all(a.pre.x(22:23, end) == 1) && any(b.pre.x(22:23, end) ~= 1));   % consider: k_d never updated
 assert(abs(wrap_pi(a.pre.xt(7, end) - p.proto2d.psi0)) > 0.5 && abs(wrap_pi(b.pre.xt(7, end) - p.proto2d.psi0)) < 0.1);   % sweeping at t = 12 s
 assert(isequal(size(a.res.N2.Ppp), [2 2 3]) && all(all(abs(a.res.N2.Ppp(:, :, 1) - diag(a.res.N2.P_diag(:, 1))) < 1e-9 + abs(a.res.N2.Ppp(1, 2, 1)))));
+
+%% Motor vibration option: opt.vib = 0 leaves the run unchanged; on, it changes the IMU samples only
+nq = n;
+nq.t_loss_range = [12 12];
+nq.outage = 2;
+nq.log_tau = 0:2;
+o = struct('methods', {{'N2'}}, 'log_pre', true);
+a = wpn_simulate(p, w, nq, 92101, 'test', o);
+o.vib = 0;
+b = wpn_simulate(p, w, nq, 92101, 'test', o);
+o.vib = 3;
+c = wpn_simulate(p, w, nq, 92101, 'test', o);
+assert(isequaln(a.res, b.res) && isequaln(a.pre, b.pre) && ~isequal(a.pre.x, c.pre.x));
+assert(n.vib.acc_rms_range(1) == 0 && n.vib.gyro_gsens_range(1) == 0 && n.vib.exp_omega == 2);

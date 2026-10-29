@@ -11,3 +11,8 @@ File PDF giữ ở máy (bản quyền của nhà xuất bản); ở đây chỉ
 | MIL | MIL-F-8785C, mô hình nhiễu động Dryden độ cao thấp | gió (Phase 2) |
 | TM | T-Motor, MN505-S KV320 test data, https://store.tmotor.com/goods.php?id=698 (đọc 2026-10-27): 24 V, môi trường 9,5 °C, cánh P20*6 và P22*6.6; ga 40–100 %; lực đẩy, mô-men, dòng, RPM. Không có hàng MF2009 (cánh của CB, 20,4 in × 7,3 in) → dùng P20*6, cánh 20 inch gần nhất | Phase 3D: rotor SK8 (lực đẩy, mô-men yaw, dòng cho nhiễu từ kế, tốc độ) |
 | UBX | u-blox, NEO-M8 data sheet, UBX-15031086 R14, 30-Sep-2025, Table 1 (https://content.u-blox.com/sites/default/files/NEO-M8-FW3_DataSheet_UBX-15031086.pdf) | Phase 3D: GNSS ngang 2,5 m CEP (GPS & GLONASS), 2,0 m có SBAS; 5 Hz (NEO-M8N) |
+| MPU | InvenSense, MPU-6000/MPU-6050 Product Specification, PS-MPU-6000A-00 rev. 3.1 (https://cdn.sparkfun.com/datasheets/Components/General%20IC/PS-MPU-6000A.pdf) | IMU chính của Pixhawk 1 (Iris+); độ nhạy g của gyro 0,1 °/s/g (tuỳ chọn rung); `analysis/platform_params.md` |
+| RSi, RSc | ethz-asl/rotors_simulator (master, đọc 2026-10-29): `rotors_description/urdf/iris.xacro`, `component_snippets.xacro` | nền tảng tham chiếu đề xuất: khối lượng, J, rotor, IMU ADIS16448, GPS, từ kế |
+| X5 | PX4/PX4-gazebo-models (main, đọc 2026-10-29): `models/x500_base/model.sdf`, `models/x500/model.sdf` | so sánh nền tảng PX4 x500 |
+| IRIS | Adafruit product 2199, "3DR Iris+" specifications | khối lượng 1282 g, tải 400 g, pin 3S 5,1 Ah |
+| APv, APp | ArduPilot docs: "Measuring Vibration", "Pixhawk overview" | mức rung (VIBE) của IRIS; cảm biến Pixhawk 1 |
