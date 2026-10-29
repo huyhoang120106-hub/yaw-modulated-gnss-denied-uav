@@ -125,3 +125,44 @@ other realizations of the same seeds.
 ## Not changed
 
 v1 and WP-N, with their criteria and results.
+
+## Amendment 1 (2026-10-29, before any v2 result)
+
+User decision (verbatim excerpt):
+
+> Platform consolidation (decision: keep SK8/CB, no switch to Iris). […]
+> 3) IMU sensitivity grades = same SK8 + only IMU swapped; tactical marked hypothetical.
+> 4) […] v2 test seeds 93201-93400. […] Do not start v2 runs.
+
+**State when amended:**
+- 46 calibration flights (seeds 94001–94046, current IMU, main case) had been run with the
+  setup above.
+- They were never evaluated. No escape time, coverage or margin was computed, and no test
+  seed was flown.
+- They are set aside in `results/superseded/esc2_pre_consolidation/` and not used.
+- Seeds 93101–93102 were flown once on a Dryden check flight (`analysis/platform_params.md`,
+  Section 6). The new test seeds have never been flown.
+
+**Changes (everything else above stands):**
+1. **Test seeds: 93201–93400** (N = 200), replacing 93101–93300. Calibration seeds stay
+   94001–94200; they are rerun with the new setup.
+2. **Platform.** SK8 (CB) with the Pixhawk 4 sensor values of `config/sk8_px4_params.m`,
+   applied by `experiments/wpn/wpn_sk8px4.m` (truth and E0 together):
+   - GNSS: NEO-M8 2.5 m CEP → 2.12 m per axis. Split into Gauss–Markov 2.03 m with
+     τ = 60 s, and white 0.64 m. The split is a DESIGN choice.
+   - Magnetometer: IST8310 quantization, 0.3 µT/√12, over a 43.3 µT horizontal field
+     → 0.115° heading noise.
+   - Current IMU G1, gyro bias: the MPU-6050 Allan proxy is removed. The truth bias is
+     the ICM-20689 turn-on tolerance plus its ZRO temperature drift (±0.05 °/s/°C × dT,
+     dT = 2 °C over the outage). E0's gyro-bias random walk covers that drift.
+3. **IMU grades** swap the IMU only; GNSS, magnetometer, airframe and wind stay as in 2:
+   - G1: ICM-20689;
+   - I: ADIS16448, with the gaps borrowed from RotorS as above;
+   - T: STIM300, **hypothetical** (no SK8 flies one; its correlation times and turn-on
+     biases are not sourced).
+4. **Wind model.** The MIL-F-8785C scale length is evaluated in feet (erratum,
+   `analysis/platform_consolidation.md`). For v2 this changes E0's nominal gust τ only:
+   16.6 s at 7 m/s instead of 20.5 s.
+
+The pass rule, methods, metrics, days and N are unchanged. The amended setup is the one
+`experiments/wpn/esc2_run.m` runs.
