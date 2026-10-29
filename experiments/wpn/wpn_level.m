@@ -1,8 +1,8 @@
 function [p, w] = wpn_level(p, w, n, name)
 %WPN_LEVEL Truth and E0 settings of an IMU grade for the escape study (criterion_escape.md).
 %   [p, w] = WPN_LEVEL(p, w, n, name), name 'G1' (current: unchanged, as WP-N), 'G0'
-%   (industrial: ADIS16448 defaults of WP1BS_PARAMS) or 'T' (tactical: STIM300,
-%   n.esc.imu_T). G0 and T are applied as the G0 branch of WPT_LEVEL: white noise
+%   (industrial, v1: ADIS16448 defaults of WP1BS_PARAMS), 'I' (industrial, v2: ADIS16448
+%   datasheet values, n.esc2.imu_I) or 'T' (tactical: STIM300, n.esc.imu_T). G0 and T are applied as the G0 branch of WPT_LEVEL: white noise
 %   densities, Gauss-Markov biases (truth and E0 random walk), Gaussian turn-on biases
 %   (truth and E0 prior), no scale / cross-axis or thermal model (w.lvl for WPN_SIMULATE).
 switch name
@@ -13,6 +13,8 @@ switch name
         g = s.imu(strcmp({s.imu.name}, 'G0'));
     case 'T'
         g = n.esc.imu_T;
+    case 'I'
+        g = n.esc2.imu_I;
     otherwise
         error('wpn_level:name', 'Unknown IMU grade ''%s''.', name);
 end

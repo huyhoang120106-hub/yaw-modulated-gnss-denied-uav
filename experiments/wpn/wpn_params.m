@@ -84,6 +84,31 @@ it.ba_gm_tau = 300;                 % [s] SOURCE: [RS] ADIS16448 accelerometer b
 it.ba_gm_q = 2*it.ba_gm_sig0^2/it.ba_gm_tau;   % [m^2/s^5] SOURCE: computed, stationary Gauss-Markov
 it.sig0_ba = p.imu.acc.bias_bound/sqrt(3)*[1; 1; 1];   % [m/s^2] STATE: turn-on bias not given; G1 tolerance std, E0 prior to match
 n.esc.imu_T = it;                   % SOURCE: computed, tactical grade (STIM300)
+% --- escape-time v2 (analysis/criterion_escape_v2.md) ----------------------------------------
+% [ADIS] ADIS16448 Rev. H parametric table as reproduced by radiolocman.com (datasheet di=449187,
+%        read 2026-10-29; the analog.com PDF returned 503 to this session).
+n.esc2.seeds_test = 93101:93300;    % [-] SOURCE: user, N = 200 new test seeds
+n.esc2.seeds_cal = 94001:94200;     % [-] CHECK: criterion v2, measured-wind calibration seeds
+n.esc2.test_days = {'2018-11-01', '2018-11-05', '2018-11-08', '2018-11-10', '2018-11-20', '2018-11-28', '2018-12-03', '2018-12-06', '2018-12-10', '2018-12-14', '2018-12-27'};   % SOURCE: criterion v2, MoTUS days not used in v1
+n.esc2.v1_days = {'2018-11-15', '2018-11-25', '2018-12-20'};   % SOURCE: criterion v2, v1 days (calibration only)
+n.esc2.alpha = 0.10;                % [-] SOURCE: user, 90% coverage target
+n.esc2.cov_min = 0.90;              % [-] SOURCE: user, coverage >= 90%
+n.esc2.cp_min = 0.85;               % [-] SOURCE: user, Clopper-Pearson lower bound >= 85%
+n.esc2.eff_min = 0.80;              % [-] SOURCE: user, median T_M / T_true >= 0.80
+n.esc2.grades = {'G1', 'I', 'T'};   % SOURCE: user, current (ICM-20689), industrial (ADIS16448), tactical (STIM300)
+ii.gyro_density = 0.66/60*d2r;      % [rad/s/sqrt(Hz)] SOURCE: [ADIS] gyro angular random walk 0.66 deg/sqrt(h)
+ii.q_bg = 0;                        % [rad/s/sqrt(s)] SOURCE: [ADIS], no rate random walk given (Gauss-Markov bias only)
+ii.bg_gm_sig0 = 14.5/3600*d2r;      % [rad/s] SOURCE: [ADIS] gyro in-run bias stability 14.5 deg/h, stationary Gauss-Markov std
+ii.bg_gm_tau = 1.0e+3;              % [s] SOURCE: [RS] ADIS16448 default correlation time (not in [ADIS] table; borrowed)
+ii.bg_gm_q = 2*ii.bg_gm_sig0^2/ii.bg_gm_tau;   % [rad^2/s^3] SOURCE: computed, stationary Gauss-Markov
+ii.sig0_bg = 0.5*d2r;               % [rad/s] SOURCE: [ADIS] gyro bias repeatability 0.5 deg/s, used as the turn-on 1 sigma
+ii.acc_noise = 2*2.0e-3;            % [m/s^2/sqrt(Hz)] SOURCE: [RS] kDefaultAdisAccelerometerNoiseDensity (not in the [ADIS] table read; borrowed)
+ii.q_ba = 0;                        % [m/s^2/sqrt(s)] SOURCE: [ADIS], none given
+ii.ba_gm_sig0 = 250e-6*p.g;         % [m/s^2] SOURCE: [ADIS] accelerometer in-run bias stability 250 ug, stationary Gauss-Markov std
+ii.ba_gm_tau = 300;                 % [s] SOURCE: [RS] ADIS16448 default correlation time (borrowed)
+ii.ba_gm_q = 2*ii.ba_gm_sig0^2/ii.ba_gm_tau;   % [m^2/s^5] SOURCE: computed, stationary Gauss-Markov
+ii.sig0_ba = 20.0e-3*9.8*[1; 1; 1]; % [m/s^2] SOURCE: [RS] kDefaultAdisAccelerometerTurnOnBiasSigma (not in the [ADIS] table read; borrowed)
+n.esc2.imu_I = ii;                  % SOURCE: computed, industrial grade (ADIS16448)
 
 % --- statistics ------------------------------------------------------------------------------
 n.boot_n = 2000;                    % [-] CHECK: criterion, bootstrap resamples
