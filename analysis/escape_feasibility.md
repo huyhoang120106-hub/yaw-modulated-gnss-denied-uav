@@ -8,6 +8,15 @@ escape-time result. Step 0's diagnosis came before it and is disclosed there.
 - Results: `results/esc_summary.md`, `results/esc_*.mat` (not in git).
 - **N = 50 is a development result.** The MATLAB run is the user's.
 
+**Erratum (2026-10-29):** the Dryden scale length was evaluated in metres (143.6 m
+instead of 116.1 m at 20 m). The Dryden calibration was rerun with the fix
+(`analysis/platform_consolidation.md`, Section 4):
+- the G1 and G0 margins are unchanged;
+- the tactical margin moves from −7 / −6 to −5 s;
+- **the verdict is unchanged.**
+
+The numbers below are the original ones.
+
 ## Answer
 
 **FAIL.**
