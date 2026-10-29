@@ -16,6 +16,22 @@ User request, 2026-10-28 (verbatim):
 - The test wind and the network inputs differ from the criterion's test, as requested.
   This is therefore a diagnostic, not a replacement of `analysis/wpn.md`.
 
+## Erratum (2026-10-29): Dryden scale length
+
+`wpn_simulate` evaluated the MIL-F-8785C scale length L_u = h/(0.177 + 0.000823 h)^1.2
+with h in metres. The formula takes feet.
+- **At the 20 m test altitude:** L_u was 143.6 m instead of 116.1 m (+24 %), and the
+  estimator's nominal gust τ = L_u/7 m/s was 20.5 s instead of 16.6 s.
+- **Affected in WP-N:**
+  - the Dryden truth gust of the training flights (altitude 10–50 m) and of the
+    `analysis/wpn.md` test;
+  - E0's gust model in every flight, including the measured-wind flights of this
+    diagnostic, whose truth wind is unaffected.
+- **Fixed** in `wind/mil_low_altitude.m`, tested in `tests/test_wind_mil.m`. See
+  `analysis/platform_consolidation.md`.
+- **WP-N is not rerun** (user, 2026-10-29). The numbers below are those of the code with
+  the error.
+
 ## 1. Network inputs
 
 The 11 features of each 0.2 s sample are built in `experiments/wpn/wpn_simulate.m`, line

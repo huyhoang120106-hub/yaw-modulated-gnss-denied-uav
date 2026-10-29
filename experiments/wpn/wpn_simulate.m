@@ -127,7 +127,7 @@ else
     C.psi0 = q.psi0;
     chi = n.test_dir;
 end
-C.Lw = alt/(0.177 + 0.000823*alt)^1.2;
+C.Lw = mil_low_altitude(alt, p.wind.mil);   % MIL-F-8785C, h in ft (erratum 2026-10-29: was evaluated in m)
 C.sig = sig;
 C.wbar = spd*[cos(chi); sin(chi)];
 C.Rw = [cos(chi), -sin(chi); sin(chi), cos(chi)];
