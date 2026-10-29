@@ -87,7 +87,7 @@ n.esc.imu_T = it;                   % SOURCE: computed, tactical grade (STIM300)
 % --- escape-time v2 (analysis/criterion_escape_v2.md) ----------------------------------------
 % [ADIS] ADIS16448 Rev. H parametric table as reproduced by radiolocman.com (datasheet di=449187,
 %        read 2026-10-29; the analog.com PDF returned 503 to this session).
-n.esc2.seeds_test = 93101:93300;    % [-] SOURCE: user, N = 200 new test seeds
+n.esc2.seeds_test = 93201:93400;    % [-] SOURCE: user, N = 200 new test seeds (criterion v2 amendment 1; was 93101-93300)
 n.esc2.seeds_cal = 94001:94200;     % [-] CHECK: criterion v2, measured-wind calibration seeds
 n.esc2.test_days = {'2018-11-01', '2018-11-05', '2018-11-08', '2018-11-10', '2018-11-20', '2018-11-28', '2018-12-03', '2018-12-06', '2018-12-10', '2018-12-14', '2018-12-27'};   % SOURCE: criterion v2, MoTUS days not used in v1
 n.esc2.v1_days = {'2018-11-15', '2018-11-25', '2018-12-20'};   % SOURCE: criterion v2, v1 days (calibration only)

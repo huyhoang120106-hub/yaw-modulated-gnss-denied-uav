@@ -4,6 +4,8 @@ function esc2_run(set, grade, dcase, part, nparts, variant)
 %   test days) or 'cal' (n.esc2.seeds_cal on all 14 measured days); grade 'G1', 'I' or
 %   'T' (WPN_LEVEL); dcase 'main', 'Dm' or 'Dp'; seeds(part:nparts:end).
 %   ESC2_RUN(..., 'nosweep'): check (C), without the take-off sweeps (k_d still held).
+%   Platform (criterion v2 amendment 1): SK8 with the Pixhawk 4 sensor values
+%   (SK8_PX4_PARAMS, WPN_SK8PX4); the grade then swaps the IMU only.
 %   Writes results/esc2_<set>_<grade>_<dcase>[_nosweep]_part<part>.mat (runs: WPN_SIMULATE
 %   outputs; params.wind_source names the day) after every seed; resumes.
 if nargin < 6
@@ -16,6 +18,7 @@ end
 p = params_default();
 w = wpr_params(p);
 n = wpn_params(p);
+[p, w] = wpn_sk8px4(p, w, sk8_px4_params(p));
 [p, w] = wpn_level(p, w, n, grade);
 opt = struct('methods', {{'N2'}}, 'cal_sweep', n.esc.cal_sweep, 'e0_consider', n.esc.e0_consider, ...
     'drag_u', n.drag_u(strcmp(n.drag_cases, dcase)));

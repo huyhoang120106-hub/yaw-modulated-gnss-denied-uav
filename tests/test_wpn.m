@@ -170,3 +170,21 @@ o.vib = 3;
 c = wpn_simulate(p, w, nq, 92101, 'test', o);
 assert(isequaln(a.res, b.res) && isequaln(a.pre, b.pre) && ~isequal(a.pre.x, c.pre.x));
 assert(n.vib.acc_rms_range(1) == 0 && n.vib.gyro_gsens_range(1) == 0 && n.vib.exp_omega == 2);
+
+%% Consolidated platform (SK8 + Pixhawk 4): class tags; only GNSS, magnetometer and G1 gyro bias change; grades swap the IMU only
+[bad, nv] = platform_param_classes();
+assert(isempty(bad) && nv > 40, strjoin(bad, '; '));
+c = sk8_px4_params(p);
+[pc, wc] = wpn_sk8px4(p, w, c);
+assert(abs(c.gnss.sigma_tot - 2.5/sqrt(2*log(2))) < 1e-12 && abs(c.mag.heading_noise - 0.3/sqrt(12)/(50*cos(p.mag.inclination))) < 1e-15);
+assert(isequaln(rmfield(pc, {'gnss', 'mag'}), rmfield(p, {'gnss', 'mag'})) && pc.gnss.sigma_h < c.gnss.sigma_tot);
+assert(wc.g1.gyro_thermal == 1 && wc.g1.bg_gm_sigma == 0 && wc.est.q_bg == p.proto2d.est.q_bg && isequaln(rmfield(wc, {'g1', 'est'}), rmfield(w, {'g1', 'est'})));
+[pI, wI] = wpn_level(pc, wc, n, 'I');
+assert(isequaln(pI.gnss, pc.gnss) && isequaln(pI.mag, pc.mag) && isequaln(pI.uav, pc.uav) && isequaln(pI.drag, pc.drag) && isequaln(pI.wind, pc.wind));
+nq = n;
+nq.t_loss_range = [12 12];
+nq.outage = 2;
+nq.log_tau = 0:2;
+a = wpn_simulate(pc, wc, nq, 92101, 'test', struct('methods', {{'N2'}}));
+b = wpn_simulate(p, w, nq, 92101, 'test', struct('methods', {{'N2'}}));
+assert(any(a.params.imu.cg ~= 0) && all(b.params.imu.cg == 0) && isequal(a.params.imu.bg0, b.params.imu.bg0));

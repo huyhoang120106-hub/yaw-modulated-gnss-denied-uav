@@ -33,113 +33,122 @@ structs (grep, 2026-10-29). **`experiments/wpn/wpn_simulate.m` is the exception 
    noise only. RotorS also has a real counterpart with published specifications, the
    3DR Iris+.
    - Moving to it **changes the airframe the whole study rests on** (m, drag) and
-     conflicts with the CLAUDE.md rule "baseline = CB SK8". **This is your decision**
-     (CLAUDE.md rule 10). Nothing has been switched.
+     conflicts with the CLAUDE.md rule "baseline = CB SK8".
+   - **Decided (user, 2026-10-29): keep SK8 / CB, no switch.** Sections 3–4 stay as a
+     record. The consolidation is in `analysis/platform_consolidation.md`.
 3. **Defect found:** the MIL-F-8785C scale length is evaluated with the altitude in
    metres in a formula written in feet. This happens in three files (Section 7).
    - At 20 m, L_u comes out as 143.6 m instead of 116.1 m (+24 %).
-   - Not fixed, because a fix changes earlier results (WP-N, P3D Step 1, WP1). Your
-     call.
+   - **Fixed 2026-10-29** (user): `wind/mil_low_altitude.m`. Earlier results are not
+     rerun, except the v1 Dryden calibration.
 
-## 1. Every physical / sensor parameter
+## 1. Every physical / sensor parameter (reclassified 2026-10-29)
 
-Platform key:
-- **SK8** = CB's airframe (the reference today).
-- **PX4** = Pixhawk 4 board.
-- **RS** = RotorS simulator.
-- **PXi** = PX4 gazebo-classic iris.
-- **—** = no platform: a design choice, a PLAN.md default or a site value.
+**User decision (2026-10-29):** keep SK8 / CB as the platform; take the sensor values from
+the Pixhawk 4 suite datasheets only. Each row now carries one class:
 
-Flag key:
-- ⚠ = the source platform is not SK8.
-- ✗ = no source.
+| class | rule |
+|---|---|
+| **PLATFORM** | SK8 value from CB only |
+| **SENSOR** | Pixhawk 4 sensor datasheet only: ICM-20689 [ICM], IST8310 [IST], u-blox NEO-M8 [UBX] |
+| **DESIGN** | a choice of the study, with its rationale |
+
+- PLATFORM and SENSOR rows have no unsourced entry. Every value that is neither CB nor
+  one of those datasheets is DESIGN.
+- The 2D values are in `config/sk8_px4_params.m`, checked by
+  `checks/platform_param_classes.m` (0 of 56 entries fail).
+- **Changed values** are marked **→** (details in `analysis/platform_consolidation.md`).
+  Three things were replaced:
+  - the MPU-6050 Allan gyro bias;
+  - the PLAN.md GNSS values;
+  - the PLAN.md magnetometer value.
 
 ### Airframe, aerodynamics (2D truth)
 
-| parameter | value | unit | source | platform | flag |
+| # | parameter | value | unit | class | source / rationale |
 |---|---|---|---|---|---|
-| p.g | 9.80665 | m/s² | 3rd CGPM (1901) | — | |
-| p.uav.m | 7.910 | kg | CB Table II | SK8 | |
-| p.drag.D2 (x, y; z) | 0.36, 0.28; 0.35 | N s²/m² | CB Sec. IV-B, quadratic fit | SK8 | |
-| p.drag.d0, p.drag.D1 | 0 | N, N s/m | CB Sec. IV-B (quadratic-only fit) | SK8 | |
-| p.drag.linear_fit.D1 (sensitivity) | 2.74, 1.44, 2.67 | N s/m | CB Sec. IV-B, linear fit | SK8 | |
-| p.drag.est_rel_error → k_d prior | ±15 % (σ 8.7 %) | – | user decision 2026-10-13; k_d is a consider state | — | |
+| 1 | g | 9.80665 | m/s² | DESIGN | standard gravity (3rd CGPM): a physical constant, not a platform value |
+| 2 | m | 7.910 | kg | PLATFORM | CB Table II |
+| 3 | D2 (x, y; z) | 0.36, 0.28; 0.35 | N s²/m² | PLATFORM | CB Sec. IV-B, quadratic fit |
+| 4 | d0, D1 | 0 | N, N s/m | PLATFORM | CB Sec. IV-B, quadratic-only fit |
+| 5 | linear-fit D1 (sensitivity) | 2.74, 1.44, 2.67 | N s/m | PLATFORM | CB Sec. IV-B, linear fit |
+| 6 | estimator drag error, k_d prior | ±15 % | – | DESIGN | user 2026-10-13: avoids an inverse crime; CB give no fit uncertainty; k_d is a consider state |
 
 ### Airframe, 3D only (not read by the 2D stack)
 
-| parameter | value | unit | source | platform | flag |
+| # | parameter | value | unit | class | source / rationale |
 |---|---|---|---|---|---|
-| p.uav.motor_to_motor | 1.0414 | m | CB Table II | SK8 | |
-| p.uav.J_geom: motor, arm, box side, box height | 0.35 kg, 0.10 kg, 0.35 m, 0.15 m | kg, m | none (frame-geometry ASSUMPTION; P3D uses a ±30 % RANGE) | — | ✗ |
-| p.thrust.poly | 78.2270 … | N | CB eq. (30) | SK8 | |
-| T-Motor table (p3) | MN505-S KV320, P20*6, 24 V | N, N m, A, rpm | [TM] | T-Motor bench, not SK8's MF2009 propeller | ⚠ |
-| tau_down/tau_up (SK8, p3) | 2 | – | [PXi] | PXi | ⚠ |
-| tau_up range (SK8, p3) | 0.0125–0.1 | s | lower end [PXi], rest user | PXi / — | ⚠ |
+| 7 | motor-to-motor | 1.0414 | m | PLATFORM | CB Table II |
+| 8 | J geometry: motor, arm, box | 0.35 kg, 0.10 kg, 0.35 × 0.15 m | kg, m | DESIGN | CB give no inertia; point-mass frame estimate, reported with ±30 % (user 2026-10-13) |
+| 9 | thrust polynomial | 78.2270 … | N | PLATFORM | CB eq. (30) |
+| 10 | rotor table | MN505-S KV320, P20*6, 24 V | N, N m, A, rpm | DESIGN | CB give no rotor table; nearest tabulated 20-inch propeller to CB's MF2009 ([TM]) |
+| 11 | tau_down/tau_up | 2 | – | DESIGN | no SK8 data; the PXi ratio, P3D only |
+| 12 | tau_up range | 0.0125–0.1 | s | DESIGN | no SK8 data; reported as a range in P3D |
 
-### Control and manoeuvre limits
+### Control and manoeuvre
 
-| parameter | value | unit | source | platform | flag |
+| # | parameter | value | unit | class | source / rationale |
 |---|---|---|---|---|---|
-| q.ctrl.wn, zeta | 0.8, 0.9 | rad/s, – | ASSUMPTION | — | ✗ |
-| q.ctrl.tau_tilt | 0.1 | s | ASSUMPTION | — | ✗ |
-| q.ctrl.k_yaw | 2 | 1/s | ASSUMPTION | — | ✗ |
-| q.ctrl.tilt_max | 0.6 (31°) | – | ASSUMPTION | — | ✗ |
-| p.yaw.amp, p.yaw.rate | ±180°, 30°/s | rad, rad/s | PLAN.md | — (no source for the yaw authority of SK8) | ✗ |
-| w.V | 5 | m/s | user (WP1 path) | — | |
+| 13 | position loop wn, zeta | 0.8, 0.9 | rad/s, – | DESIGN | bandwidth an order below the tilt loop, little overshoot (Phase 2 tuning) |
+| 14 | tilt time constant | 0.1 | s | DESIGN | first-order tilt loop of the 2D model; CB give no attitude dynamics |
+| 15 | heading gain | 2 | 1/s | DESIGN | settles a 30°/s sweep within a second |
+| 16 | tilt limit | 0.6 (31°) | – | DESIGN | headroom for 7 m/s wind plus manoeuvre; CB give none |
+| 17 | yaw sweep amplitude, rate | ±180°, 30°/s | rad, rad/s | DESIGN | the ERR excitation (PLAN.md) |
+| 18 | path speed | 5 | m/s | DESIGN | WP-R / WP-S path (user, WP1) |
 
 ### Wind
 
-| parameter | value | unit | source | platform / site | flag |
+| # | parameter | value | unit | class | source / rationale |
 |---|---|---|---|---|---|
-| p.wind.mean_speed | 7.00 | m/s | CB Table III (calibration flight) | CB site | |
-| p.wind.mean_dir | 30° | rad | ASSUMPTION | — | ✗ |
-| p.wind.sigma_u | 1.5 | m/s | PLAN.md | — | ✗ |
-| p.wind.altitude, V_min | 20, 2 | m, m/s | PLAN.md | — | ✗ |
-| L_u = L_v | 116.1 (params_default) / **143.6 (wpn_simulate)** | m | MIL-F-8785C | — | Section 7 |
-| measured wind (WP-N diagnostic, v1, v2) | anem7, 20 Hz | m/s | MoTUS, Zenodo 10.5281/zenodo.1033386 | EPFL urban site, not the CB site | ⚠ |
+| 19 | mean speed | 7.00 | m/s | PLATFORM | CB Table III, calibration flight |
+| 20 | mean direction | 30° | rad | DESIGN | off the heading, so both drag axes (x ≠ y) are loaded |
+| 21 | σ_u | 1.5 | m/s | DESIGN | middle of the PLAN.md sweep 0.5–3; CB report none |
+| 22 | altitude, V_min | 20, 2 | m, m/s | DESIGN | middle of the PLAN.md sweep; floor of the convection speed |
+| 23 | L_u = L_v | **→ 116.1** (was 143.6 in `wpn_simulate`) | m | DESIGN | MIL-F-8785C at 20 m, h in ft (erratum: Section 7) |
+| 24 | measured wind | anem7, 20 Hz | m/s | DESIGN | MoTUS (EPFL urban site): test wind that is not the filter's own model |
 
-### IMU, current grade G1 (truth and E0)
+### IMU: ICM-20689 (current grade G1)
 
-| parameter | value | unit | source | platform | flag |
+| # | parameter | value | unit | class | source / rationale |
 |---|---|---|---|---|---|
-| p.imu.rate | 200 | Hz | CB Table II | SK8 | |
-| gyro noise density | 0.006 (max 0.01) | °/s/√Hz | ICM Table 1 | PX4 (ICM-20689) | ⚠ |
-| gyro ZRO tolerance; tempco | ±5; ±0.05 | °/s; °/s/°C | ICM Table 1 | PX4 | ⚠ |
-| gyro scale; cross-axis | ±2 % (±3 max); ±2 % (±5 max) | – | ICM Table 1 | PX4 | ⚠ |
-| accelerometer noise density | 150 (max 210) | µg/√Hz | ICM Table 2 | PX4 | ⚠ |
-| zero-g tolerance; tempco | ±80; ±0.75 | mg; mg/°C | ICM Table 2 | PX4 | ⚠ |
-| accelerometer sensitivity; cross-axis | ±2 %; ±2 % | – | ICM Table 2 | PX4 | ⚠ |
-| gyro in-run bias (Gauss–Markov σ, τ) | 0.002449 °/s (8.8 °/h), 100 s | °/s, s | [RU], Allan deviation of an **MPU-6050** | another part | ⚠ |
-| accelerometer in-run bias | 0 (none) | – | none (datasheet gives none) | — | ✗ |
-| gyro thermal drift | off (G1 = compensated) | – | user | — | |
-| dT over the outage | 2 | °C | user | — | |
+| 25 | IMU rate | 200 | Hz | PLATFORM | CB Table II |
+| 26 | gyro noise density | 0.006 (max 0.01) | °/s/√Hz | SENSOR | [ICM] Table 1 |
+| 27 | gyro ZRO tolerance; tempco | ±5; ±0.05 | °/s; °/s/°C | SENSOR | [ICM] Table 1 |
+| 28 | gyro scale; cross-axis | ±2 %; ±2 % | – | SENSOR | [ICM] Table 1 |
+| 29 | accelerometer noise density | 150 (max 210) | µg/√Hz | SENSOR | [ICM] Table 2 |
+| 30 | zero-g tolerance; tempco | ±80; ±0.75 | mg; mg/°C | SENSOR | [ICM] Table 2 |
+| 31 | accelerometer sensitivity; cross-axis | ±2 %; ±2 % | – | SENSOR | [ICM] Table 2 |
+| 32 | gyro in-run bias | **→ none** (was the Gauss–Markov proxy, 0.002449 °/s, 100 s) | – | DESIGN | [ICM] gives no bias instability; the MPU-6050 proxy [RU] is another part. The bias now drifts through row 34 |
+| 33 | accelerometer in-run bias | none | – | DESIGN | [ICM] gives none; the drift is the zero-g tempco × dT (row 30) |
+| 34 | gyro temperature drift | **→ on**: tempco × dT (was off for G1) | °/s | SENSOR | [ICM] Table 1 ZRO variation; E0's bias random walk is computed from it |
+| 35 | dT over the outage | 2 | °C | DESIGN | user 2026-10-13 (sweep 0–5) |
 
-The ICM-20689 is the Pixhawk 4 main IMU (PX4 docs). CB flew a Cube Orange, a different
-board (`config/p3_params.m`).
+### IMU sensitivity grades (SK8 + Pixhawk 4 GNSS and magnetometer; only the IMU swapped)
 
-### IMU, other grades
-
-| grade | value | source | platform | flag |
+| # | grade | value | class | source / rationale |
 |---|---|---|---|---|
-| G0 (v1) | all values: RotorS `kDefaultAdis…` | [RS] gazebo_imu_plugin | RS (simulator defaults, about 2× the datasheet noise) | ⚠ |
-| I (v2) | gyro BI 14.5 °/h, ARW 0.66 °/√h, bias repeatability 0.5 °/s, accelerometer BI 250 µg | [ADIS] parametric table | ADIS16448 | ⚠ |
-| I (v2), gaps | accelerometer noise 0.004 m/s²/√Hz, turn-on 20 mg, τ 1000 / 300 s | [RS] | RS | ⚠ |
-| T | gyro BI 0.3 °/h, ARW 0.15 °/√h; accelerometer BI 0.04 mg, VRW 0.07 m/s/√h | [STIM] | STIM300 | ⚠ |
-| T, gaps | τ 1000 / 300 s; turn-on = G1 tolerance std | [RS]; STATE | RS / PX4 | ⚠ |
+| 36 | G0 v1 (RotorS ADIS16448 defaults) | as `analysis/wp1bs_params.m` | DESIGN | kept only to reproduce escape v1; superseded by I |
+| 37 | I: ADIS16448 | gyro BI 14.5 °/h, ARW 0.66 °/√h, bias repeatability 0.5 °/s, accelerometer BI 250 µg | DESIGN | sensitivity grade; values from [ADIS] |
+| 38 | I gaps | accelerometer noise 0.004 m/s²/√Hz, turn-on 20 mg, τ 1000 / 300 s | DESIGN | [ADIS] not obtainable here; RotorS values, flagged |
+| 39 | T: STIM300 (**hypothetical**) | gyro BI 0.3 °/h, ARW 0.15 °/√h; accelerometer BI 0.04 mg, VRW 0.07 m/s/√h | DESIGN | sensitivity grade; values from [STIM]; no SK8 flies one |
+| 40 | T gaps | τ 1000 / 300 s (RotorS); turn-on = ICM tolerance std (filter states, broad prior) | DESIGN | not given for STIM300 |
 
 ### Magnetometer, barometer, GNSS
 
-| parameter | value | unit | source | platform | flag |
+| # | parameter | value | unit | class | source / rationale |
 |---|---|---|---|---|---|
-| p.mag.rate | 200 | Hz | CB Sec. IV-A | SK8 | |
-| p.mag.heading_noise | 0.5° | rad | PLAN.md | — | ✗ |
-| p.mag.inclination | 30° | rad | ASSUMPTION (only the direction matters) | — | ✗ |
-| p.mag.disturbance | 0 (WP-S: 0.5°, 2°) | rad | PLAN.md / user | — | |
-| p.baro.* | 20 Hz, 0.3 m | Hz, m | PLAN.md (not read in 2D: constant altitude) | — | ✗ |
-| p.gnss.rate | 5 | Hz | CB Table II | SK8 | |
-| p.gnss.sigma_h, gm_tau | 1.5, 60 | m, s | PLAN.md | — | ✗ |
-| p.gnss.sigma_white | 0.5 | m | ASSUMPTION (PLAN.md names the term, no value) | — | ✗ |
-| P3D GNSS (comparison) | 2.5 m CEP → 2.12 m per axis | m | [UBX] NEO-M8 Table 1 | PX4 kit receiver | ⚠ |
+| 41 | magnetometer rate | 200 | Hz | PLATFORM | CB Sec. IV-A (the [IST] maximum output rate is also 200 Hz) |
+| 42 | heading noise | **→ 0.115°** (was 0.5°, PLAN.md) | rad | SENSOR | [IST] resolution 0.3 µT/LSB, quantization 0.3/√12 µT over the 43.3 µT horizontal field. [IST] gives no noise density, so this is a lower bound |
+| 43 | field 50 µT, inclination 30° | 50, 30° | µT, rad | DESIGN | site: middle of the WMM 25–65 µT range (as P3D); only the direction matters in 2D |
+| 44 | magnetometer disturbance | 0 | rad | DESIGN | no residual iron or motor-current error in 2D (P3D models them) |
+| 45 | barometer | 20 Hz; 1.2 Pa (P3D) | Hz, Pa | SENSOR (P3D only) | MS5611 [MS]: the fourth Pixhawk 4 sensor, **outside the three datasheets named**; not read by the 2D stack. Confirm or reclassify |
+| 46 | GNSS rate | 5 | Hz | PLATFORM | CB Table II (the [UBX] NEO-M8N maximum with GPS & GLONASS) |
+| 47 | GNSS per-axis std | **→ 2.12** (was 1.58, PLAN.md) | m | SENSOR | [UBX] Table 1: 2.5 m CEP, GPS & GLONASS |
+| 48 | GNSS split: white share, τ | **→ 0.3 (0.64 m white, 2.03 m Gauss–Markov), 60 s** (was 0.5 m white + 1.5 m, 60 s) | –, s | DESIGN | [UBX] gives neither; middle of the P3D range; τ as PLAN.md / P3D |
+| 49 | GNSS in P3D | 2.5 m CEP → 2.12 m | m | SENSOR | [UBX] Table 1 |
+
+**Count:** 10 PLATFORM, 11 SENSOR (one of them, row 45, P3D only and pending your
+confirmation), 28 DESIGN. **No PLATFORM or SENSOR row is unsourced.**
 
 Estimator tuning values (`q.est.*`, `w.est.jac_floor`) are not physical and are not
 listed.
@@ -305,9 +314,11 @@ Three places pass h in metres:
 
 All three also hard-code the constants (CLAUDE.md rule 3).
 
-**Proposed fix:** one function, `wind/mil_low_altitude.m` (h in m → L_u, σ_w/σ_u through
-feet), used by all three, plus a test against params_default. It changes earlier results,
-so it waits for your decision.
+**Fixed (user decision 2026-10-29):**
+- `wind/mil_low_altitude.m` (h in m → L_u, σ_w/σ_u through feet) is used by all three
+  files. The constants are now `p.wind.mil`.
+- Test: `tests/test_wind_mil.m` (L_u = 116.1 m at 20 m).
+- Erratum in `analysis/wpn_diagnostic.md`.
 
 ## Sources (read 2026-10-29)
 
