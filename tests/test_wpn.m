@@ -137,3 +137,22 @@ s0 = r.params.wind_source.start;
 assert(norm(r.res.N0.w_true(:, 1) - Wd.w{1}(:, s0 + round(r.t_loss*fs))) < 1e-9);   % truth wind = the series at t_loss
 assert(all(isfinite(r.res.N0.x_true(:))) && all(r.res.N4b.dth == 0) && isnan(r.res.N4b.w_hat(1, end)));
 assert(r.params.sigma_u == 0 && isfield(r.params, 'wind_source'));
+
+%% Escape study: IMU grades and the step 0 options
+for addp = {'wpt', 'wpc2', 'wpc3'}
+    addpath(fullfile(root, 'experiments', addp{1}));
+end
+[pT, wT] = wpn_level(p, w, n, 'T');
+assert(abs(pT.imu.gyro.noise_density - 0.15/60*pi/180) < 1e-15 && abs(wT.g1.bg_gm_sigma - 0.3/3600*pi/180) < 1e-15);
+assert(isfield(wT, 'lvl') && ~wT.lvl.scale && abs(wT.lvl.ba_gm_sig0 - 0.04e-3*p.g) < 1e-15);
+[p1, w1] = wpn_level(p, w, n, 'G1');
+assert(isequaln(p1, p) && isequaln(w1, w));   % NaN fields in p
+nq = n;
+nq.t_loss_range = [12 12];
+nq.outage = 2;
+nq.log_tau = 0:2;
+a = wpn_simulate(p, w, nq, 92101, 'test', struct('methods', {{'N2'}}, 'log_pre', true, 'cal_sweep', 2, 'e0_consider', [22 23]));
+b = wpn_simulate(p, w, nq, 92101, 'test', struct('methods', {{'N2'}}, 'log_pre', true));
+assert(all(a.pre.x(22:23, end) == 1) && any(b.pre.x(22:23, end) ~= 1));   % consider: k_d never updated
+assert(abs(wrap_pi(a.pre.xt(7, end) - p.proto2d.psi0)) > 0.5 && abs(wrap_pi(b.pre.xt(7, end) - p.proto2d.psi0)) < 0.1);   % sweeping at t = 12 s
+assert(isequal(size(a.res.N2.Ppp), [2 2 3]) && all(all(abs(a.res.N2.Ppp(:, :, 1) - diag(a.res.N2.P_diag(:, 1))) < 1e-9 + abs(a.res.N2.Ppp(1, 2, 1)))));
