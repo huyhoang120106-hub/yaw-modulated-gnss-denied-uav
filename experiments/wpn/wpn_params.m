@@ -61,6 +61,30 @@ n.nn.init_seed = 1;                 % [-] NUMERIC: weight initialization (Xavier
 n.nn.bound_pct = 99.9;              % [%] CHECK: criterion, output bound = 99.9th percentile of |target| (training)
 n.nn.max_params = 5000;             % [-] SOURCE: user, < 5k parameters
 
+% --- escape-time feasibility (analysis/criterion_escape.md) ---------------------------------
+% [STIM] NovAtel, "OEM-IMU-STIM300 sensor specifications" (values provided by Safran;
+%        docs.novatel.com, read 2026-10-29). [RS] as WP1BS_PARAMS (ADIS16448 defaults).
+n.esc.seeds_cal = 93001:93050;      % [-] CHECK: criterion, Dryden calibration seeds
+n.esc.W = [20 50];                  % [m] SOURCE: user, corridor widths
+n.esc.chi2_95 = 5.991;              % [-] SOURCE: computed, chi^2 quantile 0.95 with 2 dof (-2 log 0.05)
+n.esc.alpha = 0.10;                 % [-] SOURCE: user, conformal target coverage 90%
+n.esc.cal_sweep = 2;                % [-] CHECK: criterion step 0, take-off calibration cycles
+n.esc.e0_consider = [22 23];        % [-] CHECK: criterion step 0, drag scale as consider states
+n.esc.grades = {'G1', 'G0', 'T'};   % SOURCE: user, IMU grades current, industrial, tactical
+it.gyro_density = 0.15/60*d2r;      % [rad/s/sqrt(Hz)] SOURCE: [STIM] angular random walk 0.15 deg/sqrt(h)
+it.q_bg = 0;                        % [rad/s/sqrt(s)] SOURCE: [STIM], no rate random walk given (Gauss-Markov bias only, as G1)
+it.bg_gm_sig0 = 0.3/3600*d2r;       % [rad/s] SOURCE: [STIM] bias instability 0.3 deg/h, stationary Gauss-Markov std (G1 convention)
+it.bg_gm_tau = 1.0e+3;              % [s] SOURCE: [RS] ADIS16448 gyro bias correlation time (STIM300 gives none; borrowed, flagged)
+it.bg_gm_q = 2*it.bg_gm_sig0^2/it.bg_gm_tau;   % [rad^2/s^3] SOURCE: computed, stationary Gauss-Markov
+it.sig0_bg = p.imu.gyro.bias_bound/sqrt(3);    % [rad/s] STATE: turn-on bias not given; Gaussian with the std of the G1 uniform tolerance, E0 prior to match
+it.acc_noise = 0.07/60;             % [m/s^2/sqrt(Hz)] SOURCE: [STIM] velocity random walk 0.07 m/s/sqrt(h)
+it.q_ba = 0;                        % [m/s^2/sqrt(s)] SOURCE: [STIM], none given (Gauss-Markov bias only)
+it.ba_gm_sig0 = 0.04e-3*p.g;        % [m/s^2] SOURCE: [STIM] accelerometer bias instability 0.04 mg, stationary Gauss-Markov std
+it.ba_gm_tau = 300;                 % [s] SOURCE: [RS] ADIS16448 accelerometer bias correlation time (borrowed, flagged)
+it.ba_gm_q = 2*it.ba_gm_sig0^2/it.ba_gm_tau;   % [m^2/s^5] SOURCE: computed, stationary Gauss-Markov
+it.sig0_ba = p.imu.acc.bias_bound/sqrt(3)*[1; 1; 1];   % [m/s^2] STATE: turn-on bias not given; G1 tolerance std, E0 prior to match
+n.esc.imu_T = it;                   % SOURCE: computed, tactical grade (STIM300)
+
 % --- statistics ------------------------------------------------------------------------------
 n.boot_n = 2000;                    % [-] CHECK: criterion, bootstrap resamples
 n.boot_seed = 1;                    % [-] CHECK: criterion, bootstrap seed

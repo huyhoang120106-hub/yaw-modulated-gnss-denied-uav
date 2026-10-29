@@ -25,7 +25,15 @@ function out = wpn_simulate(p, w, n, seed, mode, opt)
 %     series linearly interpolated at the 1 ms sub-steps. The estimator keeps the
 %     nominal gust model of the Dryden test. opt.nn.idx: rows of the 11 logged features
 %     the network uses (default all). N4b (= N4c): N4's control without the wind
-%     pseudo-measurement.
+%     pseudo-measurement. opt.log_pre: log the estimate, truth, true wind and commanded
+%     tilt at 1 Hz up to t_det (out.pre). The test log also has Ppp (2 x 2 x 121), the
+%     position covariance. IMU levels other than G1: w.lvl (WPN_LEVEL), drawn after the
+%     G1 draws so a G1 seed is unchanged. opt.e0_consider: E0 state indices held as
+%     consider states in every method (no measurement updates them). opt.adapt_R = tau
+%     [s]: E0's accelerometer noise plus the accelerometer's own variance over an
+%     exponential window tau (sensor data only). opt.cal_sweep = n: n alternating heading
+%     sweep cycles (+/-p.yaw.amp at p.yaw.rate) from q.traj.t_start, before any loss
+%     (take-off calibration; independent of t_loss).
 %   Draws (RAND_STREAM(seed)), the same in both modes: IMU errors, drag and gust
 %   mismatch, initial noise, wind (speed, direction, sigma_u, altitude), t_loss, path,
 %   then the noise sequences and the initial Dryden state. The estimators never read
@@ -66,11 +74,36 @@ z_gm = stream_randn(rs, 3, 1);
 C.Ngm = stream_randn(rs, 3, nkd);
 C.Ndry = stream_randn(rs, 3, nkd*nsub);
 z_dry = stream_randn(rs, 3, 1);
+has_lvl = isfield(w, 'lvl');
+if has_lvl
+    % IMU level other than G1 (WPN_LEVEL; as WPS_SIMULATE), drawn after the G1 draws
+    z_am = stream_randn(rs, 2, 1);
+    C.Nam = stream_randn(rs, 2, nkd);
+end
 if isfinite(opt.drag_u)
     u_drag = opt.drag_u*[1; 1];
 end
 ie = imu_draw_errors(p.imu, u_imu);
 ie.cg = w.g1.gyro_thermal*ie.cg;
+C.has_lvl = has_lvl;
+C.a_am = 0;
+C.s_am = 0;
+bam = zeros(2, 1);
+if has_lvl
+    Lv = w.lvl;
+    if Lv.turn_on_gauss
+        zu = sqrt(2)*erfinv(u_imu(:));
+        ie.ba0 = Lv.sig0_ba(:).*zu(1:3);
+        ie.bg0 = Lv.sig0_bg*zu(16:18);
+    end
+    if ~Lv.scale
+        ie.Sa = zeros(3);
+        ie.Sg = zeros(3);
+    end
+    ie.ca = Lv.acc_thermal*ie.ca;
+    [C.a_am, C.s_am] = gauss_markov_coeffs(p.sim.dt_filter, Lv.ba_gm_tau, sqrt(Lv.ba_gm_q*Lv.ba_gm_tau/2));
+    bam = Lv.ba_gm_sig0*z_am;
+end
 
 % --- wind, path, loss ----------------------------------------------------------------------
 if train
@@ -153,8 +186,16 @@ C.duration = p.outage.duration;
 Bn = p.mag.B_ned(:);
 C.d_psi = -atan2(Bn(2), Bn(1));
 C.o = wps_ekf_consts(em, struct('qc', 0, 'mag3', false));
+if isfield(opt, 'e0_consider') && ~isempty(opt.e0_consider)
+    % E0 consider states (escape criterion step 0): never updated, covariance kept
+    C.o.keep = ones(23, 1);
+    C.o.keep(opt.e0_consider) = 0;
+end
 C.o_consider = C.o;
 C.o_consider.keep = ones(23, 1);
+if isfield(C.o, 'keep')
+    C.o_consider.keep = C.o.keep;
+end
 C.o_consider.keep(13:16) = 0;
 C.n_s = round(1/(n.nn.rate*dt));
 C.n_win = round(n.nn.window*n.nn.rate);
@@ -162,6 +203,11 @@ C.n_pseudo = round(n.pseudo_dt/dt);
 C.n_log = round(1/dt);
 C.ntau = numel(n.log_tau);
 C.v_div = 50;                       % ground speed [m/s] taken as divergence (criterion amendment 2)
+C.log_pre = false;
+C.adapt_R = isfield(opt, 'adapt_R') && opt.adapt_R > 0;
+if C.adapt_R
+    C.a_R = exp(-dt/opt.adapt_R);   % opt.adapt_R: time constant [s] of the variance estimate
+end
 if train
     C.omega = n.dob_omega;
 else
@@ -172,8 +218,19 @@ else
 end
 C.a_dob = exp(-C.omega*dt);
 qb = q;
-qb.traj.yaw_amp = 0;
+if ~(isfield(opt, 'fig8_heading') && opt.fig8_heading)
+    qb.traj.yaw_amp = 0;            % heading held (WP-S, WP-N); opt.fig8_heading keeps the
+end                                 % Phase 2 / WP-R figure-eight heading manoeuvre
 C.qb = qb;
+% take-off calibration sweeps (escape criterion): opt.cal_sweep = number of alternating
+% +/-p.yaw.amp cycles at p.yaw.rate from q.traj.t_start (whole cycles end at psi0)
+C.cal.on = isfield(opt, 'cal_sweep') && opt.cal_sweep > 0;
+if C.cal.on
+    C.cal.amp = p.yaw.amp;
+    C.cal.rate = p.yaw.rate;
+    C.cal.t0 = q.traj.t_start;
+    C.cal.t1 = C.cal.t0 + opt.cal_sweep*4*C.cal.amp/C.cal.rate;
+end
 C.wb = w;
 if isfield(opt, 'nn')
     C.nn = opt.nn;
@@ -199,6 +256,10 @@ if ~isempty(C.wd)
 end
 S.beta = p.gnss.sigma_h*z_init(3:4);
 S.bgm = w.g1.bg_gm_sigma*z_gm;
+if has_lvl
+    S.bgm = w.lvl.bg_gm_sig0*z_gm;
+end
+S.bam = bam;
 S.xt = [zeros(4, 1); p2d_trim_tilt(C.wbar + wg, C.psi0, tm); C.psi0; xg];
 fd = p2d_drag(rot2d(C.psi0).'*(-C.wbar - wg), tm.drag);
 f_body = [fd/tm.m; -tm.g*sqrt(1 + S.xt(5:6).'*S.xt(5:6))];
@@ -215,6 +276,8 @@ S.buf = zeros(11, C.n_win);
 S.dth = zeros(2, 1);
 S.what = zeros(2, 1);
 S.wg = wg;
+S.am = acc0;
+S.av = zeros(2, 1);
 S.diverged = NaN;
 S.n_skip = 0;
 
@@ -226,9 +289,17 @@ if train
     S = advance(S, nk, 'N2', C);
     out.log = S.log;
 else
-    S.log = struct('x_true', NaN(2, C.ntau), 'x_hat', NaN(2, C.ntau), 'P_diag', NaN(2, C.ntau), ...
+    S.log = struct('x_true', NaN(2, C.ntau), 'x_hat', NaN(2, C.ntau), 'P_diag', NaN(2, C.ntau), 'Ppp', NaN(2, 2, C.ntau), ...
         'p_ref', NaN(2, C.ntau), 'w_true', NaN(2, C.ntau), 'w_hat', NaN(2, C.ntau), 'dth', NaN(1, C.ntau));
+    C.log_pre = isfield(opt, 'log_pre') && opt.log_pre;
+    if C.log_pre
+        S.pre = struct('t', (0:floor(k_det*dt)), 'x', NaN(23, floor(k_det*dt) + 1), 'xt', NaN(10, floor(k_det*dt) + 1), ...
+            'w_true', NaN(2, floor(k_det*dt) + 1), 'th_cmd', NaN(2, floor(k_det*dt) + 1));
+    end
     T = advance(S, k_det, 'N2', C);
+    if C.log_pre
+        out.pre = T.pre;
+    end
     methods = opt.methods;
     for i = 1:numel(methods)
         B = T;
@@ -276,6 +347,9 @@ for k = S.k + 1:k_end
         ref = wpn_path_ref(t0, C.path);
     else
         ref = wpr_reference(t0, C.qb, C.wb, Inf);
+        if C.cal.on && t0 >= C.cal.t0 && t0 < C.cal.t1
+            [ref(7), ref(8)] = yaw_policy('alternating', t0 - C.cal.t0, C.psi0, C.cal.amp, C.cal.rate);
+        end
     end
     xh = S.x;
     emc = em;
@@ -320,13 +394,26 @@ for k = S.k + 1:k_end
     [gyro, acc] = p2d_imu(w_cmd, f_body, ie, dT, C.s_gyro*C.Ngyro(:, k), C.s_acc*C.Nacc(:, k));
     gyro = gyro + S.bgm;
     S.bgm = C.a_gm*S.bgm + C.s_gm*C.Ngm(:, k);
+    if C.has_lvl
+        acc = acc + S.bam;
+        S.bam = C.a_am*S.bam + C.s_am*C.Nam(:, k);
+    end
     S.beta = C.a_beta*S.beta + C.s_beta*C.Nbeta(:, k);
     mag = wrap_pi(S.xt(7) + C.d_psi + C.s_mag*C.Nmag(k));
     zg = [];
     if k < C.k_loss && mod(k, ge) == 0
         zg = S.xt(1:2) + S.beta + C.s_gnss*C.Ngnss(:, k);
     end
-    [S.x, S.P] = wps_ekf_step(S.x, S.P, gyro, acc, mag, zg, em, o);
+    if C.adapt_R
+        % accelerometer noise + its own short-window variance (unmodelled turbulence drag)
+        S.am = C.a_R*S.am + (1 - C.a_R)*acc;
+        S.av = C.a_R*S.av + (1 - C.a_R)*(acc - S.am).^2;
+        oR = o;
+        oR.Ram(1:2, 1:2) = o.Ram(1:2, 1:2) + diag(S.av);
+        [S.x, S.P] = wps_ekf_step(S.x, S.P, gyro, acc, mag, zg, em, oR);
+    else
+        [S.x, S.P] = wps_ekf_step(S.x, S.P, gyro, acc, mag, zg, em, o);
+    end
     % DOB: low-pass of the drag acceleration measured by the accelerometer (N-E)
     if ~isempty(C.omega)
         z = rot2d(S.x(7))*(acc - S.x(8:9));
@@ -382,6 +469,14 @@ for k = S.k + 1:k_end
             S.n_skip = S.n_skip + 1;
         end
     end
+    % 1 Hz log before t_det (opt.log_pre, diagnostics)
+    if C.log_pre && mod(k, C.n_log) == 0 && k <= C.k_det
+        j = k/C.n_log + 1;
+        S.pre.x(:, j) = S.x;
+        S.pre.xt(:, j) = S.xt;
+        S.pre.w_true(:, j) = C.wbar + S.wg;
+        S.pre.th_cmd(:, j) = th;
+    end
     % 1 Hz log after t_loss
     if ~C.train && k >= C.k_loss && mod(k - C.k_loss, C.n_log) == 0
         j = (k - C.k_loss)/C.n_log + 1;
@@ -389,6 +484,7 @@ for k = S.k + 1:k_end
             S.log.x_true(:, j) = S.xt(1:2);
             S.log.x_hat(:, j) = S.x(1:2);
             S.log.P_diag(:, j) = [S.P(1, 1); S.P(2, 2)];
+            S.log.Ppp(:, :, j) = S.P(1:2, 1:2);
             refl = wpr_reference(t1, C.qb, C.wb, Inf);
             S.log.p_ref(:, j) = refl(1:2);
             S.log.w_true(:, j) = C.wbar + S.wg;
