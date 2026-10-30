@@ -246,3 +246,50 @@ Rules for these runs:
 
 The pass rule is unchanged otherwise. It applies to the main setup: WORST drift, heading
 1°.
+
+## Amendment 3 (2026-10-30, before any v2 run): gyro drift from take-off
+
+User request (verbatim excerpt):
+
+> Stage 0. Implement amendment 3 truth model: gyro thermal bias drifts from take-off,
+> DESIGN rate 2 degC/120 s x ±0.05 deg/s/degC, saturating Gauss-Markov (justify params).
+
+**Reason:**
+- The amendment-2 WORST ramp started at t_loss, but E0's gyro-bias random walk ran
+  through the whole flight.
+- This mismatch halved T_true on development seeds (`analysis/pre_v2_check.md`, option c).
+- With the drift starting at take-off, truth and E0 agree.
+
+### Truth: current IMU G1, level WORST (main)
+
+Per axis, on top of the turn-on bias, a first-order Gauss–Markov bias b(t):
+- b(0) = 0 at take-off (t = 0);
+- db = −b/τ dt + q dW;
+- driven by the flight's existing noise sequence, so it is independent of t_loss.
+
+The amendment-2 ramp after t_loss (tempco × dT) is removed.
+
+Std: σ(t) = σ∞ √(1 − e^(−2t/τ)).
+
+| parameter | value | class | justification |
+|---|---|---|---|
+| tempco std | 0.05/√3 = 0.0289 °/s/°C | SENSOR | [ICM] Table 1 ZRO variation ±0.05 °/s/°C, uniform (the std of the amendment-2 draw) |
+| σ∞ (saturation) | 0.0289 × 30 °C = **0.866 °/s** | DESIGN | the bias cannot exceed what the full in-use temperature swing produces. [PAR] gives that swing as 30 °C ("between +30° C. and +60° C during a same use") |
+| σ(120 s) | 0.0289 × 2 °C = **0.0577 °/s** | DESIGN | the rate 2 °C per 120 s (user 2026-10-13), × the tempco std |
+| τ | −240 s / ln(1 − (0.0577/0.866)²) = **53 880 s (15.0 h)** | DESIGN (computed) | the τ for which a Gauss–Markov process with σ∞ reaches σ(120 s) |
+
+**Consequences:**
+- σ(t) = 0.029, 0.041, 0.058, 0.129 and 0.141 °/s at t = 30, 60, 120, 600 and 720 s.
+- Within a flight the process is close to a random walk (σ ∝ √t). It saturates only on
+  the scale of hours, bounded by the 30 °C swing.
+- The amendment-2 ramp grew linearly and faster: 0.35 °/s if continued to 720 s.
+
+**E0:** its gyro-bias random walk, q = √(2σ∞²/τ) = 9.21e-5 rad/s/√s, is the Gauss–Markov
+driving intensity. It equals the amendment-2 E0 value (9.2e-5) to three digits, so E0 is
+unchanged.
+
+**Level LOWER** (sensitivity): no drift, unchanged. **The I and T grades** keep their own
+Gauss–Markov biases.
+
+**Code:** `w.g1.bg_gm_zero_start`. With it absent, the truth is bit-identical to the
+previous code.
