@@ -194,3 +194,18 @@ b = wpn_simulate(pl, wl, nq, 92101, 'test', struct('methods', {{'N2'}}, 'bias_on
 assert(all(a.bg_drift(:, 1) == 0) && all(a.bg_drift(:, end) ~= 0) && isempty(b.bg_drift));   % drift from take-off; none in LOWER
 r = wpn_simulate(pc, wc, nq, 92101, 'test', struct('methods', {{'N2'}}));
 assert(all(isfinite(r.res.N2.x_hat(:))) && all(r.params.imu.cg == 0));
+
+%% NEES / NIS log (stage 1): does not change the flight; NIS of each GNSS update logged
+nq = n;
+nq.t_loss_range = [12 12];
+nq.outage = 2;
+nq.log_tau = 0:2;
+c = sk8_px4_params(p);
+[pc, wc] = wpn_sk8px4(p, w, c);
+o = struct('methods', {{'N2'}}, 'log_pre', true);
+a = wpn_simulate(pc, wc, nq, 92101, 'test', o);
+o.log_nees = true;
+b = wpn_simulate(pc, wc, nq, 92101, 'test', o);
+assert(isequaln(a.res, b.res) && isequaln(a.pre, b.pre) && ~isfield(a, 'nees'));
+assert(all(isfinite(b.nees.x(:))) && all(b.nees.nis > 0) && numel(b.nees.nis) == 12*5 - 1 && all(isfinite(b.nees.bg_true(:))));
+assert(abs(wc.est.q_bg^2*p.sim.dt_filter/(c.imu.drift_sig_inf^2*(1 - exp(-2*p.sim.dt_filter/c.imu.drift_tau))) - 1) < 1e-12);   % matched Q

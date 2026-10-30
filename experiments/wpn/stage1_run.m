@@ -1,0 +1,52 @@
+function stage1_run(part, nparts)
+%STAGE1_RUN Staged validation, stage 1 flights (analysis/staged/stage1.md; CHECK_STAGE1).
+%   STAGE1_RUN(part, nparts): development seeds 92101-92120 (part:nparts:end), GNSS on for the
+%   whole 600 s flight (t_loss = 600 s, no outage), MoTUS wind of the three v1 days, current IMU
+%   G1 on the consolidated platform (WPN_SK8PX4, drift WORST, heading 1 deg), estimator D2 drawn
+%   per seed (main case), N2 with the step 0 fix. Logs E0 state, covariance, truth and GNSS NIS
+%   (opt.log_nees) and writes results/stage1_part<part>.mat (p, v, tilt, gyro-bias block)
+%   after every seed; resumes.
+root = add_project_paths();
+for d = {'wpr', 'wps', 'wpn', 'wpt', 'wpc2', 'wpc3'}
+    addpath(fullfile(root, 'experiments', d{1}));
+end
+p = params_default();
+w = wpr_params(p);
+n = wpn_params(p);
+[p, w] = wpn_sk8px4(p, w, sk8_px4_params(p), 'WORST');
+T = 600;                            % s, GNSS-phase length (longest v2 t_loss)
+n.t_loss_range = [T T];
+n.outage = 0;
+n.log_tau = 0;
+opt = struct('methods', {{'N2'}}, 'cal_sweep', n.esc.cal_sweep, 'e0_consider', n.esc.e0_consider, ...
+    'drag_u', NaN, 'log_nees', true);
+mf = fullfile(root, 'results', 'wpn_motus');
+opt.wind_data = wpn_wind_data(cellfun(@(dd) fullfile(mf, ['motus_' dd '_anem7.csv']), n.esc2.v1_days, 'UniformOutput', false));
+seeds = 92101:92120;
+seeds = seeds(part:nparts:end);
+idx = [1:6, 10:12];                 % p, v, tilt, gyro bias (WPR_INDEX)
+f = fullfile(root, 'results', sprintf('stage1_part%d.mat', part));
+runs = struct([]);
+if exist(f, 'file')
+    S = load(f);
+    runs = S.runs;
+end
+for sd = seeds(:).'
+    if ~isempty(runs) && any([runs.seed] == sd)
+        continue;
+    end
+    t0 = tic;
+    o = wpn_simulate(p, w, n, sd, 'test', opt);
+    e = o.nees;
+    r = struct('seed', sd, 't', e.t, 'x', e.x(idx, :), 'P', e.P(idx, idx, :), ...
+        'xt', [e.xt(1:6, :); e.bg_true], 't_nis', e.t_nis, 'nis', e.nis, ...
+        'wind_source', o.params.wind_source, 'wall', toc(t0));
+    if isempty(runs)
+        runs = r;
+    else
+        runs(end + 1) = r; %#ok<AGROW>
+    end
+    save(f, 'runs', '-v7');
+    fprintf('stage1 seed %d: %.0f s\n', sd, r.wall);
+end
+end

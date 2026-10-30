@@ -1,4 +1,4 @@
-function [x, P] = wps_ekf_step(x, P, gyro, acc, zm, zg, em, o, ground)
+function [x, P, nis] = wps_ekf_step(x, P, gyro, acc, zm, zg, em, o, ground)
 %WPS_EKF_STEP One step of E0 or A1 (23 states, WPR_INDEX) in one function (WP-S).
 %   [x, P] = WPS_EKF_STEP(x, P, gyro, acc, zm, zg, em, o): the model of
 %   WPR_EKF_STEP (E0) and of WPC_STEP with opt.no_c (A1), written out in one
@@ -21,6 +21,8 @@ function [x, P] = wps_ekf_step(x, P, gyro, acc, zm, zg, em, o, ground)
 %   o.zupt_sigma per axis (zero-velocity update).
 %   o.keep (optional, WP-N): 23x1 of 0 / 1; the gain rows of the zeros are set to 0
 %   (consider states: no measurement updates them; Joseph form keeps P exact).
+%   nis (optional output, stage 1): normalized innovation squared of the GNSS update,
+%   r' S^-1 r with S = Hg P Hg' + R_gnss at that update (NaN without GNSS); x, P unchanged.
 dt = em.dt;
 g = em.g;
 m = em.m;
@@ -120,8 +122,13 @@ if ground
 else
     [x, P] = update(x, P, res, H, o.Ram, o.I23, keep);
 end
+nis = NaN;
 if ~isempty(zg)
-    [x, P] = update(x, P, zg - x(1:2) - x(17:18), o.Hg, em.R_gnss, o.I23, keep);
+    rg = zg - x(1:2) - x(17:18);
+    if nargout > 2
+        nis = rg.'*((o.Hg*P*o.Hg.' + em.R_gnss)\rg);
+    end
+    [x, P] = update(x, P, rg, o.Hg, em.R_gnss, o.I23, keep);
 end
 end
 

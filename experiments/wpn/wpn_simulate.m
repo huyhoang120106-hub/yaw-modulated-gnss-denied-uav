@@ -43,6 +43,9 @@ function out = wpn_simulate(p, w, n, seed, mode, opt)
 %     starts at 0 at take-off (t = 0) and is driven by the flight's own draws (C.Ngm), so it
 %     does not depend on t_loss; absent or false: as before (stationary start, bit-identical).
 %     opt.bias_only = true returns that series without flying (out.bg_drift, 3 x steps).
+%   opt.log_nees (test mode, stage 1): 1 Hz log up to t_det of the E0 state and covariance and
+%     the matching truth (p, v, tilt, heading, total gyro bias), and the NIS of every GNSS
+%     update (out.nees). It does not change the flight.
 %   Draws (RAND_STREAM(seed)), the same in both modes: IMU errors, drag and gust
 %   mismatch, initial noise, wind (speed, direction, sigma_u, altitude), t_loss, path,
 %   then the noise sequences and the initial Dryden state. The estimators never read
@@ -231,6 +234,7 @@ C.n_log = round(1/dt);
 C.ntau = numel(n.log_tau);
 C.v_div = 50;                       % ground speed [m/s] taken as divergence (criterion amendment 2)
 C.log_pre = false;
+C.log_nees = isfield(opt, 'log_nees') && opt.log_nees;
 C.adapt_R = isfield(opt, 'adapt_R') && opt.adapt_R > 0;
 if C.adapt_R
     C.a_R = exp(-dt/opt.adapt_R);   % opt.adapt_R: time constant [s] of the variance estimate
@@ -324,9 +328,26 @@ else
         S.pre = struct('t', (0:floor(k_det*dt)), 'x', NaN(23, floor(k_det*dt) + 1), 'xt', NaN(10, floor(k_det*dt) + 1), ...
             'w_true', NaN(2, floor(k_det*dt) + 1), 'th_cmd', NaN(2, floor(k_det*dt) + 1));
     end
+    if C.log_nees
+        nl = floor(k_det*dt) + 1;
+        ng = floor((k_det - 1)/ge);
+        S.nees = struct('t', 0:nl - 1, 'x', NaN(23, nl), 'P', NaN(23, 23, nl), 'xt', NaN(7, nl), ...
+            'bg_true', NaN(3, nl), 't_nis', NaN(1, ng), 'nis', NaN(1, ng));
+        S.nees.x(:, 1) = S.x;
+        S.nees.P(:, :, 1) = S.P;
+        S.nees.xt(:, 1) = S.xt(1:7);
+        if isempty(C.bser)
+            S.nees.bg_true(:, 1) = ie.bg0 + S.bgm;
+        else
+            S.nees.bg_true(:, 1) = ie.bg0 + C.bser(:, 1);
+        end
+    end
     T = advance(S, k_det, 'N2', C);
     if C.log_pre
         out.pre = T.pre;
+    end
+    if C.log_nees
+        out.nees = T.nees;
     end
     methods = opt.methods;
     for i = 1:numel(methods)
@@ -422,10 +443,12 @@ for k = S.k + 1:k_end
     [sg, sa] = imu_sigma(f_body, C);
     [gyro, acc] = p2d_imu(w_cmd, f_body, ie, dT, sg*C.Ngyro(:, k), sa*C.Nacc(:, k));
     if isempty(C.bser)
+        bdr = S.bgm;
         gyro = gyro + S.bgm;
         S.bgm = C.a_gm*S.bgm + C.s_gm*C.Ngm(:, k);
     else
-        gyro = gyro + C.bser(:, k);
+        bdr = C.bser(:, k);
+        gyro = gyro + bdr;
     end
     if C.has_lvl
         acc = acc + S.bam;
@@ -444,6 +467,13 @@ for k = S.k + 1:k_end
         oR = o;
         oR.Ram(1:2, 1:2) = o.Ram(1:2, 1:2) + diag(S.av);
         [S.x, S.P] = wps_ekf_step(S.x, S.P, gyro, acc, mag, zg, em, oR);
+    elseif C.log_nees && k <= C.k_det
+        [S.x, S.P, nis] = wps_ekf_step(S.x, S.P, gyro, acc, mag, zg, em, o);
+        if ~isempty(zg)
+            jg = k/ge;
+            S.nees.t_nis(jg) = k*dt;
+            S.nees.nis(jg) = nis;
+        end
     else
         [S.x, S.P] = wps_ekf_step(S.x, S.P, gyro, acc, mag, zg, em, o);
     end
@@ -501,6 +531,14 @@ for k = S.k + 1:k_end
         else
             S.n_skip = S.n_skip + 1;
         end
+    end
+    % 1 Hz NEES log before t_det (opt.log_nees, stage 1): truth gyro bias = turn-on + thermal + drift
+    if C.log_nees && mod(k, C.n_log) == 0 && k <= C.k_det
+        j = k/C.n_log + 1;
+        S.nees.x(:, j) = S.x;
+        S.nees.P(:, :, j) = S.P;
+        S.nees.xt(:, j) = S.xt(1:7);
+        S.nees.bg_true(:, j) = ie.bg0 + ie.cg*dT + bdr;
     end
     % 1 Hz log before t_det (opt.log_pre, diagnostics)
     if C.log_pre && mod(k, C.n_log) == 0 && k <= C.k_det

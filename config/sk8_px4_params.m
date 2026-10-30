@@ -70,7 +70,7 @@ c.imu.tempco_std = c.imu.gyro_tempco/sqrt(3);   % [rad/s/degC] SENSOR: computed,
 c.imu.drift_sig_inf = c.imu.tempco_std*c.imu.dT_sat;   % [rad/s] DESIGN: computed, stationary std of the drift (0.866 deg/s): the bias the full in-use swing produces
 c.imu.drift_sig_120 = c.imu.tempco_std*c.imu.dT;   % [rad/s] DESIGN: computed, drift std at 120 s after take-off (0.0577 deg/s), the user rate x the [ICM] tempco std
 c.imu.drift_tau = -2*120/log(1 - (c.imu.drift_sig_120/c.imu.drift_sig_inf)^2);   % [s] DESIGN: computed, Gauss-Markov time constant reaching drift_sig_120 at 120 s (53 880 s)
-c.imu.q_bg = sqrt(2*c.imu.drift_sig_inf^2/c.imu.drift_tau);   % [rad/s/sqrt(s)] DESIGN: computed, E0 gyro-bias random walk = the drift's driving intensity (9.21e-5)
+c.imu.q_bg = c.imu.drift_sig_inf*sqrt((1 - exp(-2*p.sim.dt_filter/c.imu.drift_tau))/p.sim.dt_filter);   % [rad/s/sqrt(s)] DESIGN: computed, E0 gyro-bias random walk matched to the truth drift (stage 1): q^2 dt = sigma_inf^2 (1 - a^2), the exact per-step variance increment of the Gauss-Markov recursion (9.21e-5)
 c.imu.ba_gm_sigma = 0;              % [m/s^2] DESIGN: no in-run accelerometer bias beyond the temperature drift ([ICM] Table 2 zero-g tempco x dT), as before
 
 % --- magnetometer: IST8310 -------------------------------------------------------------------
