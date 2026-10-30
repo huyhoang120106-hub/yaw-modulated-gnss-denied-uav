@@ -46,6 +46,10 @@ function out = wpn_simulate(p, w, n, seed, mode, opt)
 %   opt.log_nees (test mode, stage 1): 1 Hz log up to t_det of the E0 state and covariance and
 %     the matching truth (p, v, tilt, heading, total gyro bias), and the NIS of every GNSS
 %     update (out.nees). It does not change the flight.
+%   Truth diagnostics (stage 1a; absent = off, flight unchanged): opt.truth_no_scale = true
+%     removes the accelerometer and gyro scale-factor and cross-axis errors from the truth
+%     (drawn as before, then zeroed); opt.truth_wind_movmean = T [s] replaces the measured
+%     wind segment by its centred T-second moving mean (same segment, same draws).
 %   Draws (RAND_STREAM(seed)), the same in both modes: IMU errors, drag and gust
 %   mismatch, initial noise, wind (speed, direction, sigma_u, altitude), t_loss, path,
 %   then the noise sequences and the initial Dryden state. The estimators never read
@@ -97,6 +101,10 @@ if isfinite(opt.drag_u)
 end
 ie = imu_draw_errors(p.imu, u_imu);
 ie.cg = w.g1.gyro_thermal*ie.cg;
+if isfield(opt, 'truth_no_scale') && opt.truth_no_scale
+    ie.Sa = zeros(3);
+    ie.Sg = zeros(3);
+end
 C.has_lvl = has_lvl;
 C.a_am = 0;
 C.s_am = 0;
@@ -151,6 +159,9 @@ if ~train && isfield(opt, 'wind_data')
     iday = find(k0 < cumsum(ns_day), 1);
     s0 = k0 - sum(ns_day(1:iday - 1)) + 1;
     C.wd = W.w{iday}(:, s0:s0 + nseg - 1);
+    if isfield(opt, 'truth_wind_movmean') && opt.truth_wind_movmean > 0
+        C.wd = movmean(C.wd, round(opt.truth_wind_movmean*W.fs), 2);
+    end
     C.wfs = W.fs;
     C.wbar = zeros(2, 1);
     C.sig = 0;

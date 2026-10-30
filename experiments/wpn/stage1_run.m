@@ -1,4 +1,4 @@
-function stage1_run(part, nparts)
+function stage1_run(part, nparts, variant)
 %STAGE1_RUN Staged validation, stage 1 flights (analysis/staged/stage1.md; CHECK_STAGE1).
 %   STAGE1_RUN(part, nparts): development seeds 92101-92120 (part:nparts:end), GNSS on for the
 %   whole 600 s flight (t_loss = 600 s, no outage), MoTUS wind of the three v1 days, current IMU
@@ -6,6 +6,11 @@ function stage1_run(part, nparts)
 %   per seed (main case), N2 with the step 0 fix. Logs E0 state, covariance, truth and GNSS NIS
 %   (opt.log_nees) and writes results/stage1_part<part>.mat (p, v, tilt, gyro-bias block)
 %   after every seed; resumes.
+%   STAGE1_RUN(part, nparts, variant), stage 1a (diagnosis, E0 unchanged), one truth factor
+%   removed at a time: 'D0' baseline (= stage 1), 'D1' no accelerometer / gyro scale and
+%   cross-axis errors, 'D2' wind = 10 s centred moving mean of the same MoTUS segment, 'D3'
+%   estimator drag exact (D2 = truth, k_d = 1), 'D4' D1 + D2 + D3. Writes
+%   results/stage1a_<variant>_part<part>.mat.
 root = add_project_paths();
 for d = {'wpr', 'wps', 'wpn', 'wpt', 'wpc2', 'wpc3'}
     addpath(fullfile(root, 'experiments', d{1}));
@@ -20,12 +25,27 @@ n.outage = 0;
 n.log_tau = 0;
 opt = struct('methods', {{'N2'}}, 'cal_sweep', n.esc.cal_sweep, 'e0_consider', n.esc.e0_consider, ...
     'drag_u', NaN, 'log_nees', true);
+if nargin < 3
+    variant = '';
+end
+if any(strcmp(variant, {'D1', 'D4'}))
+    opt.truth_no_scale = true;
+end
+if any(strcmp(variant, {'D2', 'D4'}))
+    opt.truth_wind_movmean = 10;     % s
+end
+if any(strcmp(variant, {'D3', 'D4'}))
+    opt.drag_u = 0;                  % estimator D2 = truth, k_d = 1
+end
 mf = fullfile(root, 'results', 'wpn_motus');
 opt.wind_data = wpn_wind_data(cellfun(@(dd) fullfile(mf, ['motus_' dd '_anem7.csv']), n.esc2.v1_days, 'UniformOutput', false));
 seeds = 92101:92120;
 seeds = seeds(part:nparts:end);
 idx = [1:6, 10:12];                 % p, v, tilt, gyro bias (WPR_INDEX)
 f = fullfile(root, 'results', sprintf('stage1_part%d.mat', part));
+if ~isempty(variant)
+    f = fullfile(root, 'results', sprintf('stage1a_%s_part%d.mat', variant, part));
+end
 runs = struct([]);
 if exist(f, 'file')
     S = load(f);
@@ -47,6 +67,6 @@ for sd = seeds(:).'
         runs(end + 1) = r; %#ok<AGROW>
     end
     save(f, 'runs', '-v7');
-    fprintf('stage1 seed %d: %.0f s\n', sd, r.wall);
+    fprintf('stage1%s seed %d: %.0f s\n', variant, sd, r.wall);
 end
 end
