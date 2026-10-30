@@ -16,3 +16,5 @@ File PDF giữ ở máy (bản quyền của nhà xuất bản); ở đây chỉ
 | X5 | PX4/PX4-gazebo-models (main, đọc 2026-10-29): `models/x500_base/model.sdf`, `models/x500/model.sdf` | so sánh nền tảng PX4 x500 |
 | IRIS | Adafruit product 2199, "3DR Iris+" specifications | khối lượng 1282 g, tải 400 g, pin 3S 5,1 Ah |
 | APv, APp | ArduPilot docs: "Measuring Vibration", "Pixhawk overview" | mức rung (VIBE) của IRIS; cảm biến Pixhawk 1 |
+| PAR | Parrot Drones SAS, US 10,191,080 B2 (2019-01-29), "Drone including advance means for compensating the bias of the inertial unit as a function of the temperature" (Google Patents, đọc 2026-10-30) | nhiệt độ IMU của quadricopter "between +30° C. and +60° C during a same use" (không có tốc độ) |
+| SM | M. Silic, K. Mohseni, "Correcting Current-Induced Magnetometer Errors on UAVs: An Online Model-Based Approach", IEEE Sensors J. (2019), doi:10.1109/JSEN.2019.2945201 | sai số yaw do dòng động cơ: 17,2–18,6° (chưa sửa), 1,3–3,7° (đã sửa), Table III; cánh bằng, đo trên bàn; lý do chọn heading 1° |

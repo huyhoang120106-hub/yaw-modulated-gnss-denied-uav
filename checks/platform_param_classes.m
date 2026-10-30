@@ -5,7 +5,8 @@ function [bad, n_values] = platform_param_classes(file)
 %   function whose right-hand side is not a plain variable name carries exactly one of
 %   'PLATFORM:', 'SENSOR:', 'DESIGN:', 'NUMERIC:' in its comment, and:
 %     PLATFORM cites [CB] (SK8 only);
-%     SENSOR cites [ICM], [IST] or [UBX] (Pixhawk 4 suite datasheets only);
+%     SENSOR cites [ICM], [IST], [UBX] or [MS] (Pixhawk 4 suite datasheets only; MS5611
+%       confirmed by the user 2026-10-30);
 %     DESIGN gives a rationale of at least four words;
 %   none says 'ASSUMPTION' or 'NO_SOURCE'. bad lists 'line N: code' strings; n_values counts
 %   the assignments checked. Same line parsing as P3_PARAM_CLASSES.
@@ -48,7 +49,7 @@ for i = 1:numel(lines)
     if ok && has(1)
         ok = ~isempty(strfind(cm, '[CB]'));
     elseif ok && has(2)
-        ok = ~isempty(strfind(cm, '[ICM]')) || ~isempty(strfind(cm, '[IST]')) || ~isempty(strfind(cm, '[UBX]'));
+        ok = ~isempty(strfind(cm, '[ICM]')) || ~isempty(strfind(cm, '[IST]')) || ~isempty(strfind(cm, '[UBX]')) || ~isempty(strfind(cm, '[MS]'));
     elseif ok && has(3)
         why = strtrim(cm(strfind(cm, 'DESIGN:') + numel('DESIGN:'):end));
         ok = numel(regexp(why, '\S+', 'match')) >= 4;

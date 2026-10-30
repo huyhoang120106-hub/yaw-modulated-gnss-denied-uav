@@ -13,6 +13,12 @@ User request, 2026-10-29 (verbatim):
 > 4) Rerun v1 Dryden calibration only; report change. v2 test seeds 93201-93400.
 > Write analysis/platform_consolidation.md. Do not start v2 runs.
 
+**Update (2026-10-30, `analysis/pre_v2_check.md`, criterion v2 amendment 2):**
+- heading noise main 1° (DESIGN, set {0.115, 1, 3}°);
+- gyro drift levels WORST (main) and LOWER (sensitivity); there is no sourced NOMINAL
+  level;
+- MS5611 is SENSOR.
+
 **Runs:**
 - the 150 v1 Dryden calibration flights (step 4);
 - one sanity flight pair on a development seed (Section 6);

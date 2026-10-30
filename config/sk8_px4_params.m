@@ -5,13 +5,16 @@ function c = sk8_px4_params(p)
 %   WPN_SK8PX4 applies the values that differ from params_default. Every value carries one
 %   class tag (PLATFORM_PARAM_CLASSES):
 %     PLATFORM: an SK8 value from [CB], or computed from such values
-%     SENSOR:   a Pixhawk 4 sensor datasheet value, [ICM], [IST] or [UBX], or computed from them
+%     SENSOR:   a Pixhawk 4 sensor datasheet value, [ICM], [IST], [UBX] or [MS], or computed from them
 %     DESIGN:   a choice of the study, with its rationale
 %     NUMERIC:  a unit conversion or numerical setting
 %   [CB]  Chen & Bai, IEEE TAES 62 (2026) 528-537 (SK8).
 %   [ICM] TDK InvenSense ICM-20689, DS-000114 rev 2.2, Tables 1-3.
 %   [IST] iSentek IST8310 datasheet v1.5, Sec. 4.4.
 %   [UBX] u-blox NEO-M8 data sheet UBX-15031086 R14, Table 1.
+%   [MS]  TE MS5611-01BA03 data sheet 06/2017 (Pixhawk 4 barometer; confirmed SENSOR, user 2026-10-30).
+%   [PAR] Parrot Drones, US 10,191,080 B2 (2019), Description: quadricopter IMU "between +30 C and
+%         +60 C during a same use" (no rate given).
 %   [PX4] PX4 docs, "Pixhawk 4": ICM-20689 (+ BMI055), IST8310, MS5611, NEO-M8N (names the suite).
 d2r = pi/180;                       % [rad/deg] NUMERIC: definition of the degree
 
@@ -61,10 +64,11 @@ c.imu.acc_bias_bound = p.imu.acc.bias_bound;     % [m/s^2] SENSOR: [ICM] Table 2
 c.imu.acc_tempco = p.imu.acc.temp_coef_bound;    % [m/s^2/degC] SENSOR: [ICM] Table 2, zero-g change +/-0.75 mg/degC
 c.imu.acc_scale = p.imu.acc.scale_bound;         % [-] SENSOR: [ICM] Table 2, sensitivity tolerance +/-2%
 c.imu.acc_cross = p.imu.acc.cross_axis_bound;    % [-] SENSOR: [ICM] Table 2, cross-axis sensitivity +/-2%
-c.imu.gyro_thermal = 1;             % [-] SENSOR: [ICM] Table 1 ZRO temperature variation applied in the truth (tempco x dT), replacing the MPU-6050 Allan proxy
+c.imu.gyro_thermal = 1;             % [-] SENSOR: drift level WORST (main): [ICM] Table 1 ZRO temperature variation +/-0.05 deg/s/degC applied in the truth (tempco x dT)
+c.imu.gyro_thermal_lower = 0;       % [-] DESIGN: drift level LOWER (sensitivity), optimistic bound without gyro temperature drift; no published ICM-20689 Allan or post-PX4-thermal-calibration value was found (2026-10-30), so there is no sourced nominal level
 c.imu.bg_gm_sigma = 0;              % [rad/s] DESIGN: no in-run gyro bias beyond the temperature drift: [ICM] gives no bias instability, and the Allan proxy [RU] is another part (MPU-6050)
 c.imu.ba_gm_sigma = 0;              % [m/s^2] DESIGN: no in-run accelerometer bias beyond the temperature drift ([ICM] Table 2 zero-g tempco x dT), as before
-c.imu.dT = p.imu.temp.dT;           % [degC] DESIGN: user 2026-10-13, temperature change over the outage, 2 degC (sweep 0-5)
+c.imu.dT = p.imu.temp.dT;           % [degC] DESIGN: user 2026-10-13, 2 degC over the 120 s outage (1 degC/min); no published in-flight rate found; [PAR] bounds the swing of one use to 30 degC, with no time scale
 c.imu.q_bg = p.proto2d.est.q_bg;    % [rad/s/sqrt(s)] SENSOR: computed from [ICM] Table 1 ZRO tempco and c.imu.dT, E0 gyro-bias random walk covering the drift ramp
 
 % --- magnetometer: IST8310 -------------------------------------------------------------------
@@ -72,7 +76,9 @@ c.mag.lsb = 0.3;                    % [uT] SENSOR: [IST] Sec. 4.4, resolution 0.
 c.mag.sigma_axis = c.mag.lsb/sqrt(12);   % [uT] SENSOR: computed, quantization noise of the [IST] resolution, per axis
 c.mag.B = 50;                       % [uT] DESIGN: site field, middle of the WMM total intensity 25-65 uT (as P3D)
 c.mag.incl = p.mag.inclination;     % [rad] DESIGN: site inclination 30 deg (as P3D); in 2D only the horizontal field matters
-c.mag.heading_noise = c.mag.sigma_axis/(c.mag.B*cos(c.mag.incl));   % [rad] SENSOR: computed, [IST] quantization over the horizontal field (0.115 deg)
+c.mag.heading_quant = c.mag.sigma_axis/(c.mag.B*cos(c.mag.incl));   % [rad] SENSOR: computed, [IST] quantization over the horizontal field (0.115 deg), a lower bound
+c.mag.heading_set = [c.mag.heading_quant, 1*d2r, 3*d2r];   % [rad] DESIGN: heading-noise sensitivity {0.115, 1, 3} deg; no sourced multirotor in-flight heading error found
+c.mag.heading_noise = c.mag.heading_set(2);   % [rad] DESIGN: main 1 deg, the order of the calibrated, current-corrected errors measured by Silic and Mohseni 2019 (maximum 1.3-3.7 deg, fixed-wing, bench), well above the quantization floor
 c.mag.disturbance = 0;              % [rad] DESIGN: no residual hard / soft iron or motor-current error in 2D (P3D models them)
 
 % --- GNSS: u-blox NEO-M8N --------------------------------------------------------------------
@@ -82,6 +88,10 @@ c.gnss.white_frac = 0.3;            % [-] DESIGN: white share of the per-axis st
 c.gnss.tau = 60;                    % [s] DESIGN: correlation time of the slow part; [UBX] gives none; PLAN.md and P3D middle value
 c.gnss.sigma_h = c.gnss.sigma_tot*sqrt(1 - c.gnss.white_frac^2);   % [m] SENSOR: computed from [UBX] CEP and c.gnss.white_frac, Gauss-Markov part
 c.gnss.sigma_white = c.gnss.sigma_tot*c.gnss.white_frac;   % [m] SENSOR: computed from [UBX] CEP and c.gnss.white_frac, white part
+
+% --- barometer: MS5611 (not read by the 2D stack; P3D) ----------------------------------------
+c.baro.noise_pa = 1.2;              % [Pa] SENSOR: [MS] resolution 0.012 mbar at OSR 4096 (as P3D)
+c.baro.rate = p.baro.rate;          % [Hz] DESIGN: 20 Hz (PLAN.md), within the [MS] conversion time 8.22 ms at OSR 4096
 
 % --- IMU sensitivity grades ------------------------------------------------------------------
 c.grades = {'G1', 'I', 'T'};        % DESIGN: SK8 with the Pixhawk 4 GNSS and magnetometer, only the IMU swapped: ICM-20689, ADIS16448, STIM300 (T hypothetical: no SK8 flies one)

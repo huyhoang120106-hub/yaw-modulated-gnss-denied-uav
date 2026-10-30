@@ -15,6 +15,7 @@ n = wpn_params(p);
 e = n.esc;
 v = n.esc2;
 mt = {'M0', 'M1', 'M2'};
+S = struct();
 L = {'# Escape-time v2 summary (criterion analysis/criterion_escape_v2.md)', ''};
 for g = v.grades
     gr = g{1};
@@ -30,7 +31,12 @@ for g = v.grades
     for W = e.W
         [Tc_t, Tc_c] = times(C, W, e);
         rc = Tc_t./max(Tc_c, 1);
-        for c = n.drag_cases
+        cases = n.drag_cases;
+        if strcmp(gr, 'G1')
+            % sensitivity runs (criterion v2 amendment 2): main drag case, main calibration
+            cases = [cases, strcat('main_', v.sens_variants)];
+        end
+        for c = cases
             R = load_runs(root, sprintf('esc2_test_%s_%s', gr, c{1}));
             if isempty(R)
                 continue;
@@ -65,7 +71,11 @@ for g = v.grades
             r.T_chi2 = Tc;
             r.day = dt;
             r.seed = [R.seed];
-            S.(gr).(sprintf('W%d', W)).(c{1}) = r;
+            if any(strcmp(n.drag_cases, c{1}))
+                S.(gr).(sprintf('W%d', W)).(c{1}) = r;
+            else
+                S.([gr '_sens']).(sprintf('W%d', W)).(c{1}) = r;   % not in the pass rule
+            end
             L{end + 1} = row; %#ok<AGROW>
         end
     end

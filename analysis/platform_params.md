@@ -120,8 +120,8 @@ the Pixhawk 4 suite datasheets only. Each row now carries one class:
 | 31 | accelerometer sensitivity; cross-axis | ±2 %; ±2 % | – | SENSOR | [ICM] Table 2 |
 | 32 | gyro in-run bias | **→ none** (was the Gauss–Markov proxy, 0.002449 °/s, 100 s) | – | DESIGN | [ICM] gives no bias instability; the MPU-6050 proxy [RU] is another part. The bias now drifts through row 34 |
 | 33 | accelerometer in-run bias | none | – | DESIGN | [ICM] gives none; the drift is the zero-g tempco × dT (row 30) |
-| 34 | gyro temperature drift | **→ on**: tempco × dT (was off for G1) | °/s | SENSOR | [ICM] Table 1 ZRO variation; E0's bias random walk is computed from it |
-| 35 | dT over the outage | 2 | °C | DESIGN | user 2026-10-13 (sweep 0–5) |
+| 34 | gyro temperature drift | **→ on**: level WORST (main) = tempco × dT, uniform within ±0.05 °/s/°C; level LOWER (sensitivity) = none | °/s | SENSOR (WORST); DESIGN (LOWER) | [ICM] Table 1 ZRO variation. No published ICM-20689 Allan or post-thermal-calibration value, so there is no NOMINAL level (amendment 2). E0 is the same for both levels |
+| 35 | dT over the outage | 2 (1 °C/min) | °C | DESIGN | user 2026-10-13. No published in-flight rate; [PAR] Parrot US 10,191,080 bounds one use to a 30–60 °C swing, without a time scale |
 
 ### IMU sensitivity grades (SK8 + Pixhawk 4 GNSS and magnetometer; only the IMU swapped)
 
@@ -138,17 +138,17 @@ the Pixhawk 4 suite datasheets only. Each row now carries one class:
 | # | parameter | value | unit | class | source / rationale |
 |---|---|---|---|---|---|
 | 41 | magnetometer rate | 200 | Hz | PLATFORM | CB Sec. IV-A (the [IST] maximum output rate is also 200 Hz) |
-| 42 | heading noise | **→ 0.115°** (was 0.5°, PLAN.md) | rad | SENSOR | [IST] resolution 0.3 µT/LSB, quantization 0.3/√12 µT over the 43.3 µT horizontal field. [IST] gives no noise density, so this is a lower bound |
+| 42 | heading noise | **→ 1°**, sensitivity {0.115, 1, 3}° (was 0.5°, PLAN.md) | rad | DESIGN | no sourced multirotor in-flight heading error (amendment 2). 0.115° is the [IST] quantization floor (SENSOR, computed). 1° is the order of the corrected errors measured by Silic & Mohseni 2019 (fixed-wing, bench) |
 | 43 | field 50 µT, inclination 30° | 50, 30° | µT, rad | DESIGN | site: middle of the WMM 25–65 µT range (as P3D); only the direction matters in 2D |
 | 44 | magnetometer disturbance | 0 | rad | DESIGN | no residual iron or motor-current error in 2D (P3D models them) |
-| 45 | barometer | 20 Hz; 1.2 Pa (P3D) | Hz, Pa | SENSOR (P3D only) | MS5611 [MS]: the fourth Pixhawk 4 sensor, **outside the three datasheets named**; not read by the 2D stack. Confirm or reclassify |
+| 45 | barometer | 1.2 Pa (P3D); 20 Hz | Pa; Hz | SENSOR (noise); DESIGN (rate) | MS5611 [MS], Pixhawk 4 barometer, confirmed SENSOR (user 2026-10-30); not read by the 2D stack |
 | 46 | GNSS rate | 5 | Hz | PLATFORM | CB Table II (the [UBX] NEO-M8N maximum with GPS & GLONASS) |
 | 47 | GNSS per-axis std | **→ 2.12** (was 1.58, PLAN.md) | m | SENSOR | [UBX] Table 1: 2.5 m CEP, GPS & GLONASS |
 | 48 | GNSS split: white share, τ | **→ 0.3 (0.64 m white, 2.03 m Gauss–Markov), 60 s** (was 0.5 m white + 1.5 m, 60 s) | –, s | DESIGN | [UBX] gives neither; middle of the P3D range; τ as PLAN.md / P3D |
 | 49 | GNSS in P3D | 2.5 m CEP → 2.12 m | m | SENSOR | [UBX] Table 1 |
 
-**Count:** 10 PLATFORM, 11 SENSOR (one of them, row 45, P3D only and pending your
-confirmation), 28 DESIGN. **No PLATFORM or SENSOR row is unsourced.**
+**Count:** 10 PLATFORM, 10 SENSOR, 29 DESIGN (amendment 2: row 42 moved to DESIGN, row 45
+confirmed SENSOR). **No PLATFORM or SENSOR row is unsourced.**
 
 Estimator tuning values (`q.est.*`, `w.est.jac_floor`) are not physical and are not
 listed.

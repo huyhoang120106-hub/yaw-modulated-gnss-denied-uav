@@ -95,6 +95,7 @@ n.esc2.alpha = 0.10;                % [-] SOURCE: user, 90% coverage target
 n.esc2.cov_min = 0.90;              % [-] SOURCE: user, coverage >= 90%
 n.esc2.cp_min = 0.85;               % [-] SOURCE: user, Clopper-Pearson lower bound >= 85%
 n.esc2.eff_min = 0.80;              % [-] SOURCE: user, median T_M / T_true >= 0.80
+n.esc2.sens_variants = {'drift_lower', 'head_q', 'head_3'};   % SOURCE: criterion v2 amendment 2, G1 sensitivity runs (main drag case, main calibration)
 n.esc2.grades = {'G1', 'I', 'T'};   % SOURCE: user, current (ICM-20689), industrial (ADIS16448), tactical (STIM300)
 ii.gyro_density = 0.66/60*d2r;      % [rad/s/sqrt(Hz)] SOURCE: [ADIS] gyro angular random walk 0.66 deg/sqrt(h)
 ii.q_bg = 0;                        % [rad/s/sqrt(s)] SOURCE: [ADIS], no rate random walk given (Gauss-Markov bias only)

@@ -176,7 +176,10 @@ assert(n.vib.acc_rms_range(1) == 0 && n.vib.gyro_gsens_range(1) == 0 && n.vib.ex
 assert(isempty(bad) && nv > 40, strjoin(bad, '; '));
 c = sk8_px4_params(p);
 [pc, wc] = wpn_sk8px4(p, w, c);
-assert(abs(c.gnss.sigma_tot - 2.5/sqrt(2*log(2))) < 1e-12 && abs(c.mag.heading_noise - 0.3/sqrt(12)/(50*cos(p.mag.inclination))) < 1e-15);
+assert(abs(c.gnss.sigma_tot - 2.5/sqrt(2*log(2))) < 1e-12 && abs(c.mag.heading_quant - 0.3/sqrt(12)/(50*cos(p.mag.inclination))) < 1e-15);
+assert(abs(c.mag.heading_noise - pi/180) < 1e-15 && abs(c.mag.heading_set(3) - 3*pi/180) < 1e-15 && pc.mag.heading_noise == c.mag.heading_noise);
+[pl, wl] = wpn_sk8px4(p, w, c, 'LOWER');
+assert(isequaln(pl, pc) && wl.g1.gyro_thermal == 0 && wl.est.q_bg == wc.est.q_bg);   % E0 the same for both drift levels
 assert(isequaln(rmfield(pc, {'gnss', 'mag'}), rmfield(p, {'gnss', 'mag'})) && pc.gnss.sigma_h < c.gnss.sigma_tot);
 assert(wc.g1.gyro_thermal == 1 && wc.g1.bg_gm_sigma == 0 && wc.est.q_bg == p.proto2d.est.q_bg && isequaln(rmfield(wc, {'g1', 'est'}), rmfield(w, {'g1', 'est'})));
 [pI, wI] = wpn_level(pc, wc, n, 'I');
