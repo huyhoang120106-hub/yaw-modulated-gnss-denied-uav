@@ -166,3 +166,83 @@ User decision (verbatim excerpt):
 
 The pass rule, methods, metrics, days and N are unchanged. The amended setup is the one
 `experiments/wpn/esc2_run.m` runs.
+
+## Amendment 2 (2026-10-30, before any v2 run)
+
+User request (verbatim excerpt):
+
+> 1) Gyro thermal drift: two committed levels in criterion amendment 2 BEFORE any v2 run:
+>    NOMINAL = ICM-20689 in-run bias from a published Allan-variance measurement, or
+>    residual after PX4 thermal calibration, with source; WORST = datasheet ±0.05 deg/s/degC
+>    with a sourced dT rate. If no source for NOMINAL: say so, use WORST as main.
+>    Pass rule applies to NOMINAL; WORST reported as sensitivity.
+> 2) MS5611 confirmed SENSOR (Pixhawk 4 baro).
+> 3) Heading noise: find sourced multirotor in-flight heading error; else DESIGN with
+>    sensitivity {0.115, 1, 3} deg; justify main value.
+
+**State:** no v2 flight has been run under amendment 1. Nothing is evaluated.
+
+### 1. Gyro temperature drift (current IMU G1)
+
+**NOMINAL: no source.** The search of 2026-10-30 found none of these:
+- a published Allan-variance measurement of the ICM-20689;
+- a published residual after PX4 thermal calibration (the PX4 docs describe the method
+  only).
+
+There is therefore **no NOMINAL level**. As instructed, **WORST is the main level, and
+the pass rule applies to WORST.**
+
+| level | truth gyro drift | role |
+|---|---|---|
+| **WORST** (main) | ICM-20689 ZRO variation, uniform within ±0.05 °/s/°C [ICM Table 1], × dT, dT from 0 at t_loss to 2 °C at t_loss + 120 s | pass rule |
+| **LOWER** (sensitivity) | no gyro temperature drift: turn-on tolerance only, estimated with GNSS before the loss | reported; an optimistic bound, not a nominal level |
+
+**dT rate: no source.**
+- No published in-flight IMU temperature rate was found.
+- The rate stays the user's value: 2 °C over the 120 s outage, 1 °C/min (2026-10-13),
+  marked DESIGN.
+- The only published magnitude is a quadricopter IMU "between +30° C. and +60° C during a
+  same use" (Parrot Drones, US 10,191,080 B2). It gives no time scale, so it bounds the
+  swing but not the rate.
+
+**E0** is the same for both levels. Its gyro-bias random walk covers the WORST drift ramp;
+the filter does not know the level.
+
+### 2. Barometer
+
+MS5611 is SENSOR ([MS]). The 2D stack does not read it.
+
+### 3. Heading noise
+
+**No sourced multirotor in-flight heading error was found.**
+- The closest measurement is Silic & Mohseni, IEEE Sensors J. 2019,
+  doi:10.1109/JSEN.2019.2945201. It is a fixed-wing delta UAV with an MPU-9250, tested on
+  the bench, not in flight.
+- Its maximum current-induced yaw error is 17.2–18.6° uncorrected and 1.3–3.7° corrected
+  (Table III).
+- After static calibration the heading is within 2.6° (Table I).
+
+The heading noise is therefore **DESIGN**, with the set **{0.115, 1, 3}°**.
+
+**Main value: 1°.**
+- 0.115° is only the IST8310 quantization, a floor.
+- The calibrated and current-corrected errors measured above are maxima of 1.3–3.7°. The
+  typical (1σ) level they imply is about 1°.
+- 3° is the stress case.
+
+E0 uses the same value as the truth.
+
+### 4. Runs added
+
+Sensitivity runs: G1, main drag case, test seeds 93201–93400, one variant each:
+- drift LOWER;
+- heading 0.115°;
+- heading 3°.
+
+Rules for these runs:
+- They use the main calibration (WORST, 1°): in operation the calibration does not know
+  the level.
+- They are reported with M0, M1 and M2. They do not enter the pass rule.
+
+The pass rule is unchanged otherwise. It applies to the main setup: WORST drift, heading
+1°.
