@@ -22,6 +22,7 @@ p.imu.gyro.noise_density = g.gyro_density;
 p.imu.acc.noise_density = g.acc_noise;
 p.proto2d.est.q_ba = sqrt(g.ba_gm_q);
 w.g1.gyro_thermal = 0;
+w.g1.bg_gm_zero_start = false;      % the grade's own stationary Gauss-Markov bias (amendment 3 is G1 only)
 w.g1.bg_gm_tau = g.bg_gm_tau;
 w.g1.bg_gm_sigma = sqrt(g.bg_gm_q*g.bg_gm_tau/2);
 w.est.q_bg = sqrt(g.bg_gm_q);

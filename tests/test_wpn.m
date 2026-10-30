@@ -179,15 +179,18 @@ c = sk8_px4_params(p);
 assert(abs(c.gnss.sigma_tot - 2.5/sqrt(2*log(2))) < 1e-12 && abs(c.mag.heading_quant - 0.3/sqrt(12)/(50*cos(p.mag.inclination))) < 1e-15);
 assert(abs(c.mag.heading_noise - pi/180) < 1e-15 && abs(c.mag.heading_set(3) - 3*pi/180) < 1e-15 && pc.mag.heading_noise == c.mag.heading_noise);
 [pl, wl] = wpn_sk8px4(p, w, c, 'LOWER');
-assert(isequaln(pl, pc) && wl.g1.gyro_thermal == 0 && wl.est.q_bg == wc.est.q_bg);   % E0 the same for both drift levels
+assert(isequaln(pl, pc) && wl.g1.gyro_thermal == 0 && wl.g1.bg_gm_sigma == 0 && wl.est.q_bg == wc.est.q_bg);   % E0 the same for both drift levels
 assert(isequaln(rmfield(pc, {'gnss', 'mag'}), rmfield(p, {'gnss', 'mag'})) && pc.gnss.sigma_h < c.gnss.sigma_tot);
-assert(wc.g1.gyro_thermal == 1 && wc.g1.bg_gm_sigma == 0 && wc.est.q_bg == p.proto2d.est.q_bg && isequaln(rmfield(wc, {'g1', 'est'}), rmfield(w, {'g1', 'est'})));
+assert(wc.g1.gyro_thermal == 0 && wc.g1.bg_gm_zero_start && wc.g1.bg_gm_sigma == c.imu.drift_sig_inf && isequaln(rmfield(wc, {'g1', 'est'}), rmfield(w, {'g1', 'est'})));
+assert(abs(wc.est.q_bg/p.proto2d.est.q_bg - 1) < 2e-3);   % amendment 3: E0 random walk 0.11% above the amendment-2 value
 [pI, wI] = wpn_level(pc, wc, n, 'I');
 assert(isequaln(pI.gnss, pc.gnss) && isequaln(pI.mag, pc.mag) && isequaln(pI.uav, pc.uav) && isequaln(pI.drag, pc.drag) && isequaln(pI.wind, pc.wind));
 nq = n;
 nq.t_loss_range = [12 12];
 nq.outage = 2;
 nq.log_tau = 0:2;
-a = wpn_simulate(pc, wc, nq, 92101, 'test', struct('methods', {{'N2'}}));
-b = wpn_simulate(p, w, nq, 92101, 'test', struct('methods', {{'N2'}}));
-assert(any(a.params.imu.cg ~= 0) && all(b.params.imu.cg == 0) && isequal(a.params.imu.bg0, b.params.imu.bg0));
+a = wpn_simulate(pc, wc, nq, 92101, 'test', struct('methods', {{'N2'}}, 'bias_only', true));
+b = wpn_simulate(pl, wl, nq, 92101, 'test', struct('methods', {{'N2'}}, 'bias_only', true));
+assert(all(a.bg_drift(:, 1) == 0) && all(a.bg_drift(:, end) ~= 0) && isempty(b.bg_drift));   % drift from take-off; none in LOWER
+r = wpn_simulate(pc, wc, nq, 92101, 'test', struct('methods', {{'N2'}}));
+assert(all(isfinite(r.res.N2.x_hat(:))) && all(r.params.imu.cg == 0));

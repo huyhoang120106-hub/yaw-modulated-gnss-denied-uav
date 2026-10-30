@@ -39,6 +39,10 @@ function out = wpn_simulate(p, w, n, seed, mode, opt)
 %     both scaled by (Omega/Omega_h)^n.vib.exp_omega = (T/T_h)^(exp_omega/2), T/T_h =
 %     |f_z|/g (thrust over hover thrust). It reuses the white-noise samples (combined
 %     std), so the draws, and every run with opt.vib = 0, are unchanged.
+%   w.g1.bg_gm_zero_start = true (criterion v2 amendment 3): the G1 Gauss-Markov gyro bias
+%     starts at 0 at take-off (t = 0) and is driven by the flight's own draws (C.Ngm), so it
+%     does not depend on t_loss; absent or false: as before (stationary start, bit-identical).
+%     opt.bias_only = true returns that series without flying (out.bg_drift, 3 x steps).
 %   Draws (RAND_STREAM(seed)), the same in both modes: IMU errors, drag and gust
 %   mismatch, initial noise, wind (speed, direction, sigma_u, altitude), t_loss, path,
 %   then the noise sequences and the initial Dryden state. The estimators never read
@@ -192,6 +196,18 @@ C.s_mag = p.mag.heading_noise;
 C.s_gnss = p.gnss.sigma_white;
 [C.a_beta, C.s_beta] = gauss_markov_coeffs(dt, p.gnss.gm_tau, p.gnss.sigma_h);
 [C.a_gm, C.s_gm] = gauss_markov_coeffs(dt, w.g1.bg_gm_tau, w.g1.bg_gm_sigma);
+C.bser = [];
+if isfield(w.g1, 'bg_gm_zero_start') && w.g1.bg_gm_zero_start
+    % G1 gyro drift from take-off (amendment 3): b(0) = 0, then the Gauss-Markov recursion
+    C.bser = zeros(3, nkd);
+    for k = 2:nkd
+        C.bser(:, k) = C.a_gm*C.bser(:, k - 1) + C.s_gm*C.Ngm(:, k - 1);
+    end
+end
+if isfield(opt, 'bias_only') && opt.bias_only
+    out = struct('seed', seed, 't_loss', t_loss, 'dt', dt, 'bg_drift', C.bser);
+    return;
+end
 C.dT_end = p.imu.temp.dT;
 C.duration = p.outage.duration;
 Bn = p.mag.B_ned(:);
@@ -405,8 +421,12 @@ for k = S.k + 1:k_end
     dT = C.dT_end*min(max((t1 - C.t_loss)/C.duration, 0), 1);
     [sg, sa] = imu_sigma(f_body, C);
     [gyro, acc] = p2d_imu(w_cmd, f_body, ie, dT, sg*C.Ngyro(:, k), sa*C.Nacc(:, k));
-    gyro = gyro + S.bgm;
-    S.bgm = C.a_gm*S.bgm + C.s_gm*C.Ngm(:, k);
+    if isempty(C.bser)
+        gyro = gyro + S.bgm;
+        S.bgm = C.a_gm*S.bgm + C.s_gm*C.Ngm(:, k);
+    else
+        gyro = gyro + C.bser(:, k);
+    end
     if C.has_lvl
         acc = acc + S.bam;
         S.bam = C.a_am*S.bam + C.s_am*C.Nam(:, k);

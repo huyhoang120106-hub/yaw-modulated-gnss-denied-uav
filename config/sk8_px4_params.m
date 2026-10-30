@@ -64,12 +64,14 @@ c.imu.acc_bias_bound = p.imu.acc.bias_bound;     % [m/s^2] SENSOR: [ICM] Table 2
 c.imu.acc_tempco = p.imu.acc.temp_coef_bound;    % [m/s^2/degC] SENSOR: [ICM] Table 2, zero-g change +/-0.75 mg/degC
 c.imu.acc_scale = p.imu.acc.scale_bound;         % [-] SENSOR: [ICM] Table 2, sensitivity tolerance +/-2%
 c.imu.acc_cross = p.imu.acc.cross_axis_bound;    % [-] SENSOR: [ICM] Table 2, cross-axis sensitivity +/-2%
-c.imu.gyro_thermal = 1;             % [-] SENSOR: drift level WORST (main): [ICM] Table 1 ZRO temperature variation +/-0.05 deg/s/degC applied in the truth (tempco x dT)
-c.imu.gyro_thermal_lower = 0;       % [-] DESIGN: drift level LOWER (sensitivity), optimistic bound without gyro temperature drift; no published ICM-20689 Allan or post-PX4-thermal-calibration value was found (2026-10-30), so there is no sourced nominal level
-c.imu.bg_gm_sigma = 0;              % [rad/s] DESIGN: no in-run gyro bias beyond the temperature drift: [ICM] gives no bias instability, and the Allan proxy [RU] is another part (MPU-6050)
+c.imu.dT = p.imu.temp.dT;           % [degC] DESIGN: user 2026-10-13, rate 2 degC per 120 s (amendment 3: from take-off); no published in-flight rate found
+c.imu.dT_sat = 30;                  % [degC] DESIGN: saturation of the temperature swing, [PAR] "between +30 C and +60 C during a same use"
+c.imu.tempco_std = c.imu.gyro_tempco/sqrt(3);   % [rad/s/degC] SENSOR: computed, std of a uniform draw within the [ICM] Table 1 ZRO variation +/-0.05 deg/s/degC
+c.imu.drift_sig_inf = c.imu.tempco_std*c.imu.dT_sat;   % [rad/s] DESIGN: computed, stationary std of the drift (0.866 deg/s): the bias the full in-use swing produces
+c.imu.drift_sig_120 = c.imu.tempco_std*c.imu.dT;   % [rad/s] DESIGN: computed, drift std at 120 s after take-off (0.0577 deg/s), the user rate x the [ICM] tempco std
+c.imu.drift_tau = -2*120/log(1 - (c.imu.drift_sig_120/c.imu.drift_sig_inf)^2);   % [s] DESIGN: computed, Gauss-Markov time constant reaching drift_sig_120 at 120 s (53 880 s)
+c.imu.q_bg = sqrt(2*c.imu.drift_sig_inf^2/c.imu.drift_tau);   % [rad/s/sqrt(s)] DESIGN: computed, E0 gyro-bias random walk = the drift's driving intensity (9.21e-5)
 c.imu.ba_gm_sigma = 0;              % [m/s^2] DESIGN: no in-run accelerometer bias beyond the temperature drift ([ICM] Table 2 zero-g tempco x dT), as before
-c.imu.dT = p.imu.temp.dT;           % [degC] DESIGN: user 2026-10-13, 2 degC over the 120 s outage (1 degC/min); no published in-flight rate found; [PAR] bounds the swing of one use to 30 degC, with no time scale
-c.imu.q_bg = p.proto2d.est.q_bg;    % [rad/s/sqrt(s)] SENSOR: computed from [ICM] Table 1 ZRO tempco and c.imu.dT, E0 gyro-bias random walk covering the drift ramp
 
 % --- magnetometer: IST8310 -------------------------------------------------------------------
 c.mag.lsb = 0.3;                    % [uT] SENSOR: [IST] Sec. 4.4, resolution 0.3 uT/LSB (no noise density given)
