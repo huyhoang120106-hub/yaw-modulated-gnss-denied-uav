@@ -209,3 +209,25 @@ b = wpn_simulate(pc, wc, nq, 92101, 'test', o);
 assert(isequaln(a.res, b.res) && isequaln(a.pre, b.pre) && ~isfield(a, 'nees'));
 assert(all(isfinite(b.nees.x(:))) && all(b.nees.nis > 0) && numel(b.nees.nis) == 12*5 - 1 && all(isfinite(b.nees.bg_true(:))));
 assert(abs(wc.est.q_bg^2*p.sim.dt_filter/(c.imu.drift_sig_inf^2*(1 - exp(-2*p.sim.dt_filter/c.imu.drift_tau))) - 1) < 1e-12);   % matched Q
+
+%% Stage 1b E0 (33 states): zero added uncertainty reproduces E0; consider states never move
+nq = n;
+nq.t_loss_range = [12 12];
+nq.outage = 2;
+nq.log_tau = 0:2;
+c = sk8_px4_params(p);
+[pc, wc] = wpn_sk8px4(p, w, c);
+o = struct('methods', {{'N2'}}, 'log_nees', true, 'e0_consider', [22 23]);
+a = wpn_simulate(pc, wc, nq, 92101, 'test', o);
+z = c.e0x;
+z.ea_sigma = [0; 0];
+z.sa_sigma = zeros(4, 1);
+z.sg_sigma = zeros(4, 1);
+o.e0_aug = z;
+b = wpn_simulate(pc, wc, nq, 92101, 'test', o);
+d = b.nees.x(1:23, :) - a.nees.x;
+assert(max(abs(d(:))) < 1e-9 && max(max(max(abs(b.nees.P(1:23, 1:23, :) - a.nees.P)))) < 1e-12);
+o.e0_aug = c.e0x;
+f = wpn_simulate(pc, wc, nq, 92101, 'test', o);
+assert(size(f.nees.x, 1) == 33 && all(all(f.nees.x(26:33, :) == 0)) && any(f.nees.x(24, :) ~= 0) && all(isfinite(f.nees.P(:))));
+assert(all(abs(squeeze(f.nees.P(26, 26, :)) - c.e0x.sa_sigma(1)^2) < 1e-15));   % consider: prior kept

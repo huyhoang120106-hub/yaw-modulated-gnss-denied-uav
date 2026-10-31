@@ -1,4 +1,4 @@
-function ok = check_stage1()
+function ok = check_stage1(pat, seeds, outname)
 %CHECK_STAGE1 Staged validation, stage 1: E0 consistency with GNSS on (analysis/staged/stage1.md).
 %   ok = CHECK_STAGE1() reads results/stage1_part*.mat (STAGE1_RUN: 20 development seeds
 %   92101-92120, GNSS on for the whole 600 s flight, MoTUS v1 days, G1, drift WORST), prints
@@ -11,8 +11,15 @@ function ok = check_stage1()
 %        for >= 90% of the epochs. (Also reported for t > 30 s; not part of the rule.)
 %   T1.3 gyro bias at t = 100 s: per axis (x, y, z), |b_hat - b_true| < 2 sqrt(P_ii) for
 %        >= 18 of the 20 seeds, on every axis.
+%   ok = CHECK_STAGE1(pat, seeds, outname) (stage 1b): the same checks and thresholds on the
+%   runs results/<pat> with the seed list seeds, written to results/<outname>.
 root = add_project_paths();
-fs = dir(fullfile(root, 'results', 'stage1_part*.mat'));
+if nargin < 1
+    pat = 'stage1_part*.mat';
+    seeds = 92101:92120;
+    outname = 'stage1.mat';
+end
+fs = dir(fullfile(root, 'results', pat));
 R = struct([]);
 for i = 1:numel(fs)
     L = load(fullfile(root, 'results', fs(i).name));
@@ -25,7 +32,7 @@ end
 [~, o] = sort([R.seed]);
 R = R(o);
 N = numel(R);
-assert(N == 20 && isequal([R.seed], 92101:92120), 'stage 1 needs the 20 seeds 92101-92120');
+assert(N == 20 && isequal([R.seed], seeds), 'stage 1 needs the 20 seeds of the set');
 chi2q = @(pr, k) 2*gammaincinv(pr, k/2);
 t = R(1).t;
 nt = numel(t);
@@ -79,7 +86,7 @@ fprintf('T1.3 gyro bias at 100 s within 2 sigma: x %d, y %d, z %d of %d seeds (m
 ok = ok1 && ok2 && ok3;
 S = struct('t', t, 'nees_mean', m1, 'band1', band1, 'f1', f1, 'nees_block_dof', mb, 't_nis', tn, 'nis_mean', m2, ...
     'band2', band2, 'f2', f2, 'f2_after30', f2b, 'zb100', zb, 'cnt', cnt, 'ok', [ok1 ok2 ok3]);
-save(fullfile(root, 'results', 'stage1.mat'), 'S', '-v7');
+save(fullfile(root, 'results', outname), 'S', '-v7');
 fprintf('Stage 1: T1.1 %s, T1.2 %s, T1.3 %s -> %s\n', pf(ok1), pf(ok2), pf(ok3), pf(ok));
 end
 

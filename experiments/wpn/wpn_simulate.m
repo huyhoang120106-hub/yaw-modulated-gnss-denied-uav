@@ -50,6 +50,10 @@ function out = wpn_simulate(p, w, n, seed, mode, opt)
 %     removes the accelerometer and gyro scale-factor and cross-axis errors from the truth
 %     (drawn as before, then zeroed); opt.truth_wind_movmean = T [s] replaces the measured
 %     wind segment by its centred T-second moving mean (same segment, same draws).
+%   opt.e0_aug = a (stage 1b; method N2 only): E0 with 33 states (WPS_EKF_STEP_AUG; a =
+%     SK8_PX4_PARAMS c.e0x): coloured accelerometer-model error (estimated) and accelerometer /
+%     gyro x-y scale and cross-axis consider states. opt.cal_sweep_rate [rad/s] (stage 1b D6):
+%     rate of the take-off sweeps instead of p.yaw.rate.
 %   Draws (RAND_STREAM(seed)), the same in both modes: IMU errors, drag and gust
 %   mismatch, initial noise, wind (speed, direction, sigma_u, altitude), t_loss, path,
 %   then the noise sequences and the initial Dryden state. The estimators never read
@@ -238,6 +242,16 @@ if isfield(C.o, 'keep')
     C.o_consider.keep = C.o.keep;
 end
 C.o_consider.keep(13:16) = 0;
+C.aug = isfield(opt, 'e0_aug') && ~isempty(opt.e0_aug);
+if C.aug
+    assert(~train && isequal(opt.methods, {'N2'}), 'wpn_simulate:aug', 'opt.e0_aug: test mode, method N2 only');
+    C.o = wps_ekf_consts_aug(em, struct('qc', 0, 'mag3', false), opt.e0_aug);
+    C.o.keep = ones(C.o.n, 1);
+    C.o.keep([C.o.ix_sa, C.o.ix_sg]) = 0;
+    if isfield(opt, 'e0_consider') && ~isempty(opt.e0_consider)
+        C.o.keep(opt.e0_consider) = 0;
+    end
+end
 C.n_s = round(1/(n.nn.rate*dt));
 C.n_win = round(n.nn.window*n.nn.rate);
 C.n_pseudo = round(n.pseudo_dt/dt);
@@ -270,6 +284,9 @@ C.cal.on = isfield(opt, 'cal_sweep') && opt.cal_sweep > 0;
 if C.cal.on
     C.cal.amp = p.yaw.amp;
     C.cal.rate = p.yaw.rate;
+    if isfield(opt, 'cal_sweep_rate') && ~isempty(opt.cal_sweep_rate)
+        C.cal.rate = opt.cal_sweep_rate;
+    end
     C.cal.t0 = q.traj.t_start;
     C.cal.t1 = C.cal.t0 + opt.cal_sweep*4*C.cal.amp/C.cal.rate;
 end
@@ -310,6 +327,10 @@ f_body = [fd/tm.m; -tm.g*sqrt(1 + S.xt(5:6).'*S.xt(5:6))];
 mag0 = wrap_pi(C.psi0 + C.d_psi + C.s_mag*z_init(7));
 gnss0 = S.xt(1:2) + S.beta + C.s_gnss*z_init(8:9);
 [S.x, S.P] = wpr_init(acc0, mag0, gnss0, em);
+if C.aug
+    S.x = [S.x; zeros(C.o.n - 23, 1)];
+    S.P = blkdiag(S.P, C.o.P0x);
+end
 S.dob = repmat(rot2d(S.x(7))*(acc0 - S.x(8:9)), 1, numel(C.omega));
 S.acc_sum = zeros(2, 1);
 S.gyro_sum = zeros(3, 1);
@@ -342,7 +363,8 @@ else
     if C.log_nees
         nl = floor(k_det*dt) + 1;
         ng = floor((k_det - 1)/ge);
-        S.nees = struct('t', 0:nl - 1, 'x', NaN(23, nl), 'P', NaN(23, 23, nl), 'xt', NaN(7, nl), ...
+        nxs = numel(S.x);
+        S.nees = struct('t', 0:nl - 1, 'x', NaN(nxs, nl), 'P', NaN(nxs, nxs, nl), 'xt', NaN(7, nl), ...
             'bg_true', NaN(3, nl), 't_nis', NaN(1, ng), 'nis', NaN(1, ng));
         S.nees.x(:, 1) = S.x;
         S.nees.P(:, :, 1) = S.P;
@@ -478,6 +500,13 @@ for k = S.k + 1:k_end
         oR = o;
         oR.Ram(1:2, 1:2) = o.Ram(1:2, 1:2) + diag(S.av);
         [S.x, S.P] = wps_ekf_step(S.x, S.P, gyro, acc, mag, zg, em, oR);
+    elseif C.aug
+        [S.x, S.P, nis] = wps_ekf_step_aug(S.x, S.P, gyro, acc, mag, zg, em, o);
+        if C.log_nees && k <= C.k_det && ~isempty(zg)
+            jg = k/ge;
+            S.nees.t_nis(jg) = k*dt;
+            S.nees.nis(jg) = nis;
+        end
     elseif C.log_nees && k <= C.k_det
         [S.x, S.P, nis] = wps_ekf_step(S.x, S.P, gyro, acc, mag, zg, em, o);
         if ~isempty(zg)

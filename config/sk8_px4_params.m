@@ -95,6 +95,27 @@ c.gnss.sigma_white = c.gnss.sigma_tot*c.gnss.white_frac;   % [m] SENSOR: compute
 c.baro.noise_pa = 1.2;              % [Pa] SENSOR: [MS] resolution 0.012 mbar at OSR 4096 (as P3D)
 c.baro.rate = p.baro.rate;          % [Hz] DESIGN: 20 Hz (PLAN.md), within the [MS] conversion time 8.22 ms at OSR 4096
 
+% --- E0 stage 1b states (analysis/staged/stage1b.md; derivation committed before any stage 1b flight)
+% F1: coloured accelerometer-model error = drag of the wind above the E0 gust-state bandwidth
+% 1/tau_gust, tau_gust = L_u/V, from the Dryden spectra (MIL-F-8785C, L_u in ft -> m); no MoTUS data.
+% High band x = L w/V > 1: u (first order) keeps sigma^2/2, v (second order) sigma^2 (1/2 + 1/(2 pi)).
+% Time constant: the Gauss-Markov with the band variance and the same w^-2 asymptote.
+% Drag map at airspeed V along e: A e = -2 V D2 e, A e_perp = -V D2 e_perp; per body axis,
+% averaged over the airspeed direction: var a_i = (D2_ii V/m)^2 (2 s_uh^2 + s_vh^2/2).
+c.e0x.V = c.wind_speed;             % [m/s] PLATFORM: computed, [CB] Table III 7.00 m/s, the nominal airspeed of the E0 gust model
+c.e0x.sigma_w = c.sigma_u;          % [m/s] DESIGN: Dryden intensity 1.5 m/s of the E0 gust model (PLAN.md middle)
+c.e0x.tau_gust = c.L_u/c.e0x.V;     % [s] DESIGN: computed, E0 gust-state time constant L_u/V (16.6 s)
+c.e0x.su_h2 = c.e0x.sigma_w^2/2;    % [m^2/s^2] DESIGN: computed, Dryden u variance above 1/tau_gust (first-order spectrum: half)
+c.e0x.sv_h2 = c.e0x.sigma_w^2*(1/2 + 1/(2*pi));   % [m^2/s^2] DESIGN: computed, Dryden v variance above 1/tau_gust (0.659 sigma^2)
+c.e0x.tau_u = c.e0x.su_h2/c.e0x.sigma_w^2*c.e0x.tau_gust;   % [s] DESIGN: computed, u band: same w^-2 asymptote (8.29 s)
+c.e0x.tau_v = 2/3*c.e0x.sv_h2/c.e0x.sigma_w^2*c.e0x.tau_gust;   % [s] DESIGN: computed, v band: same w^-2 asymptote (7.29 s)
+c.e0x.w2 = 2*c.e0x.su_h2 + c.e0x.sv_h2/2;   % [m^2/s^2] DESIGN: computed, direction-averaged weight of the drag map (2 s_uh^2 + s_vh^2/2)
+c.e0x.ea_sigma = diag(c.D2)*c.e0x.V/c.m*sqrt(c.e0x.w2);   % [m/s^2] DESIGN: computed, F1 stationary std per body axis (0.551, 0.429), [CB] D2 and m
+c.e0x.ea_tau = (2*c.e0x.su_h2*c.e0x.tau_u + c.e0x.sv_h2/2*c.e0x.tau_v)/c.e0x.w2;   % [s] DESIGN: computed, F1 time constant, variance-weighted (8.04 s)
+% F2: Schmidt consider states, prior std of a uniform +/-2% draw (as the truth draw).
+c.e0x.sa_sigma = [c.imu.acc_scale; c.imu.acc_cross; c.imu.acc_cross; c.imu.acc_scale]/sqrt(3);   % [-] SENSOR: computed, [ICM] Table 2 sensitivity and cross-axis +/-2%, order S_xx S_xy S_yx S_yy
+c.e0x.sg_sigma = [c.imu.gyro_scale; c.imu.gyro_cross; c.imu.gyro_cross; c.imu.gyro_scale]/sqrt(3);   % [-] SENSOR: computed, [ICM] Table 1 scale factor and cross-axis +/-2%, order S_xx S_xy S_yx S_yy
+
 % --- IMU sensitivity grades ------------------------------------------------------------------
 c.grades = {'G1', 'I', 'T'};        % DESIGN: SK8 with the Pixhawk 4 GNSS and magnetometer, only the IMU swapped: ICM-20689, ADIS16448, STIM300 (T hypothetical: no SK8 flies one)
 c.d2r = d2r;                        % [rad/deg] NUMERIC: degree

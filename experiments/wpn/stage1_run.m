@@ -1,4 +1,4 @@
-function stage1_run(part, nparts, variant)
+function stage1_run(part, nparts, variant, seeds, tag)
 %STAGE1_RUN Staged validation, stage 1 flights (analysis/staged/stage1.md; CHECK_STAGE1).
 %   STAGE1_RUN(part, nparts): development seeds 92101-92120 (part:nparts:end), GNSS on for the
 %   whole 600 s flight (t_loss = 600 s, no outage), MoTUS wind of the three v1 days, current IMU
@@ -11,6 +11,11 @@ function stage1_run(part, nparts, variant)
 %   cross-axis errors, 'D2' wind = 10 s centred moving mean of the same MoTUS segment, 'D3'
 %   estimator drag exact (D2 = truth, k_d = 1), 'D4' D1 + D2 + D3. Writes
 %   results/stage1a_<variant>_part<part>.mat.
+%   STAGE1_RUN(part, nparts, variant, seeds, tag), stage 1b: variant 'F' = baseline truth with
+%   the stage 1b E0 (opt.e0_aug = SK8_PX4_PARAMS c.e0x); 'F_D4' = truth D4 with that E0;
+%   'F_D5' = 'F_D4' with the wind as a 60 s moving mean; 'F_D6' = 'F_D4' with take-off sweeps
+%   at 10 deg/s. seeds: the seed list; tag: the set name. Writes
+%   results/stage1b_<variant>_<tag>_part<part>.mat.
 root = add_project_paths();
 for d = {'wpr', 'wps', 'wpn', 'wpt', 'wpc2', 'wpc3'}
     addpath(fullfile(root, 'experiments', d{1}));
@@ -28,22 +33,36 @@ opt = struct('methods', {{'N2'}}, 'cal_sweep', n.esc.cal_sweep, 'e0_consider', n
 if nargin < 3
     variant = '';
 end
-if any(strcmp(variant, {'D1', 'D4'}))
+if strncmp(variant, 'F', 1)
+    c = sk8_px4_params(params_default());
+    opt.e0_aug = c.e0x;              % stage 1b E0
+end
+if any(strcmp(variant, {'D1', 'D4', 'F_D4', 'F_D5', 'F_D6'}))
     opt.truth_no_scale = true;
 end
-if any(strcmp(variant, {'D2', 'D4'}))
+if any(strcmp(variant, {'D2', 'D4', 'F_D4', 'F_D6'}))
     opt.truth_wind_movmean = 10;     % s
 end
-if any(strcmp(variant, {'D3', 'D4'}))
+if strcmp(variant, 'F_D5')
+    opt.truth_wind_movmean = 60;     % s, slow wind only
+end
+if any(strcmp(variant, {'D3', 'D4', 'F_D4', 'F_D5', 'F_D6'}))
     opt.drag_u = 0;                  % estimator D2 = truth, k_d = 1
+end
+if strcmp(variant, 'F_D6')
+    opt.cal_sweep_rate = 10*pi/180;  % rad/s, slower take-off sweeps
 end
 mf = fullfile(root, 'results', 'wpn_motus');
 opt.wind_data = wpn_wind_data(cellfun(@(dd) fullfile(mf, ['motus_' dd '_anem7.csv']), n.esc2.v1_days, 'UniformOutput', false));
-seeds = 92101:92120;
+if nargin < 4
+    seeds = 92101:92120;
+end
 seeds = seeds(part:nparts:end);
 idx = [1:6, 10:12];                 % p, v, tilt, gyro bias (WPR_INDEX)
 f = fullfile(root, 'results', sprintf('stage1_part%d.mat', part));
-if ~isempty(variant)
+if strncmp(variant, 'F', 1)
+    f = fullfile(root, 'results', sprintf('stage1b_%s_%s_part%d.mat', variant, tag, part));
+elseif ~isempty(variant)
     f = fullfile(root, 'results', sprintf('stage1a_%s_part%d.mat', variant, part));
 end
 runs = struct([]);
