@@ -31,7 +31,7 @@ assert(N == 50 && isequal([R.seed], 92101:92150), 'stage 2 needs the 50 seeds 92
 n = wpn_params(params_default());
 mf = fullfile(root, 'results', 'wpn_motus');
 W = wpn_wind_data(cellfun(@(dd) fullfile(mf, ['motus_' dd '_anem7.csv']), n.esc2.v1_days, 'UniformOutput', false));
-T = zeros(N, 19);
+T = zeros(N, 18);
 for i = 1:N
     a = R(i).at_loss;
     x = a.x;
