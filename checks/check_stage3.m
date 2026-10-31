@@ -78,7 +78,7 @@ for md = {'dryden', 'motus'}
     end
     % T3.6
     if strcmp(md{1}, 'motus')
-        day = arrayfun(@(r) r.wind_source.file(end - 18:end - 10), R, 'UniformOutput', false);
+        day = arrayfun(@(r) r.wind_source.file(end - 19:end - 10), R, 'UniformOutput', false);
         k20 = strcmp(day, '2018-12-20');
         fprintf('\nT3.6 MoTUS split by day:\n');
         S.motus.day1220 = nees_stats(R(k20), tq, sprintf('motus 2018-12-20 (N = %d)', sum(k20)));
