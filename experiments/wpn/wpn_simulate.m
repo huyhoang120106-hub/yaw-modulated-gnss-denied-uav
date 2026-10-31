@@ -46,6 +46,10 @@ function out = wpn_simulate(p, w, n, seed, mode, opt)
 %   opt.log_nees (test mode, stage 1): 1 Hz log up to t_det of the E0 state and covariance and
 %     the matching truth (p, v, tilt, heading, total gyro bias), and the NIS of every GNSS
 %     update (out.nees). It does not change the flight.
+%   opt.log_loss (test mode, stage 2): snapshot at t_loss (after the E0 step of k_loss), out.at_loss:
+%     x, P, truth xt, gyro bias (turn-on + thermal + drift), accelerometer bias (turn-on +
+%     thermal, and the effective one with the f_z cross-axis term, ba_true), true wind
+%     (instantaneous; w_true10 = mean of the measured series over the last 10 s). Flight unchanged.
 %   Truth diagnostics (stage 1a; absent = off, flight unchanged): opt.truth_no_scale = true
 %     removes the accelerometer and gyro scale-factor and cross-axis errors from the truth
 %     (drawn as before, then zeroed); opt.truth_wind_movmean = T [s] replaces the measured
@@ -260,6 +264,7 @@ C.ntau = numel(n.log_tau);
 C.v_div = 50;                       % ground speed [m/s] taken as divergence (criterion amendment 2)
 C.log_pre = false;
 C.log_nees = isfield(opt, 'log_nees') && opt.log_nees;
+C.log_loss = isfield(opt, 'log_loss') && opt.log_loss;
 C.adapt_R = isfield(opt, 'adapt_R') && opt.adapt_R > 0;
 if C.adapt_R
     C.a_R = exp(-dt/opt.adapt_R);   % opt.adapt_R: time constant [s] of the variance estimate
@@ -381,6 +386,9 @@ else
     end
     if C.log_nees
         out.nees = T.nees;
+    end
+    if C.log_loss
+        out.at_loss = T.at_loss;
     end
     methods = opt.methods;
     for i = 1:numel(methods)
@@ -571,6 +579,17 @@ for k = S.k + 1:k_end
         else
             S.n_skip = S.n_skip + 1;
         end
+    end
+    % t_loss snapshot (opt.log_loss, stage 2)
+    if C.log_loss && k == C.k_loss
+        L = struct('t', k*dt, 'x', S.x, 'P', S.P, 'xt', S.xt, 'bg_true', ie.bg0 + ie.cg*dT + bdr, ...
+            'ba0', ie.ba0(1:2) + ie.ca(1:2)*dT + S.bam, 'ba_true', ie.ba0(1:2) + ie.ca(1:2)*dT + S.bam + ie.Sa(1:2, 3)*f_body(3), ...
+            'w_true', C.wbar + S.wg, 'w_true10', NaN(2, 1));
+        if ~isempty(C.wd)
+            i1 = round(k*dt*C.wfs) + 1;
+            L.w_true10 = mean(C.wd(:, max(1, i1 - round(10*C.wfs)):i1), 2);
+        end
+        S.at_loss = L;
     end
     % 1 Hz NEES log before t_det (opt.log_nees, stage 1): truth gyro bias = turn-on + thermal + drift
     if C.log_nees && mod(k, C.n_log) == 0 && k <= C.k_det

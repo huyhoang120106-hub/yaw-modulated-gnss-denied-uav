@@ -237,3 +237,15 @@ c = sk8_px4_params(p);
 o = wpn_e0_std(struct('methods', {{'N2'}}), c, n);
 assert(isequal(o.e0_aug.ea_sigma, [0; 0]) && isequal(o.e0_aug.sa_sigma, c.e0x.sa_sigma) && isequal(o.e0_aug.sg_sigma, c.e0x.sg_sigma));
 assert(o.cal_sweep == n.esc.cal_sweep && isequal(o.e0_consider, n.esc.e0_consider));
+
+%% t_loss snapshot (stage 2): flight unchanged, state and truth at t_loss
+nq = n;
+nq.t_loss_range = [12 12];
+nq.outage = 2;
+nq.log_tau = 0:2;
+o = struct('methods', {{'N2'}}, 'log_pre', true);
+a = wpn_simulate(p, w, nq, 92101, 'test', o);
+o.log_loss = true;
+b = wpn_simulate(p, w, nq, 92101, 'test', o);
+assert(isequaln(a.res, b.res) && isequaln(a.pre, b.pre) && abs(b.at_loss.t - b.t_loss) < 1e-12 && numel(b.at_loss.x) == 23);
+assert(norm(b.at_loss.xt(1:2) - b.res.N2.x_true(:, 1)) < 1e-12 && all(isfinite(b.at_loss.ba_true)));
