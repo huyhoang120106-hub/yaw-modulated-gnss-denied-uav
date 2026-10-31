@@ -231,3 +231,9 @@ o.e0_aug = c.e0x;
 f = wpn_simulate(pc, wc, nq, 92101, 'test', o);
 assert(size(f.nees.x, 1) == 33 && all(all(f.nees.x(26:33, :) == 0)) && any(f.nees.x(24, :) ~= 0) && all(isfinite(f.nees.P(:))));
 assert(all(abs(squeeze(f.nees.P(26, 26, :)) - c.e0x.sa_sigma(1)^2) < 1e-15));   % consider: prior kept
+
+%% E0-std (stage 1c): C1 = stage 1 E0 + F2 consider states, F1 inert
+c = sk8_px4_params(p);
+o = wpn_e0_std(struct('methods', {{'N2'}}), c, n);
+assert(isequal(o.e0_aug.ea_sigma, [0; 0]) && isequal(o.e0_aug.sa_sigma, c.e0x.sa_sigma) && isequal(o.e0_aug.sg_sigma, c.e0x.sg_sigma));
+assert(o.cal_sweep == n.esc.cal_sweep && isequal(o.e0_consider, n.esc.e0_consider));
