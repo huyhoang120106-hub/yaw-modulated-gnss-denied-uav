@@ -249,3 +249,15 @@ o.log_loss = true;
 b = wpn_simulate(p, w, nq, 92101, 'test', o);
 assert(isequaln(a.res, b.res) && isequaln(a.pre, b.pre) && abs(b.at_loss.t - b.t_loss) < 1e-12 && numel(b.at_loss.x) == 23);
 assert(norm(b.at_loss.xt(1:2) - b.res.N2.x_true(:, 1)) < 1e-12 && all(isfinite(b.at_loss.ba_true)));
+
+%% Truth ablation at t_loss (stage 3): baseline branch unchanged; reset states equal the truth
+nq = n;
+nq.t_loss_range = [12 12];
+nq.outage = 2;
+nq.log_tau = 0:2;
+o = struct('methods', {{'N2'}}, 'log_pre', true);
+a = wpn_simulate(p, w, nq, 92101, 'test', o);
+o.loss_ablate = {'wind', 'tilt_ba', 'vel'};
+b = wpn_simulate(p, w, nq, 92101, 'test', o);
+assert(isequaln(a.res, b.res) && isequaln(a.pre, b.pre) && all(isfield(b.res_abl, {'wind', 'tilt_ba', 'vel'})));
+assert(norm(b.res_abl.vel.x_hat(:, 1) - b.res.N2.x_hat(:, 1)) < 1.0 && ~isequal(b.res_abl.vel.x_hat, b.res.N2.x_hat));

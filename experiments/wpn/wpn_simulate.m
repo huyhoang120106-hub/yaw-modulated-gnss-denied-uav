@@ -50,6 +50,13 @@ function out = wpn_simulate(p, w, n, seed, mode, opt)
 %     x, P, truth xt, gyro bias (turn-on + thermal + drift), accelerometer bias (turn-on +
 %     thermal, and the effective one with the f_z cross-axis term, ba_true), true wind
 %     (instantaneous; w_true10 = mean of the measured series over the last 10 s). Flight unchanged.
+%   opt.loss_ablate (test mode, method N2, stage 3): cell of 'wind', 'tilt_ba', 'vel'. The
+%     shared stack is split at k_loss (the same flight); for each entry an extra N2 branch
+%     starts at t_loss with E0's estimate of those states set to the truth, P unchanged
+%     (out.res_abl.<name>, as out.res.N2). 'wind': mean-wind state = the true low-pass wind
+%     (Dryden: the true mean; measured: its last 10 s mean), gust state = the rest of the
+%     instantaneous true wind; 'tilt_ba': tilt and the effective accelerometer bias (turn-on
+%     + thermal + f_z cross-axis term); 'vel': velocity. out.res.N2 is unchanged.
 %   Truth diagnostics (stage 1a; absent = off, flight unchanged): opt.truth_no_scale = true
 %     removes the accelerometer and gyro scale-factor and cross-axis errors from the truth
 %     (drawn as before, then zeroed); opt.truth_wind_movmean = T [s] replaces the measured
@@ -380,7 +387,24 @@ else
             S.nees.bg_true(:, 1) = ie.bg0 + C.bser(:, 1);
         end
     end
-    T = advance(S, k_det, 'N2', C);
+    abl = {};
+    if isfield(opt, 'loss_ablate')
+        abl = opt.loss_ablate;
+    end
+    if isempty(abl)
+        T = advance(S, k_det, 'N2', C);
+    else
+        assert(isequal(opt.methods, {'N2'}), 'wpn_simulate:ablate', 'opt.loss_ablate: method N2 only');
+        T0 = advance(S, k_loss, 'N2', C);
+        T = advance(T0, k_det, 'N2', C);
+        for i = 1:numel(abl)
+            B = advance(loss_reset(T0, C, abl{i}), nk, 'N2', C);
+            r = B.log;
+            r.diverged = B.diverged;
+            r.t = t_loss + n.log_tau;
+            out.res_abl.(abl{i}) = r;
+        end
+    end
     if C.log_pre
         out.pre = T.pre;
     end
@@ -480,6 +504,7 @@ for k = S.k + 1:k_end
         wsub = C.wd(:, i0 + 1).*(1 - fr) + C.wd(:, i0 + 2).*fr;
         [S.xt, f_body, S.wg] = wpn_truth_step(S.xt, w_cmd, C.wbar, C.Rw, S.D, tm, [], wsub);
     end
+    S.fb = f_body;
     dT = C.dT_end*min(max((t1 - C.t_loss)/C.duration, 0), 1);
     [sg, sa] = imu_sigma(f_body, C);
     [gyro, acc] = p2d_imu(w_cmd, f_body, ie, dT, sg*C.Ngyro(:, k), sa*C.Nacc(:, k));
@@ -654,5 +679,27 @@ if C.vib
     kv = (abs(f_body(3))/C.tm.g)^C.vib_exp;
     sg = sqrt(sg^2 + (C.vib_gyro*kv)^2);
     sa = sqrt(sa^2 + (C.vib_acc*kv)^2);
+end
+end
+
+function S = loss_reset(S, C, what)
+% Stage 3 truth ablation at t_loss: E0's estimate of the named states set to the truth.
+switch what
+    case 'wind'
+        wt = C.wbar + S.wg;
+        wl = C.wbar;
+        if ~isempty(C.wd)
+            i1 = round(S.k*C.dt*C.wfs) + 1;
+            wl = mean(C.wd(:, max(1, i1 - round(10*C.wfs)):i1), 2);
+        end
+        S.x(13:14) = wl;
+        S.x(15:16) = wt - wl;
+    case 'tilt_ba'
+        S.x(5:6) = S.xt(5:6);
+        S.x(8:9) = C.ie.ba0(1:2) + S.bam + C.ie.Sa(1:2, 3)*S.fb(3);   % dT = 0 at t_loss
+    case 'vel'
+        S.x(3:4) = S.xt(3:4);
+    otherwise
+        error('wpn_simulate:ablate', 'Unknown ablation ''%s''.', what);
 end
 end
