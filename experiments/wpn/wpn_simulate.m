@@ -50,6 +50,9 @@ function out = wpn_simulate(p, w, n, seed, mode, opt)
 %     x, P, truth xt, gyro bias (turn-on + thermal + drift), accelerometer bias (turn-on +
 %     thermal, and the effective one with the f_z cross-axis term, ba_true), true wind
 %     (instantaneous; w_true10 = mean of the measured series over the last 10 s). Flight unchanged.
+%   opt.shadow_fej = true (stage 5, with opt.e0_aug): a shadow FEJ copy of E0 (WPS_EKF_STEP_FEJ)
+%     runs on the same sensor data (E0-std stays in the loop) and is logged after t_loss
+%     (res.<method>.x_hat_s, Ppp_s). Without it the flight and its outputs are unchanged.
 %   opt.loss_ablate (test mode, method N2, stage 3): cell of 'wind', 'tilt_ba', 'vel'. The
 %     shared stack is split at k_loss (the same flight); for each entry an extra N2 branch
 %     starts at t_loss with E0's estimate of those states set to the truth, P unchanged
@@ -343,6 +346,12 @@ if C.aug
     S.x = [S.x; zeros(C.o.n - 23, 1)];
     S.P = blkdiag(S.P, C.o.P0x);
 end
+C.shadow = C.aug && isfield(opt, 'shadow_fej') && opt.shadow_fej;
+if C.shadow
+    S.xs = S.x;
+    S.Ps = S.P;
+    S.xsfe = S.x;
+end
 S.dob = repmat(rot2d(S.x(7))*(acc0 - S.x(8:9)), 1, numel(C.omega));
 S.acc_sum = zeros(2, 1);
 S.gyro_sum = zeros(3, 1);
@@ -367,6 +376,10 @@ if train
 else
     S.log = struct('x_true', NaN(2, C.ntau), 'x_hat', NaN(2, C.ntau), 'P_diag', NaN(2, C.ntau), 'Ppp', NaN(2, 2, C.ntau), ...
         'p_ref', NaN(2, C.ntau), 'w_true', NaN(2, C.ntau), 'w_hat', NaN(2, C.ntau), 'dth', NaN(1, C.ntau));
+    if C.shadow
+        S.log.x_hat_s = NaN(2, C.ntau);
+        S.log.Ppp_s = NaN(2, 2, C.ntau);
+    end
     C.log_pre = isfield(opt, 'log_pre') && opt.log_pre;
     if C.log_pre
         S.pre = struct('t', (0:floor(k_det*dt)), 'x', NaN(23, floor(k_det*dt) + 1), 'xt', NaN(10, floor(k_det*dt) + 1), ...
@@ -535,6 +548,9 @@ for k = S.k + 1:k_end
         [S.x, S.P] = wps_ekf_step(S.x, S.P, gyro, acc, mag, zg, em, oR);
     elseif C.aug
         [S.x, S.P, nis] = wps_ekf_step_aug(S.x, S.P, gyro, acc, mag, zg, em, o);
+        if C.shadow
+            [S.xs, S.Ps, ~, S.xsfe] = wps_ekf_step_fej(S.xs, S.Ps, S.xsfe, gyro, acc, mag, zg, em, o);
+        end
         if C.log_nees && k <= C.k_det && ~isempty(zg)
             jg = k/ge;
             S.nees.t_nis(jg) = k*dt;
@@ -640,6 +656,10 @@ for k = S.k + 1:k_end
             S.log.x_hat(:, j) = S.x(1:2);
             S.log.P_diag(:, j) = [S.P(1, 1); S.P(2, 2)];
             S.log.Ppp(:, :, j) = S.P(1:2, 1:2);
+            if C.shadow
+                S.log.x_hat_s(:, j) = S.xs(1:2);
+                S.log.Ppp_s(:, :, j) = S.Ps(1:2, 1:2);
+            end
             refl = wpr_reference(t1, C.qb, C.wb, Inf);
             S.log.p_ref(:, j) = refl(1:2);
             S.log.w_true(:, j) = C.wbar + S.wg;

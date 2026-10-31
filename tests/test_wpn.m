@@ -261,3 +261,20 @@ o.loss_ablate = {'wind', 'tilt_ba', 'vel'};
 b = wpn_simulate(p, w, nq, 92101, 'test', o);
 assert(isequaln(a.res, b.res) && isequaln(a.pre, b.pre) && all(isfield(b.res_abl, {'wind', 'tilt_ba', 'vel'})));
 assert(norm(b.res_abl.vel.x_hat(:, 1) - b.res.N2.x_hat(:, 1)) < 1.0 && ~isequal(b.res_abl.vel.x_hat, b.res.N2.x_hat));
+
+%% Shadow FEJ filter (stage 5): E0-std flight unchanged; FEJ estimate logged
+nq = n;
+nq.t_loss_range = [12 12];
+nq.outage = 2;
+nq.log_tau = 0:2;
+c = sk8_px4_params(p);
+[pc, wc] = wpn_sk8px4(p, w, c);
+o = wpn_e0_std(struct('methods', {{'N2'}}), c, n);
+a = wpn_simulate(pc, wc, nq, 92101, 'test', o);
+o.shadow_fej = true;
+b = wpn_simulate(pc, wc, nq, 92101, 'test', o);
+f = {'x_true', 'x_hat', 'P_diag', 'Ppp', 'p_ref', 'w_true', 'w_hat'};
+for i = 1:numel(f)
+    assert(isequaln(a.res.N2.(f{i}), b.res.N2.(f{i})));
+end
+assert(all(isfinite(b.res.N2.x_hat_s(:))) && all(isfinite(b.res.N2.Ppp_s(:))) && ~isequal(b.res.N2.x_hat_s, b.res.N2.x_hat));
