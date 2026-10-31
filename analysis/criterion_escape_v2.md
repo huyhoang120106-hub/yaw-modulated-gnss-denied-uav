@@ -293,3 +293,84 @@ Gauss–Markov biases.
 
 **Code:** `w.g1.bg_gm_zero_start`. With it absent, the truth is bit-identical to the
 previous code.
+
+## Final criterion (stage 5, 2026-10-31; frozen before any test run)
+
+**This section supersedes the pass rule, methods, data and cells above.** The amendments
+above remain as the record. User request (stage 5, verbatim excerpt):
+
+> T5.5 write and freeze analysis/criterion_escape_v2.md (final):
+>      PASS(B) = M1 or M2 coverage >= 90% (CP lower >= 85%) on test, AND median T/T_true
+>      >= 1.10 x that of BOTH M0b and M0c at their coverage >= 90% setting.
+>      Also report (C): T_true with vs without take-off sweeps.
+
+### Estimators (frozen)
+
+| estimator | definition |
+|---|---|
+| **E0-std** | git commit 87b4e69 (`experiments/wpn/wpn_e0_std.m`; tag `e0-std` created locally, push refused). The stage 1 E0 plus Schmidt consider states for the accelerometer and gyro x / y scale and cross-axis; method N2 with the step 0 fix (two take-off sweep cycles, k_d held). E0-std is in the loop |
+| **FEJ** | the first-estimate-Jacobian copy of E0-std, `estimator/wps_ekf_step_fej.m` (commit 133a3e9). It runs as a shadow filter on the same sensor data |
+
+### Truth and platform (unchanged from stages 0–5)
+
+- SK8 (CB) with the Pixhawk 4 sensor values (`config/sk8_px4_params.m`).
+- G1 = ICM-20689. The main gyro drift is WORST: the Gauss–Markov drift from take-off
+  (amendment 3), dT = 2 °C / 120 s.
+- Heading noise 1°.
+- t_loss ~ U[120, 600] s; 120 s outage; method N2.
+
+### Data
+
+| set | seeds | MoTUS days | cells |
+|---|---|---|---|
+| **calibration** | 94001–94200 (N = 200) | the three v1 days 2018-11-15, 11-25, 12-20 | main configuration and main drag case only |
+| **test** | **93201–93400** (N = 200 per cell) | the six days of `analysis/staged/stage5_test_days.md` (commit 069bf6c): 2018-11-01, 11-08, 11-28, 12-03, 12-06, 12-27 | below |
+
+Each test seed picks a 722 s segment, uniform over the valid starts of the six files.
+The development seeds 92101–92150 are not used for calibration or test.
+
+### Escape times (as `analysis/criterion_escape.md`)
+
+- T_true = the first τ with |p − p̂| > W/2 (censored: 121).
+- T_chi2(k) = the first τ with √(5.991 k λ_max(P_k)) > W/2 (none: 120).
+- For FEJ, T_true and P are the FEJ filter's own.
+
+### Methods
+
+| method | definition |
+|---|---|
+| **M0a** | χ² from E0-std (k = 1) |
+| **M0b** | E0-std's P inflated by one scalar k. **Coverage setting:** the smallest k on the grid exp(linspace(ln 0.25, ln 1000, 600)) with calibration coverage ≥ 90 %, per W. Also reported: k = the calibration mean position NEES / 2 |
+| **M0c** | FEJ's P inflated by one scalar k: the coverage setting as for M0b, on the FEJ calibration flights. Also reported: k = 1 |
+| **M1** | multiplicative split conformal. The scores are T_true/max(T_chi2, 1) of the 200 calibration flights, per W. q = the ⌊α(n + 1)⌋-th smallest, α = 0.10; T_M1 = min(120, q T_chi2). The test days are not calibration days, so there is no leave-one-day-out at test time; it was used in development (stage 5) |
+| **M2** | M1 plus the score of every earlier test flight of the same cell, in seed order (its exit is observed once GNSS returns) |
+
+### Cells
+
+| cells | composition | role |
+|---|---|---|
+| **pass cells (6)** | W ∈ {20, 50} m × drag case {main (D2 drawn per seed), D− (u = −1), D+ (u = +1)}; drift WORST, heading 1°, dT 2 | carry the rule |
+| **reported, not in the rule** | main drag case, one change each: drift LOWER; heading 0.115° / 3°; dT 1 / 4 °C per 120 s (truth only, E0 frozen) | sensitivity; same calibration |
+
+### Pass rule
+
+**PASS(B)** if, for M = M1 or M = M2, in **every** pass cell:
+1. coverage P(T_true ≥ T_M) ≥ 90 % on the test flights, **and**
+2. its Clopper–Pearson 95 % lower bound ≥ 85 %, **and**
+3. median(T_M/T_true) ≥ 1.10 × median(T_M0b/T_true) **and** ≥ 1.10 × median(T_M0c/T_true),
+   with M0b and M0c at their coverage setting and each against its own T_true.
+
+### Also reported (decides nothing)
+
+- M0a, M0b (NEES k), M0c (k = 1).
+- Coverage per test day.
+- The sensitivity cells.
+- **(C)** median T_true with and without the take-off sweeps: the main cell flown again on
+  the test seeds without the sweeps.
+
+### Runs and order
+
+Calibration (200), test pass cells (3 × 200), sensitivity (5 × 200), (C) (200).
+
+The development estimate of the runtime is in `analysis/staged/stage5.md`. Octave, as
+before; MATLAB draws other random numbers.
