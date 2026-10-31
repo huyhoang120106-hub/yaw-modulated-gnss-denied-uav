@@ -16,6 +16,9 @@ function stage1_run(part, nparts, variant, seeds, tag)
 %   'F_D5' = 'F_D4' with the wind as a 60 s moving mean; 'F_D6' = 'F_D4' with take-off sweeps
 %   at 10 deg/s. seeds: the seed list; tag: the set name. Writes
 %   results/stage1b_<variant>_<tag>_part<part>.mat.
+%   Stage 1c: variant 'C0' = the stage 1 E0; 'C1' = C0 + F2 only (stage 1b E0 with the F1
+%   std set to 0: its states inert); 'C2' = C0 + F1 only (F2 prior std set to 0). Baseline
+%   truth. Writes results/stage1c_<variant>_<tag>_part<part>.mat.
 root = add_project_paths();
 for d = {'wpr', 'wps', 'wpn', 'wpt', 'wpc2', 'wpc3'}
     addpath(fullfile(root, 'experiments', d{1}));
@@ -33,9 +36,15 @@ opt = struct('methods', {{'N2'}}, 'cal_sweep', n.esc.cal_sweep, 'e0_consider', n
 if nargin < 3
     variant = '';
 end
-if strncmp(variant, 'F', 1)
+if strncmp(variant, 'F', 1) || any(strcmp(variant, {'C1', 'C2'}))
     c = sk8_px4_params(params_default());
     opt.e0_aug = c.e0x;              % stage 1b E0
+    if strcmp(variant, 'C1')
+        opt.e0_aug.ea_sigma = [0; 0];        % F2 only
+    elseif strcmp(variant, 'C2')
+        opt.e0_aug.sa_sigma = zeros(4, 1);   % F1 only
+        opt.e0_aug.sg_sigma = zeros(4, 1);
+    end
 end
 if any(strcmp(variant, {'D1', 'D4', 'F_D4', 'F_D5', 'F_D6'}))
     opt.truth_no_scale = true;
@@ -62,6 +71,8 @@ idx = [1:6, 10:12];                 % p, v, tilt, gyro bias (WPR_INDEX)
 f = fullfile(root, 'results', sprintf('stage1_part%d.mat', part));
 if strncmp(variant, 'F', 1)
     f = fullfile(root, 'results', sprintf('stage1b_%s_%s_part%d.mat', variant, tag, part));
+elseif strncmp(variant, 'C', 1)
+    f = fullfile(root, 'results', sprintf('stage1c_%s_%s_part%d.mat', variant, tag, part));
 elseif ~isempty(variant)
     f = fullfile(root, 'results', sprintf('stage1a_%s_part%d.mat', variant, part));
 end
