@@ -39,3 +39,15 @@ It replaces `PLAN.md` (2026-10-13) as the research direction.
     Test days are fetched only before P6.
 - Raw format: the Hub metadata and example file give u, v in columns 9, 10 (12 columns, no qc);
   the converter follows the Hub (rule R9).
+
+## 2026-11-01: user answers to PLAN_v3 section 7 and open P1 points
+
+- Direction approved: (A) + (C) + validation on real flight logs.
+- No lab flight logs; real-log validation uses public logs only.
+- Wind source change NREL M5 -> WFIP2 approved.
+- NN by wind class (P3): kept as planned, only if P2 shows headroom; dropped if not suitable.
+- Journal: later.
+- WFIP2 day rule: left to Claude; the committed day-median rule (R3/R7/R8) is kept.
+- INSANE: later, when P5 needs it.
+- WDH account: the user has one; the 20 Hz download is done when `WDH_USER` / `WDH_PASS`
+  are set in the environment (a new session picks them up).
