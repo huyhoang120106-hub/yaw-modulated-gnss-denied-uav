@@ -1,7 +1,25 @@
 # yaw-modulated-gnss-denied-uav — ERR (Excite – Retrodict – Return)
 
-Quadrotor mất GNSS và camera trong gió giật. Đọc `PLAN.md` trước mọi việc:
-đó là kế hoạch gốc (pha, cổng go/no-go, baseline, chỉ số, rủi ro).
+Quadrotor mất GNSS và camera trong gió giật.
+
+**Kế hoạch hiện hành: `analysis/PLAN_v3.md` (2026-11-01, user + thầy hướng dẫn).** Đọc nó
+trước mọi việc. `PLAN.md` (13/10) chỉ còn là bản gốc để tham khảo quy ước; hướng đi theo
+PLAN_v3. Quyết định đã đóng: `analysis/decisions.md`.
+
+- Hướng: (A) giới hạn thời gian bay an toàn + (C) quy trình quay về / quay yaw / bay vào
+  lại + kiểm chứng trên dữ liệu thật (gió đo thật, log bay thật).
+- E0-std đóng băng ở 87b4e69 (tag `e0-std`), trừ khi giai đoạn nói khác. Bộ ước lượng
+  mới để ở file riêng.
+- Nền tảng: SK8 (Chen & Bai) + bộ cảm biến Pixhawk 4 (`config/sk8_px4_params.m`).
+- Seed và dữ liệu (PLAN_v3 mục 5): dev 92101–92200 (mọi giai đoạn phát triển);
+  calibration 94001–94200 (trước test chính thức); test 93201–93400 chỉ ở P6; ngày gió
+  test = MoTUS (069bf6c) + ngày NREL chọn ở P1, chỉ ở P6; log bay test = danh sách đóng
+  băng ở P5a, chỉ ở P5c. Mỗi nguồn gió/log chia calibration/dev và test trước khi chạy.
+- Mỗi phiên chỉ làm giai đoạn được nêu. Commit tiêu chí + script trước mọi chuyến bay
+  hoặc đánh giá; không nới ngưỡng sau khi xem kết quả; báo PASS/FAIL kèm số trong
+  `analysis/staged/<stage>.md` rồi DỪNG; check FAIL thì chỉ nêu giả thuyết nguyên nhân,
+  không sửa, không làm tiếp. Dữ liệu không tải được (chính sách mạng): viết hướng dẫn
+  chính xác cho user, không đoán.
 
 ## Cấu trúc repo
 
