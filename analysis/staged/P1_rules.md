@@ -1,0 +1,82 @@
+# Stage P1 rules (committed before any classification, split or log survey)
+
+Plan: `analysis/PLAN_v3.md`, section 4, P1. No flight, no simulation.
+
+## R1. Wind classes (Beaufort scale)
+
+Beaufort bands are 10-minute mean speeds at the standard height of 10 m over flat open land
+[MeteoSwiss, "Table of medium wind speeds according to Beaufort Wind Scale", Nov 2023,
+source WMO Manual on Codes; RMetS, "The Beaufort Wind Scale": 10-minute means at 10 m].
+
+| class | Beaufort force | 10-min mean at 10 m [m/s] | at 20 m (R2) [m/s] |
+|---|---|---|---|
+| light | 0–3 (calm … gentle breeze) | < 5.5 | < 6.32 |
+| moderate | 4–5 (moderate, fresh breeze) | 5.5 – < 10.8 | 6.32 – < 12.41 |
+| strong | >= 6 (strong breeze and above) | >= 10.8 | >= 12.41 |
+
+Band edges use the lower bound of the next force (the published bands are rounded: 5.4 / 5.5,
+10.7 / 10.8).
+
+## R2. Height conversion to the 20 m flight altitude
+
+- Law: power law U(z2) = U(z1) (z2/z1)^alpha with alpha = 0.2 [IEC 61400-1 ed. 3, 6.3.1.2,
+  normal wind profile]. The law is sourced for flat terrain; its use at an urban site (MoTUS) is
+  **DESIGN**, reported with the sensitivity alpha = 0 (no conversion).
+- 10 m -> 20 m factor: 2^0.2 = 1.1487 (the R1 column "at 20 m").
+- MoTUS anemometer 7: height **27 m, ASSUMPTION**. Source: Mauree et al., BSA 2017: "a 27m
+  mast", "Seven 3D sonic anemometers have been placed along the vertical axis every 4m"; the
+  repo's earlier finding is that anem7 is the top one (speed rises from anem1 to anem7). The
+  paper does not give the height of each sonic; 27 m assumes the top one is at the mast top.
+  Factor 27 m -> 20 m: (20/27)^0.2 = 0.9417.
+- NREL M5: use the sonic closest to 20 m (expected 15 m; confirm from the instrument list the
+  user downloads, `data/README_wind.md`), same law.
+- The existing simulator input (`wpn_wind_data`, used by Stages 0–5) feeds MoTUS anem7 as the
+  20 m wind without conversion. P1 does not change it; any change is a later-stage decision.
+
+## R3. Day classification
+
+- 10-minute segments: consecutive, non-overlapping, 12 000 samples at 20 Hz; a segment counts
+  if >= 90 % of its samples are valid.
+- Per segment: mean horizontal speed, converted to 20 m (R2).
+- **Day class = class (R1, 20 m column) of the day's median 10-min mean.** Also reported: the
+  fraction of segments in each class, and the class at alpha = 0.
+- A day with < 72 valid segments (12 h) is reported but not classified ("short").
+
+## R4. Calibration / test split (wind statistics only)
+
+- MoTUS: the 6 test days of 069bf6c and the 3 calibration (v1) days stay as frozen. The other
+  days of a class that already has frozen test days (light) go to **calibration/dev**. For a
+  class with no frozen MoTUS test day: sort that class's days by median 10-min mean (ties: by
+  date) and alternate, rank 1, 3, 5, … calibration/dev; rank 2, 4, 6, … test.
+- NREL M5 (and any other new source): per class, the same alternating rule.
+- The resulting lists are committed before any use of the days.
+
+## R5. PX4 Flight Review survey (<= 200 logs)
+
+Candidates from the public index (`https://review.px4.io/dbinfo`, the API of
+`download_logs.py`):
+- `mav_type == "Quadrotor"`;
+- `sys_hw` not a simulator (does not contain "SITL");
+- `duration_s >= 180`;
+- flight modes include at least one GNSS-dependent mode (nav_state 2 POSCTL, 3 AUTO_MISSION,
+  4 AUTO_LOITER, 5 AUTO_RTL): a proxy for "outdoor, GPS present", checked in the log (R6).
+
+Sample, `random.Random(92101)`: **150 with `sys_hw == "PX4_FMU_V5"`** (Pixhawk 4, the
+platform's sensor suite) and **50 from the other boards**. A log larger than 300 MB is skipped
+and counted. Logs are deleted after parsing; only the per-log summary is kept
+(`results/p1_px4/`, not in git). These 200 logs are survey logs: P5a must keep them out of its
+test list.
+
+## R6. Per-log metrics (pyulog)
+
+- IMU logging rate: median rate of `sensor_combined`; raw `sensor_accel` / `sensor_gyro` rate if
+  logged.
+- GNSS: topic `vehicle_gps_position` or `sensor_gps`; median rate; fraction of samples with
+  fix_type >= 3; fraction with RTK (fix_type 5 float, 6 fixed). "GPS present" = >= 50 % of
+  in-air samples with fix_type >= 3.
+- In-air time: `vehicle_land_detected.landed == 0`.
+- **Steady segment:** contiguous in-air time with fix_type >= 3, eph <= 5 m, and |v_down| < 1 m/s
+  (`vehicle_local_position`); gaps < 1 s are bridged. Reported: count of segments >= 60 s,
+  their total, the longest; median horizontal ground speed and heading span within them.
+- Also: airframe name / type, board, motor outputs logged (`actuator_outputs` or
+  `actuator_motors`), wind estimate logged (`wind` or `wind_estimate`), reported wind_speed.

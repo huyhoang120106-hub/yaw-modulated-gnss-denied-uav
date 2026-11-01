@@ -1,0 +1,26 @@
+% Script-based test of experiments/p1/nrel_m5_convert.m (synthetic files, no NREL data).
+root = fileparts(fileparts(mfilename('fullpath')));
+addpath(fullfile(root, 'experiments', 'p1'));
+d = fullfile(tempdir, sprintf('nrel_test_%d', round(1e6*rand)));
+mkdir(d);
+U = struct('val', [1; 2; NaN; 4]);
+V = struct('val', [0; 0; 0; 0]);
+save(fullfile(d, 'a_00_00.mat'), 'U', 'V');
+U = struct('val', [5; 6]);
+V = struct('val', [1; 1]);
+save(fullfile(d, 'a_00_10.mat'), 'U', 'V');
+out = fullfile(d, 'out.csv');
+n = nrel_m5_convert(d, out, struct('u', 'U', 'v', 'V'));
+A = dlmread(out, ',');
+assert(n == 6 && isequal(size(A), [6 3]));
+assert(abs(A(3, 1) - 3) < 1e-9 && A(3, 3) == 0 && all(A([1 2 4 5 6], 3) == 1));
+assert(isequal(A(:, 1)', [1 2 3 4 5 6]) && isequal(A(:, 2)', [0 0 0 0 1 1]));
+S = 10*ones(2, 1); D = [0; 90];
+save(fullfile(d, 'a_00_00.mat'), 'S', 'D');
+delete(fullfile(d, 'a_00_10.mat'));
+nrel_m5_convert(d, out, struct('speed', 'S', 'dir', 'D'));
+A = dlmread(out, ',');
+E = A(:, 1:2) - [-10 0; 0 -10];
+assert(max(abs(E(:))) < 1e-3);
+rmdir(d, 's');
+disp('test_nrel_m5_convert: pass');
