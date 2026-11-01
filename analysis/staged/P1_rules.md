@@ -80,3 +80,22 @@ test list.
   their total, the longest; median horizontal ground speed and heading span within them.
 - Also: airframe name / type, board, motor outputs logged (`actuator_outputs` or
   `actuator_motors`), wind estimate logged (`wind` or `wind_estimate`), reported wind_speed.
+
+## R7. WFIP2 replaces NREL M5 (user, 2026-11-01; before any WFIP2 classification)
+
+NREL M5 is no longer available. Moderate/strong source: **WFIP2 sonic data, Wind Data Hub,
+CC-BY 4.0: `met.z21` (sonics 3 / 10 / 21 m, 20 Hz)**, alternative `met.z19` (3 / 10 / 17 m).
+- Sonic: **21 m (or 17 m), no height conversion** (user). Classes: R1, 20 m column.
+- Format seen in the user's sample (`data/wfip2/sample/`, 2016-02-15 … 18): level **b0 holds
+  EddyPro outputs, one 15-min record per row** (`full_output.csv`: `wind_speed`,
+  `used_records` = 18 000 = 15 min at 20 Hz; missing = -9999); site metadata: R.M. Young
+  81000 at 21 m, 20 Hz, north offset -90 deg, 45.638 N 120.651 W, roughness length 0.015 m.
+  The 20 Hz series is level **00**, files `met.z21.00.<yyyymmdd>.<hhmmss>.son21m.dat`
+  (named in the b0 metadata), columns u, v, w, T, qc, 99.99 = bad (user); not seen yet.
+- Day classification from b0 (`experiments/p1/wfip2_b0_days.py`): segments are the **15-min**
+  EddyPro means (deviation from the 10-min Beaufort convention: the b0 data have no 10-min
+  means; the 10-min statistics are recomputed from level 00 when it is available). A segment
+  counts if `wind_speed` is valid and `used_records` >= 90 %. Day class = class of the median
+  15-min mean; >= 48 valid segments (12 h) to classify, else "short".
+- Split: R4 alternating rule per class. The list is committed before any use of the days.
+- Duplicated files named "… - Copy …" and biomet files are ignored.

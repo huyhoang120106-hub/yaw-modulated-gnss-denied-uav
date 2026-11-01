@@ -27,15 +27,14 @@ Một công thức toán riêng lẻ không đủ mới. Bài chỉ đủ mạnh
 | Nguồn | Loại | Cho gì | Dùng để | Trạng thái |
 | --- | --- | --- | --- | --- |
 | MoTUS (EPFL), https://zenodo.org/records/1033386 | Gió đo, 20 Hz, đô thị | Gió nhẹ 2–2,7 m/s | Mức gió nhẹ; calibration + test | Đang dùng |
-| NREL NWTC tháp M5, https://wind.nrel.gov/MetData/M5Twr | Gió đo, siêu âm 20 Hz, nhiều độ cao | Gió vừa và mạnh | Mức gió vừa/mạnh, phổ nhiễu loạn cho (A) | Bị chặn mạng lần trước → user tải tay |
-| A2e / WFIP2 (Columbia Basin) | Gió đo, siêu âm 20 Hz, 10 m | Gió gần mặt đất | Độ cao bay thấp | Cần kiểm tra quyền truy cập |
+| WFIP2 (A2e, Columbia Basin), Wind Data Hub, https://a2e.energy.gov: `met.z21` (sonic 3/10/21 m), dự phòng `met.z19` (3/10/17 m) | Gió đo, siêu âm 20 Hz, gần mặt đất | Gió vừa và mạnh | Mức gió vừa/mạnh, phổ nhiễu loạn cho (A) | CC-BY 4.0; user tải tay (mức b0 để phân loại ngày, mức 00 cho chuỗi 20 Hz) |
 | PX4 Flight Review, https://docs.px4.io/main/en/dev_log/flight_log_analysis_statistical | Log bay thật, nhiều loại UAV | IMU, GNSS, baro, từ kế, lệnh động cơ | Kiểm chứng escape time + (A) | Công khai, CC-BY, có download_logs.py, đọc bằng pyulog |
 | VID dataset, https://arxiv.org/pdf/2103.11152 | Log multirotor có RTK | IMU 400 Hz, lệnh điều khiển, RTK ngoài trời | Kiểm chứng chính xác hơn | Cần kiểm tra |
 | INSANE dataset, https://arxiv.org/pdf/2310.10597 | Log UAV ngoài trời | Nhiều cảm biến, 2 GNSS, RTK (một số chuyến) | Kiểm chứng bổ sung | Cần kiểm tra |
 | Log bay của lab (nếu có) | Log bay thật | Biết rõ UAV, bay thêm được | Tốt nhất | Hỏi thầy |
 
 - Log không đo gió nhưng không cần: vị trí GNSS/RTK trong log là đáp án để chấm escape time.
-- Máy đo NREL đặt cao hơn độ cao bay → quy đổi về 20 m bằng luật profile gió có nguồn.
+- Dùng sonic 21 m (hoặc 17 m với `met.z19`) của WFIP2: không quy đổi độ cao. NREL M5 không còn (NREL đổi tên NLR, kho M5 bị gỡ); thay bằng WFIP2 ngày 2026-11-01, xem `analysis/decisions.md`.
 - Mỗi nguồn gió/log chia calibration/dev và test **trước khi** chạy, không dùng lẫn.
 
 ## 3. Lộ trình tổng thể

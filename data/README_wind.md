@@ -1,43 +1,40 @@
 # Wind data: what to download by hand (Stage P1)
 
-The cloud session cannot reach `wind.nrel.gov` (the connection is refused by the network
-policy, 2026-11-01). MoTUS (Zenodo) is fetched automatically by
-`experiments/p1/motus_fetch.py`. NREL NWTC M5 must be downloaded by you.
+MoTUS (Zenodo) is fetched automatically by `experiments/p1/motus_fetch.py`.
+NREL NWTC M5 is no longer available (NREL renamed NLR, M5 archive removed; user,
+2026-11-01). The moderate/strong source is **WFIP2** (rule R7, `analysis/staged/P1_rules.md`).
 
-## NREL NWTC M5 tower (moderate / strong wind class)
+## WFIP2 sonic towers, Wind Data Hub (CC-BY 4.0)
 
-Portal: https://wind.nrel.gov/MetData/M5Twr (data root
-`https://wind.nrel.gov/MetData/135mData/M5Twr/`). Data are public (NREL NWTC).
+Dataset **`met.z21`** (sonics at 3, 10, 21 m, 20 Hz; site 45.638 N, 120.651 W, grass,
+roughness length 0.015 m). Alternative: **`met.z19`** (3, 10, 17 m). Wind Data Hub:
+https://a2e.energy.gov (free account). Use the **21 m** sonic (`son21m`), or 17 m for met.z19.
 
-**Step 1: instrument list and one sample file (small).**
-1. Download the tower documentation `https://wind.nrel.gov/MetData/Publications/NWTC_135m_MetMasts.pdf`
-   (sonic heights, boom orientation).
-2. Download **one** 20 Hz file, any day, from `.../M5Twr/20Hz/mat/2015/01/05/` (files are
-   10-minute blocks named by date and time, e.g. `..._00_10_00_020.mat`; forum reports
-   say the 23:50 file is missing on many days).
-3. Put both in `data/nrel_m5/sample/` and tell Claude. The next session runs
-   `nrel_m5_convert('data/nrel_m5/sample')` to list the real variable names; nothing about
-   the names is assumed before that.
+Two data levels are needed:
 
-**Step 2: 10-minute statistics for one year (small), to pick days.**
-- Download the M5 **10-minute** data for **2015** (folder `.../M5Twr/10min/` or the
-  portal's "10-minute data" link; one file per day or month). 2015 is the first full year
-  after the March 2014 sonic replacement (NREL forum, "M5 Maintenance Log").
-- Put them in `data/nrel_m5/10min/2015/`. The days are then classified with the Stage P1
-  rules (R1-R4 of `analysis/staged/P1_rules.md`) from the 10-minute mean speed of the sonic
-  closest to 20 m, converted to 20 m.
+| level | content | file pattern | size | use |
+|---|---|---|---|---|
+| **b0** | EddyPro outputs, one 15-min record per row | `met.z21.b0.<yyyymmdd>.000000.son21m.full_output.csv` | ~100 kB / day | classify days (R7) |
+| **00** | raw sonic, 20 Hz, one file per 15 min | `met.z21.00.<yyyymmdd>.<hhmmss>.son21m.dat` | 96 files / day | simulator input |
 
-**Step 3: 20 Hz data only for the selected days.**
-- Claude writes the list of days (all moderate and strong days of the classification, split
-  calibration/dev and test by rule R4) into `data/nrel_m5/days.txt`.
-- Download the 20 Hz `.mat` folders of exactly those days
-  (`.../M5Twr/20Hz/mat/2015/MM/DD/`), about 144 files per day, into
-  `data/nrel_m5/20Hz/2015/MM/DD/`.
-- Conversion: `nrel_m5_convert(day_dir, 'results/nrel_m5/nrel_m5_<yyyy-mm-dd>_<h>m.csv', names)`
-  gives the MoTUS format used by `wind_classify.py` and the simulator.
+**Step 1 (done for 4 days):** b0 sample in `data/wfip2/sample/`.
 
-`data/nrel_m5/` holds raw data: do not commit it (add it to `.gitignore` if needed).
+**Step 2: b0 `son21m.full_output.csv` for the whole period you can get** (all days of
+met.z21; small). Put them in `data/wfip2/b0/`. Then
+`python3 experiments/p1/wfip2_b0_days.py data/wfip2/b0 son21m data/wfip2_days.csv`
+classifies the days and splits them (R4, R7); the list is committed before use.
+Only `full_output.csv` is needed (not essentials, metadata, biomet, .nc, .eddypro).
 
-## A2e / WFIP2 (optional, 10 m sonics)
+**Step 3: level 00 raw files of one day first** (96 `.dat` files of any day, e.g.
+2016-02-16), in `data/wfip2/00/`. Run
+`python3 experiments/p1/wfip2_convert.py inspect <one .dat file>` to check the columns
+(u, v, w, T, qc; 99.99 bad) before converting anything.
 
-Access needs a free account at https://a2e.energy.gov (Wind Data Hub). Not attempted here.
+**Step 4: level 00 for the selected moderate/strong days only** (from `data/wfip2_days.csv`),
+then per day:
+`python3 experiments/p1/wfip2_convert.py day data/wfip2/00 <yyyymmdd> son21m results/wfip2/wfip2_<yyyymmdd>_son21m.csv`
+(MoTUS CSV format, used by `wind_classify.py` and the simulator).
+
+`data/wfip2/` holds raw data: it is not committed (only `.gitkeep`).
+
+Files named "… - Copy …" in the sample are duplicates and are ignored.
