@@ -94,8 +94,7 @@ Cells: wind class {light, moderate} × W {20, 50} × T_cal {20, 40}; per cell, b
   to **14 m/s** (m = 7.91 kg [CB]). With the linear fit it would be 77.57 / 2.74 = 28.3 m/s:
   the bound depends on the drag model, reported as a caveat.
 - **Sweep v ∈ {5, 10, 14} m/s** (ground speed), **20 dev seeds (92101–92120), T_cal = 40 s**,
-  same cells and strategies. For the sweep the controller tilt limit is **45°** (the main
-  v = 5 m/s runs keep 0.6 rad = 34.4°, below it). A seed is **infeasible** at v if its mean
+  same cells and strategies. Controller tilt limit **45°** for all P2 runs (Section 8). A seed is **infeasible** at v if its mean
   airspeed |v u − w̄| exceeds v_max = 14.7 m/s (counted, not flown).
 - Caveat: CB's drag fit comes from flights in 6–8.5 m/s winds; at 14 m/s D2 is extrapolated.
 - The pass rule (Section 4) applies to v = 5 m/s; the sweep is reported only.
@@ -120,3 +119,23 @@ for the main run.
 
 `analysis/staged/P2.md` (report), `checks/check_p2.m` (statistics from `results/p2_*.mat`),
 `experiments/p2/` (runner), figure script in `figures/`. Results not committed.
+
+## 8. Revision 2 (during coding, before any P2 simulation)
+
+- The controller limit `tilt_max = 0.6` is **tan(theta)** (horizontal thrust acceleration / g,
+  `p2d_truth_step`), i.e. **31°**, not 0.6 rad as written in Section 5. At 31° the vehicle
+  holds at most sqrt(m g 0.6 / D2_x) = 11.4 m/s airspeed, below the moderate-wind airspeeds of
+  a 5 m/s path in an 8–12 m/s headwind. **All P2 runs (main and sweep) therefore use the PX4
+  limit 45°, tilt_max = tan 45° = 1**, and the **infeasibility rule** (mean airspeed
+  |v u − w̄| > 14.7 m/s: counted, not flown) applies to the main run too.
+- Moderate wind record per seed: day = floor(u_3 · 51) + 1, record = floor(u_2 · n_valid) + 1
+  with u_2, u_3 the simulator's existing wind uniforms (`u_wind(2:3)`, unused in test mode
+  with Dryden); `wind_dir` is EddyPro's from-direction (true North), the mean wind blows
+  toward wind_dir + 180°.
+- Mission flights are longer than the stage 5 flights, so the noise series are drawn for
+  t_loss_max + 450 s: a mission seed's IMU noise differs from the same seed's stage 5 flight
+  (strategies stay paired within P2).
+- The return at the first loss and the re-entry ramp: velocity reversal +v to −v by a
+  minimum-jerk profile over 2 T_ramp = 10 s, constant −v, minimum-jerk stop over T_ramp at the
+  hover point; the turn of L*_return trials uses the same reversal, triggered when the **true**
+  depth reaches d.
