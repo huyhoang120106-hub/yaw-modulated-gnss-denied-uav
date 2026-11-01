@@ -7,3 +7,4 @@ data/wfip2/*
 data/wfip2/sample/*
 !data/wfip2/sample/.gitkeep
 __pycache__/
+figures/*.png
