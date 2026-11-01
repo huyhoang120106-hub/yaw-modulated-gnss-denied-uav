@@ -139,3 +139,17 @@ for the main run.
   minimum-jerk profile over 2 T_ramp = 10 s, constant −v, minimum-jerk stop over T_ramp at the
   hover point; the turn of L*_return trials uses the same reversal, triggered when the **true**
   depth reaches d.
+
+## 9. Revision 3 (after a code smoke test, before any P2 dev run)
+
+A 70 s smoke flight (seed 92101, Dryden, W = 20 m, T_cal = 5 s; not a P2 result) showed
+that the reversal alone (+v to −v over 10 s) keeps the vehicle about 10 s in the zone, so
+with T_true of 9–15 s many out-and-back trials fail even at d ≈ 0. Rules added:
+- The bisection first flies **d = 0** (turn when the vehicle reaches the edge). If it is
+  violated, **L*_return = 0**; otherwise the bisection runs on [0, L*_cross] as before.
+- **Floors for the ratio:** L*_cross >= v × 1 s (as before); **L*_return is floored at the
+  bisection resolution 2 m** in log r. The number of seeds with L* = 0 is reported per
+  strategy and cell; ties (both at the floor) give log r = 0 and are dropped by the test.
+- The reversal profile stays as in revision 2 (2 T_ramp, DESIGN); the turn depth d is the
+  true depth at the turn trigger, the overshoot (about 0.34 v · 2 T_ramp = 17 m at 5 m/s) is
+  reported.
