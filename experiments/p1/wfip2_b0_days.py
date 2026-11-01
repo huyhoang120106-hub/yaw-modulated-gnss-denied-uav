@@ -1,4 +1,4 @@
-"""Stage P1, WFIP2: day classification and split from the b0 EddyPro outputs (rule R7,
+"""Stage P1, WFIP2: day classification and split from the b0 EddyPro outputs (rules R7, R8,
 analysis/staged/P1_rules.md). Reads met.z2?.b0.<yyyymmdd>.000000.<sonic>.full_output.csv
 (15-min records; copies named '... - Copy' and biomet files are ignored).
 Usage: python3 wfip2_b0_days.py <dir> <sonic, e.g. son21m> <out csv>
@@ -18,6 +18,7 @@ REC = 15*60*20     # records per 15-min block at 20 Hz
 VALID_MIN = 0.9    # R3
 SEG_MIN = 48       # R7: 12 h of 15-min blocks
 BAD = -9000.0      # EddyPro missing value is -9999
+VAR_MIN = 1e-4     # R8: frozen sonic, u_var + v_var below this [m^2/s^2]
 
 
 def main(d, sonic, out):
@@ -30,7 +31,8 @@ def main(d, sonic, out):
         i, u = h.index('wind_speed'), h.index('used_records')
         ws = np.array([float(x[i]) for x in rec])
         used = np.array([float(x[u]) for x in rec])
-        ok = (ws > BAD) & (ws < 99.99) & (used >= VALID_MIN*REC)
+        var = np.array([float(x[h.index('u_var')]) + float(x[h.index('v_var')]) for x in rec])
+        ok = (ws > BAD) & (ws < 99.99) & (used >= VALID_MIN*REC) & (var >= VAR_MIN)
         m = ws[ok]
         dd = {'day': re.search(r'\.b0\.(\d{8})\.', f).group(1), 'n_seg': int(ok.sum())}
         if m.size:

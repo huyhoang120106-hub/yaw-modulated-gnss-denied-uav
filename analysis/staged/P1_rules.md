@@ -99,3 +99,13 @@ CC-BY 4.0: `met.z21` (sonics 3 / 10 / 21 m, 20 Hz)**, alternative `met.z19` (3 /
   15-min mean; >= 48 valid segments (12 h) to classify, else "short".
 - Split: R4 alternating rule per class. The list is committed before any use of the days.
 - Duplicated files named "… - Copy …" and biomet files are ignored.
+
+## R8. WFIP2 frozen-sonic records (added before the WFIP2 list is committed or used)
+
+A first pass of R7 on the 328 b0 days (2016-02-15 … 2017-01-28) showed days whose 15-min
+means barely change (e.g. 2017-01-11: 8.5487 m/s all day) with horizontal variance
+u_var + v_var ~ 1e-8 m²/s²: a frozen sonic (winter; likely icing). Rule: a 15-min record is
+**invalid if u_var + v_var < 1e-4 m²/s²** (horizontal std below 0.01 m/s). **CHECK value**:
+the variances have a gap, 973 of 30 974 records are below 1e-5 and 974 below 1e-3, so any
+threshold in [1e-5, 1e-3] gives the same result. The rest of R7 is unchanged. The list is
+produced by the script with R8 and committed before use.
