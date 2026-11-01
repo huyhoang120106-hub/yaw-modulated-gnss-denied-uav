@@ -51,3 +51,16 @@ It replaces `PLAN.md` (2026-10-13) as the research direction.
 - INSANE: later, when P5 needs it.
 - WDH account: the user has one; the 20 Hz download is done when `WDH_USER` / `WDH_PASS`
   are set in the environment (a new session picks them up).
+
+## 2026-11-01: P2 outcome changed to safe zone length L* (user)
+
+- Option 1 of `analysis/staged/P2_feasibility.md`: the zone length 200–1500 m was only an
+  example. Outcome per seed: **L*_cross** (straight) and **L*_return** (in and back).
+  Main comparison L*(S2)/L*(S1), paired, Wilcoxon α = 0.05; secondary L*(S2)/L*(O3); main
+  figure P(L* ≥ L) for S1, S2, O3. Criteria: `analysis/staged/P2_criteria.md`.
+- **v_max = 23.3 m/s (airspeed)** for the speed sweep (5 m/s to v_max), computed from
+  datasheet values: T-Motor MN505-S KV320 with P20*6 at 24 V and 100 % throttle, 5372 gf
+  per motor ([TM], store.tmotor.com goods.php?id=698, read 2026-10-27; `config/p3_params.m`),
+  m = 7.91 kg and D2_x = 0.36 (CB Table II and drag model): T_max = 210.7 N, T/W = 2.72,
+  tilt 68.4°, v = sqrt(m g tan 68.4° / 0.36) = 23.3 m/s (26.5 m/s with D2_y = 0.28).
+  No reserve thrust for control is kept (bound). Sweep grid v ∈ {5, 10, 15, 20} m/s.
