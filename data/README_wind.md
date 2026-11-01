@@ -25,16 +25,21 @@ met.z21; small). Put them in `data/wfip2/b0/`. Then
 classifies the days and splits them (R4, R7); the list is committed before use.
 Only `full_output.csv` is needed (not essentials, metadata, biomet, .nc, .eddypro).
 
-**Step 3: level 00 raw files of one day first** (96 `.dat` files of any day, e.g.
-2016-02-16), in `data/wfip2/00/`. Run
-`python3 experiments/p1/wfip2_convert.py inspect <one .dat file>` to check the columns
-(u, v, w, T, qc; 99.99 bad) before converting anything.
+**Step 3–4: level 00 raw 20 Hz files (rule R9).** The Hub data are public, but downloads
+need a free Wind Data Hub account (https://wdh.energy.gov). Two ways:
 
-**Step 4: level 00 for the selected moderate/strong days only** (from `data/wfip2_days.csv`),
-then per day:
-`python3 experiments/p1/wfip2_convert.py day data/wfip2/00 <yyyymmdd> son21m results/wfip2/wfip2_<yyyymmdd>_son21m.csv`
-(MoTUS CSV format, used by `wind_classify.py` and the simulator).
+- **In the cloud session (preferred):** add two environment variables in the cloud environment
+  settings (session title bar -> environment menu -> Edit): `WDH_USER` and `WDH_PASS` (your
+  Hub login). A new session picks them up. Never paste the password into the chat. Claude then
+  runs `python3 experiments/p1/wfip2_fetch.py get data/wfip2/00 results/wfip2 plan data/wfip2_days.csv`.
+- **On your machine:** `pip install doe-dap-dl numpy`, then the same command from the repo
+  root (it prompts for the login), then push `results/wfip2/*.csv` (about 26 MB per day; zip
+  them) to the `data-wfip2` branch.
 
-`data/wfip2/` holds raw data: it is not committed (only `.gitkeep`).
+The R9 selection is 16 calibration days only (format check 2016-02-23, 10 moderate, 5
+strong): `python3 experiments/p1/wfip2_fetch.py plan data/wfip2_days.csv`. Test days are not
+fetched before P6.
 
-Files named "… - Copy …" in the sample are duplicates and are ignored.
+Raw format (Hub metadata, checked on its example file): 12 comma-separated columns, u in
+column 9, v in column 10, +u = wind from the east, +v = wind from the north; 18 000 rows per
+15-min file.

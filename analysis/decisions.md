@@ -24,3 +24,18 @@ It replaces `PLAN.md` (2026-10-13) as the research direction.
   The other mentions of "NREL M5" / "NREL days" in PLAN_v3 (sections 4 P1–P6, 5, 6, 7) are
   left as written and **read as WFIP2**.
 - Rule R7 in `analysis/staged/P1_rules.md`; instructions in `data/README_wind.md`.
+
+## 2026-11-01: P1 gate passed conditionally; WFIP2 raw format corrected
+
+- No 20 Hz WFIP2 series yet (only the 15-min b0 product). Options were put to the user;
+  the user answered "tự làm đi" (do it yourself), taken as approval of the recommended option:
+  - **P1 gate: conditional pass.** Light wind: MoTUS 20 Hz measured. Moderate/strong: WFIP2
+    b0 calibration days give the measured 15-min mean and turbulence variance; until the 20 Hz
+    files arrive, P2 may use Dryden turbulence driven by these measured statistics, as PLAN_v3
+    P2 allows ("or Dryden if P1 failed"). P2 results for these classes are labelled
+    "Dryden calibrated to measured statistics", not "measured wind".
+  - **Condition:** the 20 Hz level-00 files of the R9 calibration days must be in hand before
+    P4a (spectra for the bound) and P2's moderate/strong class is then re-run on measured wind.
+    Test days are fetched only before P6.
+- Raw format: the Hub metadata and example file give u, v in columns 9, 10 (12 columns, no qc);
+  the converter follows the Hub (rule R9).

@@ -109,3 +109,16 @@ u_var + v_var ~ 1e-8 m²/s²: a frozen sonic (winter; likely icing). Rule: a 15-
 the variances have a gap, 973 of 30 974 records are below 1e-5 and 974 below 1e-3, so any
 threshold in [1e-5, 1e-3] gives the same result. The rest of R7 is unchanged. The list is
 produced by the script with R8 and committed before use.
+
+## R9. WFIP2 level-00 format and the days fetched before P6 (added before any 00 download)
+
+- **Format correction.** The Wind Data Hub metadata of `wfip2/met.z21.00` and its example file
+  (`met.z18.00.20160424.093000.son03m.dat`) show 12 comma-separated columns, no header:
+  year, month, day, hour, minute, second, ms, record number, **u (col 9), v (col 10)**, w, T [degC];
+  18 000 rows per 15 min; "+u = wind from the east, +v = wind from the north". There is no
+  qc column; the earlier description (u, v, w, T, qc in columns 1–5) does not match the
+  Hub's own description. `wfip2_convert.py` follows the Hub; ±99.99 is still treated as bad.
+- **Days fetched before P6** (calibration/dev only; no test day before P6):
+  2016-02-23 (format check, a calibration moderate day), **10 calibration moderate days**
+  at evenly spaced ranks of their median 15-min mean (`wfip2_fetch.py plan`), and **all 5
+  calibration strong days**.
