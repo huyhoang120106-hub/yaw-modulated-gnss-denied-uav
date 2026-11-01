@@ -1,7 +1,9 @@
 # Stage P2 criteria: pre-entry recalibration (C), safe zone length L*
 
 Committed **before any P2 code or simulation** (user, 2026-11-01, option 1 of
-`P2_feasibility.md`). Plan: `analysis/PLAN_v3.md` P2, amended here as instructed by the user:
+`P2_feasibility.md`). **Revision 1** (user review, same day, before any code): tilt limit
+and v_max (Section 5), main T_cal (Section 4), test seeds (Section 1), L*_return
+monotonicity check (Section 3), run order (Section 6). Plan: `analysis/PLAN_v3.md` P2, amended here as instructed by the user:
 the zone length (200–1500 m) was only an example; the outcome is the safe zone length **L***
 per seed, not a crossing count.
 
@@ -12,10 +14,11 @@ per seed, not a crossing count.
 | simulator | 2D `wpn_simulate` + a mission option (to be written after this commit; off = flight unchanged, test) |
 | estimator | **E0-std, frozen at 87b4e69** (`wpn_e0_std`, 33 states, consider states, take-off sweeps); estimator wind/gust settings never read the truth wind (MoTUS and WFIP2 runs use the same E0 settings) |
 | platform | SK8 (CB) + Pixhawk 4 sensors, G1 drift WORST, main drag case (drawn per seed) |
-| seeds | **dev 92101–92150** (N = 50); no calibration or test seed |
+| seeds (development) | **dev 92101–92150** (N = 50), with the calibration days below; all criteria checks, the timing, the monotonicity check and the speed sweep use dev seeds only |
+| seeds (TEST) | **95001–95200 (N = 200)**, a new range (not dev 92101–92200, not calibration 94001–94200, not the escape-v2 / P6 test range 93201–93400); wind: the **test days** (MoTUS 6 frozen days of 069bf6c; WFIP2 50 moderate test days of `data/wfip2_days.csv`). Run **only after the pipeline is locked** (code and this file frozen at a recorded commit after the dev run) and after the user's OK on the runtime. **Paper numbers come from the test run**; dev numbers are development only |
 | W | {20, 50} m; violation = navigation error \|x_true − x_hat\| > W/2 while GNSS is denied (as T_true, stages 2–5), checked at 1 Hz |
 | path | straight, course North, heading held at psi0 = 0 except during the S2 sweep; ground speed v |
-| main speed | **v = 5 m/s** (DESIGN, the WP-R/WP-S path speed) |
+| main speed | **v = 5 m/s** (DESIGN, the WP-R/WP-S path speed; equals the PX4 default cruise speed MPC_XY_CRUISE = 5 m/s [PX4 parameter reference]) |
 | t_loss | first zone entry, U[120, 600] s as before, unknown to the vehicle |
 | light wind | MoTUS 20 Hz measured, **calibration/dev days** of `data/motus_days.csv` (56 days: 3 v1 + 53), random start as `wpn_wind_data` |
 | moderate wind | **Dryden driven by WFIP2 b0 measurements** of the **51 calibration moderate days** (`data/wfip2_days.csv`): one valid 15-min record drawn per seed (day uniform, record uniform among valid ones); truth mean wind = that record's `wind_speed` and `wind_dir` (from-direction, true North), sigma_u = sqrt((u_var + v_var)/2), held for the flight; L_u from MIL-F-8785C at 20 m as before. Labelled "Dryden calibrated to measured statistics", not "measured wind" (`analysis/decisions.md`). Re-run on WFIP2 20 Hz before P4a |
@@ -49,8 +52,13 @@ Measured from the entry used by the strategy (S0: t_loss; S1, S2, O*: the re-ent
   violation (the longest zone the vehicle crosses straight without violation).
 - **L*_return:** the largest turn depth d such that going in to true depth d, turning back
   (minimum-jerk reversal, T_ramp each way) and flying back to s < s_e has no violation.
-  Found by bisection on d in [0, L*_cross] to 2 m, each trial a branch from the entry state,
-  assuming the violation-free depths form an interval (checked: the found d is re-flown).
+  **Monotonicity check first** (before the main run): on 3 dev seeds (92101–92103), light
+  wind, both W, T_cal = 40 s, strategies S1 and S2, every depth d = 10, 20, … m up to
+  L*_cross is flown. If the violation-free depths form an interval [0, d*] in every case,
+  L*_return is found by **bisection** on d in [0, L*_cross] to 2 m (the found d is re-flown).
+  If any case is not monotone, **L*_return = the smallest violated depth on the 10 m grid**
+  (scan d = 10, 20, … m until the first violation), for every seed and strategy. The check
+  result and the chosen definition are written to `P2.md` before the main run.
 - Resolution and censoring: a violation at the first 1 Hz sample gives L* = v × 1 s (floor);
   each branch is cut at **300 s** after the entry (L* censored, counted and reported).
 - Also logged: wind error, tilt / b_a error (as stage 5b) at the entry; T_true.
@@ -62,9 +70,10 @@ Cells: wind class {light, moderate} × W {20, 50} × T_cal {20, 40}; per cell, b
 - **Main:** ratio r_i = L*(S2)_i / L*(S1)_i, paired by seed. **Wilcoxon signed-rank test** on
   log r_i, two-sided, **α = 0.05** (ties log r = 0 dropped, Pratt not used). Reported: median
   ratio, Hodges–Lehmann estimate and its 95 % CI (exact or normal approximation), p.
-- **PASS(C):** for at least one T_cal, in **every** cell (2 wind classes × 2 W) and for
-  **both L*_cross and L*_return**: median r > 1 and p < 0.05. Anything else: FAIL (cause
-  hypotheses only).
+- **PASS(C)** is decided on **T_cal = 40 s (main)**: in **every** cell (2 wind classes × 2 W)
+  and for **both L*_cross and L*_return**: median r > 1 and p < 0.05. Anything else: FAIL
+  (cause hypotheses only). **T_cal = 20 s is secondary**: reported with the same statistics,
+  it cannot make P2 pass (chosen instead of α = 0.025 per T_cal).
 - **Secondary:** L*(S2)/L*(O3) per seed (fraction of the oracle gain reached), median and
   95 % bootstrap CI (2000 resamples, `rand_stream`); same for O1, O2; L*(S1)/L*(S0).
 - **Main figure:** survival curves P(L* ≥ L) versus L for S1, S2, O3 (and S0), one panel
@@ -72,25 +81,40 @@ Cells: wind class {light, moderate} × W {20, 50} × T_cal {20, 40}; per cell, b
 
 ## 5. Speed sensitivity
 
-- **v_max = 23.3 m/s airspeed** (datasheet-based, `analysis/decisions.md`): full thrust
-  4 × 5.372 kgf ([TM] MN505-S KV320, P20*6, 24 V, 100 % throttle) against m = 7.91 kg and
-  D2_x = 0.36 ([CB]): tilt acos(m g / T_max) = 68.4°, level-flight airspeed
-  sqrt(m g tan 68.4° / D2_x).
-- **Sweep v ∈ {5, 10, 15, 20} m/s** (ground speed), same seeds, cells and strategies. A
-  seed is **infeasible** at v if its mean airspeed |v u − w̄| exceeds v_max (counted, not
-  flown). For v > 5 m/s the controller tilt limit (0.6 rad, DESIGN) is raised to the
-  thrust limit 68.4° (otherwise the vehicle cannot hold v); v = 5 m/s keeps 0.6 rad.
-- Caveat: CB's drag fit comes from their flights; above that speed range D2 is extrapolated.
-- The pass rule (Section 4) applies to **v = 5 m/s**; the sweep is reported (ratios, p,
-  survival curves).
+- **Tilt limit: PX4 MPC_TILTMAX_AIR, default 45°** ("Maximum tilt angle in air. Absolute
+  maximum for all velocity or acceleration controlled modes", [PX4 parameter reference],
+  docs.px4.io/main/en/advanced_config/parameter_reference, read 2026-11-01). The full-thrust
+  tilt 68.4° is not used (no control margin). At 45° the level-flight thrust is
+  m g / cos 45° = 109.7 N, 52 % of the [TM] maximum 210.7 N.
+- **Drag units:** CB Sec. IV-B fit two models separately; the quadratic-only fit
+  f = −D2 |v_r| v_r, **D2 in N s²/m²**, D2 = diag(0.36, 0.28, 0.35), had the lower wind RMSE
+  (CB Tables VI vs VIII) and is the truth model (`config/params_default.m`); the linear-only
+  fit is D1 = diag(2.74, 1.44, 2.67) N s/m.
+- **v_max = sqrt(m g tan 45° / D2_x) = sqrt(77.57 / 0.36) = 14.7 m/s airspeed**, rounded down
+  to **14 m/s** (m = 7.91 kg [CB]). With the linear fit it would be 77.57 / 2.74 = 28.3 m/s:
+  the bound depends on the drag model, reported as a caveat.
+- **Sweep v ∈ {5, 10, 14} m/s** (ground speed), **20 dev seeds (92101–92120), T_cal = 40 s**,
+  same cells and strategies. For the sweep the controller tilt limit is **45°** (the main
+  v = 5 m/s runs keep 0.6 rad = 34.4°, below it). A seed is **infeasible** at v if its mean
+  airspeed |v u − w̄| exceeds v_max = 14.7 m/s (counted, not flown).
+- Caveat: CB's drag fit comes from flights in 6–8.5 m/s winds; at 14 m/s D2 is extrapolated.
+- The pass rule (Section 4) applies to v = 5 m/s; the sweep is reported only.
 
-## 6. Runtime estimate (before running)
+## 6. Run order and runtime
 
-Stage 5: ~190 s per flight in Octave (4 cores). Per seed and wind class: 1 shared prefix
-(t_loss ≤ 600 s) + S0 + return/hover branches + re-entry branches (S1, S2, O1–O3 per T_cal,
-W) with bisection (~6 trials of ≤ 2 L*_cross / v each). Estimate at v = 5 m/s: ~10–15 min
-per seed and class, ~5–6 h for the main runs on 4 cores; the sweep about 3 × more. The exact
-figure is measured on 2 seeds before the full run and reported.
+1. **Timing:** 2 dev seeds, one per wind class, full strategy set; the measured time per seed
+   is written to `P2.md`.
+2. **Monotonicity check** (Section 3), 3 dev seeds; definition of L*_return fixed in `P2.md`.
+3. **Main run, v = 5 m/s:** dev seeds 92101–92150, both wind classes, all strategies, both
+   T_cal, both W; `check_p2` gives PASS / FAIL.
+4. **Speed sweep only if the main run PASSES:** v ∈ {5, 10, 14}, 20 dev seeds, T_cal = 40 s.
+5. **Pipeline lock** (recorded commit), then the **TEST run** (95001–95200, test days) after
+   the user's OK on the runtime.
+
+Estimate before timing: Stage 5 needed ~190 s per flight in Octave on 4 cores; per seed and
+class one shared prefix (t_loss ≤ 600 s) plus the branches (S0, return/hover, S1, S2, O1–O3
+per T_cal and W, with ~6 bisection trials of ≤ 2 L*_cross / v each): ~10–15 min, i.e. ~5–6 h
+for the main run.
 
 ## 7. Files
 

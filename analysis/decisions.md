@@ -64,3 +64,18 @@ It replaces `PLAN.md` (2026-10-13) as the research direction.
   m = 7.91 kg and D2_x = 0.36 (CB Table II and drag model): T_max = 210.7 N, T/W = 2.72,
   tilt 68.4°, v = sqrt(m g tan 68.4° / 0.36) = 23.3 m/s (26.5 m/s with D2_y = 0.28).
   No reserve thrust for control is kept (bound). Sweep grid v ∈ {5, 10, 15, 20} m/s.
+
+## 2026-11-01: P2 criteria revision 1 (user review, before any P2 code)
+
+- **Tilt limit for the speed sweep: PX4 MPC_TILTMAX_AIR default 45°** [PX4 parameter
+  reference, read 2026-11-01]; the full-thrust tilt 68.4° is not used (no control margin).
+  **v_max = sqrt(m g tan 45° / D2_x) = 14.7 m/s airspeed -> 14 m/s.** This **supersedes the
+  23.3 m/s** entry above. D2 is CB's quadratic-only fit in N s²/m² (linear fit would give
+  28.3 m/s; caveat). Sweep v ∈ {5, 10, 14} m/s, 20 dev seeds, T_cal = 40 s, only if the main
+  run passes.
+- **P2 PASS on T_cal = 40 s**; T_cal = 20 s secondary.
+- **New TEST seed range 95001–95200** for P2 (paper numbers), with the MoTUS and WFIP2 test
+  days; run only after the pipeline is locked and after the user's OK. It does not overlap
+  dev 92101–92200, calibration 94001–94200 or the P6 range 93201–93400.
+- L*_return: 10 m grid monotonicity check on 3 dev seeds first; non-monotone -> smallest
+  violated depth on the grid.
