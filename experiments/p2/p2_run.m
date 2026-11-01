@@ -1,0 +1,65 @@
+function p2_run(part, nparts, tag, cls, seeds, cfg)
+%P2_RUN Stage P2 mission flights (analysis/staged/P2_criteria.md), one file per seed.
+%   P2_RUN(part, nparts, tag, cls, seeds, cfg): seeds(part:nparts:end); cls 'light' (MoTUS
+%   20 Hz, calibration/dev days of data/motus_days.csv) or 'moderate' (Dryden driven by the
+%   WFIP2 b0 calibration moderate records, results/p2/wfip2_cal_moderate.csv); cfg fields
+%   override the mission defaults below (v, W, T_cal, return_mode, ...). Writes
+%   results/p2/<tag>_<cls>_<seed>.mat; existing files are skipped (resume).
+root = add_project_paths();
+for d = {'wpr', 'wps', 'wpn', 'wpt', 'wpc2', 'wpc3'}
+    addpath(fullfile(root, 'experiments', d{1}));
+end
+p = params_default();
+w = wpr_params(p);
+n = wpn_params(p);
+c0 = sk8_px4_params(p);
+[p, w] = wpn_sk8px4(p, w, c0, 'WORST');
+opt = wpn_e0_std(struct('methods', {{'N2'}}, 'drag_u', NaN), c0, n);   % E0-std, frozen at 87b4e69
+M = struct('v', 5, ...             % [m/s] DESIGN main path speed (= PX4 MPC_XY_CRUISE default)
+    'tilt_max', tan(pi/4), ...     % [-] SOURCE: PX4 MPC_TILTMAX_AIR default 45 deg (criteria rev. 2)
+    'W', [20 50], 'T_cal', [20 40], ...   % [m], [s] criteria
+    'horizon', 300, ...            % [s] criteria, branch cut after the entry
+    'T_extra', 450, ...            % [s] NUMERIC: noise drawn for t_loss_max + this
+    'va_max', 14.7, ...            % [m/s] criteria rev. 1, v_max airspeed
+    'tol', 2, 'grid', 10, 'return_mode', 'bisect', 'oracles', true, ...
+    'reenter_max', 30);            % [s] NUMERIC: time allowed to reach the edge after the ramp
+if nargin > 5
+    f = fieldnames(cfg);
+    for i = 1:numel(f)
+        M.(f{i}) = cfg.(f{i});
+    end
+end
+opt.mission = M;
+switch cls
+    case 'light'
+        T = textscan(fileread(fullfile(root, 'data', 'motus_days.csv')), '%s %s %f %f %f %f %f %s', ...
+            'Delimiter', ',', 'HeaderLines', 1);
+        dd = T{1}(strncmp(T{8}, 'calibration', 11));
+        mf = fullfile(root, 'results', 'wpn_motus');
+        opt.wind_data = wpn_wind_data(cellfun(@(x) fullfile(mf, ['motus_' x '_anem7.csv']), dd, 'UniformOutput', false));
+    case 'moderate'
+        T = textscan(fileread(fullfile(root, 'results', 'p2', 'wfip2_cal_moderate.csv')), '%s %f %f %f', 'Delimiter', ',');
+        [days, ~, ix] = unique(T{1});
+        rec = cell(numel(days), 1);
+        for i = 1:numel(days)
+            rec{i} = [T{2}(ix == i), T{3}(ix == i)*pi/180, T{4}(ix == i)];
+        end
+        opt.wind_stats = struct('days', {days}, 'rec', {rec});
+    otherwise
+        error('p2_run:cls', 'Unknown class %s.', cls);
+end
+seeds = seeds(part:nparts:end);
+for sd = seeds(:).'
+    f = fullfile(root, 'results', 'p2', sprintf('%s_%s_%d.mat', tag, cls, sd));
+    if exist(f, 'file')
+        continue;
+    end
+    t0 = tic;
+    r = wpn_simulate(p, w, n, sd, 'test', opt);
+    r.wall = toc(t0);
+    r.cls = cls;
+    r.cfg = M;
+    save(f, 'r', '-v7');
+    fprintf('p2 %s %s seed %d: %.0f s\n', tag, cls, sd, r.wall);
+end
+end

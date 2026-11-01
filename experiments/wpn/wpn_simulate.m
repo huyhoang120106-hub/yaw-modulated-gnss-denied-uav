@@ -63,6 +63,18 @@ function out = wpn_simulate(p, w, n, seed, mode, opt)
 %     (Dryden: the true mean; measured: its last 10 s mean), gust state = the rest of the
 %     instantaneous true wind; 'tilt_ba': tilt and the effective accelerometer bias (turn-on
 %     + thermal + f_z cross-axis term); 'vel': velocity. out.res.N2 is unchanged.
+%   opt.mission (test mode, method N2 with opt.e0_aug; stage P2, analysis/staged/P2_criteria.md):
+%     struct v, tilt_max (tan of the tilt limit), W, T_cal, horizon, T_extra, va_max, tol, grid,
+%     return_mode ('none', 'bisect', 'grid', 'grid_full'), oracles, reenter_max. GNSS is denied
+%     while the true along-track position is at or beyond the entry edge s_e (true position at
+%     t_loss). Returns out.mis (MISSION_RUN): safe zone lengths L*_cross and L*_return for S0
+%     (from t_loss) and, per W and T_cal, S1 / S2 (turn back at the first loss, hover with GNSS
+%     for T_cal, heading held / alternating sweep, re-enter) and the oracles O1-O3 on the S1
+%     re-entry state. Absent: flight unchanged.
+%   opt.wind_stats (test mode, stage P2 moderate class): struct days, rec (cell of [speed,
+%     from-direction rad, sigma_u] rows of measured 15-min records); one record per seed
+%     (day from u_wind(3), record from u_wind(2)) sets the Dryden truth mean wind and sigma_u;
+%     the estimator keeps its nominal gust settings.
 %   Truth diagnostics (stage 1a; absent = off, flight unchanged): opt.truth_no_scale = true
 %     removes the accelerometer and gyro scale-factor and cross-axis errors from the truth
 %     (drawn as before, then zeroed); opt.truth_wind_movmean = T [s] replaces the measured
@@ -90,6 +102,9 @@ if train
     T_draw = n.T_train;
 else
     T_draw = n.t_loss_range(2) + n.outage;
+    if isfield(opt, 'mission') && ~isempty(opt.mission)
+        T_draw = n.t_loss_range(2) + opt.mission.T_extra;   % mission branches outlast the outage
+    end
 end
 nkd = round(T_draw/dt);
 
@@ -187,6 +202,19 @@ if ~train && isfield(opt, 'wind_data')
     C.wbar = zeros(2, 1);
     C.sig = 0;
     C.wsrc = struct('file', W.files{iday}, 'start', s0, 'fs', W.fs);
+end
+if ~train && isfield(opt, 'wind_stats') && ~isempty(opt.wind_stats)
+    % stage P2 moderate class: Dryden truth driven by one measured 15-min record (WFIP2 b0)
+    Ws = opt.wind_stats;
+    iday = floor(u_wind(3)*numel(Ws.rec)) + 1;
+    Rr = Ws.rec{iday};
+    irec = floor(u_wind(2)*size(Rr, 1)) + 1;
+    chi_w = Rr(irec, 2) + pi;       % the record gives the from-direction
+    C.wbar = Rr(irec, 1)*[cos(chi_w); sin(chi_w)];
+    C.Rw = [cos(chi_w), -sin(chi_w); sin(chi_w), cos(chi_w)];
+    C.sig = Rr(irec, 3);
+    C.wsrc = struct('day', Ws.days{iday}, 'record', irec, 'speed', Rr(irec, 1), 'dir_from', Rr(irec, 2), ...
+        'sigma', Rr(irec, 3));
 end
 C.V_min = n.V_min;
 C.V_band = n.V_band;
@@ -316,6 +344,17 @@ if C.pre.on
     C.pre.psi_end = yaw_policy('alternating', opt.pre_sweep, C.psi0, C.pre.amp, C.pre.rate);
 end
 C.wb = w;
+C.mis.on = ~train && isfield(opt, 'mission') && ~isempty(opt.mission);
+if C.mis.on
+    C.wb.V = opt.mission.v;
+    C.cm.tilt_max = opt.mission.tilt_max;
+    C.mis.v = opt.mission.v;
+    C.mis.T_ramp = w.T_ramp;
+    C.mis.T_rev = 2*w.T_ramp;
+    C.mis.amp = p.yaw.amp;
+    C.mis.rate = p.yaw.rate;
+    C.mis.k_hor = round(opt.mission.horizon/dt);
+end
 if isfield(opt, 'nn')
     C.nn = opt.nn;
 end
@@ -375,6 +414,11 @@ S.am = acc0;
 S.av = zeros(2, 1);
 S.diverged = NaN;
 S.n_skip = 0;
+if C.mis.on
+    S.mis = struct('s_e', Inf, 't_sw', Inf, 'seg', zeros(0, 5), 'sweep', [], 'stop', '', 'W', NaN, ...
+        'k_entry', NaN, 'k_hor', Inf, 'turn_d', Inf, 'turned', false, 'out_seen', false, 'result', '', ...
+        'L', NaN, 't_viol', NaN);
+end
 
 if train
     ns = floor(nk/C.n_s);
@@ -409,6 +453,23 @@ else
         else
             S.nees.bg_true(:, 1) = ie.bg0 + C.bser(:, 1);
         end
+    end
+    if C.mis.on
+        wm = C.wbar;
+        if ~isempty(C.wd)
+            wm = mean(C.wd, 2);
+        end
+        va = norm(opt.mission.v*[cos(C.wb.course); sin(C.wb.course)] - wm);
+        out = struct('seed', seed, 'mode', mode, 't_loss', t_loss, 't_det', k_det*dt, 'airspeed', va, ...
+            'infeasible', va > opt.mission.va_max);
+        out.params = struct('u_drag', u_drag, 'wbar', C.wbar, 'w_mean', wm, 'sigma_u', C.sig, 'psi0', C.psi0);
+        if isfield(C, 'wsrc')
+            out.params.wind_source = C.wsrc;
+        end
+        if ~out.infeasible
+            out.mis = mission_run(S, C, opt.mission);
+        end
+        return;
     end
     abl = {};
     if isfield(opt, 'loss_ablate')
@@ -495,6 +556,9 @@ for k = S.k + 1:k_end
                 ref(8) = 0;
             end
         end
+        if C.mis.on && t0 >= S.mis.t_sw
+            ref = mis_ref(t0, S.mis, C);
+        end
     end
     xh = S.x;
     emc = em;
@@ -536,6 +600,9 @@ for k = S.k + 1:k_end
         [S.xt, f_body, S.wg] = wpn_truth_step(S.xt, w_cmd, C.wbar, C.Rw, S.D, tm, [], wsub);
     end
     S.fb = f_body;
+    if C.mis.on && k == C.k_loss
+        S.mis.s_e = S.xt(1);        % zone entry edge: the true along-track position at t_loss
+    end
     dT = C.dT_end*min(max((t1 - C.t_loss)/C.duration, 0), 1);
     [sg, sa] = imu_sigma(f_body, C);
     [gyro, acc] = p2d_imu(w_cmd, f_body, ie, dT, sg*C.Ngyro(:, k), sa*C.Nacc(:, k));
@@ -554,7 +621,7 @@ for k = S.k + 1:k_end
     S.beta = C.a_beta*S.beta + C.s_beta*C.Nbeta(:, k);
     mag = wrap_pi(S.xt(7) + C.d_psi + C.s_mag*C.Nmag(k));
     zg = [];
-    if k < C.k_loss && mod(k, ge) == 0
+    if mod(k, ge) == 0 && (k < C.k_loss || (C.mis.on && S.xt(1) < S.mis.s_e))
         zg = S.xt(1:2) + S.beta + C.s_gnss*C.Ngnss(:, k);
     end
     if C.adapt_R
@@ -692,6 +759,12 @@ for k = S.k + 1:k_end
             S.log.dth(j) = norm(S.dth);
         end
     end
+    if C.mis.on && ~isempty(S.mis.stop)
+        [S, done] = mis_check(S, C, k);
+        if done
+            return;
+        end
+    end
 end
 end
 
@@ -734,12 +807,237 @@ switch what
         S.x(15:16) = wt - wl;
     case 'tilt_ba'
         S.x(5:6) = S.xt(5:6);
-        S.x(8:9) = C.ie.ba0(1:2) + S.bam + C.ie.Sa(1:2, 3)*S.fb(3);   % dT = 0 at t_loss
+        dT = C.dT_end*min(max((S.k*C.dt - C.t_loss)/C.duration, 0), 1);   % 0 at t_loss
+        S.x(8:9) = C.ie.ba0(1:2) + C.ie.ca(1:2)*dT + S.bam + C.ie.Sa(1:2, 3)*S.fb(3);
     case 'vel'
         S.x(3:4) = S.xt(3:4);
     case 'all'
         S = loss_reset(loss_reset(loss_reset(S, C, 'wind'), C, 'tilt_ba'), C, 'vel');
     otherwise
         error('wpn_simulate:ablate', 'Unknown ablation ''%s''.', what);
+end
+end
+
+function R = mission_run(S, C, M)
+% Stage P2 mission (analysis/staged/P2_criteria.md): S0 from t_loss; per W the return at the
+% first loss and the hover; per T_cal the S1 / S2 re-entries and the oracles on the S1 state.
+dt = C.dt;
+v = C.mis.v;
+Tr = C.mis.T_ramp;
+Tv = C.mis.T_rev;
+T0 = advance(S, C.k_loss, 'N2', C);
+R = struct('t_loss', C.t_loss, 's_e', T0.mis.s_e, 'W', M.W, 'T_cal', M.T_cal);
+for iW = 1:numel(M.W)
+    R.S0(iW) = lstar(T0, C, M, M.W(iW));
+end
+Td = advance(T0, C.k_det, 'N2', C);
+t_det = C.k_det*dt;
+r0 = cur_ref(t_det, Td, C);
+R.s_e_hat = Td.x(1);                % edge learned at the first loss (estimate at detection)
+names = {'S1', 'S2', 'O1', 'O2', 'O3'};
+oracle = {'', '', 'wind', 'tilt_ba', 'all'};
+for iW = 1:numel(M.W)
+    W = M.W(iW);
+    s_h = R.s_e_hat - (v*Tr/2 + W/2);
+    B = Td;
+    B.mis.seg = [t_det, r0(1), r0(3), -v, Tv];
+    B.mis.t_sw = t_det;
+    s_rev = r0(1) + r0(3)*Tv + (-v - r0(3))*Tv/2;
+    t_dec = t_det + Tv + (s_rev - (s_h + v*Tr/2))/v;
+    B.mis.seg(end + 1, :) = [t_dec, s_h + v*Tr/2, -v, 0, Tr];
+    t_h0 = t_dec + Tr;
+    k_h0 = round(t_h0/dt);
+    B = advance(B, k_h0, 'N2', C);
+    R.ret(iW) = struct('t_h0', t_h0, 's_h', s_h, 'regained', B.xt(1) < B.mis.s_e);
+    for ic = 1:numel(M.T_cal)
+        Tc = M.T_cal(ic);
+        for is = 1:2
+            E = B;
+            E.mis.seg(end + 1, :) = [t_h0 + Tc, s_h, 0, v, Tr];
+            if is == 2
+                E.mis.sweep = [t_h0, t_h0 + Tc];
+            end
+            E.mis.stop = 'reenter';
+            E.mis.out_seen = false;
+            E = advance(E, k_h0 + round((Tc + Tr + M.reenter_max)/dt), 'N2', C);
+            entered = strcmp(E.mis.result, 'entered');
+            E.mis.stop = '';
+            E.mis.result = '';
+            for io = 1:5
+                if ~((is == 1 && io ~= 2) || (is == 2 && io == 2)) || (io > 2 && ~M.oracles)
+                    continue;               % S1 run: S1 and the oracles; S2 run: S2
+                end
+                nm = names{io};
+                if ~entered
+                    r = lstar_none();
+                elseif io <= 2
+                    r = lstar(E, C, M, W);
+                else
+                    r = lstar(loss_reset(E, C, oracle{io}), C, M, W);
+                end
+                r.err = entry_err(E, C);
+                r.entered = entered;
+                R.(nm)(iW, ic) = r;
+            end
+        end
+    end
+end
+end
+
+function o = lstar(E, C, M, W)
+% L*_cross (straight from the entry E) and L*_return (out-and-back trials) for corridor W.
+kE = E.k;
+B = mis_branch(E, C, W, Inf);
+B.mis.stop = 'cross';
+B = advance(B, B.mis.k_hor, 'N2', C);
+o = lstar_none();
+o.Lc = B.mis.L;
+o.Lc_cens = strcmp(B.mis.result, 'censored');
+o.T_true = B.mis.t_viol - kE*C.dt;
+o.diverged = B.diverged;
+tr = zeros(0, 3);
+switch M.return_mode
+    case 'bisect'
+        lo = 0;
+        hi = o.Lc;
+        [ok, ce] = trial(E, C, W, 0);   % turn at the entry (criteria revision 3)
+        tr(end + 1, :) = [0 ok ce];
+        if ~ok
+            hi = 0;
+        end
+        while hi - lo > M.tol
+            d = (lo + hi)/2;
+            [ok, ce] = trial(E, C, W, d);
+            tr(end + 1, :) = [d ok ce]; %#ok<AGROW>
+            if ok
+                lo = d;
+            else
+                hi = d;
+            end
+        end
+        o.Lr = lo;
+    case {'grid', 'grid_full'}
+        d = M.grid;
+        while d <= ceil(o.Lc/M.grid)*M.grid
+            [ok, ce] = trial(E, C, W, d);
+            tr(end + 1, :) = [d ok ce]; %#ok<AGROW>
+            if ~ok && isnan(o.Lr)
+                o.Lr = d;           % smallest violated depth on the grid
+                if strcmp(M.return_mode, 'grid')
+                    break;
+                end
+            end
+            d = d + M.grid;
+        end
+end
+o.trials = tr;
+o.Lr_cens = any(tr(:, 3) == 1);
+end
+
+function o = lstar_none()
+o = struct('Lc', NaN, 'Lc_cens', false, 'T_true', NaN, 'diverged', NaN, 'Lr', NaN, 'Lr_cens', false, ...
+    'trials', zeros(0, 3), 'err', [], 'entered', false);
+end
+
+function [ok, ce] = trial(E, C, W, d)
+% Out-and-back to true depth d from the entry E: ok if GNSS is regained without violation.
+B = mis_branch(E, C, W, d);
+B.mis.stop = 'trial';
+B = advance(B, B.mis.k_hor, 'N2', C);
+ok = strcmp(B.mis.result, 'regained');
+ce = strcmp(B.mis.result, 'censored');
+end
+
+function B = mis_branch(E, C, W, d)
+B = E;
+B.mis.W = W;
+B.mis.k_entry = E.k;
+B.mis.k_hor = E.k + C.mis.k_hor;
+B.mis.turn_d = d;
+B.mis.turned = false;
+B.mis.result = '';
+B.mis.L = NaN;
+B.mis.t_viol = NaN;
+end
+
+function e = entry_err(E, C)
+% Errors at the entry: wind (mean + gust state vs truth), tilt, effective accelerometer bias.
+dT = C.dT_end*min(max((E.k*C.dt - C.t_loss)/C.duration, 0), 1);
+ba = C.ie.ba0(1:2) + C.ie.ca(1:2)*dT + E.bam + C.ie.Sa(1:2, 3)*E.fb(3);
+e = struct('wind', norm(E.x(13:14) + E.x(15:16) - (C.wbar + E.wg)), 'tilt', norm(E.x(5:6) - E.xt(5:6)), ...
+    'ba', norm(E.x(8:9) - ba), 'nav', norm(E.x(1:2) - E.xt(1:2)));
+end
+
+function [S, done] = mis_check(S, C, k)
+% Stop rules of the mission branches (after step k).
+M = S.mis;
+done = false;
+t1 = k*C.dt;
+inz = S.xt(1) >= M.s_e;
+switch M.stop
+    case 'reenter'
+        if ~inz
+            M.out_seen = true;
+        elseif M.out_seen
+            M.result = 'entered';
+            done = true;
+        end
+    case {'cross', 'trial'}
+        if isfinite(M.turn_d) && ~M.turned && S.xt(1) - M.s_e >= M.turn_d
+            r = cur_ref(t1, S, C);
+            M.seg(end + 1, :) = [t1, r(1), r(3), -C.mis.v, C.mis.T_rev];
+            M.t_sw = min(M.t_sw, t1);
+            M.turned = true;
+        end
+        if inz && k > M.k_entry && mod(k - M.k_entry, C.n_log) == 0 && norm(S.xt(1:2) - S.x(1:2)) > M.W/2
+            M.result = 'violation';
+            M.L = S.xt(1) - M.s_e;
+            M.t_viol = t1;
+            done = true;
+        elseif strcmp(M.stop, 'trial') && M.turned && ~inz
+            M.result = 'regained';
+            done = true;
+        elseif k >= M.k_hor
+            M.result = 'censored';
+            M.L = S.xt(1) - M.s_e;
+            done = true;
+        end
+end
+S.mis = M;
+end
+
+function ref = cur_ref(t, S, C)
+if t >= S.mis.t_sw
+    ref = mis_ref(t, S.mis, C);
+else
+    ref = wpr_reference(t, C.qb, C.wb, Inf);
+end
+end
+
+function ref = mis_ref(t, M, C)
+% Mission reference along the path (course North): minimum-jerk velocity segments
+% [t0, s0, v_a, v_b, T]; heading psi0, alternating sweep inside M.sweep.
+i = find(M.seg(:, 1) <= t, 1, 'last');
+g = M.seg(i, :);
+tau = t - g(1);
+T = g(5);
+dv = g(4) - g(3);
+if tau < T
+    x = tau/T;
+    s = g(2) + g(3)*tau + dv*T*(2.5*x^4 - 3*x^5 + x^6);
+    sd = g(3) + dv*(10*x^3 - 15*x^4 + 6*x^5);
+    sdd = dv/T*(30*x^2 - 60*x^3 + 30*x^4);
+else
+    s = g(2) + g(3)*T + dv*T/2 + g(4)*(tau - T);
+    sd = g(4);
+    sdd = 0;
+end
+ref = zeros(8, 1);
+ref(1) = s;
+ref(3) = sd;
+ref(5) = sdd;
+ref(7) = C.psi0;
+if ~isempty(M.sweep) && t >= M.sweep(1) && t < M.sweep(2)
+    [ref(7), ref(8)] = yaw_policy('alternating', t - M.sweep(1), C.psi0, C.mis.amp, C.mis.rate);
 end
 end

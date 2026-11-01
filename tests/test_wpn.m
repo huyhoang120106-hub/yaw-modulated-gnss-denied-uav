@@ -292,3 +292,17 @@ b = wpn_simulate(p, w, nq, 92101, 'test', o);
 psi_end = yaw_policy('alternating', 10, p.proto2d.psi0, p.yaw.amp, p.yaw.rate);
 assert(isequaln(a.pre.xt(:, 1:20), b.pre.xt(:, 1:20)) && abs(b.pre.xt(7, 26) - p.proto2d.psi0) > 0.5);
 assert(abs(wrap_pi(b.pre.xt(7, end) - psi_end)) < 0.3 && isfield(b.res_abl, 'all') && all(isfinite(b.res_abl.all.x_hat(:))));
+
+%% Mission mode (stage P2): GNSS denied beyond the edge, regained on the return; branches flown
+nq = n;
+nq.t_loss_range = [60 60];
+c = sk8_px4_params(p);
+[pc, wc] = wpn_sk8px4(p, w, c);
+o = wpn_e0_std(struct('methods', {{'N2'}}), c, n);
+o.mission = struct('v', 5, 'tilt_max', 1, 'W', 50, 'T_cal', 3, 'horizon', 20, 'T_extra', 150, 'va_max', 14.7, ...
+    'tol', 10, 'grid', 10, 'return_mode', 'none', 'oracles', true, 'reenter_max', 30);
+r = wpn_simulate(pc, wc, nq, 92101, 'test', o);
+m = r.mis;
+assert(~r.infeasible && m.ret.regained && m.S1.entered && m.S2.entered && m.O3.entered);
+assert(isfinite(m.S0.Lc) && m.S0.Lc > 0 && isfinite(m.S1.Lc) && isfinite(m.O3.Lc) && abs(m.s_e_hat - m.s_e) < 5);
+assert(m.S1.Lc ~= m.S2.Lc || m.S1.err.tilt ~= m.S2.err.tilt);   % the sweep changes the S2 branch
