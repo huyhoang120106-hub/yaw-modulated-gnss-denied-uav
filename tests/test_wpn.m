@@ -278,3 +278,17 @@ for i = 1:numel(f)
     assert(isequaln(a.res.N2.(f{i}), b.res.N2.(f{i})));
 end
 assert(all(isfinite(b.res.N2.x_hat_s(:))) && all(isfinite(b.res.N2.Ppp_s(:))) && ~isequal(b.res.N2.x_hat_s, b.res.N2.x_hat));
+
+%% Pre-entry sweep (stage 5b): sweeps only inside [t_loss - T_cal, t_loss], heading then held; 'all' oracle
+nq = n;
+nq.t_loss_range = [30 30];
+nq.outage = 3;
+nq.log_tau = 0:3;
+o = struct('methods', {{'N2'}}, 'log_pre', true);
+a = wpn_simulate(p, w, nq, 92101, 'test', o);
+o.pre_sweep = 10;
+o.loss_ablate = {'all'};
+b = wpn_simulate(p, w, nq, 92101, 'test', o);
+psi_end = yaw_policy('alternating', 10, p.proto2d.psi0, p.yaw.amp, p.yaw.rate);
+assert(isequaln(a.pre.xt(:, 1:20), b.pre.xt(:, 1:20)) && abs(b.pre.xt(7, 26) - p.proto2d.psi0) > 0.5);
+assert(abs(wrap_pi(b.pre.xt(7, end) - psi_end)) < 0.3 && isfield(b.res_abl, 'all') && all(isfinite(b.res_abl.all.x_hat(:))));

@@ -53,6 +53,9 @@ function out = wpn_simulate(p, w, n, seed, mode, opt)
 %   opt.shadow_fej = true (stage 5, with opt.e0_aug): a shadow FEJ copy of E0 (WPS_EKF_STEP_FEJ)
 %     runs on the same sensor data (E0-std stays in the loop) and is logged after t_loss
 %     (res.<method>.x_hat_s, Ppp_s). Without it the flight and its outputs are unchanged.
+%   opt.pre_sweep = T_cal [s] (test mode, stage 5b, scenario: the entry time t_loss is known):
+%     alternating +/-p.yaw.amp sweeps at p.yaw.rate in [t_loss - T_cal, t_loss] with GNSS on;
+%     from t_loss on the heading is held at the value reached at t_loss (no return yaw).
 %   opt.loss_ablate (test mode, method N2, stage 3): cell of 'wind', 'tilt_ba', 'vel'. The
 %     shared stack is split at k_loss (the same flight); for each entry an extra N2 branch
 %     starts at t_loss with E0's estimate of those states set to the truth, P unchanged
@@ -305,6 +308,13 @@ if C.cal.on
     C.cal.t0 = q.traj.t_start;
     C.cal.t1 = C.cal.t0 + opt.cal_sweep*4*C.cal.amp/C.cal.rate;
 end
+C.pre.on = isfield(opt, 'pre_sweep') && ~isempty(opt.pre_sweep) && opt.pre_sweep > 0;
+if C.pre.on
+    C.pre.t0 = t_loss - opt.pre_sweep;
+    C.pre.amp = p.yaw.amp;
+    C.pre.rate = p.yaw.rate;
+    C.pre.psi_end = yaw_policy('alternating', opt.pre_sweep, C.psi0, C.pre.amp, C.pre.rate);
+end
 C.wb = w;
 if isfield(opt, 'nn')
     C.nn = opt.nn;
@@ -476,6 +486,14 @@ for k = S.k + 1:k_end
         ref = wpr_reference(t0, C.qb, C.wb, Inf);
         if C.cal.on && t0 >= C.cal.t0 && t0 < C.cal.t1
             [ref(7), ref(8)] = yaw_policy('alternating', t0 - C.cal.t0, C.psi0, C.cal.amp, C.cal.rate);
+        end
+        if C.pre.on && t0 >= C.pre.t0
+            if t0 < C.t_loss
+                [ref(7), ref(8)] = yaw_policy('alternating', t0 - C.pre.t0, C.psi0, C.pre.amp, C.pre.rate);
+            else
+                ref(7) = C.pre.psi_end;
+                ref(8) = 0;
+            end
         end
     end
     xh = S.x;
@@ -719,6 +737,8 @@ switch what
         S.x(8:9) = C.ie.ba0(1:2) + S.bam + C.ie.Sa(1:2, 3)*S.fb(3);   % dT = 0 at t_loss
     case 'vel'
         S.x(3:4) = S.xt(3:4);
+    case 'all'
+        S = loss_reset(loss_reset(loss_reset(S, C, 'wind'), C, 'tilt_ba'), C, 'vel');
     otherwise
         error('wpn_simulate:ablate', 'Unknown ablation ''%s''.', what);
 end
