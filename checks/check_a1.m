@@ -3,6 +3,9 @@ function R = check_a1()
 %   Needs results/p2/main_*.mat (P2 dev) and results/a1/motus_floor.csv (EMPIRICAL_FLOOR.PY).
 root = add_project_paths();
 addpath(fullfile(root, 'bound'));
+for d = {'wpr', 'wpn'}
+    addpath(fullfile(root, 'experiments', d{1}));
+end
 p = params_default();
 n = wpn_params(p);
 v = 5;
