@@ -79,3 +79,21 @@ It replaces `PLAN.md` (2026-10-13) as the research direction.
   dev 92101–92200, calibration 94001–94200 or the P6 range 93201–93400.
 - L*_return: 10 m grid monotonicity check on 3 dev seeds first; non-monotone -> smallest
   violated depth on the grid.
+
+## 2026-11-02: direction after A1b–A1e (user approved)
+
+- **(C) yaw-sweep recalibration dropped** (P2 FAIL; P2_diagnosis, A1b).
+- Paper claims: (1) the coupled wind–IMU PCRB is the limit; (2) the usual filter (E0-std)
+  reaches 45–63 % of it, for reasons inside the filter; (3) a filter designed to the bound's
+  model gets close to it. Secondary: speed law (A2), IMU regime map (A3).
+- Order: **B1** 2D robustness to model mismatch → **B2** real PX4 logs (P5) → **B3** 3D
+  (6-DoF truth of P3D Step 1) → **B4** frozen test run → B5 secondary results.
+- PLAN_v3 itself stays as approved; these changes are recorded here for the advisor.
+
+## 2026-11-02: defect found in A1d / A1e (before B1)
+
+The A1d shadow and A1e in-loop linear filter took the drag coefficient from
+`a1b_params` = **the truth D2** (`p.drag.D2`), while E0-std uses D2 × (1 + 0.15 u) drawn per
+seed. The A1d criteria said the shadow uses "only E0's own knowledge": not true for the drag
+coefficient. **The A1d / A1e gains (19–32 % shadow, 32–54 % in the loop) are therefore
+optimistic.** B1 first repeats A1e with the linear filter given E0's drag coefficient.
