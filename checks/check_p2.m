@@ -149,7 +149,8 @@ if ~ties
     cdf = cumsum(f);
     w = round(Wp);
     pl = cdf(w + 1);
-    pu = 1 - [0, cdf](w + 1);
+    c0 = [0, cdf];
+    pu = 1 - c0(w + 1);
     p = min(1, 2*min(pl, pu));
     kc = find(cdf > 0.025, 1) - 1;  % critical value: P(W+ <= kc - 1) <= 0.025
     kc = max(kc, 1);

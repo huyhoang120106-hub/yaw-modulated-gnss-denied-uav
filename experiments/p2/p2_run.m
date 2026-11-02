@@ -58,6 +58,13 @@ if isfield(M, 'shadow') && isequal(M.shadow, true)
     M.shadow = struct('base', Ps, 'consider', [18 19 22:25], 't_s', 60, ...
         'control', isfield(M, 'shadow_control') && M.shadow_control, ...   % A1e: in the loop
         'e0_drag', isfield(M, 'e0_drag') && M.e0_drag);                    % B1: E0's drag model
+    if isfield(M, 'relin')
+        M.shadow.relin = M.relin;       % stage B1-diag: 'loss' | 'nl'
+        M.shadow.T_rl = 1;              % [s] NUMERIC: operating-point refresh period (criteria)
+    end
+    if isfield(M, 'law_linear') && M.law_linear
+        M.shadow.base.D1 = p.drag.linear_fit.D1(1:2, 1:2);   % stage B1-diag V3 (oracle): truth's linear law
+    end
 end
 opt.mission = M;
 switch cls

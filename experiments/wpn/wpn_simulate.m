@@ -79,6 +79,9 @@ function out = wpn_simulate(p, w, n, seed, mode, opt)
 %     opt.mission.shadow.control = true (stage A1e): from t_s the controller uses the linear
 %     filter's position, velocity, tilt and wind (heading and drag scale from E0).
 %   opt.mission.shadow.e0_drag = true (stage B1): the linear filter takes E0's drag model at t_s.
+%   opt.mission.shadow.relin = 'loss' | 'nl', T_rl [s] (stage B1-diag): operating-point refresh
+%     at t_loss, or drag at the current estimate each block with a refresh every T_rl;
+%     shadow.base.D1 set: the filter's drag law is linear (oracle V3).
 %   opt.truth_drag = 'linear' (stage B1): the truth uses CB's linear drag fit (estimators keep
 %     their quadratic model).
 %   opt.wind_stats (test mode, stage P2 moderate class): struct days, rec (cell of [speed,
@@ -377,6 +380,14 @@ if C.lin.on
     C.lin.n_l = round(C.lin.base.dt/dt);
     C.lin.ctrl = isfield(opt.mission.shadow, 'control') && opt.mission.shadow.control;
     C.lin.e0_drag = isfield(opt.mission.shadow, 'e0_drag') && opt.mission.shadow.e0_drag;
+    C.lin.relin = '';
+    if isfield(opt.mission.shadow, 'relin') && ~isempty(opt.mission.shadow.relin)
+        C.lin.relin = opt.mission.shadow.relin;     % stage B1-diag: 'loss' or 'nl'
+    end
+    C.lin.n_rl = 1;
+    if isfield(opt.mission.shadow, 'T_rl')
+        C.lin.n_rl = round(opt.mission.shadow.T_rl/C.lin.base.dt);   % refresh period in blocks
+    end
 end
 if isfield(opt, 'nn')
     C.nn = opt.nn;
@@ -1106,6 +1117,9 @@ end
 
 function S = lin_step(S, C, k, gyro, acc, zg)
 % Stage A1d shadow: the A1c linear filter (d) on the simulator's sensor readings (50 Hz blocks).
+% Stage B1-diag: C.lin.relin '' (as A1e / B1), 'loss' (one refresh of the operating point at
+% the first block after t_loss), 'nl' (drag at the current airspeed estimate each block, refresh
+% every C.lin.n_rl blocks); C.lin.base.D1 set: linear drag law (oracle V3).
 t1 = k*C.dt;
 L = S.lin;
 if ~L.on
@@ -1119,24 +1133,11 @@ if ~L.on
     if C.lin.e0_drag
         P.D2 = C.em.drag.D2(1:2, 1:2)*diag(S.x(22:23));   % stage B1: E0's drag model, not the truth's
     end
-    L.Mpre = a1b_model(P, false);
-    L.Mpost = a1b_model(P, true);
-    va = P.v0 - P.wbar;
-    L.f0 = -P.D2*(norm(va)*va)/P.m;     % nominal horizontal specific force
-    th0 = -L.f0/P.g;
-    L.v0 = P.v0;
-    L.th0 = th0;
-    L.w0 = P.wbar;
-    rw = P.wbar/max(norm(P.wbar), eps);
-    if norm(P.wbar) < eps
-        rw = [1; 0];
-    end
-    L.Rw = [rw, [-rw(2); rw(1)]];       % mean-wind frame of the gust (as A1B_MODEL)
-    L.Cg = L.Mpre.Cg;
+    L = lin_point(L, P);
     x = zeros(L.Mpre.n, 1);
     x(1:2) = S.x(1:2) - ref(1:2);
     x(3:4) = S.x(3:4) - P.v0;
-    x(5:6) = S.x(5:6) - th0;
+    x(5:6) = S.x(5:6) - L.th0;
     x(7:8) = S.x(8:9);
     x(11:12) = [-S.x(11); S.x(10)];     % tilt-rate gyro bias at heading 0
     x(18:19) = S.x(22:23) - 1;
@@ -1150,6 +1151,8 @@ if ~L.on
     L.u = zeros(2, 1);
     L.cnt = 0;
     L.gnss = [];
+    L.nblk = 0;
+    L.post = false;
 end
 L.acc = L.acc + acc;
 L.u = L.u + [-gyro(2); gyro(1)];
@@ -1158,15 +1161,36 @@ if ~isempty(zg)
     L.gnss = zg;
 end
 if L.cnt == C.lin.n_l
+    post = k > C.k_loss;
+    L.nblk = L.nblk + 1;
+    if (strcmp(C.lin.relin, 'loss') && post && ~L.post) || ...
+            (strcmp(C.lin.relin, 'nl') && mod(L.nblk, C.lin.n_rl) == 0)
+        L = lin_refresh(L, cur_ref(t1, S, C));
+    end
+    L.post = post;
     M = L.Mpre;
-    if k > C.k_loss
+    if post
         M = L.Mpost;
     end
     dtl = C.lin.n_l*C.dt;
+    nl = strcmp(C.lin.relin, 'nl');
+    e = zeros(2, 1);
+    if nl
+        e = lin_nlres(L, L.x);          % drag beyond first order at the current estimate
+    end
     x = M.Phi*L.x;
+    x(3:4) = x(3:4) + e*dtl;
     x(5:6) = x(5:6) + L.u/L.cnt*dtl;    % gyro tilt rate (input)
     P = M.Phi*L.P*M.Phi.' + M.Qd;
-    [x, P] = lin_upd(x, P, (L.acc/L.cnt - L.f0) - M.Ha*x, M.Ha, M.Ra, C.lin.consider);
+    Ha = M.Ha;
+    e = zeros(2, 1);
+    if nl
+        [e, A] = lin_nlres(L, x);
+        Ha(:, 3:4) = A/L.m;
+        Ha(:, 13:15) = -A/L.m*L.Rw*L.Cg;
+        Ha(:, 16:17) = -A/L.m;
+    end
+    [x, P] = lin_upd(x, P, (L.acc/L.cnt - L.f0) - M.Ha*x - e, Ha, M.Ra, C.lin.consider);
     if ~isempty(L.gnss)
         r = cur_ref(t1, S, C);
         [x, P] = lin_upd(x, P, L.gnss - r(1:2) - M.Hg*x, M.Hg, M.Rg, C.lin.consider);
@@ -1179,6 +1203,71 @@ if L.cnt == C.lin.n_l
     L.gnss = [];
 end
 S.lin = L;
+end
+
+function L = lin_point(L, P)
+% Operating point of the linear filter: models, nominal specific force, tilt, wind frame.
+L.Pcur = P;
+L.Mpre = a1b_model(P, false);
+L.Mpost = a1b_model(P, true);
+va = P.v0 - P.wbar;
+L.f0 = lin_drag(P, va);             % nominal horizontal specific force
+L.th0 = -L.f0/P.g;
+L.v0 = P.v0;
+L.w0 = P.wbar;
+L.m = P.m;
+rw = P.wbar/max(norm(P.wbar), eps);
+if norm(P.wbar) < eps
+    rw = [1; 0];
+end
+L.Rw = [rw, [-rw(2); rw(1)]];       % mean-wind frame of the gust (as A1B_MODEL)
+L.Cg = L.Mpre.Cg;
+L.A0 = lin_jac(P, va);
+end
+
+function L = lin_refresh(L, ref)
+% Stage B1-diag: new operating point at the reference velocity and the filter's own mean-wind
+% estimate; deviations re-expressed about it, covariance kept.
+x = L.x;
+v = L.v0 + x(3:4);
+th = L.th0 + x(5:6);
+P = L.Pcur;
+P.v0 = ref(3:4);
+P.wbar = L.w0 + x(16:17);
+L = lin_point(L, P);
+x(3:4) = v - L.v0;
+x(5:6) = th - L.th0;
+x(16:17) = 0;
+L.x = x;
+end
+
+function f = lin_drag(P, va)
+% Horizontal specific force of the filter's drag law (quadratic, or linear when P.D1 is set).
+if isfield(P, 'D1') && ~isempty(P.D1)
+    f = -P.D1*va/P.m;
+else
+    f = -P.D2*(norm(va)*va)/P.m;
+end
+end
+
+function A = lin_jac(P, va)
+% Drag force Jacobian d(drag)/d(v_a) of the filter's law (as A1B_MODEL).
+if isfield(P, 'D1') && ~isempty(P.D1)
+    A = -P.D1;
+else
+    s = norm(va);
+    A = -P.D2*(s*eye(2) + (va*va.')/max(s, eps));
+end
+end
+
+function [e, A] = lin_nlres(L, x)
+% Drag at the airspeed estimate of x minus its first-order model about the operating point;
+% A = Jacobian at the estimate.
+w = L.w0 + x(16:17) + L.Rw*L.Cg*x(13:15);
+va = L.v0 + x(3:4) - w;
+va0 = L.v0 - L.w0;
+e = lin_drag(L.Pcur, va) - L.f0 - L.A0/L.m*(va - va0);
+A = lin_jac(L.Pcur, va);
 end
 
 function [x, P] = lin_upd(x, P, nu, H, R, consider)

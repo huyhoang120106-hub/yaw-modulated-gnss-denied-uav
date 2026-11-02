@@ -344,3 +344,23 @@ assert(isequaln([b2.mis.S0.L_lin], [b1.mis.S0.L_lin]) && isequaln([b2.mis.S0.Lc]
 o.mission.shadow.e0_drag = true;
 b3 = wpn_simulate(pc, wc, nq, 92101, 'test', o);
 assert(all(isfinite([b3.mis.S0.L_lin])) && ~isequaln([b3.mis.S0.L_lin, b3.mis.S0.Lc], [b1.mis.S0.L_lin, b1.mis.S0.Lc]));
+
+%% Operating-point refresh, nonlinear drag, linear law (stage B1-diag): empty relin = the B1 run
+o.mission.shadow.relin = '';
+b4 = wpn_simulate(pc, wc, nq, 92101, 'test', o);
+assert(isequaln([b4.mis.S0.L_lin, b4.mis.S0.Lc], [b3.mis.S0.L_lin, b3.mis.S0.Lc]));
+o.mission.shadow.T_rl = 1;
+for v = {'loss', 'nl'}
+    o.mission.shadow.relin = v{1};
+    b5 = wpn_simulate(pc, wc, nq, 92101, 'test', o);
+    assert(all(isfinite([b5.mis.S0.L_lin])) && all([b5.mis.S0.L_lin] > 0));
+end
+assert(~isequaln([b5.mis.S0.L_lin, b5.mis.S0.Lc], [b3.mis.S0.L_lin, b3.mis.S0.Lc]));
+o.mission.shadow.relin = '';
+o.mission.shadow.base.D1 = pc.drag.linear_fit.D1(1:2, 1:2);
+b6 = wpn_simulate(pc, wc, nq, 92101, 'test', o);
+assert(all(isfinite([b6.mis.S0.L_lin])) && ~isequaln([b6.mis.S0.L_lin], [b3.mis.S0.L_lin]));
+Pl = Ps;
+Pl.D1 = 2*eye(2);
+Ml = a1b_model(Pl, false);
+assert(norm(Ml.Ha(:, 3:4) + Pl.D1/Pl.m) < 1e-12);

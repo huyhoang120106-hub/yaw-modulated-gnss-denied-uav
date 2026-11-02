@@ -8,7 +8,8 @@ function M = a1b_model(P, post)
 %   P fields: g, m, D2 (2x2), v0, wbar, sigma (gust std), L (Dryden scale), V_min,
 %   acc_nd, gyro_nd [densities], q_bg [rad/s/sqrt(s)], gm_sigma, gm_tau, gnss_white, dt,
 %   flags gust_off, imu_off; optional scale_on (stage A1c): 4 more states (22:25), the
-%   horizontal accelerometer scale / cross-axis matrix, entering y_a as S_a f0.
+%   horizontal accelerometer scale / cross-axis matrix, entering y_a as S_a f0. Optional D1
+%   (2x2, stage B1-diag V3): linear drag law D1 v_a instead of the quadratic one.
 n = 21;
 scale = isfield(P, 'scale_on') && P.scale_on;
 if scale
@@ -19,6 +20,11 @@ V = max(norm(va), P.V_min);
 s = norm(va);
 A = -P.D2*(s*eye(2) + (va*va.')/max(s, eps));
 Feps = -P.D2*diag(s*va);
+lin_law = isfield(P, 'D1') && ~isempty(P.D1);
+if lin_law
+    A = -P.D1;                      % stage B1-diag V3: linear drag law D1 v_a (oracle)
+    Feps = -P.D1*diag(va);
+end
 rw = P.wbar/max(norm(P.wbar), eps);
 if norm(P.wbar) < eps
     rw = [1; 0];
@@ -63,6 +69,9 @@ M.Hg(:, 1:2) = eye(2);
 M.Hg(:, 20:21) = eye(2);
 if scale
     f0 = -P.D2*(s*va)/P.m;          % nominal horizontal specific force (drag / m)
+    if lin_law
+        f0 = -P.D1*va/P.m;
+    end
     M.Ha(:, 22:25) = [f0(1) f0(2) 0 0; 0 0 f0(1) f0(2)];
 end
 M.Rg = P.gnss_white^2*eye(2);
