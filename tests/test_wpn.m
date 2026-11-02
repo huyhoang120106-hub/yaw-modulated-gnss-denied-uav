@@ -336,3 +336,11 @@ for iW = 1:2
     assert(isfinite(b1.mis.S0(iW).L_lin) && b1.mis.S0(iW).L_lin > 0);
 end
 assert(~isequaln([b1.mis.S0.Lc], [b.mis.S0.Lc]) || ~isequaln([b1.mis.S0.L_lin], [b.mis.S0.L_lin]));
+
+%% Linear filter with E0's drag model (stage B1): flag off = the A1e run; on: finite, different
+o.mission.shadow.e0_drag = false;
+b2 = wpn_simulate(pc, wc, nq, 92101, 'test', o);
+assert(isequaln([b2.mis.S0.L_lin], [b1.mis.S0.L_lin]) && isequaln([b2.mis.S0.Lc], [b1.mis.S0.Lc]));
+o.mission.shadow.e0_drag = true;
+b3 = wpn_simulate(pc, wc, nq, 92101, 'test', o);
+assert(all(isfinite([b3.mis.S0.L_lin])) && ~isequaln([b3.mis.S0.L_lin, b3.mis.S0.Lc], [b1.mis.S0.L_lin, b1.mis.S0.Lc]));

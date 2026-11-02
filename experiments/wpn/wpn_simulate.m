@@ -78,6 +78,9 @@ function out = wpn_simulate(p, w, n, seed, mode, opt)
 %     opt.mission.shadow_only: only the S0 branches (no return, no re-entry).
 %     opt.mission.shadow.control = true (stage A1e): from t_s the controller uses the linear
 %     filter's position, velocity, tilt and wind (heading and drag scale from E0).
+%   opt.mission.shadow.e0_drag = true (stage B1): the linear filter takes E0's drag model at t_s.
+%   opt.truth_drag = 'linear' (stage B1): the truth uses CB's linear drag fit (estimators keep
+%     their quadratic model).
 %   opt.wind_stats (test mode, stage P2 moderate class): struct days, rec (cell of [speed,
 %     from-direction rad, sigma_u] rows of measured 15-min records); one record per seed
 %     (day from u_wind(3), record from u_wind(2)) sets the Dryden truth mean wind and sigma_u;
@@ -240,6 +243,10 @@ em = wpr_model(p, w, u_drag, u_gust);
 ge = em.gnss_every;
 k_det = ceil(k_loss/ge)*ge;
 tm = p2d_truth_model(p);
+if isfield(opt, 'truth_drag') && strcmp(opt.truth_drag, 'linear')
+    tm.drag.D1 = p.drag.linear_fit.D1(1:2, 1:2);   % stage B1: CB's linear fit as the truth drag
+    tm.drag.D2 = zeros(2);
+end
 
 % --- context ----------------------------------------------------------------------------------
 C.train = train;
@@ -369,6 +376,7 @@ if C.lin.on
     C.lin.t_s = opt.mission.shadow.t_s;
     C.lin.n_l = round(C.lin.base.dt/dt);
     C.lin.ctrl = isfield(opt.mission.shadow, 'control') && opt.mission.shadow.control;
+    C.lin.e0_drag = isfield(opt.mission.shadow, 'e0_drag') && opt.mission.shadow.e0_drag;
 end
 if isfield(opt, 'nn')
     C.nn = opt.nn;
@@ -1108,6 +1116,9 @@ if ~L.on
     P = C.lin.base;
     P.v0 = ref(3:4);
     P.wbar = S.x(13:14) + S.x(15:16);   % E0's wind at t_s: the linearisation point
+    if C.lin.e0_drag
+        P.D2 = C.em.drag.D2(1:2, 1:2)*diag(S.x(22:23));   % stage B1: E0's drag model, not the truth's
+    end
     L.Mpre = a1b_model(P, false);
     L.Mpost = a1b_model(P, true);
     va = P.v0 - P.wbar;
@@ -1129,6 +1140,9 @@ if ~L.on
     x(7:8) = S.x(8:9);
     x(11:12) = [-S.x(11); S.x(10)];     % tilt-rate gyro bias at heading 0
     x(18:19) = S.x(22:23) - 1;
+    if C.lin.e0_drag
+        x(18:19) = 0;                   % E0's drag scale is already in P.D2
+    end
     L.x = x;
     L.P = a1c_prior(P);
     L.on = true;

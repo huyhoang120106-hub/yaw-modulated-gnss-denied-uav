@@ -13,8 +13,25 @@ p = params_default();
 w = wpr_params(p);
 n = wpn_params(p);
 c0 = sk8_px4_params(p);
-[p, w] = wpn_sk8px4(p, w, c0, 'WORST');
+variant = '';
+if nargin > 5 && isfield(cfg, 'variant')
+    variant = cfg.variant;
+    cfg = rmfield(cfg, 'variant');
+end
+c = c0;
+if strcmp(variant, 'head_3')
+    c.mag.heading_noise = c.mag.heading_set(3);   % stage B1c (as stage 5 head_3): truth and E0's R
+end
+[p, w] = wpn_sk8px4(p, w, c, 'WORST');
 opt = wpn_e0_std(struct('methods', {{'N2'}}, 'drag_u', NaN), c0, n);   % E0-std, frozen at 87b4e69
+switch variant
+    case 'Dm'
+        opt.drag_u = -1;                % stage B1d: estimator D2 = truth x 0.85
+    case 'Dp'
+        opt.drag_u = 1;                 % stage B1e: estimator D2 = truth x 1.15
+    case 'lin_drag'
+        opt.truth_drag = 'linear';      % stage B1b
+end
 M = struct('v', 5, ...             % [m/s] DESIGN main path speed (= PX4 MPC_XY_CRUISE default)
     'tilt_max', tan(pi/4), ...     % [-] SOURCE: PX4 MPC_TILTMAX_AIR default 45 deg (criteria rev. 2)
     'W', [20 50], 'T_cal', [20 40], ...   % [m], [s] criteria
@@ -39,7 +56,8 @@ if isfield(M, 'shadow') && isequal(M.shadow, true)
     D = wpn_dryden2(10, Ps.dt, Ps.sigma, Ps.L);
     Ps.P0(13:15, 13:15) = D.P0;
     M.shadow = struct('base', Ps, 'consider', [18 19 22:25], 't_s', 60, ...
-        'control', isfield(M, 'shadow_control') && M.shadow_control);   % A1e: in the loop
+        'control', isfield(M, 'shadow_control') && M.shadow_control, ...   % A1e: in the loop
+        'e0_drag', isfield(M, 'e0_drag') && M.e0_drag);                    % B1: E0's drag model
 end
 opt.mission = M;
 switch cls
