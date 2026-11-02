@@ -45,8 +45,8 @@ Windows are consecutive, non-overlapping. A log is eligible with ≥ 4 eligible 
 ## Logs (dev only)
 
 Candidates from the Flight Review index (as P1 R5): `mav_type == "Quadrotor"`, no simulator
-or HIL airframe, `duration_s ≥ 300`, a GNSS-dependent flight mode; the 200 P1 survey logs
-excluded. Vehicles (`vehicle_uuid`) with ≥ 2 candidate logs, in the order of
+or HIL airframe, **≥ 240 s in AUTO_MISSION** (`flight_mode_durations`, nav_state 3; amendment 1
+below); the 200 P1 survey logs excluded. Vehicles (`vehicle_uuid`) with ≥ 2 candidate logs, in the order of
 `random.Random(92101)`; per vehicle up to 3 logs, earliest first. Download (≤ 300 MB, 6 s
 between requests), screen, keep the window table, delete the log. Stop at **20 vehicles with
 ≥ 2 eligible logs** or **400 downloads**, whichever first. The screened list and the
@@ -96,3 +96,15 @@ within 1 %), and D1 picks the generating form in ≥ 9 of 10 synthetic vehicles 
 | D2 supported | momentum term scaled by thrust in B1g |
 
 Report: `analysis/staged/B2a.md`, then STOP.
+
+## Amendment 1 (2026-11-02, before any B2a log was downloaded)
+
+A pipeline probe on 6 logs **outside the B2a pool** (vehicles with a single candidate log,
+deleted after parsing, not used further) found almost every window rejected for speed
+(hover / slow flight): 4 of 6 logs with 0 eligible windows, the best with 2 of 111. With the
+original candidate rule (`duration_s ≥ 300`, any GNSS mode) the 400-download cap would very
+likely end in "insufficient data". The candidate rule is changed to **≥ 240 s in AUTO_MISSION**
+(4 windows of mission flight: legs and turns, the excitation the window rule needs); 648
+vehicles have ≥ 2 such logs. Nothing else changes (window rule, thresholds, models, rules,
+stopping rule, seed). The probe also confirmed a crashed / inverted log is rejected by the
+tilt rule.
