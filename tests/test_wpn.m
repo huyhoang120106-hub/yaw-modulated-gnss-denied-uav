@@ -325,3 +325,14 @@ for iW = 1:2
     assert(isequaln(a.mis.S0(iW).Lc, b.mis.S0(iW).Lc) && isequaln(a.mis.S0(iW).T_true, b.mis.S0(iW).T_true));
     assert(isfinite(b.mis.S0(iW).L_lin) && b.mis.S0(iW).L_lin > 0);
 end
+
+%% Linear filter in the loop (stage A1e): flag off = the shadow run; on: the flight differs, L_lin finite
+o.mission.shadow.control = false;
+b0 = wpn_simulate(pc, wc, nq, 92101, 'test', o);
+o.mission.shadow.control = true;
+b1 = wpn_simulate(pc, wc, nq, 92101, 'test', o);
+for iW = 1:2
+    assert(isequaln(b0.mis.S0(iW).Lc, b.mis.S0(iW).Lc) && isequaln(b0.mis.S0(iW).L_lin, b.mis.S0(iW).L_lin));
+    assert(isfinite(b1.mis.S0(iW).L_lin) && b1.mis.S0(iW).L_lin > 0);
+end
+assert(~isequaln([b1.mis.S0.Lc], [b.mis.S0.Lc]) || ~isequaln([b1.mis.S0.L_lin], [b.mis.S0.L_lin]));

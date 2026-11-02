@@ -38,7 +38,8 @@ if isfield(M, 'shadow') && isequal(M.shadow, true)
     Ps.scale_on = 1;
     D = wpn_dryden2(10, Ps.dt, Ps.sigma, Ps.L);
     Ps.P0(13:15, 13:15) = D.P0;
-    M.shadow = struct('base', Ps, 'consider', [18 19 22:25], 't_s', 60);
+    M.shadow = struct('base', Ps, 'consider', [18 19 22:25], 't_s', 60, ...
+        'control', isfield(M, 'shadow_control') && M.shadow_control);   % A1e: in the loop
 end
 opt.mission = M;
 switch cls

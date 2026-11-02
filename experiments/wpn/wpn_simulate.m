@@ -76,6 +76,8 @@ function out = wpn_simulate(p, w, n, seed, mode, opt)
 %     unchanged); 'cross' branches then record L_lin, the true depth at the shadow's first
 %     1 Hz violation, and stop when both E0 and the shadow have violated (or at the horizon).
 %     opt.mission.shadow_only: only the S0 branches (no return, no re-entry).
+%     opt.mission.shadow.control = true (stage A1e): from t_s the controller uses the linear
+%     filter's position, velocity, tilt and wind (heading and drag scale from E0).
 %   opt.wind_stats (test mode, stage P2 moderate class): struct days, rec (cell of [speed,
 %     from-direction rad, sigma_u] rows of measured 15-min records); one record per seed
 %     (day from u_wind(3), record from u_wind(2)) sets the Dryden truth mean wind and sigma_u;
@@ -366,6 +368,7 @@ if C.lin.on
     C.lin.consider = opt.mission.shadow.consider;
     C.lin.t_s = opt.mission.shadow.t_s;
     C.lin.n_l = round(C.lin.base.dt/dt);
+    C.lin.ctrl = isfield(opt.mission.shadow, 'control') && opt.mission.shadow.control;
 end
 if isfield(opt, 'nn')
     C.nn = opt.nn;
@@ -576,6 +579,9 @@ for k = S.k + 1:k_end
         end
     end
     xh = S.x;
+    if C.lin.on && C.lin.ctrl && S.lin.on
+        xh = lin_full(S, C, t0);    % stage A1e: the linear filter feeds the controller
+    end
     emc = em;
     emc.drag.D2 = em.drag.D2*diag(xh(22:23));
     switch method
@@ -1107,6 +1113,15 @@ if ~L.on
     va = P.v0 - P.wbar;
     L.f0 = -P.D2*(norm(va)*va)/P.m;     % nominal horizontal specific force
     th0 = -L.f0/P.g;
+    L.v0 = P.v0;
+    L.th0 = th0;
+    L.w0 = P.wbar;
+    rw = P.wbar/max(norm(P.wbar), eps);
+    if norm(P.wbar) < eps
+        rw = [1; 0];
+    end
+    L.Rw = [rw, [-rw(2); rw(1)]];       % mean-wind frame of the gust (as A1B_MODEL)
+    L.Cg = L.Mpre.Cg;
     x = zeros(L.Mpre.n, 1);
     x(1:2) = S.x(1:2) - ref(1:2);
     x(3:4) = S.x(3:4) - P.v0;
@@ -1159,4 +1174,16 @@ x = x + K*nu;
 I = eye(numel(x));
 P = (I - K*H)*P*(I - K*H).' + K*R*K.';
 P = (P + P.')/2;
+end
+
+function xh = lin_full(S, C, t)
+% Stage A1e: E0's state vector with p, v, tilt and wind replaced by the linear filter's.
+L = S.lin;
+r = cur_ref(t, S, C);
+xh = S.x;
+xh(1:2) = r(1:2) + L.x(1:2);
+xh(3:4) = L.v0 + L.x(3:4);
+xh(5:6) = L.th0 + L.x(5:6);
+xh(13:14) = L.w0 + L.x(16:17) + L.Rw*L.Cg*L.x(13:15);
+xh(15:16) = 0;
 end
