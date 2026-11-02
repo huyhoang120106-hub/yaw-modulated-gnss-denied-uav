@@ -31,6 +31,8 @@ P.P0 = diag([10 10, 5 5, 0.1 0.1, p.imu.acc.bias_bound/sqrt(3)*[1 1], c_std*[1 1
     p.imu.gyro.bias_bound/sqrt(3)*[1 1], 0 0 0, 10 10, eps_std*[1 1], p.gnss.sigma_h*[1 1]].^2);
 D = wpn_dryden2(10, P.dt, max(sigma, eps), P.L);
 P.P0(13:15, 13:15) = D.P0;               % stationary gust state (independent of V)
+P.scale_std = p.imu.acc.scale_bound/sqrt(3);   % SOURCE: ICM Table 2 typ +/-2 %, uniform (A1c)
+P.scale_on = 0;
 P.ix_reset_O3 = [3 4 5 6 7 8 13 14 15 16 17];   % O3 sets velocity, tilt, b_a, gust and mean wind
 P.d2r = d2r;
 end

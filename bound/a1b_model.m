@@ -7,8 +7,13 @@ function M = a1b_model(P, post)
 %   Returns M.Phi, M.Qd, M.Ha, M.Ra (accelerometer), M.Hg, M.Rg (GNSS), M.n.
 %   P fields: g, m, D2 (2x2), v0, wbar, sigma (gust std), L (Dryden scale), V_min,
 %   acc_nd, gyro_nd [densities], q_bg [rad/s/sqrt(s)], gm_sigma, gm_tau, gnss_white, dt,
-%   flags gust_off, imu_off.
+%   flags gust_off, imu_off; optional scale_on (stage A1c): 4 more states (22:25), the
+%   horizontal accelerometer scale / cross-axis matrix, entering y_a as S_a f0.
 n = 21;
+scale = isfield(P, 'scale_on') && P.scale_on;
+if scale
+    n = 25;
+end
 va = P.v0 - P.wbar;
 V = max(norm(va), P.V_min);
 s = norm(va);
@@ -19,7 +24,11 @@ if norm(P.wbar) < eps
     rw = [1; 0];
 end
 Rw = [rw, [-rw(2); rw(1)]];
-[Ag, Qg, Cg] = gust(P.sigma, P.L, V);
+Vg = V;
+if isfield(P, 'V_gust') && ~isempty(P.V_gust)
+    Vg = P.V_gust;                  % gust time scale of a filter design (A1c item c)
+end
+[Ag, Qg, Cg] = gust(P.sigma, P.L, Vg);
 F = zeros(n);
 F(1:2, 3:4) = eye(2);
 F(3:4, 3:4) = A/P.m;
@@ -52,6 +61,10 @@ M.Ra = (P.acc_nd^2/P.dt*(1 - P.imu_off) + 1e-12)*eye(2);
 M.Hg = zeros(2, n);
 M.Hg(:, 1:2) = eye(2);
 M.Hg(:, 20:21) = eye(2);
+if scale
+    f0 = -P.D2*(s*va)/P.m;          % nominal horizontal specific force (drag / m)
+    M.Ha(:, 22:25) = [f0(1) f0(2) 0 0; 0 0 f0(1) f0(2)];
+end
 M.Rg = P.gnss_white^2*eye(2);
 M.n = n;
 M.Cg = Cg;

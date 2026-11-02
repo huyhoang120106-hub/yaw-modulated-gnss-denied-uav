@@ -19,7 +19,7 @@ Escape distance: median first 1 Hz passage of |e| > W/2, 200 paths per seed, × 
 
 | test | what | pass |
 |---|---|---|
-| **T7** (unit) | the general evaluator with truth = design and no consider state reproduces `a1b_bound` exactly (same seed) | max abs difference of the escape times = 0 and of the 1 Hz position covariance < 1e-9 relative |
+| **T7** (unit) | the general evaluator with truth = design and no consider state reproduces `a1b_bound` | 1 Hz position covariance equal within 1e-6 relative; median escape times within ±1 s (the evaluator also simulates the truth state, so its random draws differ; revision 1, before any computation) |
 | **T8** (gating) | (a) is still a bound: median S0 / B_(a) ≤ 1.1 for W = 20 and 50 m | holds |
 
 **A1c PASS = T7 and T8.** Reported (not gating): for each item and (d), the median escape
