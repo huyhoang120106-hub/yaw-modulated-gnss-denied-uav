@@ -39,3 +39,11 @@ Criteria: `analysis/staged/A1e_criteria.md`; code and check script committed bef
 Freeze the code at this commit and run the **test** (seeds 95001–95200, MoTUS test days of
 069bf6c, WFIP2 moderate test days of `data/wfip2_days.csv`), E0-std and the in-loop filter,
 S0 branch: 2 estimators × 2 classes × 200 seeds ≈ 800 runs ≈ **7–8 h** on 4 cores.
+
+## Correction (2026-11-02, stage B1)
+
+The A1e linear filter used the **truth** drag coefficient while E0-std used its ±15 % mismatched
+one (`decisions.md`, defect entry), so the gains above were optimistic in principle. Stage B1
+re-ran this setting with E0's drag model in the linear filter (`B1.md`, cell B1a): 89 / 172 m
+(light) and 92 / 163 m (moderate) vs E0 73 / 117 and 65 / 103 m, ratios 1.32–1.53, all
+p ≤ 1e-4. The A1e numbers are essentially unchanged; robustness to other mismatches is in `B1.md`.
