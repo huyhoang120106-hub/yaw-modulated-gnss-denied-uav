@@ -82,6 +82,8 @@ function out = wpn_simulate(p, w, n, seed, mode, opt)
 %   opt.mission.shadow.relin = 'loss' | 'nl', T_rl [s] (stage B1-diag): operating-point refresh
 %     at t_loss, or drag at the current estimate each block with a refresh every T_rl;
 %     shadow.base.D1 set: the filter's drag law is linear (oracle V3).
+%   opt.mission.shadow.mixed = struct(share, V_ref, rD1, rD2) (stage B1g): mixed drag law in the
+%     linear filter, D1 and D2 estimated. opt.truth_drag = struct(share, V_ref): mixed truth.
 %   opt.truth_drag = 'linear' (stage B1): the truth uses CB's linear drag fit (estimators keep
 %     their quadratic model).
 %   opt.wind_stats (test mode, stage P2 moderate class): struct days, rec (cell of [speed,
@@ -246,9 +248,14 @@ em = wpr_model(p, w, u_drag, u_gust);
 ge = em.gnss_every;
 k_det = ceil(k_loss/ge)*ge;
 tm = p2d_truth_model(p);
-if isfield(opt, 'truth_drag') && strcmp(opt.truth_drag, 'linear')
+if isfield(opt, 'truth_drag') && ischar(opt.truth_drag) && strcmp(opt.truth_drag, 'linear')
     tm.drag.D1 = p.drag.linear_fit.D1(1:2, 1:2);   % stage B1: CB's linear fit as the truth drag
     tm.drag.D2 = zeros(2);
+elseif isfield(opt, 'truth_drag') && isstruct(opt.truth_drag)
+    % stage B1g: mixed truth, share s at V_ref of the CB magnitude: D1 = s M V_ref, D2 = (1 - s) M
+    Mt = diag(tm.drag.D2);
+    tm.drag.D1 = diag(opt.truth_drag.share(:).*Mt*opt.truth_drag.V_ref);
+    tm.drag.D2 = diag((1 - opt.truth_drag.share(:)).*Mt);
 end
 
 % --- context ----------------------------------------------------------------------------------
@@ -383,6 +390,10 @@ if C.lin.on
     C.lin.relin = '';
     if isfield(opt.mission.shadow, 'relin') && ~isempty(opt.mission.shadow.relin)
         C.lin.relin = opt.mission.shadow.relin;     % stage B1-diag: 'loss' or 'nl'
+    end
+    C.lin.mixed = isfield(opt.mission.shadow, 'mixed') && isstruct(opt.mission.shadow.mixed);
+    if C.lin.mixed
+        C.lin.mix = opt.mission.shadow.mixed;       % stage B1g: share, V_ref, rD1, rD2
     end
     C.lin.n_rl = 1;
     if isfield(opt.mission.shadow, 'T_rl')
@@ -870,6 +881,15 @@ Tr = C.mis.T_ramp;
 Tv = C.mis.T_rev;
 T0 = advance(S, C.k_loss, 'N2', C);
 R = struct('t_loss', C.t_loss, 's_e', T0.mis.s_e, 'W', M.W, 'T_cal', M.T_cal);
+if C.lin.on && C.lin.mixed && T0.lin.on
+    % stage B1g: drag states of the linear filter at t_loss, with the truth's law (evaluation only)
+    Lt = T0.lin;
+    iD2 = Lt.Mpre.iD2;
+    R.lin_tloss = struct('dD1', Lt.x(18:19), 'sD1', sqrt(diag(Lt.P(18:19, 18:19))), ...
+        'dD2', Lt.x(iD2), 'sD2', sqrt(diag(Lt.P(iD2, iD2))), 'D1n', diag(Lt.Pcur.D1), ...
+        'D2n', diag(Lt.Pcur.D2), 'D1t', diag(C.tm.drag.D1), 'D2t', diag(C.tm.drag.D2), ...
+        'sD1_0', Lt.Pcur.sD1(:), 'sD2_0', Lt.Pcur.sD2(:));
+end
 for iW = 1:numel(M.W)
     R.S0(iW) = lstar(T0, C, M, M.W(iW));
 end
@@ -1133,6 +1153,15 @@ if ~L.on
     if C.lin.e0_drag
         P.D2 = C.em.drag.D2(1:2, 1:2)*diag(S.x(22:23));   % stage B1: E0's drag model, not the truth's
     end
+    if C.lin.mixed
+        % stage B1g: E0's drag magnitude at V_ref split by the B2a share; D1, D2 as states
+        Mg = diag(P.D2);
+        P.mixed = true;
+        P.D1 = diag(C.lin.mix.share.*Mg*C.lin.mix.V_ref);
+        P.D2 = diag((1 - C.lin.mix.share).*Mg);
+        P.sD1 = C.lin.mix.rD1*diag(P.D1);
+        P.sD2 = C.lin.mix.rD2*diag(P.D2);
+    end
     L = lin_point(L, P);
     x = zeros(L.Mpre.n, 1);
     x(1:2) = S.x(1:2) - ref(1:2);
@@ -1141,8 +1170,8 @@ if ~L.on
     x(7:8) = S.x(8:9);
     x(11:12) = [-S.x(11); S.x(10)];     % tilt-rate gyro bias at heading 0
     x(18:19) = S.x(22:23) - 1;
-    if C.lin.e0_drag
-        x(18:19) = 0;                   % E0's drag scale is already in P.D2
+    if C.lin.e0_drag || C.lin.mixed
+        x(18:19) = 0;                   % E0's drag scale is already in P.D2 (B1g: delta D1 = 0)
     end
     L.x = x;
     L.P = a1c_prior(P);
@@ -1242,8 +1271,11 @@ L.x = x;
 end
 
 function f = lin_drag(P, va)
-% Horizontal specific force of the filter's drag law (quadratic, or linear when P.D1 is set).
-if isfield(P, 'D1') && ~isempty(P.D1)
+% Horizontal specific force of the filter's drag law (quadratic, linear when P.D1 is set,
+% mixed D1 v + D2 |v| v when P.mixed).
+if isfield(P, 'mixed') && P.mixed
+    f = -(P.D1*va + norm(va)*P.D2*va)/P.m;
+elseif isfield(P, 'D1') && ~isempty(P.D1)
     f = -P.D1*va/P.m;
 else
     f = -P.D2*(norm(va)*va)/P.m;
@@ -1252,7 +1284,10 @@ end
 
 function A = lin_jac(P, va)
 % Drag force Jacobian d(drag)/d(v_a) of the filter's law (as A1B_MODEL).
-if isfield(P, 'D1') && ~isempty(P.D1)
+if isfield(P, 'mixed') && P.mixed
+    s = norm(va);
+    A = -(P.D1 + P.D2*(s*eye(2) + (va*va.')/max(s, eps)));
+elseif isfield(P, 'D1') && ~isempty(P.D1)
     A = -P.D1;
 else
     s = norm(va);

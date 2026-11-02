@@ -364,3 +364,37 @@ Pl = Ps;
 Pl.D1 = 2*eye(2);
 Ml = a1b_model(Pl, false);
 assert(norm(Ml.Ha(:, 3:4) + Pl.D1/Pl.m) < 1e-12);
+
+%% Mixed drag law (stage B1g): model Jacobians; Lg finite; mixed truth changes the flight
+Pm = Ps;
+Pm.mixed = true;
+Pm.D1 = diag([1.5 1]);
+Pm.D2 = diag([0.1 0.07]);
+Pm.sD1 = [0.3; 0.2];
+Pm.sD2 = [0.05; 0.04];
+Pm.v0 = [5; 0];
+Pm.wbar = [-3; 1];
+Mm = a1b_model(Pm, false);
+va = Pm.v0 - Pm.wbar;
+assert(Mm.n == 27 && isequal(Mm.iD2, 26:27));
+assert(norm(Mm.Ha(:, 18:19) + diag(va)/Pm.m) < 1e-12 && norm(Mm.Ha(:, 26:27) + norm(va)*diag(va)/Pm.m) < 1e-12);
+h = 1e-6;
+Jn = zeros(2);
+f0 = -(Pm.D1*va + norm(va)*Pm.D2*va);
+for j = 1:2
+    d = va;
+    d(j) = d(j) + h;
+    Jn(:, j) = (-(Pm.D1*d + norm(d)*Pm.D2*d) - f0)/h;
+end
+assert(norm(Mm.Ha(:, 3:4)*Pm.m - Jn) < 1e-5);
+X0 = a1c_prior(Pm);
+assert(size(X0, 1) == 27 && abs(X0(18, 18) - 0.09) < 1e-15 && abs(X0(27, 27) - 0.04^2) < 1e-15);
+o.mission.shadow = rmfield(o.mission.shadow, 'relin');
+o.mission.shadow.base = Ps;
+o.mission.shadow.mixed = struct('share', [0.8; 0.75], 'V_ref', 10, 'rD1', 0.25, 'rD2', 0.55);
+o.mission.shadow.consider = 22:25;
+b7 = wpn_simulate(pc, wc, nq, 92101, 'test', o);
+assert(all(isfinite([b7.mis.S0.L_lin])) && all([b7.mis.S0.L_lin] > 0));
+o.truth_drag = struct('share', [0.8; 0.75], 'V_ref', 10);
+b8 = wpn_simulate(pc, wc, nq, 92101, 'test', o);
+assert(all(isfinite([b8.mis.S0.L_lin])) && ~isequaln([b8.mis.S0.Lc], [b7.mis.S0.Lc]));

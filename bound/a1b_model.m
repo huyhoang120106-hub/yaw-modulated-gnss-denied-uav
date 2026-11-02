@@ -9,18 +9,30 @@ function M = a1b_model(P, post)
 %   acc_nd, gyro_nd [densities], q_bg [rad/s/sqrt(s)], gm_sigma, gm_tau, gnss_white, dt,
 %   flags gust_off, imu_off; optional scale_on (stage A1c): 4 more states (22:25), the
 %   horizontal accelerometer scale / cross-axis matrix, entering y_a as S_a f0. Optional D1
-%   (2x2, stage B1-diag V3): linear drag law D1 v_a instead of the quadratic one.
+%   (2x2, stage B1-diag V3): linear drag law D1 v_a instead of the quadratic one. Optional
+%   mixed = true (stage B1g): drag D1 v_a + D2 |v_a| v_a (diagonal D1, D2); states 18:19 are
+%   delta D1 and two states delta D2 are appended (M.iD2).
 n = 21;
 scale = isfield(P, 'scale_on') && P.scale_on;
 if scale
     n = 25;
+end
+mixed = isfield(P, 'mixed') && P.mixed;
+if mixed
+    iD2 = n + (1:2);                % stage B1g: delta D2 appended; 18:19 = delta D1
+    n = n + 2;
 end
 va = P.v0 - P.wbar;
 V = max(norm(va), P.V_min);
 s = norm(va);
 A = -P.D2*(s*eye(2) + (va*va.')/max(s, eps));
 Feps = -P.D2*diag(s*va);
-lin_law = isfield(P, 'D1') && ~isempty(P.D1);
+lin_law = isfield(P, 'D1') && ~isempty(P.D1) && ~mixed;
+if mixed
+    A = -(P.D1 + P.D2*(s*eye(2) + (va*va.')/max(s, eps)));   % stage B1g: D1 v + D2 |v| v
+    Feps = -diag(va);               % d drag / d delta D1 (diagonal D1)
+    FD2 = -s*diag(va);              % d drag / d delta D2
+end
 if lin_law
     A = -P.D1;                      % stage B1-diag V3: linear drag law D1 v_a (oracle)
     Feps = -P.D1*diag(va);
@@ -42,6 +54,9 @@ F(3:4, 5:6) = P.g*eye(2);
 F(3:4, 13:15) = -A/P.m*Rw*Cg;
 F(3:4, 16:17) = -A/P.m;
 F(3:4, 18:19) = Feps/P.m;
+if mixed
+    F(3:4, iD2) = FD2/P.m;
+end
 F(5:6, 11:12) = -eye(2);
 if post
     F(7:8, 9:10) = eye(2);
@@ -63,6 +78,9 @@ M.Ha(:, 7:8) = eye(2);
 M.Ha(:, 13:15) = -A/P.m*Rw*Cg;
 M.Ha(:, 16:17) = -A/P.m;
 M.Ha(:, 18:19) = Feps/P.m;
+if mixed
+    M.Ha(:, iD2) = FD2/P.m;
+end
 M.Ra = (P.acc_nd^2/P.dt*(1 - P.imu_off) + 1e-12)*eye(2);
 M.Hg = zeros(2, n);
 M.Hg(:, 1:2) = eye(2);
@@ -72,10 +90,16 @@ if scale
     if lin_law
         f0 = -P.D1*va/P.m;
     end
+    if mixed
+        f0 = -(P.D1*va + s*P.D2*va)/P.m;
+    end
     M.Ha(:, 22:25) = [f0(1) f0(2) 0 0; 0 0 f0(1) f0(2)];
 end
 M.Rg = P.gnss_white^2*eye(2);
 M.n = n;
+if mixed
+    M.iD2 = iD2;
+end
 M.Cg = Cg;
 end
 

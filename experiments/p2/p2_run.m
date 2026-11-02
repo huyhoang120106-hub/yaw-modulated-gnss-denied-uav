@@ -62,9 +62,19 @@ if isfield(M, 'shadow') && isequal(M.shadow, true)
         M.shadow.relin = M.relin;       % stage B1-diag: 'loss' | 'nl'
         M.shadow.T_rl = 1;              % [s] NUMERIC: operating-point refresh period (criteria)
     end
+    if isfield(M, 'mixed_filter') && M.mixed_filter
+        % stage B1g (B1g_criteria.md): mixed drag law, D1 and D2 estimated
+        M.shadow.mixed = struct('share', [0.80; 0.75], ...   % SOURCE: B2a D5 medians at V_ref (B2a.md)
+            'V_ref', 10, ...                                  % [m/s] SOURCE: B2a D5 speed
+            'rD1', 0.25, 'rD2', 0.55);                        % RANGE: B2a IQR ends x (1 +/- 0.15) within 2 sigma
+        M.shadow.consider = 22:25;      % accelerometer scale only; delta D1, delta D2 estimated
+    end
     if isfield(M, 'law_linear') && M.law_linear
         M.shadow.base.D1 = p.drag.linear_fit.D1(1:2, 1:2);   % stage B1-diag V3 (oracle): truth's linear law
     end
+end
+if isfield(M, 'truth_share')
+    opt.truth_drag = struct('share', M.truth_share, 'V_ref', 10);   % stage B1g truth (V_ref: B2a D5)
 end
 opt.mission = M;
 switch cls
