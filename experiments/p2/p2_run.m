@@ -29,6 +29,17 @@ if nargin > 5
         M.(f{i}) = cfg.(f{i});
     end
 end
+if isfield(M, 'shadow') && isequal(M.shadow, true)
+    % stage A1d: the A1c filter (d) as a shadow estimator (A1d_criteria.md)
+    addpath(fullfile(root, 'bound'));
+    Ps = a1b_params(p, c0, n, M.v, [0; 0], p.wind.sigma_u);
+    Ps.dt = 4*p.sim.dt_filter;          % NUMERIC: 50 Hz shadow step (criteria)
+    Ps.V_gust = max(p.wind.mean_speed, n.V_min);
+    Ps.scale_on = 1;
+    D = wpn_dryden2(10, Ps.dt, Ps.sigma, Ps.L);
+    Ps.P0(13:15, 13:15) = D.P0;
+    M.shadow = struct('base', Ps, 'consider', [18 19 22:25], 't_s', 60);
+end
 opt.mission = M;
 switch cls
     case 'light'

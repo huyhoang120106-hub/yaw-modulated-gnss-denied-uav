@@ -71,6 +71,11 @@ function out = wpn_simulate(p, w, n, seed, mode, opt)
 %     (from t_loss) and, per W and T_cal, S1 / S2 (turn back at the first loss, hover with GNSS
 %     for T_cal, heading held / alternating sweep, re-enter) and the oracles O1-O3 on the S1
 %     re-entry state. Absent: flight unchanged.
+%   opt.mission.shadow (stage A1d): struct base (A1B_PARAMS-like, dt = the shadow step),
+%     consider, t_s: the A1c linear filter (d) runs as a shadow estimator from t_s (flight
+%     unchanged); 'cross' branches then record L_lin, the true depth at the shadow's first
+%     1 Hz violation, and stop when both E0 and the shadow have violated (or at the horizon).
+%     opt.mission.shadow_only: only the S0 branches (no return, no re-entry).
 %   opt.wind_stats (test mode, stage P2 moderate class): struct days, rec (cell of [speed,
 %     from-direction rad, sigma_u] rows of measured 15-min records); one record per seed
 %     (day from u_wind(3), record from u_wind(2)) sets the Dryden truth mean wind and sigma_u;
@@ -355,6 +360,13 @@ if C.mis.on
     C.mis.rate = p.yaw.rate;
     C.mis.k_hor = round(opt.mission.horizon/dt);
 end
+C.lin.on = C.mis.on && isfield(opt.mission, 'shadow') && isstruct(opt.mission.shadow);
+if C.lin.on
+    C.lin.base = opt.mission.shadow.base;
+    C.lin.consider = opt.mission.shadow.consider;
+    C.lin.t_s = opt.mission.shadow.t_s;
+    C.lin.n_l = round(C.lin.base.dt/dt);
+end
 if isfield(opt, 'nn')
     C.nn = opt.nn;
 end
@@ -417,7 +429,10 @@ S.n_skip = 0;
 if C.mis.on
     S.mis = struct('s_e', Inf, 't_sw', Inf, 'seg', zeros(0, 5), 'sweep', [], 'stop', '', 'W', NaN, ...
         'k_entry', NaN, 'k_hor', Inf, 'turn_d', Inf, 'turned', false, 'out_seen', false, 'result', '', ...
-        'L', NaN, 't_viol', NaN);
+        'L', NaN, 't_viol', NaN, 'L_lin', NaN);
+end
+if C.lin.on
+    S.lin = struct('on', false);
 end
 
 if train
@@ -651,6 +666,9 @@ for k = S.k + 1:k_end
     else
         [S.x, S.P] = wps_ekf_step(S.x, S.P, gyro, acc, mag, zg, em, o);
     end
+    if C.lin.on
+        S = lin_step(S, C, k, gyro, acc, zg);
+    end
     % DOB: low-pass of the drag acceleration measured by the accelerometer (N-E)
     if ~isempty(C.omega)
         z = rot2d(S.x(7))*(acc - S.x(8:9));
@@ -830,6 +848,9 @@ R = struct('t_loss', C.t_loss, 's_e', T0.mis.s_e, 'W', M.W, 'T_cal', M.T_cal);
 for iW = 1:numel(M.W)
     R.S0(iW) = lstar(T0, C, M, M.W(iW));
 end
+if isfield(M, 'shadow_only') && M.shadow_only
+    return;
+end
 Td = advance(T0, C.k_det, 'N2', C);
 t_det = C.k_det*dt;
 r0 = cur_ref(t_det, Td, C);
@@ -894,6 +915,7 @@ o = lstar_none();
 o.Lc = B.mis.L;
 o.Lc_cens = strcmp(B.mis.result, 'censored');
 o.T_true = B.mis.t_viol - kE*C.dt;
+o.L_lin = B.mis.L_lin;
 o.diverged = B.diverged;
 tr = zeros(0, 3);
 switch M.return_mode
@@ -935,7 +957,7 @@ o.Lr_cens = any(tr(:, 3) == 1);
 end
 
 function o = lstar_none()
-o = struct('Lc', NaN, 'Lc_cens', false, 'T_true', NaN, 'diverged', NaN, 'Lr', NaN, 'Lr_cens', false, ...
+o = struct('Lc', NaN, 'L_lin', NaN, 'Lc_cens', false, 'T_true', NaN, 'diverged', NaN, 'Lr', NaN, 'Lr_cens', false, ...
     'trials', zeros(0, 3), 'err', [], 'entered', false);
 end
 
@@ -958,6 +980,7 @@ B.mis.turned = false;
 B.mis.result = '';
 B.mis.L = NaN;
 B.mis.t_viol = NaN;
+B.mis.L_lin = NaN;
 end
 
 function e = entry_err(E, C)
@@ -989,7 +1012,32 @@ switch M.stop
             M.t_sw = min(M.t_sw, t1);
             M.turned = true;
         end
-        if inz && k > M.k_entry && mod(k - M.k_entry, C.n_log) == 0 && norm(S.xt(1:2) - S.x(1:2)) > M.W/2
+        if C.lin.on && strcmp(M.stop, 'cross')
+            if inz && k > M.k_entry && mod(k - M.k_entry, C.n_log) == 0
+                r = cur_ref(t1, S, C);
+                if isnan(M.L) && norm(S.xt(1:2) - S.x(1:2)) > M.W/2
+                    M.L = S.xt(1) - M.s_e;
+                    M.t_viol = t1;
+                end
+                if isnan(M.L_lin) && norm(S.xt(1:2) - r(1:2) - S.lin.x(1:2)) > M.W/2
+                    M.L_lin = S.xt(1) - M.s_e;
+                end
+                if ~isnan(M.L) && ~isnan(M.L_lin)
+                    M.result = 'violation';
+                    done = true;
+                end
+            end
+            if ~done && k >= M.k_hor
+                M.result = 'censored';
+                if isnan(M.L)
+                    M.L = S.xt(1) - M.s_e;
+                end
+                if isnan(M.L_lin)
+                    M.L_lin = S.xt(1) - M.s_e;
+                end
+                done = true;
+            end
+        elseif inz && k > M.k_entry && mod(k - M.k_entry, C.n_log) == 0 && norm(S.xt(1:2) - S.x(1:2)) > M.W/2
             M.result = 'violation';
             M.L = S.xt(1) - M.s_e;
             M.t_viol = t1;
@@ -1040,4 +1088,75 @@ ref(7) = C.psi0;
 if ~isempty(M.sweep) && t >= M.sweep(1) && t < M.sweep(2)
     [ref(7), ref(8)] = yaw_policy('alternating', t - M.sweep(1), C.psi0, C.mis.amp, C.mis.rate);
 end
+end
+
+function S = lin_step(S, C, k, gyro, acc, zg)
+% Stage A1d shadow: the A1c linear filter (d) on the simulator's sensor readings (50 Hz blocks).
+t1 = k*C.dt;
+L = S.lin;
+if ~L.on
+    if t1 < C.lin.t_s
+        return;
+    end
+    ref = cur_ref(t1, S, C);
+    P = C.lin.base;
+    P.v0 = ref(3:4);
+    P.wbar = S.x(13:14) + S.x(15:16);   % E0's wind at t_s: the linearisation point
+    L.Mpre = a1b_model(P, false);
+    L.Mpost = a1b_model(P, true);
+    va = P.v0 - P.wbar;
+    L.f0 = -P.D2*(norm(va)*va)/P.m;     % nominal horizontal specific force
+    th0 = -L.f0/P.g;
+    x = zeros(L.Mpre.n, 1);
+    x(1:2) = S.x(1:2) - ref(1:2);
+    x(3:4) = S.x(3:4) - P.v0;
+    x(5:6) = S.x(5:6) - th0;
+    x(7:8) = S.x(8:9);
+    x(11:12) = [-S.x(11); S.x(10)];     % tilt-rate gyro bias at heading 0
+    x(18:19) = S.x(22:23) - 1;
+    L.x = x;
+    L.P = a1c_prior(P);
+    L.on = true;
+    L.acc = zeros(2, 1);
+    L.u = zeros(2, 1);
+    L.cnt = 0;
+    L.gnss = [];
+end
+L.acc = L.acc + acc;
+L.u = L.u + [-gyro(2); gyro(1)];
+L.cnt = L.cnt + 1;
+if ~isempty(zg)
+    L.gnss = zg;
+end
+if L.cnt == C.lin.n_l
+    M = L.Mpre;
+    if k > C.k_loss
+        M = L.Mpost;
+    end
+    dtl = C.lin.n_l*C.dt;
+    x = M.Phi*L.x;
+    x(5:6) = x(5:6) + L.u/L.cnt*dtl;    % gyro tilt rate (input)
+    P = M.Phi*L.P*M.Phi.' + M.Qd;
+    [x, P] = lin_upd(x, P, (L.acc/L.cnt - L.f0) - M.Ha*x, M.Ha, M.Ra, C.lin.consider);
+    if ~isempty(L.gnss)
+        r = cur_ref(t1, S, C);
+        [x, P] = lin_upd(x, P, L.gnss - r(1:2) - M.Hg*x, M.Hg, M.Rg, C.lin.consider);
+    end
+    L.x = x;
+    L.P = P;
+    L.acc(:) = 0;
+    L.u(:) = 0;
+    L.cnt = 0;
+    L.gnss = [];
+end
+S.lin = L;
+end
+
+function [x, P] = lin_upd(x, P, nu, H, R, consider)
+K = P*H.'/(H*P*H.' + R);
+K(consider, :) = 0;
+x = x + K*nu;
+I = eye(numel(x));
+P = (I - K*H)*P*(I - K*H).' + K*R*K.';
+P = (P + P.')/2;
 end

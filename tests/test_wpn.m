@@ -306,3 +306,22 @@ m = r.mis;
 assert(~r.infeasible && m.ret.regained && m.S1.entered && m.S2.entered && m.O3.entered);
 assert(isfinite(m.S0.Lc) && m.S0.Lc > 0 && isfinite(m.S1.Lc) && isfinite(m.O3.Lc) && abs(m.s_e_hat - m.s_e) < 5);
 assert(m.S1.Lc ~= m.S2.Lc || m.S1.err.tilt ~= m.S2.err.tilt);   % the sweep changes the S2 branch
+
+%% Shadow linear filter (stage A1d): E0's S0 results unchanged; the shadow gives a finite L_lin
+nq = n;
+nq.t_loss_range = [70 70];
+c = sk8_px4_params(p);
+[pc, wc] = wpn_sk8px4(p, w, c);
+o = wpn_e0_std(struct('methods', {{'N2'}}), c, n);
+o.mission = struct('v', 5, 'tilt_max', 1, 'W', [20 50], 'T_cal', 3, 'horizon', 40, 'T_extra', 150, 'va_max', 14.7, ...
+    'tol', 10, 'grid', 10, 'return_mode', 'none', 'oracles', false, 'reenter_max', 30, 'shadow_only', true);
+a = wpn_simulate(pc, wc, nq, 92101, 'test', o);
+Ps = a1b_params(pc, c, n, 5, [0; 0], pc.wind.sigma_u);
+Ps.dt = 4*pc.sim.dt_filter;
+Ps.scale_on = 1;
+o.mission.shadow = struct('base', Ps, 'consider', [18 19 22:25], 't_s', 60);
+b = wpn_simulate(pc, wc, nq, 92101, 'test', o);
+for iW = 1:2
+    assert(isequaln(a.mis.S0(iW).Lc, b.mis.S0(iW).Lc) && isequaln(a.mis.S0(iW).T_true, b.mis.S0(iW).T_true));
+    assert(isfinite(b.mis.S0(iW).L_lin) && b.mis.S0(iW).L_lin > 0);
+end
