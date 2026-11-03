@@ -28,7 +28,12 @@ halves). B_true medians: light 130 / 328–330 m, moderate 85–90 / 188–198 m
 | T_Q moderate | 20 / 50 | 0.67 / 0.51 | 0.86 / 0.83 | 0.12 / 0.30, 0.01 / 0.29 | 1.00 / 1.03 |
 
 **H2: no violation** (no median u > 0.5 with p < 0.05; the largest, Lg strong W 20 u = 0.56,
-p 0.49, i.e. at the bound). **H3: the quadratic bound used in A1b–B1 is not violated either**
+p 0.49, i.e. at the bound). Note on ratios above 1 (Lg / B_true = 1.06, strong W 20): B_true is
+the *median* first-passage distance of the optimal filter, and each seed contributes one
+realisation of Lg, so even the optimal filter would exceed B_true on about half of the seeds.
+The ratio of medians is therefore not a validity test; the PIT u is (u = 0.5 means "as good as
+the optimal filter"). With 33 seeds the sign test cannot separate u = 0.56 from 0.5 (p 0.49): Lg
+is at the bound within the resolution of this sample, not shown to beat it. **H3: the quadratic bound used in A1b–B1 is not violated either**
 (it equals B_true within 1–3 %).
 
 ## H5 — the B1g failure cell (T_L, light, W 20)
