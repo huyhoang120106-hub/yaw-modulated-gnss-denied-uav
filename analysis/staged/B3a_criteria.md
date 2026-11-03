@@ -30,7 +30,7 @@ Wind: mean (NED, horizontal) + 3-axis Dryden at convection speed max(|v_air|, V_
 | A1 | hover in mean wind 0 / 7 / 14 m/s (4 directions), no gust, 60 s | after 20 s: |p − p_ref| ≤ 0.1 m, attitude within 0.5° of `p3_trim` |
 | A2 | straight flight at 5 m/s North in mean wind 3 / 8 / 14 m/s × 4 directions (feasible cases: airspeed ≤ 14.7 m/s), no gust | steady tracking error ≤ 0.2 m; tilt within 0.5° of the trim tilt of that airspeed |
 | A3 | A2 at 8 m/s with Dryden σ_u = 1.5 m/s, 300 s, 5 seeds | horizontal tracking RMS ≤ 2 m, altitude RMS ≤ 1 m, tilt-limit active ≤ 5 % of the time, rotor clamp ≤ 5 % |
-| A4 | 2D consistency: A2 steady tilt vs the 2D model's trim tilt (`p2d_trim_tilt`, same airspeed) | within 5 % (relative) for airspeed ≥ 3 m/s |
+| A4 | 2D consistency: A2 steady tilt vs the 2D model's trim tilt (`p2d_trim_tilt`, same airspeed). The 2D tilt variable is horizontal acceleration / g, so it is compared with **tan** of the 3D tilt (amendment before any run) | within 5 % (relative) for airspeed ≥ 3 m/s |
 | A5 | coupling at 5 m/s, 8 m/s wind: 90° heading step; 2 m altitude step | horizontal deviation ≤ 1 m (heading), ≤ 0.5 m (altitude); altitude deviation ≤ 0.5 m in the heading step |
 | A6 | numerics: h = 2.5 ms vs 1 ms, 60 s straight flight with gust | position difference ≤ 0.05 m |
 | A7 | smoke: full mission, 1 seed (92101), moderate-like wind (8 m/s, σ_u 1.5) | finite, GNSS denied from t_loss, wall-clock time reported |
