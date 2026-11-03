@@ -82,6 +82,10 @@ function out = wpn_simulate(p, w, n, seed, mode, opt)
 %   opt.mission.shadow.relin = 'loss' | 'nl', T_rl [s] (stage B1-diag): operating-point refresh
 %     at t_loss, or drag at the current estimate each block with a refresh every T_rl;
 %     shadow.base.D1 set: the filter's drag law is linear (oracle V3).
+%   Stage R0 (ERR): opt.wind_det = struct(speed, sigma, sigma_floor): steady mean wind of that
+%     speed, direction uniform per seed, Dryden sigma (E0's gust sigma >= sigma_floor);
+%     opt.dT_truth: truth thermal ramp after t_loss [degC]; opt.mission.post_sweep =
+%     struct(delay, amp, rate): alternating yaw sweeps from t_det + delay on the S0 branch.
 %   opt.mission.shadow.mixed = struct(share, V_ref, rD1, rD2) (stage B1g): mixed drag law in the
 %     linear filter, D1 and D2 estimated. opt.truth_drag = struct(share, V_ref): mixed truth.
 %   opt.truth_drag = 'linear' (stage B1): the truth uses CB's linear drag fit (estimators keep
@@ -193,6 +197,12 @@ else
     C.psi0 = q.psi0;
     chi = n.test_dir;
 end
+if ~train && isfield(opt, 'wind_det') && ~isempty(opt.wind_det)
+    % stage R0 (ERR): deterministic steady mean wind, direction uniform per seed, Dryden sigma
+    spd = opt.wind_det.speed;
+    sig = opt.wind_det.sigma;
+    chi = 2*pi*u_wind(2);
+end
 C.Lw = mil_low_altitude(alt, p.wind.mil);   % MIL-F-8785C, h in ft (erratum 2026-10-29: was evaluated in m)
 C.sig = sig;
 C.wbar = spd*[cos(chi); sin(chi)];
@@ -235,6 +245,9 @@ C.V_min = n.V_min;
 C.V_band = n.V_band;
 % estimator gust model from the flight's nominal wind (criterion), same with wind_off
 p.proto2d.gust.sigma = sig;
+if isfield(opt, 'wind_det') && ~isempty(opt.wind_det) && isfield(opt.wind_det, 'sigma_floor')
+    p.proto2d.gust.sigma = max(sig, opt.wind_det.sigma_floor);   % R0: the filter never assumes no gusts
+end
 p.proto2d.gust.tau = C.Lw/max(spd, n.V_min);
 p.wind.sigma_u = sig;
 k_loss = round(t_loss/dt);
@@ -296,6 +309,9 @@ if isfield(opt, 'bias_only') && opt.bias_only
     return;
 end
 C.dT_end = p.imu.temp.dT;
+if isfield(opt, 'dT_truth') && ~isempty(opt.dT_truth)
+    C.dT_end = opt.dT_truth;        % stage R0: truth thermal ramp after t_loss (E0 keeps its tuning)
+end
 C.duration = p.outage.duration;
 Bn = p.mag.B_ned(:);
 C.d_psi = -atan2(Bn(2), Bn(1));
@@ -377,6 +393,10 @@ if C.mis.on
     C.mis.T_rev = 2*w.T_ramp;
     C.mis.amp = p.yaw.amp;
     C.mis.rate = p.yaw.rate;
+    if isfield(opt.mission, 'post_sweep') && ~isempty(opt.mission.post_sweep)
+        C.mis.amp = opt.mission.post_sweep.amp;     % stage R0 / E1: sweep design
+        C.mis.rate = opt.mission.post_sweep.rate;
+    end
     C.mis.k_hor = round(opt.mission.horizon/dt);
 end
 C.lin.on = C.mis.on && isfield(opt.mission, 'shadow') && isstruct(opt.mission.shadow);
@@ -606,6 +626,9 @@ for k = S.k + 1:k_end
         end
         if C.mis.on && t0 >= S.mis.t_sw
             ref = mis_ref(t0, S.mis, C);
+        elseif C.mis.on && ~isempty(S.mis.sweep) && t0 >= S.mis.sweep(1) && t0 < S.mis.sweep(2)
+            % stage R0: post-detection sweeps on the straight path (no reference switch)
+            [ref(7), ref(8)] = yaw_policy('alternating', t0 - S.mis.sweep(1), C.psi0, C.mis.amp, C.mis.rate);
         end
     end
     xh = S.x;
@@ -954,6 +977,9 @@ function o = lstar(E, C, M, W)
 % L*_cross (straight from the entry E) and L*_return (out-and-back trials) for corridor W.
 kE = E.k;
 B = mis_branch(E, C, W, Inf);
+if isfield(M, 'post_sweep') && ~isempty(M.post_sweep) && isempty(B.mis.sweep)
+    B.mis.sweep = [C.k_det*C.dt + M.post_sweep.delay, Inf];   % stage R0: sweep from detection
+end
 B.mis.stop = 'cross';
 B = advance(B, B.mis.k_hor, 'N2', C);
 o = lstar_none();
