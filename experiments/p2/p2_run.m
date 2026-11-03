@@ -84,8 +84,9 @@ switch cls
         dd = T{1}(strncmp(T{8}, 'calibration', 11));
         mf = fullfile(root, 'results', 'wpn_motus');
         opt.wind_data = wpn_wind_data(cellfun(@(x) fullfile(mf, ['motus_' x '_anem7.csv']), dd, 'UniformOutput', false));
-    case 'moderate'
-        T = textscan(fileread(fullfile(root, 'results', 'p2', 'wfip2_cal_moderate.csv')), '%s %f %f %f', 'Delimiter', ',');
+    case {'moderate', 'strong'}
+        % strong (stage B1h): WFIP2 cal/dev records with 15-min mean >= 12.41 m/s
+        T = textscan(fileread(fullfile(root, 'results', 'p2', ['wfip2_cal_' cls '.csv'])), '%s %f %f %f', 'Delimiter', ',');
         [days, ~, ix] = unique(T{1});
         rec = cell(numel(days), 1);
         for i = 1:numel(days)
