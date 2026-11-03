@@ -88,6 +88,10 @@ function out = wpn_simulate(p, w, n, seed, mode, opt)
 %     struct(delay, amp, rate): alternating yaw sweeps from t_det + delay on the S0 branch.
 %   opt.mission.shadow.mixed = struct(share, V_ref, rD1, rD2) (stage B1g): mixed drag law in the
 %     linear filter, D1 and D2 estimated. opt.truth_drag = struct(share, V_ref): mixed truth.
+%   Stage E1 (ERR): opt.wind_spec = struct(speed, sigma, model, L_scale, n_tau, fs, seed_offset,
+%     ramp [t0 T] from t_loss + ramp_dw [dw angle], dgust [A d t0 angle]): GUST_SERIES2 truth series
+%     (angles relative to the mean direction); the filter's gust model uses speed / sigma (floored
+%     by opt.wind_det.sigma_floor if given).
 %   opt.truth_drag = 'linear' (stage B1): the truth uses CB's linear drag fit (estimators keep
 %     their quadratic model).
 %   opt.wind_stats (test mode, stage P2 moderate class): struct days, rec (cell of [speed,
@@ -212,6 +216,35 @@ if wind_off
     C.sig = 0;
 end
 C.wd = [];
+if ~train && isfield(opt, 'wind_spec') && ~isempty(opt.wind_spec)
+    % stage E1 (ERR): synthetic truth series (GUST_SERIES2) on its own stream (seed + spec.seed_offset):
+    % mean of spec.speed along the seed's uniform direction, turbulence sigma / model with length
+    % spec.L_scale x MIL L, ramp / 1 - cos gust timed from t_loss with directions relative to the
+    % mean, Taylor speed = mission airspeed against the mean. The filter keeps its nominal models.
+    Ws = opt.wind_spec;
+    spd = Ws.speed;
+    sig = Ws.sigma;
+    chi = 2*pi*u_wind(2);
+    e1 = [cos(chi); sin(chi)];
+    Rc = [e1, [-e1(2); e1(1)]];
+    Lw = mil_low_altitude(alt, p.wind.mil);
+    sp = struct('mean', spd*e1, 'model', Ws.model, 'sigma', sig, 'L', Ws.L_scale*Lw, ...
+        'V', max(norm(opt.mission.v*[cos(w.course); sin(w.course)] - spd*e1), n.V_min), 'n_tau', Ws.n_tau);
+    if isfield(Ws, 'ramp') && ~isempty(Ws.ramp)
+        sp.ramp = [0, t_loss + Ws.ramp(1), Ws.ramp(2)];
+        sp.ramp_dw = Rc*(Ws.ramp_dw(1)*[cos(Ws.ramp_dw(2)); sin(Ws.ramp_dw(2))]);
+    end
+    if isfield(Ws, 'dgust') && ~isempty(Ws.dgust)
+        sp.dgust = [Ws.dgust(1), Ws.dgust(2), t_loss + Ws.dgust(3)];
+        sp.dgust_dir = Rc*[cos(Ws.dgust(4)); sin(Ws.dgust(4))];
+    end
+    W = gust_series2(sp, Ws.fs, T_draw, rand_stream(seed + Ws.seed_offset));
+    C.wd = W.w{1};
+    C.wfs = W.fs;
+    C.wbar = zeros(2, 1);
+    C.sig = 0;
+    C.wsrc = struct('file', 'gust_series2', 'start', 1, 'fs', W.fs, 'spec', sp);
+end
 if ~train && isfield(opt, 'wind_data')
     W = opt.wind_data;
     nseg = round(T_draw*W.fs) + 2;
