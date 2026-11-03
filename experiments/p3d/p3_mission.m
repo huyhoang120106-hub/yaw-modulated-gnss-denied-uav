@@ -43,6 +43,9 @@ rw = wd.sigma_w/wd.sigma_u;             % MIL ratio sigma_w / sigma_u at the alt
 wd.sigma_u = opt.wind.sigma_u;
 wd.sigma_v = opt.wind.sigma_u;
 wd.sigma_w = opt.wind.sigma_u*rw;
+if isfield(opt.wind, 'sw_mult')
+    wd.sigma_w = wd.sigma_w*opt.wind.sw_mult;   % stage B3d C2: vertical gust x sw_mult (truth only)
+end
 ser = [];
 if isfield(opt.wind, 'series') && ~isempty(opt.wind.series)
     % measured horizontal series (light class, as the 2D runs) + vertical Dryden

@@ -86,6 +86,9 @@ for sd = seeds(:).'
         o.wind = struct('mean', wnom, 'sigma_u', sg);
         src = struct('day', days{iday}, 'record', irec);
     end
+    if isfield(cfg, 'sw_mult')
+        o.wind.sw_mult = cfg.sw_mult;   % stage B3d C2
+    end
     o.wind_nom = struct('mean', wnom, 'sigma', sg);
     va = norm([mp.v; 0; 0] - wnom);
     r = struct('seed', sd, 'cls', cls, 'truth', truth, 'mode', mode, 't_loss', Dd.t_loss, 'wind_mean', wnom, ...
@@ -96,7 +99,12 @@ for sd = seeds(:).'
         r.e0_tloss = out.e0_tloss;
         if isfield(out, 'L_lg')
             r.L_lg = out.L_lg;
+            kk = k0lg(out);
+            r.pre_err_lg = median(sqrt(sum((out.log.p(1:2, kk) - out.log.p_lg(1:2, kk)).^2, 1)));
         end
+        kt = out.log.t >= out.t_loss & out.log.t > 0;
+        r.alt_err = median(abs(out.log.p(3, kt) - out.log.p_e0(3, kt)));
+        r.tilt_rms = sqrt(mean(out.log.tilt(kt).^2));
         k = out.log.t > 60 & out.log.t < out.t_loss;
         r.pre_err = median(sqrt(sum((out.log.p(1:2, k) - out.log.p_e0(1:2, k)).^2, 1)));
         r.finite = all(isfinite(out.log.p_e0(:)));
@@ -107,4 +115,9 @@ for sd = seeds(:).'
     save(f, 'r', '-v7');
     fprintf('p3 %s %s seed %d: infeasible %d, wall %.0f s\n', tag, cls, sd, r.infeasible, r.wall);
 end
+end
+
+function k = k0lg(out)
+% 1 Hz samples between the Lg start (+10 s) and t_loss
+k = out.log.t > 70 & out.log.t < out.t_loss & ~isnan(out.log.p_lg(1, :));
 end
