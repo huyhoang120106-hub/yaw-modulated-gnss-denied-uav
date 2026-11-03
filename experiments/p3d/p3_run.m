@@ -51,6 +51,36 @@ switch cls
         dsig = T{4}(cal);
         WD = wpn_wind_data(cellfun(@(x) fullfile(root, 'results', 'wpn_motus', ['motus_' x '_anem7.csv']), dd, ...
             'UniformOutput', false));
+    case {'light_r', 'moderate_r', 'strong_r'}
+        % stage B3e: measured WFIP2 3D 20 Hz series of the class days (calibration/dev)
+        R9 = {'20160223', '20160524', '20160314', '20160903', '20160923', '20160628', '20161129', '20160712', ...
+            '20160611', '20160621', '20160731'};                 % format day + 10 moderate (wfip2_fetch.py plan)
+        ex = jsondecode_simple(fullfile(root, 'data', 'wfip2_3d_extra_days.json'));
+        switch cls
+            case 'light_r'
+                dd = ex.light;
+                vr = [0 6.32];
+            case 'moderate_r'
+                dd = R9;
+                vr = [6.32 12.41];
+            otherwise
+                dd = [{'20160526', '20160722', '20160730', '20160802', '20161128'}, ex.extra_strong];
+                vr = [12.41 Inf];
+        end
+        WD = struct('fs', 20, 'w', {cell(1, numel(dd))});
+        for i = 1:numel(dd)
+            fcsv = fullfile(root, 'results', 'wfip2_3d', ['wfip2_' dd{i} '_son21m_3d.csv']);
+            fmat = strrep(fcsv, '.csv', '.mat');
+            if exist(fmat, 'file')
+                Lw = load(fmat);
+                A = Lw.A;
+            else
+                A = single(dlmread(fcsv, ','));
+                save(fmat, 'A', '-v7');
+            end
+            WD.w{i} = double(A(:, 1:3).');
+            WD.valid{i} = A(:, 4).' > 0;
+        end
     otherwise
         T = textscan(fileread(fullfile(root, 'results', 'p2', ['wfip2_cal_' cls '.csv'])), '%s %f %f %f', 'Delimiter', ',');
         [days, ~, ixd] = unique(T{1});
@@ -67,7 +97,48 @@ for sd = seeds(:).'
     Dd = p3_draw_run(pw, p3, sd, 1);
     Tfl = Dd.t_loss + 300 + 5;
     o = struct('T', Tfl, 'mode', mode, 'c', c, 'W', [20 50], 'horizon', 300);
-    if strcmp(cls, 'light')
+    if any(strcmp(cls, {'light_r', 'moderate_r', 'strong_r'}))
+        % B3e window: class day, random start with the window mean in the class range,
+        % >= 95 % valid, read at the Taylor rate k = |v - wbar| / max(|wbar|, V_min)
+        ok = false;
+        for it = 1:500
+            uu = stream_rand(rs, 2, 1);
+            iday = min(floor(uu(1)*numel(WD.w)) + 1, numel(WD.w));
+            N = size(WD.w{iday}, 2);
+            s0 = floor(uu(2)*(N - 1)) + 1;
+            n0 = min(15*60*WD.fs, N - s0);
+            if n0 < 60*WD.fs
+                continue;
+            end
+            wbar = mean(WD.w{iday}(1:2, s0:s0 + n0 - 1), 2);
+            kT = norm([mp.v; 0] - wbar)/max(norm(wbar), p3.wind.V_min);
+            nseg = ceil((Tfl + 10)*WD.fs*kT) + WD.fs;
+            if s0 + nseg - 1 > N
+                continue;
+            end
+            seg = WD.w{iday}(:, s0:s0 + nseg - 1);
+            wbar = mean(seg(1:2, :), 2);
+            if norm(wbar) < vr(1) || norm(wbar) >= vr(2) || mean(WD.valid{iday}(s0:s0 + nseg - 1)) < 0.95
+                continue;
+            end
+            kT = norm([mp.v; 0] - wbar)/max(norm(wbar), p3.wind.V_min);
+            ok = true;
+            break;
+        end
+        if ~ok
+            error('p3_run:window', 'no %s window found for seed %d', cls, sd);
+        end
+        chi = atan2(wbar(2), wbar(1));
+        Rh = [cos(chi), sin(chi); -sin(chi), cos(chi)];
+        ua = Rh*(seg(1:2, :) - wbar);
+        sg = sqrt((var(ua(1, :)) + var(ua(2, :)))/2);
+        dlt = seg(:, 1 + WD.fs:WD.fs:end) - seg(:, 1:WD.fs:end - WD.fs);
+        dlt = dlt - mean(dlt, 2);
+        kurt = mean(dlt.^4, 2)./mean(dlt.^2, 2).^2;
+        o.wind = struct('series', seg, 'fs', WD.fs, 'rate', kT, 'sigma_u', sg, 'mean', [wbar; 0]);
+        src = struct('day', dd{iday}, 'start', s0, 'rate', kT, 'sw_su', std(seg(3, :))/sg, 'kurt', kurt);
+        wnom = [wbar; 0];
+    elseif strcmp(cls, 'light')
         nseg = ceil((Tfl + 10)*WD.fs);
         iday = min(floor(u(1)*numel(WD.w)) + 1, numel(WD.w));
         s0 = floor(u(2)*(size(WD.w{iday}, 2) - nseg)) + 1;
@@ -120,4 +191,14 @@ end
 function k = k0lg(out)
 % 1 Hz samples between the Lg start (+10 s) and t_loss
 k = out.log.t > 70 & out.log.t < out.t_loss & ~isnan(out.log.p_lg(1, :));
+end
+
+function e = jsondecode_simple(f)
+% the two string lists of data/wfip2_3d_extra_days.json (Octave-compatible, no jsondecode)
+t = fileread(f);
+for k = {'extra_strong', 'light'}
+    m = regexp(t, ['"' k{1} '"\s*:\s*\[([^\]]*)\]'], 'tokens', 'once');
+    e.(k{1}) = regexp(m{1}, '"(\d+)"', 'tokens');
+    e.(k{1}) = cellfun(@(c) c{1}, e.(k{1}), 'UniformOutput', false);
+end
 end

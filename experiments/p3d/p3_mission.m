@@ -47,16 +47,24 @@ if isfield(opt.wind, 'sw_mult')
     wd.sigma_w = wd.sigma_w*opt.wind.sw_mult;   % stage B3d C2: vertical gust x sw_mult (truth only)
 end
 ser = [];
+kT = 1;
 if isfield(opt.wind, 'series') && ~isempty(opt.wind.series)
-    % measured horizontal series (light class, as the 2D runs) + vertical Dryden
+    % measured series: horizontal (2 rows, light class as the 2D runs) + vertical Dryden, or
+    % 3D (3 rows, stage B3e: no Dryden); opt.wind.rate = Taylor read rate k (default 1)
     ser = opt.wind.series;
     fs = opt.wind.fs;
-    wm = [mean(ser, 2); 0];
+    wm = [mean(ser(1:2, :), 2); 0];
+    if size(ser, 1) == 3
+        ser(3, :) = ser(3, :) - mean(ser(3, :));
+    end
+    if isfield(opt.wind, 'rate')
+        kT = opt.wind.rate;
+    end
 else
     wm = opt.wind.mean(:);
 end
 Rw = dryden3_frame(wm);
-gust_on = opt.wind.sigma_u > 0;
+gust_on = opt.wind.sigma_u > 0 && ~(~isempty(ser) && size(ser, 1) == 3);
 xg = zeros(5, 1);
 Vd = NaN;
 % initial state: hover trim in the mean wind at the reference start
@@ -208,8 +216,11 @@ for k = 0:nk - 1
         wg = Rw*(Dd.C*xg);
     end
     if ~isempty(ser)
-        i_s = min(floor((t + dt)*fs) + 1, size(ser, 2));
-        wg(1:2) = ser(:, i_s) - wm(1:2);    % horizontal: the measured series; vertical: Dryden
+        i_s = min(floor((t + dt)*fs*kT) + 1, size(ser, 2));
+        wg(1:2) = ser(1:2, i_s) - wm(1:2);  % horizontal: the measured series
+        if size(ser, 1) == 3
+            wg(3) = ser(3, i_s);            % B3e: measured vertical gust (else Dryden)
+        end
     end
     for i = 1:ns
         if i < ns || ~est
