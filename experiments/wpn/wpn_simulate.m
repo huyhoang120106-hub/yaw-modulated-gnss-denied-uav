@@ -86,6 +86,9 @@ function out = wpn_simulate(p, w, n, seed, mode, opt)
 %     speed, direction uniform per seed, Dryden sigma (E0's gust sigma >= sigma_floor);
 %     opt.dT_truth: truth thermal ramp after t_loss [degC]; opt.mission.post_sweep =
 %     struct(delay, amp, rate): alternating yaw sweeps from t_det + delay on the S0 branch.
+%   Stage E2: opt.mission.post_sweep.duration [s] (finite burst; default Inf);
+%     opt.mission.s0_oracle = 'tilt_ba' | 'wind' | 'all': the S0 branch starts from LOSS_RESET of
+%     the t_loss state (E0's estimate of those states set to the truth, P unchanged).
 %   opt.mission.shadow.mixed = struct(share, V_ref, rD1, rD2) (stage B1g): mixed drag law in the
 %     linear filter, D1 and D2 estimated. opt.truth_drag = struct(share, V_ref): mixed truth.
 %   Stage E1 (ERR): opt.wind_spec = struct(speed, sigma, model, L_scale, n_tau, fs, seed_offset,
@@ -947,7 +950,11 @@ if C.lin.on && C.lin.mixed && T0.lin.on
         'sD1_0', Lt.Pcur.sD1(:), 'sD2_0', Lt.Pcur.sD2(:));
 end
 for iW = 1:numel(M.W)
-    R.S0(iW) = lstar(T0, C, M, M.W(iW));
+    if isfield(M, 's0_oracle') && ~isempty(M.s0_oracle)
+        R.S0(iW) = lstar(loss_reset(T0, C, M.s0_oracle), C, M, M.W(iW));   % stage E2 mechanism oracle
+    else
+        R.S0(iW) = lstar(T0, C, M, M.W(iW));
+    end
 end
 if isfield(M, 'shadow_only') && M.shadow_only
     return;
@@ -1011,7 +1018,12 @@ function o = lstar(E, C, M, W)
 kE = E.k;
 B = mis_branch(E, C, W, Inf);
 if isfield(M, 'post_sweep') && ~isempty(M.post_sweep) && isempty(B.mis.sweep)
-    B.mis.sweep = [C.k_det*C.dt + M.post_sweep.delay, Inf];   % stage R0: sweep from detection
+    t_s = C.k_det*C.dt + M.post_sweep.delay;
+    dur = Inf;
+    if isfield(M.post_sweep, 'duration') && ~isempty(M.post_sweep.duration)
+        dur = M.post_sweep.duration;   % stage E2: finite burst, heading reference back to psi0 after
+    end
+    B.mis.sweep = [t_s, t_s + dur];   % stage R0: sweep from detection (+ delay)
 end
 B.mis.stop = 'cross';
 B = advance(B, B.mis.k_hor, 'N2', C);
