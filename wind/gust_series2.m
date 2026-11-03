@@ -28,7 +28,7 @@ if ~strcmp(spec.model, 'none') && spec.sigma > 0
     df = fs/M;
     f = (0:M/2)*df;
     for a = 1:2
-        S = spectrum(spec.model, a, tau, f);
+        S = turb_psd(spec.model, a, tau, f);
         wt = [0.5, ones(1, M/2 - 1), 0.5];                % trapezoid: DC and Nyquist half bins
         S = S*spec.sigma^2/(df*sum(wt.*S));               % expected variance sigma^2 exactly
         Z = stream_randn(rs, 2, M/2 + 1);
@@ -61,26 +61,4 @@ if isfield(spec, 'dgust') && ~isempty(spec.dgust)
     w(:, on) = w(:, on) + spec.dgust_dir(:)*(spec.dgust(1)/2*(1 - cos(2*pi*x(on)/spec.dgust(2))));
 end
 W = struct('w', {{w}}, 'fs', fs, 'valid', {{true(1, N)}}, 'files', {{'synthetic'}});
-end
-
-function S = spectrum(model, axis, tau, f)
-% one-sided PSD [(m/s)^2/Hz] per unit variance, tau = L / V (MIL-F-8785C / MIL-HDBK-1797 forms)
-x = 2*pi*f*tau;
-switch model
-    case 'dryden'
-        if axis == 1
-            S = 4*tau./(1 + x.^2);
-        else
-            S = 2*tau*(1 + 3*x.^2)./(1 + x.^2).^2;
-        end
-    case 'vonkarman'
-        y = 1.339*x;                                      % SOURCE: MIL-HDBK-1797, a = 1.339
-        if axis == 1
-            S = 4*tau./(1 + y.^2).^(5/6);
-        else
-            S = 2*tau*(1 + 8/3*y.^2)./(1 + y.^2).^(11/6);
-        end
-    otherwise
-        error('gust_series2:model', 'unknown model %s', model);
-end
 end
