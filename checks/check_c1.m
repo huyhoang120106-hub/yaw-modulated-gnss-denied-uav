@@ -67,7 +67,7 @@ for cls = {'light', 'moderate'}
     R.(c).E = E;
     fprintf('\n== %s (%s), median L*_cross W20 / W50 [m]:', c, set);
     for a = arms
-        fprintf(' %s %.0f/%.0f', a{1}, median(L.(a{1})(:, 1), 'omitnan'), median(L.(a{1})(:, 2), 'omitnan'));
+        fprintf(' %s %.0f/%.0f', a{1}, nanmed(L.(a{1})(:, 1)), nanmed(L.(a{1})(:, 2)));
     end
     fprintf('\n');
     pr = {'S2R', 'S1'; 'S2', 'S1'; 'S2H', 'S2'; 'S2R', 'S2H'; 'S1kd', 'S1'; 'S2Rkd', 'S2R'; 'S2Rkd', 'S1kd'; ...
@@ -101,13 +101,14 @@ for cls = {'light', 'moderate'}
             g = log(L.O3(:, iW)./L.S1(:, iW));
             s = log(L.(a{1})(:, iW)./L.S1(:, iW));
             k = isfinite(g) & isfinite(s) & g > log(1.1);
-            R.(c).headroom.(a{1})(iW) = median(s(k)./g(k));
+            R.(c).headroom.(a{1})(iW) = nanmed(s(k)./g(k));
         end
         fprintf('  headroom captured by %-5s: W20 %.2f, W50 %.2f\n', a{1}, R.(c).headroom.(a{1}));
     end
     fprintf('  entry diagnostics (median): %s\n', strjoin([dg, {'kd_x', 'kd_y'}], ' / '));
     for a = {'S1', 'S2', 'S2H', 'S2R', 'S1kd', 'S2Rkd'}
-        fprintf('    %-5s %s\n', a{1}, mat2str(median(E.(a{1}), 1, 'omitnan'), 3));
+        Ea = E.(a{1});
+        fprintf('    %-5s %s\n', a{1}, mat2str(arrayfun(@(j) nanmed(Ea(:, j)), 1:size(Ea, 2)), 3));
     end
 end
 if strcmp(set, 'dev') || strcmp(set, 'smoke')
@@ -148,6 +149,16 @@ else
     fprintf('\nC1 confirm (%s vs S1): %s\n', arm_frozen, R.verdict);
 end
 save(fullfile(root, 'results', sprintf('c1_%s_summary.mat', set)), 'R', '-v7');
+end
+
+function m = nanmed(x)
+% median over the finite entries (Octave 8 median has no 'omitnan'); NaN if none
+x = x(isfinite(x));
+if isempty(x)
+    m = NaN;
+else
+    m = median(x);
+end
 end
 
 function s = pf(ok)
