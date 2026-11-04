@@ -1,13 +1,17 @@
-function e1_run(part, nparts, set, D)
+function e1_run(part, nparts, set, D, pols)
 %E1_RUN Stage E1 (analysis/staged/err/E1_criteria.md) flights: every condition of D (E1_DESIGN)
 %   under the three policies of E1_RANGES (fixed, sA, sB) on the condition's seed, worker part of
 %   nparts; results/err/e1_<set>_<policy>_<seed>.mat. Stack as R0 (ERR_RUN): S0 branch, v = 5
 %   m/s, W [20 50], horizon 300 s, E0-std in the loop, consolidated SK8 + Pixhawk 4. Resumable.
+%   pols (optional, stage E1b): subset of the policy names.
 root = add_project_paths();
 for d = {'wpr', 'wps', 'wpn', 'wpt', 'wpc2', 'wpc3'}
     addpath(fullfile(root, 'experiments', d{1}));
 end
 G = e1_ranges();
+if nargin < 5
+    pols = G.policies;
+end
 p = params_default();
 w = wpr_params(p);
 n = wpn_params(p);
@@ -23,8 +27,8 @@ if ~exist(od, 'dir')
 end
 for i = part:nparts:numel(D)
     c = D(i);
-    for ip = 1:numel(G.policies)
-        pol = G.policies{ip};
+    for ip = 1:numel(pols)
+        pol = pols{ip};
         f = fullfile(od, sprintf('e1_%s_%s_%d.mat', set, pol, c.seed));
         if exist(f, 'file')
             continue;
