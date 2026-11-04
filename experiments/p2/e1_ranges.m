@@ -23,4 +23,5 @@ G.floor_L = 5;            % [m] CHECK: L* floor in the ratio (as R0)
 G.policies = {'fixed', 'sA', 'sB'};
 G.sweep.sA = [pi, pi/6];        % [rad, rad/s] SOURCE: PLAN.md alternating sweep +/-180 deg at 30 deg/s
 G.sweep.sB = [pi/2, pi/4];      % [rad, rad/s] SOURCE: theory_spectral.md P2; 45 deg/s = PX4 MPC_YAWRAUTO_MAX default
+G.sweep.sC = [pi, pi/4];        % [rad, rad/s] SOURCE: theory_fisher.md grid optimum (stage E3; not an E1 policy)
 end

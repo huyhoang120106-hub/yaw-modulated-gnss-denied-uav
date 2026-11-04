@@ -86,6 +86,8 @@ function out = wpn_simulate(p, w, n, seed, mode, opt)
 %     speed, direction uniform per seed, Dryden sigma (E0's gust sigma >= sigma_floor);
 %     opt.dT_truth: truth thermal ramp after t_loss [degC]; opt.mission.post_sweep =
 %     struct(delay, amp, rate): alternating yaw sweeps from t_det + delay on the S0 branch.
+%   Stage E3: opt.kd_release (WPN_E0_KD): E0's consider states opt.e0_consider (drag scale k_d)
+%     are estimated from t_det on (keep mask set to 1); before t_det E0-std is unchanged.
 %   Stage E2: opt.mission.post_sweep.duration [s] (finite burst; default Inf);
 %     opt.mission.s0_oracle = 'tilt_ba' | 'wind' | 'all': the S0 branch starts from LOSS_RESET of
 %     the t_loss state (E0's estimate of those states set to the truth, P unchanged).
@@ -349,6 +351,11 @@ if isfield(opt, 'dT_truth') && ~isempty(opt.dT_truth)
     C.dT_end = opt.dT_truth;        % stage R0: truth thermal ramp after t_loss (E0 keeps its tuning)
 end
 C.duration = p.outage.duration;
+C.kd_release = isfield(opt, 'kd_release') && opt.kd_release;   % stage E3 (E0-kd, WPN_E0_KD)
+C.kd_ix = [];
+if C.kd_release
+    C.kd_ix = opt.e0_consider;
+end
 Bn = p.mag.B_ned(:);
 C.d_psi = -atan2(Bn(2), Bn(1));
 C.o = wps_ekf_consts(em, struct('qc', 0, 'mag3', false));
@@ -642,9 +649,14 @@ o = C.o;
 if strcmp(method, 'N3')
     o = C.o_consider;
 end
+kd_on = false;
 for k = S.k + 1:k_end
     t0 = (k - 1)*dt;
     t1 = k*dt;
+    if C.kd_release && ~kd_on && k > C.k_det
+        o.keep(C.kd_ix) = 1;        % stage E3 (E0-kd): drag scale estimated from detection on
+        kd_on = true;
+    end
     if C.train
         ref = wpn_path_ref(t0, C.path);
     else

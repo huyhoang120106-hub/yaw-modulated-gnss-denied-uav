@@ -3,7 +3,8 @@ function e1_run(part, nparts, set, D, pols)
 %   under the three policies of E1_RANGES (fixed, sA, sB) on the condition's seed, worker part of
 %   nparts; results/err/e1_<set>_<policy>_<seed>.mat. Stack as R0 (ERR_RUN): S0 branch, v = 5
 %   m/s, W [20 50], horizon 300 s, E0-std in the loop, consolidated SK8 + Pixhawk 4. Resumable.
-%   pols (optional, stage E1b): subset of the policy names.
+%   pols (optional, stage E1b): subset of the policy names (E1_RANGES sweep table). c.estimator
+%   = 'kd' (optional, stage E3): E0-kd (WPN_E0_KD) instead of E0-std.
 root = add_project_paths();
 for d = {'wpr', 'wps', 'wpn', 'wpt', 'wpc2', 'wpc3'}
     addpath(fullfile(root, 'experiments', d{1}));
@@ -34,6 +35,9 @@ for i = part:nparts:numel(D)
             continue;
         end
         opt = o0;
+        if isfield(c, 'estimator') && strcmp(c.estimator, 'kd')
+            opt = wpn_e0_kd(opt);      % stage E3: E0-kd
+        end
         opt.drag_u = c.drag_u;
         if ~c.cal
             opt.cal_sweep = 0;
