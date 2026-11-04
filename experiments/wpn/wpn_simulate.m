@@ -86,6 +86,10 @@ function out = wpn_simulate(p, w, n, seed, mode, opt)
 %     speed, direction uniform per seed, Dryden sigma (E0's gust sigma >= sigma_floor);
 %     opt.dT_truth: truth thermal ramp after t_loss [degC]; opt.mission.post_sweep =
 %     struct(delay, amp, rate): alternating yaw sweeps from t_det + delay on the S0 branch.
+%   Stage C1: opt.mission.strategies (subset of 'S1', 'S2', 'S2H', 'S2R'; default S1 / S2) and
+%     opt.mission.T_settle [s] (S2R): S2H sweeps whole periods ending at psi0 at the entry, S2R
+%     whole periods from the hover start then holds psi0 for at least T_settle; entry_err adds
+%     heading, velocity and drag-scale diagnostics.
 %   Stage E3: opt.kd_release (WPN_E0_KD): E0's consider states opt.e0_consider (drag scale k_d)
 %     are estimated from t_det on (keep mask set to 1); before t_det E0-std is unchanged.
 %   Stage E2: opt.mission.post_sweep.duration [s] (finite burst; default Inf);
@@ -975,8 +979,12 @@ Td = advance(T0, C.k_det, 'N2', C);
 t_det = C.k_det*dt;
 r0 = cur_ref(t_det, Td, C);
 R.s_e_hat = Td.x(1);                % edge learned at the first loss (estimate at detection)
-names = {'S1', 'S2', 'O1', 'O2', 'O3'};
-oracle = {'', '', 'wind', 'tilt_ba', 'all'};
+strat = {'S1', 'S2'};
+if isfield(M, 'strategies') && ~isempty(M.strategies)
+    strat = M.strategies;           % stage C1: subset of S1 / S2 / S2H / S2R
+end
+P_sw = 4*C.mis.amp/C.mis.rate;      % sweep period: an alternating sweep of whole periods ends at psi0
+oracle = {'wind', 'tilt_ba', 'all'};
 for iW = 1:numel(M.W)
     W = M.W(iW);
     s_h = R.s_e_hat - (v*Tr/2 + W/2);
@@ -992,11 +1000,16 @@ for iW = 1:numel(M.W)
     R.ret(iW) = struct('t_h0', t_h0, 's_h', s_h, 'regained', B.xt(1) < B.mis.s_e);
     for ic = 1:numel(M.T_cal)
         Tc = M.T_cal(ic);
-        for is = 1:2
+        for is = 1:numel(strat)
             E = B;
             E.mis.seg(end + 1, :) = [t_h0 + Tc, s_h, 0, v, Tr];
-            if is == 2
-                E.mis.sweep = [t_h0, t_h0 + Tc];
+            switch strat{is}
+                case 'S2'                   % P2: sweep over the whole hover
+                    E.mis.sweep = [t_h0, t_h0 + Tc];
+                case 'S2H'                  % C1: whole periods ending at psi0 at the entry, no settle
+                    E.mis.sweep = [t_h0 + Tc - floor(Tc/P_sw)*P_sw, t_h0 + Tc];
+                case 'S2R'                  % C1: whole periods from the hover start, then M.T_settle held
+                    E.mis.sweep = [t_h0, t_h0 + floor((Tc - M.T_settle)/P_sw)*P_sw];
             end
             E.mis.stop = 'reenter';
             E.mis.out_seen = false;
@@ -1004,17 +1017,18 @@ for iW = 1:numel(M.W)
             entered = strcmp(E.mis.result, 'entered');
             E.mis.stop = '';
             E.mis.result = '';
-            for io = 1:5
-                if ~((is == 1 && io ~= 2) || (is == 2 && io == 2)) || (io > 2 && ~M.oracles)
-                    continue;               % S1 run: S1 and the oracles; S2 run: S2
-                end
-                nm = names{io};
+            nms = strat(is);
+            if strcmp(strat{is}, 'S1') && M.oracles
+                nms = [nms, {'O1', 'O2', 'O3'}];   % the oracles act on the S1 entry state
+            end
+            for io = 1:numel(nms)
+                nm = nms{io};
                 if ~entered
                     r = lstar_none();
-                elseif io <= 2
+                elseif io == 1
                     r = lstar(E, C, M, W);
                 else
-                    r = lstar(loss_reset(E, C, oracle{io}), C, M, W);
+                    r = lstar(loss_reset(E, C, oracle{io - 1}), C, M, W);
                 end
                 r.err = entry_err(E, C);
                 r.entered = entered;
@@ -1117,6 +1131,12 @@ dT = C.dT_end*min(max((E.k*C.dt - C.t_loss)/C.duration, 0), 1);
 ba = C.ie.ba0(1:2) + C.ie.ca(1:2)*dT + E.bam + C.ie.Sa(1:2, 3)*E.fb(3);
 e = struct('wind', norm(E.x(13:14) + E.x(15:16) - (C.wbar + E.wg)), 'tilt', norm(E.x(5:6) - E.xt(5:6)), ...
     'ba', norm(E.x(8:9) - ba), 'nav', norm(E.x(1:2) - E.xt(1:2)));
+% stage C1 diagnostics: heading estimate error, true heading off the course heading, velocity
+% error, E0 drag scale against the truth / nominal D2 ratio (quadratic truth)
+e.psi_est = abs(wrap_pi(E.x(7) - E.xt(7)));
+e.psi_course = abs(wrap_pi(E.xt(7) - C.psi0));
+e.vel = norm(E.x(3:4) - E.xt(3:4));
+e.kd = E.x(22:23) - diag(C.tm.drag.D2)./diag(C.em.drag.D2);
 end
 
 function [S, done] = mis_check(S, C, k)
