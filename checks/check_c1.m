@@ -22,6 +22,7 @@ for cls = {'light', 'moderate'}
     c = cls{1};
     L = struct();
     E = struct();
+    ninf = 0;
     for a = arms
         L.(a{1}) = NaN(numel(seeds), 2);
         E.(a{1}) = NaN(numel(seeds), numel(dg) + 2);
@@ -36,6 +37,10 @@ for cls = {'light', 'moderate'}
                 continue;
             end
             Z = load(f);
+            if ~isfield(Z.r, 'mis') || (isfield(Z.r, 'infeasible') && Z.r.infeasible)
+                ninf = ninf + 1;    % airspeed above va_max: no mission flown (as P2), dropped
+                continue;
+            end
             m = Z.r.mis;
             for nm = fieldnames(m).'
                 a = nm{1};
@@ -65,7 +70,8 @@ for cls = {'light', 'moderate'}
     end
     R.(c).L = L;
     R.(c).E = E;
-    fprintf('\n== %s (%s), median L*_cross W20 / W50 [m]:', c, set);
+    R.(c).n_infeasible = ninf;
+    fprintf('\n== %s (%s), %d infeasible flight files dropped; median L*_cross W20 / W50 [m]:', c, set, ninf);
     for a = arms
         fprintf(' %s %.0f/%.0f', a{1}, nanmed(L.(a{1})(:, 1)), nanmed(L.(a{1})(:, 2)));
     end
