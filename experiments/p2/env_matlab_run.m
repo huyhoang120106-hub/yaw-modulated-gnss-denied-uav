@@ -62,7 +62,7 @@ if exist('parpool', 'file') && license('test', 'Distrib_Computing_Toolbox')
     pool = gcp();
     nw = pool.NumWorkers;
     parfor p = 1:nw
-        fn(p, nw);
+        feval(fn, p, nw);           % a function handle cannot be called directly inside parfor
     end
 else
     fn(1, 1);
