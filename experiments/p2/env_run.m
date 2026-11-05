@@ -143,7 +143,17 @@ for j = part:nparts:size(J, 1)
     r.wall = toc(t0);
     r.cond = c;
     r.bank = bank;
+    r.platform = platform_tag(root);   % MATLAB / Octave version and code commit (one platform per stage)
     save(f, 'r', '-v7');
     fprintf('env %s %s seed %d: %.0f s\n', set, tag, sd, r.wall);
+end
+end
+
+function t = platform_tag(root)
+% Platform and code version of a run: the two platforms draw different random numbers (RAND_STREAM).
+t = struct('octave', exist('OCTAVE_VERSION', 'builtin') > 0, 'version', version(), 'commit', '');
+[st, out] = system(sprintf('git -C "%s" rev-parse --short HEAD', root));
+if st == 0
+    t.commit = strtrim(out);
 end
 end
