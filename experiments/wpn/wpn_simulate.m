@@ -90,6 +90,11 @@ function out = wpn_simulate(p, w, n, seed, mode, opt)
 %     opt.mission.T_settle [s] (S2R): S2H sweeps whole periods ending at psi0 at the entry, S2R
 %     whole periods from the hover start then holds psi0 for at least T_settle; entry_err adds
 %     heading, velocity and drag-scale diagnostics.
+%   Stage ENV (analysis/PLAN_ENV.md): opt.env = struct(bank, truth_ctrl): estimators of the cell
+%     list bank ('std', 'ins', 'hold', 'kd', 'cons15', 'lin'; ENV_MEMBER) run on the same sensor
+%     stream as E0; truth_ctrl flies the controller on the truth (open-loop evaluation). The S0
+%     branch then returns o.env: t, distance d since t_loss and deviations e (row 1 E0, then the
+%     bank) at 1 Hz. opt.mission.post_sweep.mode 'turn': one heading change of amp, then held.
 %   Stage C3: opt.mission.oracle_split adds O1m / O1g on the S1 entry (LOSS_RESET 'wind_mean' /
 %     'wind_gust': only the low-pass mean, or only the gust state, set to the truth).
 %   Stage C2: strategy 'S3' (cruise leg: back along the course at v for about T_cal / 2, reverse,
@@ -440,6 +445,7 @@ if C.pre.on
 end
 C.wb = w;
 C.mis.on = ~train && isfield(opt, 'mission') && ~isempty(opt.mission);
+C.mis.yaw_mode = 'alternating';
 if C.mis.on
     C.wb.V = opt.mission.v;
     C.cm.tilt_max = opt.mission.tilt_max;
@@ -451,6 +457,9 @@ if C.mis.on
     if isfield(opt.mission, 'post_sweep') && ~isempty(opt.mission.post_sweep)
         C.mis.amp = opt.mission.post_sweep.amp;     % stage R0 / E1: sweep design
         C.mis.rate = opt.mission.post_sweep.rate;
+        if isfield(opt.mission.post_sweep, 'mode') && ~isempty(opt.mission.post_sweep.mode)
+            C.mis.yaw_mode = opt.mission.post_sweep.mode;   % stage ENV: 'alternating' | 'turn'
+        end
     end
     C.mis.k_hor = round(opt.mission.horizon/dt);
 end
@@ -514,6 +523,24 @@ gnss0 = S.xt(1:2) + S.beta + C.s_gnss*z_init(8:9);
 if C.aug
     S.x = [S.x; zeros(C.o.n - 23, 1)];
     S.P = blkdiag(S.P, C.o.P0x);
+end
+% stage ENV (analysis/PLAN_ENV.md): bank of estimators on the same sensor stream
+C.env = struct('on', false, 'truth_ctrl', false, 'kd_true', [1; 1]);
+C.bank = struct('name', {}, 'em', {}, 'o', {}, 'post', {});
+if isfield(opt, 'env') && ~isempty(opt.env)
+    assert(C.aug, 'wpn_simulate:env', 'opt.env needs the E0-std (aug) stack');
+    C.env.on = true;
+    C.env.truth_ctrl = opt.env.truth_ctrl;
+    C.env.kd_true = diag(tm.drag.D2)./diag(em.drag.D2);
+    C.env_ins_inflate = 1e8;        % NUMERIC: drag-aiding noise factor for A0 (no aiding)
+    C.kd_ix_env = opt.e0_consider;  % E0-std's drag-scale consider states (released by 'kd')
+    for ib = 1:numel(opt.env.bank)
+        [emb, ob, post, x0, P0] = env_member(opt.env.bank{ib}, em, C.o, S.x, S.P, p, opt);
+        C.bank(ib) = struct('name', opt.env.bank{ib}, 'em', emb, 'o', ob, 'post', post);
+        S.bank(ib) = struct('x', x0, 'P', P0);
+    end
+    S.env = struct('p0', [NaN; NaN], 't', [], 'd', [], 'e', zeros(numel(C.bank) + 1, 0), 'psi', [], ...
+        'rate_max', 0, 'psi_prev', NaN, 't_det', C.k_det*dt - C.t_loss, 'psi0', C.psi0);
 end
 C.shadow = C.aug && isfield(opt, 'shadow_fej') && opt.shadow_fej;
 if C.shadow
@@ -688,12 +715,19 @@ for k = S.k + 1:k_end
             ref = mis_ref(t0, S.mis, C);
         elseif C.mis.on && ~isempty(S.mis.sweep) && t0 >= S.mis.sweep(1) && t0 < S.mis.sweep(2)
             % stage R0: post-detection sweeps on the straight path (no reference switch)
-            [ref(7), ref(8)] = yaw_policy('alternating', t0 - S.mis.sweep(1), C.psi0, C.mis.amp, C.mis.rate);
+            [ref(7), ref(8)] = yaw_ref(t0 - S.mis.sweep(1), C);
         end
     end
     xh = S.x;
     if C.lin.on && C.lin.ctrl && S.lin.on
         xh = lin_full(S, C, t0);    % stage A1e: the linear filter feeds the controller
+    end
+    if C.env.truth_ctrl
+        % stage ENV: open-loop evaluation, the controller flies on the truth (all estimators passive)
+        xh(1:7) = S.xt(1:7);
+        xh(13:14) = C.wbar + S.wg;
+        xh(15:16) = 0;
+        xh(22:23) = C.env.kd_true;
     end
     emc = em;
     emc.drag.D2 = em.drag.D2*diag(xh(22:23));
@@ -787,6 +821,34 @@ for k = S.k + 1:k_end
     end
     if C.lin.on
         S = lin_step(S, C, k, gyro, acc, zg);
+    end
+    for ib = 1:numel(C.bank)
+        ob = C.bank(ib).o;
+        if k > C.k_det
+            ob = env_post(ob, C.bank(ib).post, C);
+        end
+        [S.bank(ib).x, S.bank(ib).P] = wps_ekf_step_aug(S.bank(ib).x, S.bank(ib).P, gyro, acc, mag, zg, ...
+            C.bank(ib).em, ob);
+    end
+    if C.env.on
+        if k >= C.k_loss
+            % truth heading and the largest truth yaw rate after the loss (checks K5 / K6)
+            S.env.rate_max = max(S.env.rate_max, abs(wrap_pi(S.xt(7) - S.env.psi_prev))/dt);
+        end
+        S.env.psi_prev = S.xt(7);
+        if k == C.k_loss
+            S.env.p0 = S.xt(1:2);
+        elseif k > C.k_loss && mod(k - C.k_loss, C.n_log) == 0
+            eb = zeros(numel(C.bank) + 1, 1);
+            eb(1) = norm(S.x(1:2) - S.xt(1:2));
+            for ib = 1:numel(C.bank)
+                eb(ib + 1) = norm(S.bank(ib).x(1:2) - S.xt(1:2));
+            end
+            S.env.t(end + 1) = k*dt - C.t_loss;
+            S.env.d(end + 1) = norm(S.xt(1:2) - S.env.p0);
+            S.env.e(:, end + 1) = eb;
+            S.env.psi(end + 1) = S.xt(7);
+        end
     end
     % DOB: low-pass of the drag acceleration measured by the accelerometer (N-E)
     if ~isempty(C.omega)
@@ -1088,6 +1150,9 @@ B.mis.stop = 'cross';
 B = advance(B, B.mis.k_hor, 'N2', C);
 o = lstar_none();
 o.Lc = B.mis.L;
+if C.env.on
+    o.env = B.env;              % stage ENV: deviation of E0 (row 1) and the bank, 1 Hz after t_loss
+end
 o.Lc_cens = strcmp(B.mis.result, 'censored');
 o.T_true = B.mis.t_viol - kE*C.dt;
 o.L_lin = B.mis.L_lin;
@@ -1267,7 +1332,7 @@ ref(3) = sd;
 ref(5) = sdd;
 ref(7) = C.psi0;
 if ~isempty(M.sweep) && t >= M.sweep(1) && t < M.sweep(2)
-    [ref(7), ref(8)] = yaw_policy('alternating', t - M.sweep(1), C.psi0, C.mis.amp, C.mis.rate);
+    [ref(7), ref(8)] = yaw_ref(t - M.sweep(1), C);
 end
 end
 
@@ -1460,4 +1525,71 @@ xh(3:4) = L.v0 + L.x(3:4);
 xh(5:6) = L.th0 + L.x(5:6);
 xh(13:14) = L.w0 + L.x(16:17) + L.Rw*L.Cg*L.x(13:15);
 xh(15:16) = 0;
+end
+
+function [psi, psi_dot] = yaw_ref(t, C)
+% Heading reference inside a mission sweep window: 'alternating' (YAW_POLICY, amp / rate) or, stage
+% ENV, 'turn': one heading change of C.mis.amp [rad] at C.mis.rate, then held.
+switch C.mis.yaw_mode
+    case 'turn'
+        a = C.mis.amp;
+        tt = abs(a)/C.mis.rate;
+        if t < tt
+            psi = C.psi0 + sign(a)*C.mis.rate*t;
+            psi_dot = sign(a)*C.mis.rate;
+        else
+            psi = C.psi0 + a;
+            psi_dot = 0;
+        end
+    otherwise
+        [psi, psi_dot] = yaw_policy('alternating', t, C.psi0, C.mis.amp, C.mis.rate);
+end
+end
+
+function [emb, ob, post, x0, P0] = env_member(name, em, o, x, P, p, opt)
+% Stage ENV estimator bank (analysis/PLAN_ENV.md, Section 4): configurations of the E0-std stack on
+% the same sensor stream. post = what changes from detection on.
+emb = em;
+ob = o;
+post = '';
+x0 = x;
+P0 = P;
+switch name
+    case 'std'                      % A1: E0-std (PX4 EKF2-style drag fusion, fixed drag scale)
+    case 'ins'                      % A0: INS only after the loss (drag aiding off from detection)
+        post = 'ins';
+    case 'hold'                     % A3: hold the last wind estimate after the loss
+        post = 'hold';
+    case 'kd'                       % ours: E0-kd (drag scale released at detection)
+        post = 'kd';
+    case 'cons15'                   % ablation: fixed conservative drag, D2 x 1.5 (C2)
+        emb.drag.D2 = em.drag.D2*1.5;
+        ob = wps_ekf_consts_aug(emb, struct('qc', 0, 'mag3', false), opt.e0_aug);
+        ob.keep = o.keep;
+    case 'lin'                      % A2: linear drag, still air (Leishman 2014, Abeywardena 2013 model)
+        emb.drag.D1 = p.drag.linear_fit.D1(1:2, 1:2);   % SOURCE: CB Sec. IV-B linear fit
+        emb.drag.D2 = zeros(2);
+        ob = wps_ekf_consts_aug(emb, struct('qc', 0, 'mag3', false), opt.e0_aug);
+        ob.keep = o.keep;
+        ob.keep(13:16) = 0;         % no wind: states held at zero with no covariance
+        ob.Qd(13:16, :) = 0;
+        ob.Qd(:, 13:16) = 0;
+        x0(13:16) = 0;
+        P0(13:16, :) = 0;
+        P0(:, 13:16) = 0;
+    otherwise
+        error('wpn_simulate:env', 'Unknown bank member %s.', name);
+end
+end
+
+function o = env_post(o, post, C)
+% Stage ENV: the bank member's change from detection on.
+switch post
+    case 'ins'
+        o.Ram(1:2, 1:2) = o.Ram(1:2, 1:2)*C.env_ins_inflate;
+    case 'hold'
+        o.keep(13:16) = 0;
+    case 'kd'
+        o.keep(C.kd_ix_env) = 1;
+end
 end

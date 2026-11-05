@@ -46,6 +46,10 @@ M = struct('v', 5, ...             % [m/s] DESIGN main path speed (= PX4 MPC_XY_
     'va_max', 14.7, ...            % [m/s] criteria rev. 1, v_max airspeed
     'tol', 2, 'grid', 10, 'return_mode', 'bisect', 'oracles', true, ...
     'reenter_max', 30);            % [s] NUMERIC: time allowed to reach the edge after the ramp
+if nargin > 5 && isfield(cfg, 'env')
+    opt.env = cfg.env;              % stage ENV: estimator bank + truth control (PLAN_ENV.md)
+    cfg = rmfield(cfg, 'env');
+end
 if nargin > 5
     f = fieldnames(cfg);
     for i = 1:numel(f)

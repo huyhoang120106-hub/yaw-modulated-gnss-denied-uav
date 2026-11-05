@@ -1,0 +1,120 @@
+function env_run(part, nparts, set, conds, seeds)
+%ENV_RUN Stage ENV (analysis/PLAN_ENV.md) flights: straight path after a total GNSS loss, the
+%   estimator bank on the same sensor stream, truth-state controller (open-loop evaluation).
+%   conds: struct array with fields
+%     wind   'light' (MoTUS, cal/dev days) | 'moderate' | 'strong' (WFIP2 cal/dev records, Dryden)
+%            | 'calm' | 'steady2' | 'steady5' | 'dry02' | 'dry05' | 'dry10' | 'vk05' (synthetic,
+%            GUST_SERIES2: mean m/s, Dryden / von Karman sigma_u)
+%     speed  [m/s] commanded path speed
+%     model  'base' | 'dp15' | 'dm15' | 'dp30' | 'dm30' (estimator D2 = truth x (1 +/- 0.15 / 0.30))
+%            | 'sh08' (truth linear-drag share 0.8 at 10 m/s, B2a) | 'nocal' (no take-off
+%            calibration) | 'dT5' (5 degC thermal ramp after the loss) | 'lintruth' (truth = CB
+%            linear fit; check K3 only)
+%     yaw    'Y0' held | 'Y1' one 90 deg turn after detection | 'Y2' one +/-180 deg period
+%   Every (cond, seed) of seeds(part:nparts:end) is flown once; all bank members share the flight.
+%   Files results/env/<set>_<tag>_<seed>.mat, tag = <wind>_v<speed>_<model>_<yaw>. Resumable.
+root = add_project_paths();
+for d = {'wpr', 'wps', 'wpn', 'wpt', 'wpc2', 'wpc3', 'p2'}
+    addpath(fullfile(root, 'experiments', d{1}));
+end
+G = e1_ranges();
+p = params_default();
+w = wpr_params(p);
+n = wpn_params(p);
+c0 = sk8_px4_params(p);
+[p, w] = wpn_sk8px4(p, w, c0, 'WORST');
+o0 = wpn_e0_std(struct('methods', {{'N2'}}, 'drag_u', NaN), c0, n);   % E0-std, frozen at 87b4e69
+bank = {'std', 'ins', 'hold', 'kd', 'cons15', 'lin'};
+M0 = struct('tilt_max', tan(pi/4), 'W', 1e9, 'T_cal', 40, 'horizon', 600, 'T_extra', 750, ...
+    'va_max', 14.7, 'tol', 2, 'grid', 10, 'return_mode', 'none', 'oracles', false, 'reenter_max', 30, ...
+    'shadow_only', true);   % W 1e9: no violation stop (all estimators logged to the horizon)
+syn = struct('calm', [0 0], 'steady2', [2 0], 'steady5', [5 0], 'dry02', [2 0.2], 'dry05', [2 0.5], ...
+    'dry10', [2 1.0], 'vk05', [2 0.5]);   % RANGE: [mean m/s, sigma_u m/s] (PLAN_ENV Section 3)
+od = fullfile(root, 'results', 'env');
+if ~exist(od, 'dir')
+    mkdir(od);
+end
+J = zeros(0, 2);
+for ic = 1:numel(conds)
+    for is = 1:numel(seeds)
+        J(end + 1, :) = [ic, is]; %#ok<AGROW>
+    end
+end
+for j = part:nparts:size(J, 1)
+    c = conds(J(j, 1));
+    sd = seeds(J(j, 2));
+    tag = sprintf('%s_v%d_%s_%s', c.wind, round(c.speed), c.model, c.yaw);
+    f = fullfile(od, sprintf('%s_%s_%d.mat', set, tag, sd));
+    if exist(f, 'file')
+        continue;
+    end
+    opt = o0;
+    opt.env = struct('bank', {bank}, 'truth_ctrl', true);
+    M = M0;
+    M.v = c.speed;
+    switch c.model
+        case 'base'
+        case {'dp15', 'dm15', 'dp30', 'dm30'}
+            opt.drag_u = sign((c.model(2) == 'p') - 0.5)*str2double(c.model(3:4))/15;   % +/-1, +/-2
+        case 'sh08'
+            opt.truth_drag = struct('share', [0.8; 0.8], 'V_ref', G.V_ref);
+        case 'nocal'
+            opt.cal_sweep = 0;
+        case 'dT5'
+            opt.dT_truth = 5;
+        case 'lintruth'
+            opt.truth_drag = 'linear';
+        otherwise
+            error('env_run:model', 'unknown model %s', c.model);
+    end
+    switch c.yaw
+        case 'Y0'
+        case 'Y1'
+            M.post_sweep = struct('delay', 0, 'amp', pi/2, 'rate', pi/4, 'duration', Inf, 'mode', 'turn');
+        case 'Y2'
+            M.post_sweep = struct('delay', 0, 'amp', pi, 'rate', pi/4, 'duration', 4*pi/(pi/4), ...
+                'mode', 'alternating');   % one period: 16 s, ends at psi0
+        otherwise
+            error('env_run:yaw', 'unknown yaw %s', c.yaw);
+    end
+    switch c.wind
+        case 'light'
+            T = textscan(fileread(fullfile(root, 'data', 'motus_days.csv')), '%s %s %f %f %f %f %f %s', ...
+                'Delimiter', ',', 'HeaderLines', 1);
+            dd = T{1}(strncmp(T{8}, 'calibration', 11));
+            mf = fullfile(root, 'results', 'wpn_motus');
+            opt.wind_data = wpn_wind_data(cellfun(@(x) fullfile(mf, ['motus_' x '_anem7.csv']), dd, ...
+                'UniformOutput', false));
+        case {'moderate', 'strong'}
+            T = textscan(fileread(fullfile(root, 'results', 'p2', ['wfip2_cal_' c.wind '.csv'])), '%s %f %f %f', ...
+                'Delimiter', ',');
+            [days, ~, ix] = unique(T{1});
+            rec = cell(numel(days), 1);
+            for i = 1:numel(days)
+                rec{i} = [T{2}(ix == i), T{3}(ix == i)*pi/180, T{4}(ix == i)];
+            end
+            opt.wind_stats = struct('days', {days}, 'rec', {rec});
+        otherwise
+            ms = syn.(c.wind);
+            mdl = 'dryden';
+            if strncmp(c.wind, 'vk', 2)
+                mdl = 'vonkarman';
+            end
+            if ms(2) == 0
+                mdl = 'none';
+            end
+            opt.wind_det = struct('speed', ms(1), 'sigma', ms(2), 'sigma_floor', G.sigma_floor);
+            opt.wind_spec = struct('speed', ms(1), 'sigma', ms(2), 'model', mdl, 'L_scale', 1, ...
+                'n_tau', G.n_tau, 'fs', G.fs, 'seed_offset', G.seed_offset, 'ramp', [], 'ramp_dw', [], ...
+                'dgust', []);
+    end
+    opt.mission = M;
+    t0 = tic;
+    r = wpn_simulate(p, w, n, sd, 'test', opt);
+    r.wall = toc(t0);
+    r.cond = c;
+    r.bank = bank;
+    save(f, 'r', '-v7');
+    fprintf('env %s %s seed %d: %.0f s\n', set, tag, sd, r.wall);
+end
+end
