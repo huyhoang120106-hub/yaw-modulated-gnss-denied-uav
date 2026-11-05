@@ -29,7 +29,7 @@ This is the governing plan after the advisor's direction of 2026-11-05. It updat
      clearly better when the drag model is wrong (E3: 1.3–2.0 ×).
    - The claim is **robustness to drag-model error**, not "best everywhere".
 3. **Ablations and limits, with mechanism:**
-   - yaw modulation as a factor: the help / hurt map (R0–C3: no gain, replicated);
+   - a finite yaw manoeuvre after the loss (90° turn, one ±180° period) as a factor: the help / hurt map; continuous sweeping is cited from R0–C3 as the limit result;
    - learning: the WP-N misuse fails; the hybrid drag-residual NN is tested where physics is wrong;
    - fixed conservative drag (C2: explains most of E0-kd's gain);
    - no take-off calibration.
@@ -62,13 +62,23 @@ This is the governing plan after the advisor's direction of 2026-11-05. It updat
 | **Ours + NN** | **hybrid physics + learned drag residual inside E0-kd's measurement model** | Design (fixes the three WP-N causes):<br>- labels come from the GNSS phase only (measured specific force − CB drag at the GNSS-derived air velocity);<br>- inputs are the body-frame air velocity and thrust, with no estimated tilt;<br>- the network adds to the physical drag term in the update;<br>- no learned wind is fused as a measurement.<br>Trained on calibration-seed flights; evaluated on dev / held-out / test. Expected to matter only where the drag-law *shape* is wrong (truth share 0.8). |
 | Abl-3 | a published learned-inertial-odometry method | only if it can be reproduced faithfully on our sensor set (decided in ENV0, with the paper checked) |
 
-**Yaw as a design factor (not an algorithm).**
-- Every condition is flown twice: heading held, and a continuous alternating sweep. The sweep uses
-  sA (±180° @30°/s, PLAN.md), plus sC (±180° @45°/s, Fisher optimum) in the main grid only.
-- All algorithms run on both. The output is the map "where yaw excitation helps or hurts" over
-  wind × model error, for each estimator.
-- Prior (R0–E3): it helps only for σ_u ≲ 0.1 m/s with an accurate drag model. This is a negative
-  result with mechanism (`theory_fisher.md` vs closed loop).
+**Yaw as a design factor (not an algorithm): finite, physically realistic manoeuvres only.**
+- Continuous yaw sweeping through the whole outage is not operationally realistic: energy, payload /
+  camera heading, and altitude coupling in 6-DoF (B3a). It is not used in ENV.
+- Every condition is flown with each yaw factor, and all algorithms run on each flight:
+
+  | factor | manoeuvre |
+  |---|---|
+  | Y0 | heading held |
+  | Y1 | one 90° heading change right after loss detection, then held |
+  | Y2 | one alternating ±180° period right after detection (16 s at 45°/s), then the original heading held |
+
+- Limits: yaw rate ≤ 45°/s (PX4 MPC_YAWRAUTO_MAX default) and a bounded yaw acceleration; the
+  straight path continues during the manoeuvre (multirotor translation is independent of heading).
+- Question: does one short, realistic yaw manoeuvre after the loss extend the safe distance? The
+  output is the help / hurt map over wind × model error, per estimator.
+- The continuous-sweep results (R0–E3: it helps only for σ_u ≲ 0.1 m/s with an accurate drag model)
+  are cited as the upper-bound / limit result, not re-run.
 
 Each baseline is first verified against the behaviour its paper reports (sanity check in ENV0)
 before any comparison. This prevents the reviewer objection "the baselines were implemented badly".
