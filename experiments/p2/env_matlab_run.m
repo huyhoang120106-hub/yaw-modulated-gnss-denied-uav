@@ -1,0 +1,70 @@
+function env_matlab_run(stage, part, nparts)
+%ENV_MATLAB_RUN Run the ENV stages in MATLAB R2022b (or Octave), resumable, with the gates of
+%   analysis/PLAN_ENV.md: ENV0a (checks K1-K8) -> ENV0b (training flights, networks, checks N2-N3)
+%   -> ENV1 (dev envelope, 2350 flights) -> ENV1 summary. A stage starts only after the previous
+%   gate PASSED (CHECK_ENV0A / CHECK_ENV0B error on FAIL and stop the run).
+%   stage  'env0a' | 'env0b' | 'env1' | 'summary' | 'all' (all four in order)
+%   part, nparts (optional): run only worker part of nparts of each flight stage, for several MATLAB
+%     sessions side by side (start one per core: env_matlab_run('env1', p, N), p = 1..N; then
+%     env_matlab_run('summary') in one session). Without them: parfor over the local pool when the
+%     Parallel Computing Toolbox is installed, else one serial worker.
+%   Run from the repository root. Data: results/wpn_motus/motus_<day>_anem7.csv (+ .mat cache) for the
+%   calibration/dev days of data/motus_days.csv, and results/p2/wfip2_cal_{moderate,strong}.csv.
+root = fileparts(fileparts(fileparts(mfilename('fullpath'))));
+addpath(fullfile(root, 'checks'));
+addpath(fullfile(root, 'experiments', 'p2'));
+add_project_paths();
+od = fullfile(root, 'results', 'env');
+if strcmp(stage, 'all')
+    for s = {'env0a', 'env0b', 'env1', 'summary'}
+        env_matlab_run(s{1});
+    end
+    return;
+end
+manual = nargin >= 3;
+if ~manual
+    part = 1;
+    nparts = 1;
+end
+switch stage
+    case 'env0a'
+        flights(@env0a_jobs, manual, part, nparts);
+        if ~manual
+            check_env0a(od);                % errors on FAIL: nothing after it runs
+        end
+    case 'env0b'
+        flights(@env_nn_jobs, manual, part, nparts);
+        if manual
+            return;                         % training, check flights and check: run without part / nparts
+        end
+        for law = {'base', 'sh08'}
+            if ~exist(fullfile(od, ['nn_' law{1} '.mat']), 'file')
+                env_nn_train(law{1});
+            end
+        end
+        flights(@env0b_jobs, false, 1, 1);
+        check_env0b(od);
+    case 'env1'
+        flights(@env1_jobs, manual, part, nparts);
+    case 'summary'
+        env1_summary('env1');
+    otherwise
+        error('env_matlab_run:stage', 'unknown stage %s', stage);
+end
+end
+
+function flights(fn, manual, part, nparts)
+if manual
+    fn(part, nparts);
+    return;
+end
+if exist('parpool', 'file') && license('test', 'Distrib_Computing_Toolbox')
+    pool = gcp();
+    nw = pool.NumWorkers;
+    parfor p = 1:nw
+        fn(p, nw);
+    end
+else
+    fn(1, 1);
+end
+end
