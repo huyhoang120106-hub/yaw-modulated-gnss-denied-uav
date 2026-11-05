@@ -33,6 +33,10 @@ switch variant
         opt.truth_drag = 'linear';      % stage B1b
     case 'kd'
         opt = wpn_e0_kd(opt);           % stage C1 / E3: E0-kd (drag scale released at detection)
+    case 'cons13'
+        opt = wpn_e0_cons(opt, 1.3);    % stage C2: E0-std with D2 x 1.3 (E1b's benign over-estimate)
+    case 'cons15'
+        opt = wpn_e0_cons(opt, 1.5);    % stage C2: D2 x 1.5 (about E0-kd's entry k_d, C1)
 end
 M = struct('v', 5, ...             % [m/s] DESIGN main path speed (= PX4 MPC_XY_CRUISE default)
     'tilt_max', tan(pi/4), ...     % [-] SOURCE: PX4 MPC_TILTMAX_AIR default 45 deg (criteria rev. 2)

@@ -90,6 +90,9 @@ function out = wpn_simulate(p, w, n, seed, mode, opt)
 %     opt.mission.T_settle [s] (S2R): S2H sweeps whole periods ending at psi0 at the entry, S2R
 %     whole periods from the hover start then holds psi0 for at least T_settle; entry_err adds
 %     heading, velocity and drag-scale diagnostics.
+%   Stage C2: strategy 'S3' (cruise leg: back along the course at v for about T_cal / 2, reverse,
+%     forward at v through the hover point into the entry; heading held); opt.drag_bias
+%     multiplies the estimator's D2 (fixed conservative drag, WPN_E0_CONS).
 %   Stage E3: opt.kd_release (WPN_E0_KD): E0's consider states opt.e0_consider (drag scale k_d)
 %     are estimated from t_det on (keep mask set to 1); before t_det E0-std is unchanged.
 %   Stage E2: opt.mission.post_sweep.duration [s] (finite burst; default Inf);
@@ -300,6 +303,9 @@ else
     nk = k_loss + round(n.outage/dt);
 end
 em = wpr_model(p, w, u_drag, u_gust);
+if isfield(opt, 'drag_bias') && ~isempty(opt.drag_bias)
+    em.drag.D2 = em.drag.D2*opt.drag_bias;   % stage C2: fixed conservative drag in the estimator (WPN_E0_CONS)
+end
 ge = em.gnss_every;
 k_det = ceil(k_loss/ge)*ge;
 tm = p2d_truth_model(p);
@@ -1002,7 +1008,16 @@ for iW = 1:numel(M.W)
         Tc = M.T_cal(ic);
         for is = 1:numel(strat)
             E = B;
-            E.mis.seg(end + 1, :) = [t_h0 + Tc, s_h, 0, v, Tr];
+            if strcmp(strat{is}, 'S3')
+                % stage C2: cruise-leg recalibration instead of the hover: back along the course at v,
+                % reverse (T_rev, zero net displacement), forward at v through s_h into the entry
+                t_B = t_h0 + Tc/2 - Tr;
+                s_B = s_h - v*Tr/2 - v*(t_B - t_h0 - Tr);
+                E.mis.seg(end + 1, :) = [t_h0, s_h, 0, -v, Tr];
+                E.mis.seg(end + 1, :) = [t_B, s_B, -v, v, Tv];
+            else
+                E.mis.seg(end + 1, :) = [t_h0 + Tc, s_h, 0, v, Tr];
+            end
             switch strat{is}
                 case 'S2'                   % P2: sweep over the whole hover
                     E.mis.sweep = [t_h0, t_h0 + Tc];
