@@ -90,6 +90,8 @@ function out = wpn_simulate(p, w, n, seed, mode, opt)
 %     opt.mission.T_settle [s] (S2R): S2H sweeps whole periods ending at psi0 at the entry, S2R
 %     whole periods from the hover start then holds psi0 for at least T_settle; entry_err adds
 %     heading, velocity and drag-scale diagnostics.
+%   Stage C3: opt.mission.oracle_split adds O1m / O1g on the S1 entry (LOSS_RESET 'wind_mean' /
+%     'wind_gust': only the low-pass mean, or only the gust state, set to the truth).
 %   Stage C2: strategy 'S3' (cruise leg: back along the course at v for about T_cal / 2, reverse,
 %     forward at v through the hover point into the entry; heading held); opt.drag_bias
 %     multiplies the estimator's D2 (fixed conservative drag, WPN_E0_CONS).
@@ -940,6 +942,19 @@ switch what
         end
         S.x(13:14) = wl;
         S.x(15:16) = wt - wl;
+    case {'wind_mean', 'wind_gust'}
+        % stage C3: one part of the 'wind' oracle (mean = the true low-pass wind; gust = the rest)
+        wt = C.wbar + S.wg;
+        wl = C.wbar;
+        if ~isempty(C.wd)
+            i1 = round(S.k*C.dt*C.wfs) + 1;
+            wl = mean(C.wd(:, max(1, i1 - round(10*C.wfs)):i1), 2);
+        end
+        if strcmp(what, 'wind_mean')
+            S.x(13:14) = wl;
+        else
+            S.x(15:16) = wt - wl;
+        end
     case 'tilt_ba'
         S.x(5:6) = S.xt(5:6);
         dT = C.dT_end*min(max((S.k*C.dt - C.t_loss)/C.duration, 0), 1);   % 0 at t_loss
@@ -990,7 +1005,7 @@ if isfield(M, 'strategies') && ~isempty(M.strategies)
     strat = M.strategies;           % stage C1: subset of S1 / S2 / S2H / S2R
 end
 P_sw = 4*C.mis.amp/C.mis.rate;      % sweep period: an alternating sweep of whole periods ends at psi0
-oracle = {'wind', 'tilt_ba', 'all'};
+oracle = struct('O1', 'wind', 'O2', 'tilt_ba', 'O3', 'all', 'O1m', 'wind_mean', 'O1g', 'wind_gust');
 for iW = 1:numel(M.W)
     W = M.W(iW);
     s_h = R.s_e_hat - (v*Tr/2 + W/2);
@@ -1035,6 +1050,9 @@ for iW = 1:numel(M.W)
             nms = strat(is);
             if strcmp(strat{is}, 'S1') && M.oracles
                 nms = [nms, {'O1', 'O2', 'O3'}];   % the oracles act on the S1 entry state
+                if isfield(M, 'oracle_split') && M.oracle_split
+                    nms = [nms, {'O1m', 'O1g'}];   % stage C3: mean / gust parts of O1
+                end
             end
             for io = 1:numel(nms)
                 nm = nms{io};
@@ -1043,7 +1061,7 @@ for iW = 1:numel(M.W)
                 elseif io == 1
                     r = lstar(E, C, M, W);
                 else
-                    r = lstar(loss_reset(E, C, oracle{io - 1}), C, M, W);
+                    r = lstar(loss_reset(E, C, oracle.(nm)), C, M, W);
                 end
                 r.err = entry_err(E, C);
                 r.entered = entered;
