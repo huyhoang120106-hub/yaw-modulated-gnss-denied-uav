@@ -1,4 +1,4 @@
-function env_run(part, nparts, set, conds, seeds)
+function env_run(part, nparts, set, conds, seeds, bank, e_stop)
 %ENV_RUN Stage ENV (analysis/PLAN_ENV.md) flights: straight path after a total GNSS loss, the
 %   estimator bank on the same sensor stream, truth-state controller (open-loop evaluation).
 %   conds: struct array with fields
@@ -11,6 +11,9 @@ function env_run(part, nparts, set, conds, seeds)
 %            calibration) | 'dT5' (5 degC thermal ramp after the loss) | 'lintruth' (truth = CB
 %            linear fit; check K3 only)
 %     yaw    'Y0' held | 'Y1' one 90 deg turn after detection | 'Y2' one +/-180 deg period
+%            | 'Y012' all three as branches of one flight at t_loss (r.mis.yaw names r.mis.S0)
+%   bank (optional) cell list of ENV_MEMBER names, default {std, ins, hold, kd, cons15, lin};
+%   e_stop (optional) [m]: a branch ends once every estimator deviates more (default: none).
 %   Every (cond, seed) of seeds(part:nparts:end) is flown once; all bank members share the flight.
 %   Files results/env/<set>_<tag>_<seed>.mat, tag = <wind>_v<speed>_<model>_<yaw>. Resumable.
 root = add_project_paths();
@@ -24,7 +27,12 @@ n = wpn_params(p);
 c0 = sk8_px4_params(p);
 [p, w] = wpn_sk8px4(p, w, c0, 'WORST');
 o0 = wpn_e0_std(struct('methods', {{'N2'}}, 'drag_u', NaN), c0, n);   % E0-std, frozen at 87b4e69
-bank = {'std', 'ins', 'hold', 'kd', 'cons15', 'lin'};
+if nargin < 6 || isempty(bank)
+    bank = {'std', 'ins', 'hold', 'kd', 'cons15', 'lin'};
+end
+if nargin < 7
+    e_stop = [];
+end
 M0 = struct('tilt_max', tan(pi/4), 'W', 1e9, 'T_cal', 40, 'horizon', 600, 'T_extra', 750, ...
     'va_max', 14.7, 'tol', 2, 'grid', 10, 'return_mode', 'none', 'oracles', false, 'reenter_max', 30, ...
     'shadow_only', true);   % W 1e9: no violation stop (all estimators logged to the horizon)
@@ -49,9 +57,12 @@ for j = part:nparts:size(J, 1)
         continue;
     end
     opt = o0;
-    opt.env = struct('bank', {bank}, 'truth_ctrl', true);
+    opt.env = struct('bank', {bank}, 'truth_ctrl', true, 'e_stop', e_stop);
     M = M0;
     M.v = c.speed;
+    if isfield(c, 'horizon') && ~isempty(c.horizon)
+        M.horizon = c.horizon;      % smoke runs only (shorter branch after the loss)
+    end
     switch c.model
         case 'base'
         case {'dp15', 'dm15', 'dp30', 'dm30'}
@@ -67,13 +78,17 @@ for j = part:nparts:size(J, 1)
         otherwise
             error('env_run:model', 'unknown model %s', c.model);
     end
+    Y1 = struct('delay', 0, 'amp', pi/2, 'rate', pi/4, 'duration', Inf, 'mode', 'turn');
+    Y2 = struct('delay', 0, 'amp', pi, 'rate', pi/4, 'duration', 4*pi/(pi/4), ...
+        'mode', 'alternating');   % one period: 16 s, ends at psi0
     switch c.yaw
         case 'Y0'
         case 'Y1'
-            M.post_sweep = struct('delay', 0, 'amp', pi/2, 'rate', pi/4, 'duration', Inf, 'mode', 'turn');
+            M.post_sweep = Y1;
         case 'Y2'
-            M.post_sweep = struct('delay', 0, 'amp', pi, 'rate', pi/4, 'duration', 4*pi/(pi/4), ...
-                'mode', 'alternating');   % one period: 16 s, ends at psi0
+            M.post_sweep = Y2;
+        case 'Y012'
+            M.yaw_set = struct('name', {'Y0', 'Y1', 'Y2'}, 'post_sweep', {[], Y1, Y2});
         otherwise
             error('env_run:yaw', 'unknown yaw %s', c.yaw);
     end

@@ -95,6 +95,8 @@ function out = wpn_simulate(p, w, n, seed, mode, opt)
 %     stream as E0; truth_ctrl flies the controller on the truth (open-loop evaluation). The S0
 %     branch then returns o.env: t, distance d since t_loss and deviations e (row 1 E0, then the
 %     bank) at 1 Hz. opt.mission.post_sweep.mode 'turn': one heading change of amp, then held.
+%     opt.env.e_stop [m]: a branch ends once every estimator deviates more. opt.mission.yaw_set =
+%     struct array (name, post_sweep): one S0 branch per yaw factor from the state at t_loss.
 %   Stage C3: opt.mission.oracle_split adds O1m / O1g on the S1 entry (LOSS_RESET 'wind_mean' /
 %     'wind_gust': only the low-pass mean, or only the gust state, set to the truth).
 %   Stage C2: strategy 'S3' (cruise leg: back along the course at v for about T_cal / 2, reverse,
@@ -525,22 +527,24 @@ if C.aug
     S.P = blkdiag(S.P, C.o.P0x);
 end
 % stage ENV (analysis/PLAN_ENV.md): bank of estimators on the same sensor stream
-C.env = struct('on', false, 'truth_ctrl', false, 'kd_true', [1; 1]);
-C.bank = struct('name', {}, 'em', {}, 'o', {}, 'post', {});
+C.env = struct('on', false, 'truth_ctrl', false, 'kd_true', [1; 1], 'e_stop', Inf);
+C.bank = struct('name', {}, 'em', {}, 'o', {}, 'post', {}, 'same', {});
 if isfield(opt, 'env') && ~isempty(opt.env)
     assert(C.aug, 'wpn_simulate:env', 'opt.env needs the E0-std (aug) stack');
     C.env.on = true;
     C.env.truth_ctrl = opt.env.truth_ctrl;
     C.env.kd_true = diag(tm.drag.D2)./diag(em.drag.D2);
-    C.env_ins_inflate = 1e8;        % NUMERIC: drag-aiding noise factor for A0 (no aiding)
+    if isfield(opt.env, 'e_stop') && ~isempty(opt.env.e_stop)
+        C.env.e_stop = opt.env.e_stop;   % [m] branch ends once every estimator deviates more (PLAN_ENV)
+    end
     C.kd_ix_env = opt.e0_consider;  % E0-std's drag-scale consider states (released by 'kd')
     for ib = 1:numel(opt.env.bank)
-        [emb, ob, post, x0, P0] = env_member(opt.env.bank{ib}, em, C.o, S.x, S.P, p, opt);
-        C.bank(ib) = struct('name', opt.env.bank{ib}, 'em', emb, 'o', ob, 'post', post);
+        [emb, ob, post, x0, P0, same] = env_member(opt.env.bank{ib}, em, C.o, S.x, S.P, p, opt);
+        C.bank(ib) = struct('name', opt.env.bank{ib}, 'em', emb, 'o', ob, 'post', post, 'same', same);
         S.bank(ib) = struct('x', x0, 'P', P0);
     end
     S.env = struct('p0', [NaN; NaN], 't', [], 'd', [], 'e', zeros(numel(C.bank) + 1, 0), 'psi', [], ...
-        'rate_max', 0, 'psi_prev', NaN, 't_det', C.k_det*dt - C.t_loss, 'psi0', C.psi0);
+        'rate_max', 0, 'psi_prev', NaN, 't_det', C.k_det*dt - C.t_loss, 'psi0', C.psi0, 'out', false);
 end
 C.shadow = C.aug && isfield(opt, 'shadow_fej') && opt.shadow_fej;
 if C.shadow
@@ -823,7 +827,21 @@ for k = S.k + 1:k_end
         S = lin_step(S, C, k, gyro, acc, zg);
     end
     for ib = 1:numel(C.bank)
+        if C.bank(ib).same && k <= C.k_det
+            % equal to E0 up to detection (same model, constants and data): copied, not re-run
+            if k == C.k_det
+                S.bank(ib).x = S.x;
+                S.bank(ib).P = S.P;
+            end
+            continue;
+        end
         ob = C.bank(ib).o;
+        if k > C.k_det && strcmp(C.bank(ib).post, 'ins')
+            % A0: strapdown INS from detection on (ENV_INS_STEP)
+            [S.bank(ib).x, S.bank(ib).P] = env_ins_step(S.bank(ib).x, S.bank(ib).P, gyro, acc, mag, zg, ...
+                C.bank(ib).em, ob);
+            continue;
+        end
         if k > C.k_det
             ob = env_post(ob, C.bank(ib).post, C);
         end
@@ -842,8 +860,13 @@ for k = S.k + 1:k_end
             eb = zeros(numel(C.bank) + 1, 1);
             eb(1) = norm(S.x(1:2) - S.xt(1:2));
             for ib = 1:numel(C.bank)
-                eb(ib + 1) = norm(S.bank(ib).x(1:2) - S.xt(1:2));
+                xb = S.bank(ib).x;
+                if C.bank(ib).same && k < C.k_det
+                    xb = S.x;
+                end
+                eb(ib + 1) = norm(xb(1:2) - S.xt(1:2));
             end
+            S.env.out = all(eb > C.env.e_stop);
             S.env.t(end + 1) = k*dt - C.t_loss;
             S.env.d(end + 1) = norm(S.xt(1:2) - S.env.p0);
             S.env.e(:, end + 1) = eb;
@@ -964,6 +987,9 @@ for k = S.k + 1:k_end
             return;
         end
     end
+    if C.env.on && S.env.out
+        return;                     % stage ENV: every estimator beyond e_stop
+    end
 end
 end
 
@@ -1047,6 +1073,15 @@ if C.lin.on && C.lin.mixed && T0.lin.on
         'dD2', Lt.x(iD2), 'sD2', sqrt(diag(Lt.P(iD2, iD2))), 'D1n', diag(Lt.Pcur.D1), ...
         'D2n', diag(Lt.Pcur.D2), 'D1t', diag(C.tm.drag.D1), 'D2t', diag(C.tm.drag.D2), ...
         'sD1_0', Lt.Pcur.sD1(:), 'sD2_0', Lt.Pcur.sD2(:));
+end
+if isfield(M, 'yaw_set') && ~isempty(M.yaw_set)
+    % stage ENV: the yaw factors as branches of one flight at t_loss (identical up to there)
+    for iy = 1:numel(M.yaw_set)
+        [Cy, My] = yaw_variant(C, M, M.yaw_set(iy).post_sweep);
+        R.S0(iy) = lstar(T0, Cy, My, M.W(1));
+    end
+    R.yaw = {M.yaw_set.name};
+    return;
 end
 for iW = 1:numel(M.W)
     if isfield(M, 's0_oracle') && ~isempty(M.s0_oracle)
@@ -1546,18 +1581,35 @@ switch C.mis.yaw_mode
 end
 end
 
-function [emb, ob, post, x0, P0] = env_member(name, em, o, x, P, p, opt)
+function [Cy, My] = yaw_variant(C, M, ps)
+% Stage ENV: context and mission of one yaw-factor branch; ps = post_sweep struct or [] (heading held).
+Cy = C;
+My = M;
+My.post_sweep = ps;
+if ~isempty(ps)
+    Cy.mis.amp = ps.amp;
+    Cy.mis.rate = ps.rate;
+    Cy.mis.yaw_mode = 'alternating';
+    if isfield(ps, 'mode') && ~isempty(ps.mode)
+        Cy.mis.yaw_mode = ps.mode;
+    end
+end
+end
+
+function [emb, ob, post, x0, P0, same] = env_member(name, em, o, x, P, p, opt)
 % Stage ENV estimator bank (analysis/PLAN_ENV.md, Section 4): configurations of the E0-std stack on
-% the same sensor stream. post = what changes from detection on.
+% the same sensor stream. post = what changes from detection on; same = equal to E0 up to detection.
 emb = em;
 ob = o;
 post = '';
 x0 = x;
 P0 = P;
+same = any(strcmp(name, {'std', 'ins', 'hold', 'kd'}));
 switch name
     case 'std'                      % A1: E0-std (PX4 EKF2-style drag fusion, fixed drag scale)
-    case 'ins'                      % A0: INS only after the loss (drag aiding off from detection)
+    case 'ins'                      % A0: strapdown INS after the loss (ENV_INS_STEP, no drag aiding)
         post = 'ins';
+        ob.q_ins = p.imu.acc.noise_density^2*em.dt;   % SOURCE: platform accelerometer noise density
     case 'hold'                     % A3: hold the last wind estimate after the loss
         post = 'hold';
     case 'kd'                       % ours: E0-kd (drag scale released at detection)
@@ -1585,8 +1637,6 @@ end
 function o = env_post(o, post, C)
 % Stage ENV: the bank member's change from detection on.
 switch post
-    case 'ins'
-        o.Ram(1:2, 1:2) = o.Ram(1:2, 1:2)*C.env_ins_inflate;
     case 'hold'
         o.keep(13:16) = 0;
     case 'kd'
