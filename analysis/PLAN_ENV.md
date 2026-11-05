@@ -29,8 +29,8 @@ This is the governing plan after the advisor's direction of 2026-11-05. It updat
      clearly better when the drag model is wrong (E3: 1.3–2.0 ×).
    - The claim is **robustness to drag-model error**, not "best everywhere".
 3. **Ablations and limits, with mechanism:**
-   - yaw modulation (R0–C3: no gain, replicated);
-   - learned wind / NN (WP-N: fails, same unobservability);
+   - yaw modulation as a factor: the help / hurt map (R0–C3: no gain, replicated);
+   - learning: the WP-N misuse fails; the hybrid drag-residual NN is tested where physics is wrong;
    - fixed conservative drag (C2: explains most of E0-kd's gain);
    - no take-off calibration.
 
@@ -58,8 +58,17 @@ This is the governing plan after the advisor's direction of 2026-11-05. It updat
 | A3 | hold-last-wind dead reckoning | the simple operational baseline |
 | **Ours** | E0-kd (drag scale released at the loss) | C1 / C2 / E3 |
 | Abl-1 | E0-cons (D2 × 1.5, fixed) | mechanism of ours (C2) |
-| Abl-2 | E0-std + yaw sweep | negative result (R0–E3) |
-| Abl-3 | learned (NN) baseline | only if a faithful published learned-inertial-odometry method can be reproduced on our sensor set; otherwise the WP-N NN is reported as an ablation |
+| Abl-2 | **WP-N NN, as specified there** (learned wind fused into E0) | the misuse example: it fails (WP-N). Reported to show why the hybrid below is designed as it is. |
+| **Ours + NN** | **hybrid physics + learned drag residual inside E0-kd's measurement model** | Design (fixes the three WP-N causes):<br>- labels come from the GNSS phase only (measured specific force − CB drag at the GNSS-derived air velocity);<br>- inputs are the body-frame air velocity and thrust, with no estimated tilt;<br>- the network adds to the physical drag term in the update;<br>- no learned wind is fused as a measurement.<br>Trained on calibration-seed flights; evaluated on dev / held-out / test. Expected to matter only where the drag-law *shape* is wrong (truth share 0.8). |
+| Abl-3 | a published learned-inertial-odometry method | only if it can be reproduced faithfully on our sensor set (decided in ENV0, with the paper checked) |
+
+**Yaw as a design factor (not an algorithm).**
+- Every condition is flown twice: heading held, and a continuous alternating sweep. The sweep uses
+  sA (±180° @30°/s, PLAN.md), plus sC (±180° @45°/s, Fisher optimum) in the main grid only.
+- All algorithms run on both. The output is the map "where yaw excitation helps or hurts" over
+  wind × model error, for each estimator.
+- Prior (R0–E3): it helps only for σ_u ≲ 0.1 m/s with an accurate drag model. This is a negative
+  result with mechanism (`theory_fisher.md` vs closed loop).
 
 Each baseline is first verified against the behaviour its paper reports (sanity check in ENV0)
 before any comparison. This prevents the reviewer objection "the baselines were implemented badly".
@@ -68,7 +77,7 @@ before any comparison. This prevents the reviewer objection "the baselines were 
 
 | stage | content | gate (criteria committed before runs) | budget |
 |---|---|---|---|
-| **ENV0** | Code: open-loop multi-estimator evaluation on one flight; A0 / A2 / A3 implementations; distance-indexed logging to 600 s / 1000 m; speed factor. Unit tests and baseline sanity checks. | Tests pass. Each baseline reproduces its known qualitative behaviour (A0 diverges ∝ t²–t³; A2 bounded velocity error with an accurate linear drag). | 1–2 days |
+| **ENV0** | Code: open-loop multi-estimator evaluation on one flight; A0 / A2 / A3 implementations; distance-indexed logging to 600 s / 1000 m; speed and yaw factors; hybrid drag-residual NN (training on calibration seeds, unit test on a planted residual). Unit tests and baseline sanity checks. | Tests pass. Each baseline reproduces its known qualitative behaviour (A0 diverges ∝ t²–t³; A2 bounded velocity error with an accurate linear drag). | 1–2 days |
 | **ENV1** | Dev run (seeds 92101–92150, N = 50): the main grid (wind × speed) for all algorithms plus the one-at-a-time model-error cases. Figures and tables generated from results/. | Pipeline verified; the envelope figures are produced; the rankings are reported as dev only. | about 1–2 days of compute |
 | **ENV2** | Held-out run (calibration seeds 94001–94200, N = 200), frozen configuration. These are the numbers the paper reports before the test stage. | Pre-registered comparisons (ours vs A1, A2 per condition): reported with HL + CI. A claim is made only where the CI excludes 1. | about 3–4 days of compute |
 | **ENV3** | 6-DoF spot check (B3 simulator): base + 3 conditions, ours vs A1. | The ranking and the D_ε order agree with 2D. | 1 day |
