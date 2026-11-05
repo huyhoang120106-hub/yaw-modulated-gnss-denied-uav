@@ -1,4 +1,4 @@
-function env_run(part, nparts, set, conds, seeds, bank, e_stop)
+function env_run(part, nparts, set, conds, seeds, bank, e_stop, train_log)
 %ENV_RUN Stage ENV (analysis/PLAN_ENV.md) flights: straight path after a total GNSS loss, the
 %   estimator bank on the same sensor stream, truth-state controller (open-loop evaluation).
 %   conds: struct array with fields
@@ -13,7 +13,10 @@ function env_run(part, nparts, set, conds, seeds, bank, e_stop)
 %     yaw    'Y0' held | 'Y1' one 90 deg turn after detection | 'Y2' one +/-180 deg period
 %            | 'Y012' all three as branches of one flight at t_loss (r.mis.yaw names r.mis.S0)
 %   bank (optional) cell list of ENV_MEMBER names, default {std, ins, hold, kd, cons15, lin};
-%   e_stop (optional) [m]: a branch ends once every estimator deviates more (default: none).
+%   e_stop (optional) [m]: a member beyond it is no longer flown; the branch ends when all are.
+%   train_log (optional) [s]: stage ENV0b GNSS-phase training samples (r.mis.S0(1).env.tr); bank {}
+%   flies E0 only. Member 'kdnn' loads results/env/nn_<law>.mat, law 'sh08' for model 'sh08', else
+%   'base' (ENV0b: networks trained on the dev training seeds of that truth law).
 %   Every (cond, seed) of seeds(part:nparts:end) is flown once; all bank members share the flight.
 %   Files results/env/<set>_<tag>_<seed>.mat, tag = <wind>_v<speed>_<model>_<yaw>. Resumable.
 root = add_project_paths();
@@ -27,11 +30,14 @@ n = wpn_params(p);
 c0 = sk8_px4_params(p);
 [p, w] = wpn_sk8px4(p, w, c0, 'WORST');
 o0 = wpn_e0_std(struct('methods', {{'N2'}}, 'drag_u', NaN), c0, n);   % E0-std, frozen at 87b4e69
-if nargin < 6 || isempty(bank)
+if nargin < 6 || (isnumeric(bank) && isempty(bank))
     bank = {'std', 'ins', 'hold', 'kd', 'cons15', 'lin'};
 end
 if nargin < 7
     e_stop = [];
+end
+if nargin < 8
+    train_log = [];
 end
 M0 = struct('tilt_max', tan(pi/4), 'W', 1e9, 'T_cal', 40, 'horizon', 600, 'T_extra', 750, ...
     'va_max', 14.7, 'tol', 2, 'grid', 10, 'return_mode', 'none', 'oracles', false, 'reenter_max', 30, ...
@@ -57,7 +63,15 @@ for j = part:nparts:size(J, 1)
         continue;
     end
     opt = o0;
-    opt.env = struct('bank', {bank}, 'truth_ctrl', true, 'e_stop', e_stop);
+    opt.env = struct('bank', {bank}, 'truth_ctrl', true, 'e_stop', e_stop, 'train_log', train_log);
+    if any(strcmp(bank, 'kdnn'))
+        law = 'base';
+        if strcmp(c.model, 'sh08')
+            law = 'sh08';
+        end
+        Z = load(fullfile(od, ['nn_' law '.mat']));
+        opt.env.nn = struct('net', Z.net, 'box', Z.box);
+    end
     M = M0;
     M.v = c.speed;
     if isfield(c, 'horizon') && ~isempty(c.horizon)
