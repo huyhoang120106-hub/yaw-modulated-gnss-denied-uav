@@ -18,6 +18,7 @@ stage() {   # stage <jobs fn> <file glob> <n>
       for p in $(seq 1 $NW); do
         nohup $OCT --no-gui -q --eval "$PRE $1($p, $NW)" >> "$LOG/${1}_$p.log" 2>&1 &
       done
+      sleep 30   # let the workers show in ps before the wait (no double launch)
     fi
     while [ "$(nrun "$1")" -gt 0 ]; do sleep 30; done
   done

@@ -25,6 +25,7 @@ for blk in 1 2 3 4 5; do
       for p in $(seq 1 $NW); do
         nohup $OCT --no-gui -q --eval "$PRE env1_jobs($p, $NW, $blk)" >> "$LOG/env1_$p.log" 2>&1 &
       done
+      sleep 30   # let the workers show in ps before the wait (no double launch)
     fi
     while [ "$(nrun)" -gt 0 ]; do sleep 60; done
   done
