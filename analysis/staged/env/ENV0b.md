@@ -27,3 +27,18 @@ Training detail (validation samples):
 - **Base law: nothing learnable, as expected.** The per-flight ±15 % drag draw is random across flights, so R² ≈ 0 (−0.17). The network does no harm in median (0.85). One seed is much worse (7.7×), so ENV1 reports the spread, not only the median.
 - **Report only (N4).** With a wrong drag shape, ours + NN has a median deviation 0.77× ours at 120 s and 0.74× at 300 s (10 seeds, dev). ENV1 (sh08 cell, N = 50, paired CI) decides. Nothing is tuned on this.
 - The MATLAB run of the same stage (official platform) passed its gates: ENV1 started there, which the runner allows only after `check_env0b`. Its numbers will be added when its log is sent.
+
+## MATLAB R2022b run (official platform; user's machine, code 2f4ce0c)
+
+`check_env0b` output, as sent by the user. **PASS** (N2, N3).
+
+| | MATLAB | Octave (above) |
+|---|---|---|
+| nn base: best epoch, R² network, R² label | 1, −0.21, 0.75 | 32, −0.17, 0.69 |
+| nn sh08: best epoch, R² network, R² label | 4, 0.547, 0.83 | 29, 0.546, 0.85 |
+| N2 (sh08 R², ≥ 0.5) | **0.547** | 0.546 |
+| N3 (base median e_kdnn / e_kd at 120 s, in [0.8, 1.25]) | **0.979** [0.756, 1.224] | 0.853 [0.377, 7.67] |
+| N4 (sh08 median e_kdnn / e_kd), report | **1.13 (120 s), 1.11 (300 s)**; per seed 0.46–3.61 | 0.77, 0.74; per seed 0.09–1.75 |
+
+- **The planted residual is learnt to the same R² on both platforms.** The early stopping is fast on MATLAB (best epoch 1 and 4): its validation loss stops falling almost at once. For base this is expected, since there is nothing to learn.
+- **N4 has opposite signs on the two platforms** (0.77 against 1.13) at 10 seeds, with a per-seed spread of about 0.1–3.6. The navigation benefit of the network is therefore **not established**. A sign flip between two independent 10-seed samples means the 10-seed median is noise at this size. ENV1's sh08 cell (N = 50, paired CI) is the test. Nothing is changed in response.

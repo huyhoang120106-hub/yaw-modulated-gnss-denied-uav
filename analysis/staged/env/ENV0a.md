@@ -30,3 +30,22 @@ Criteria: `ENV0a_criteria.md`. Revision 1 (ddb2ae1) was committed before any K f
   - lin is poor in real wind (its still-air assumption fails).
   - ENV1 (N = 50, all cells, paired CIs) decides. Nothing is changed in response to this.
 - **Cost:** about 2000 s per Y012 flight in Octave on 4 workers. The ENV1 design (2350 Y012 flights) is therefore run in MATLAB R2022b by the user (official platform, CLAUDE.md), with ENV0a / ENV0b re-run there by `env_matlab_run('all')`. This Octave run is the cross-platform reference. The two platforms draw different random numbers (`rand_stream`), so the agreement is statistical.
+
+## MATLAB R2022b run (official platform; user's machine, code 2f4ce0c, 2026-11-05)
+
+`check_env0a` output, as sent by the user. **PASS on every check.**
+
+| # | MATLAB | Octave (above) |
+|---|---|---|
+| K1 | 0 m | 0 m |
+| K2 | 12.65 [5.42, 54.64] | 28.8 [6.96, 108.9] |
+| K3 | 0.11 [0.04, 4.30] | 0.09 [0.01, 0.15] |
+| K4 | 0.85 [0.65, 1.24] | 0.88 [0.72, 1.40] |
+| K5 | 0.00°, 45.00°/s | 0.00°, 45.00°/s |
+| K6 | 0.00°, 45.90°/s | 0.00°, 45.90°/s |
+| K8 | 0 m | 0 m |
+| K7, Y012 flight | **506 s** [461, 550] | 1965 s |
+| K7, single branch | 193 s [154, 258] | 778 s |
+
+- The two platforms draw different random numbers (`rand_stream`), so the per-seed values differ. The verdicts and the baselines' behaviour agree. MATLAB is about 3.9× faster per flight.
+- Seen in passing (light wind, Y0, deviation at 600 s, 10 seeds; not a result): kd ends above E0 on 7 of 10 seeds (e.g. #4: 1995 against 195 m), and cons15 is often the lowest. This is the same pattern as in the Octave run. ENV1 decides.
