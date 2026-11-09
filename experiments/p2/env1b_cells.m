@@ -21,5 +21,5 @@ kdvar = struct( ...
     'T_win', 60, ...                % [s] CHECK: ENV1b criteria (ENV1: kd's D_25 / D_50 gain is reached within ~20-100 s)
     'bound', [1.0 1.5], ...         % [-] CHECK: lo = nominal (E1b: under-estimated drag harmful), hi = C2's x1.5
     'nis_tau', 10, ...              % [s] CHECK: EMA time constant of the accelerometer NIS
-    'nis_thr', 4);                  % [-] CHECK: 2 x the consistent mean (2 dof)
+    'nis_ratio', 2);                % [-] CHECK: released while the NIS EMA > 2 x its value at detection (rev. 1)
 end

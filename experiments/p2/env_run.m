@@ -17,7 +17,7 @@ function env_run(part, nparts, set, conds, seeds, bank, e_stop, train_log, kdvar
 %   train_log (optional) [s]: stage ENV0b GNSS-phase training samples (r.mis.S0(1).env.tr); bank {}
 %   flies E0 only. Member 'kdnn' loads results/env/nn_<law>.mat, law 'sh08' for model 'sh08', else
 %   'base' (ENV0b: networks trained on the dev training seeds of that truth law).
-%   kdvar (optional): stage ENV1b struct(T_win, bound, nis_tau, nis_thr) for kdwin / kdbnd / kdnis.
+%   kdvar (optional): stage ENV1b struct(T_win, bound, nis_tau, nis_ratio) for kdwin / kdbnd / kdnis.
 %   Every (cond, seed) of seeds(part:nparts:end) is flown once; all bank members share the flight.
 %   Files results/env/<set>_<tag>_<seed>.mat, tag = <wind>_v<speed>_<model>_<yaw>. Resumable.
 root = add_project_paths();

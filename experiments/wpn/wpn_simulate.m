@@ -103,10 +103,11 @@ function out = wpn_simulate(p, w, n, seed, mode, opt)
 %     o.env.tr = [t; vr_hat; y; vg; yg; vr_true; r_true] (ENV_TRAIN_SAMPLE) every train_log seconds.
 %   Stage ENV1b: members 'kdall' (drag scale estimated over the whole flight, VDM-style baseline),
 %     'kdwin' / 'kdbnd' / 'kdnis' (released at detection, then held after T_win / projected onto bound
-%     / updated only while the accelerometer NIS EMA (time constant nis_tau) exceeds nis_thr), with
-%     opt.env.kdvar = struct(T_win, bound, nis_tau, nis_thr); o.env.kd logs the drag scales (E0, then
-%     the bank, 2 rows each) and o.env.gate the kdnis release state (one row per bank member) at 1 Hz
-%     after t_loss.
+%     / updated only while the accelerometer NIS EMA (time constant nis_tau) exceeds nis_ratio x its
+%     value at detection), with opt.env.kdvar = struct(T_win, bound, nis_tau, nis_ratio); o.env.kd logs
+%     the drag scales (E0, then
+%     the bank, 2 rows each), o.env.gate the kdnis release state and o.env.nis its NIS EMA relative to
+%     detection (one row per bank member) at 1 Hz after t_loss.
 %   Stage C3: opt.mission.oracle_split adds O1m / O1g on the S1 entry (LOSS_RESET 'wind_mean' /
 %     'wind_gust': only the low-pass mean, or only the gust state, set to the truth).
 %   Stage C2: strategy 'S3' (cruise leg: back along the course at v for about T_cal / 2, reverse,
@@ -551,7 +552,7 @@ if isfield(opt, 'env') && ~isempty(opt.env)
     C.kd_ix_env = opt.e0_consider;  % E0-std's drag-scale consider states (released by 'kd')
     C.env.kdvar = [];
     if isfield(opt.env, 'kdvar') && ~isempty(opt.env.kdvar)
-        C.env.kdvar = opt.env.kdvar;  % stage ENV1b: T_win [s], bound [lo hi], nis_tau [s], nis_thr
+        C.env.kdvar = opt.env.kdvar;  % stage ENV1b: T_win [s], bound [lo hi], nis_tau [s], nis_ratio
     end
     if any(ismember(opt.env.bank, {'kdwin', 'kdbnd', 'kdnis'}))
         assert(~isempty(C.env.kdvar), 'wpn_simulate:env', 'opt.env.kdvar needed for kdwin / kdbnd / kdnis');
@@ -561,11 +562,12 @@ if isfield(opt, 'env') && ~isempty(opt.env)
         [emb, ob, post, x0, P0, same] = env_member(opt.env.bank{ib}, em, C.o, S.x, S.P, p, opt);
         C.bank(ib) = struct('name', opt.env.bank{ib}, 'em', emb, 'o', ob, 'post', post, 'same', same, ...
             'nn', isfield(ob, 'nn'));
-        S.bank(ib) = struct('x', x0, 'P', P0, 'out', false, 'nis', 2, 'gate', false);   % nis: EMA, starts at its dof
+        S.bank(ib) = struct('x', x0, 'P', P0, 'out', false, 'nis', 2, 'gate', false, 'nis_ref', NaN);   % nis: EMA (starts at its dof)
     end
     S.env = struct('p0', [NaN; NaN], 't', [], 'd', [], 'e', zeros(numel(C.bank) + 1, 0), 'psi', [], ...
         'rate_max', 0, 'psi_prev', NaN, 't_det', C.k_det*dt - C.t_loss, 'psi0', C.psi0, 'out', false, ...
-        'tr', zeros(13, 0), 'kd', zeros(2*(numel(C.bank) + 1), 0), 'gate', false(numel(C.bank), 0));
+        'tr', zeros(13, 0), 'kd', zeros(2*(numel(C.bank) + 1), 0), 'gate', false(numel(C.bank), 0), ...
+        'nis', zeros(numel(C.bank), 0));
     if isfield(opt.env, 'train_log') && ~isempty(opt.env.train_log)
         C.env.tr_every = round(opt.env.train_log/dt);   % stage ENV0b: GNSS-phase residual log period
     end
@@ -872,12 +874,19 @@ for k = S.k + 1:k_end
         if k > C.k_det
             ob = env_post(ob, C.bank(ib).post, C, (k - C.k_det)*dt, S.bank(ib).gate);
         end
-        if k > C.k_det && strcmp(C.bank(ib).post, 'kdnis')
-            % stage ENV1b: drag scale updated only while the accelerometer NIS (EMA) is inconsistent
+        if strcmp(C.bank(ib).post, 'kdnis')
+            % stage ENV1b: flown from the start (the step equals E0's, drag scale held) to track the
+            % accelerometer NIS EMA; its value at detection is the reference; from detection on the drag
+            % scale is updated only while the EMA exceeds nis_ratio x the reference
             [S.bank(ib).x, S.bank(ib).P, ~, nis_a] = env_ekf_step_nis(S.bank(ib).x, S.bank(ib).P, gyro, acc, ...
                 mag, zg, C.bank(ib).em, ob);
             S.bank(ib).nis = C.env.a_nis*S.bank(ib).nis + (1 - C.env.a_nis)*nis_a;
-            S.bank(ib).gate = S.bank(ib).nis > C.env.kdvar.nis_thr;
+            if k == C.k_det
+                S.bank(ib).nis_ref = S.bank(ib).nis;
+            end
+            if k >= C.k_det
+                S.bank(ib).gate = S.bank(ib).nis > C.env.kdvar.nis_ratio*S.bank(ib).nis_ref;
+            end
             continue;
         end
         if C.bank(ib).nn
@@ -941,6 +950,11 @@ for k = S.k + 1:k_end
                 gl(ib) = S.bank(ib).gate;
             end
             S.env.gate(:, end + 1) = gl;
+            nl = zeros(numel(C.bank), 1);
+            for ib = 1:numel(C.bank)
+                nl(ib) = S.bank(ib).nis/S.bank(ib).nis_ref;   % kdnis: EMA relative to its value at detection
+            end
+            S.env.nis(:, end + 1) = nl;
         end
     end
     % DOB: low-pass of the drag acceleration measured by the accelerometer (N-E)
@@ -1698,7 +1712,7 @@ ob = o;
 post = '';
 x0 = x;
 P0 = P;
-same = any(strcmp(name, {'std', 'ins', 'hold', 'kd', 'kdwin', 'kdbnd', 'kdnis'}));
+same = any(strcmp(name, {'std', 'ins', 'hold', 'kd', 'kdwin', 'kdbnd'}));
 switch name
     case 'std'                      % A1: E0-std (PX4 EKF2-style drag fusion, fixed drag scale)
     case 'ins'                      % A0: strapdown INS after the loss (ENV_INS_STEP, no drag aiding)
@@ -1714,8 +1728,8 @@ switch name
         post = 'kdwin';
     case 'kdbnd'                    % ENV1b: released at detection, projected onto kdvar.bound
         post = 'kdbnd';
-    case 'kdnis'                    % ENV1b: released only while the accelerometer NIS (EMA) > kdvar.nis_thr
-        post = 'kdnis';
+    case 'kdnis'                    % ENV1b: released only while the accelerometer NIS (EMA) > nis_ratio x
+        post = 'kdnis';             % its value at detection (flown from the start to track the NIS)
     case 'kdnn'                     % ours + NN: E0-kd with the learned drag residual (ENV0b), whole flight
         post = 'kd';
         ob.nn = opt.env.nn;

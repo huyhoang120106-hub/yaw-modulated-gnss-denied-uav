@@ -18,7 +18,7 @@ The variants' parameters are fixed here from earlier stages and from theory, not
 | kd | held while GNSS; released at detection | ours (ENV1) |
 | kdwin | as kd, then held again **60 s** after detection | candidate: keep the early gain, stop the later drift |
 | kdbnd | as kd, projected onto **[1.0, 1.5]** after every update | candidate. Lower bound 1.0 = nominal, because an under-estimated drag is harmful (E1b). Upper bound 1.5 = C2's conservative drag. |
-| kdnis | as kd, but updated only while the EMA (10 s) of the accelerometer NIS exceeds **4** (2 × its consistent mean, 2 dof) | candidate: adapt only when the drag model is seen to be inconsistent |
+| kdnis | as kd, but updated only while the EMA (10 s) of the accelerometer NIS exceeds **2 × its value at detection** (revision 1) | candidate: adapt only when the drag model is seen to be inconsistent |
 | cons15 | D2 × 1.5 fixed | Abl-1 |
 
 Code: `wpn_simulate` (`env_member`, `env_post`, the bank loop), `estimator/env_ekf_step_nis.m` (unit test `tests/test_env_nis.m`: equal to E0's step, plus the NIS).
@@ -61,3 +61,14 @@ The chosen variant is frozen for ENV2.
 - Pipeline complete: every flight present or counted as infeasible.
 - The rule above applied by `env1b_summary`, which prints `SELECTED`.
 - A FAIL is reported with cause hypotheses only.
+
+## Revision 1 (before any ENV1b flight; Octave smoke, seed 92101 light, 120 s)
+
+The smoke regression is exact. E0, std, hold, kd and cons15 equal ENV0a to 0 m. kdwin equals kd up to 60 s. kdbnd stays in [1.000, 1.500].
+
+With the absolute threshold of 4, **kdnis never released**: release share 0.00, so it was E0. The filter's accelerometer NIS stays below the theoretical consistent mean, because R_am includes the model-error term. The threshold is therefore made **self-referenced**:
+- kdnis is flown from the start, with the same step as E0, drag scale held. Its step equals E0's exactly (`tests/test_env_nis.m`).
+- Its NIS EMA at detection is the reference.
+- The drag scale is released while the EMA exceeds `nis_ratio = 2` × that reference.
+
+The NIS EMA relative to the reference is logged (`o.env.nis`). The other members and the rule are unchanged.
