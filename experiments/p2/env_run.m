@@ -1,4 +1,4 @@
-function env_run(part, nparts, set, conds, seeds, bank, e_stop, train_log)
+function env_run(part, nparts, set, conds, seeds, bank, e_stop, train_log, kdvar)
 %ENV_RUN Stage ENV (analysis/PLAN_ENV.md) flights: straight path after a total GNSS loss, the
 %   estimator bank on the same sensor stream, truth-state controller (open-loop evaluation).
 %   conds: struct array with fields
@@ -17,6 +17,7 @@ function env_run(part, nparts, set, conds, seeds, bank, e_stop, train_log)
 %   train_log (optional) [s]: stage ENV0b GNSS-phase training samples (r.mis.S0(1).env.tr); bank {}
 %   flies E0 only. Member 'kdnn' loads results/env/nn_<law>.mat, law 'sh08' for model 'sh08', else
 %   'base' (ENV0b: networks trained on the dev training seeds of that truth law).
+%   kdvar (optional): stage ENV1b struct(T_win, bound, nis_tau, nis_thr) for kdwin / kdbnd / kdnis.
 %   Every (cond, seed) of seeds(part:nparts:end) is flown once; all bank members share the flight.
 %   Files results/env/<set>_<tag>_<seed>.mat, tag = <wind>_v<speed>_<model>_<yaw>. Resumable.
 root = add_project_paths();
@@ -38,6 +39,9 @@ if nargin < 7
 end
 if nargin < 8
     train_log = [];
+end
+if nargin < 9
+    kdvar = [];                     % stage ENV1b: parameters of kdwin / kdbnd / kdnis (ENV1B_CELLS)
 end
 M0 = struct('tilt_max', tan(pi/4), 'W', 1e9, 'T_cal', 40, 'horizon', 600, 'T_extra', 750, ...
     'va_max', 14.7, 'tol', 2, 'grid', 10, 'return_mode', 'none', 'oracles', false, 'reenter_max', 30, ...
@@ -63,7 +67,8 @@ for j = part:nparts:size(J, 1)
         continue;
     end
     opt = o0;
-    opt.env = struct('bank', {bank}, 'truth_ctrl', true, 'e_stop', e_stop, 'train_log', train_log);
+    opt.env = struct('bank', {bank}, 'truth_ctrl', true, 'e_stop', e_stop, 'train_log', train_log, ...
+        'kdvar', kdvar);
     if any(strcmp(bank, 'kdnn'))
         law = 'base';
         if strcmp(c.model, 'sh08')

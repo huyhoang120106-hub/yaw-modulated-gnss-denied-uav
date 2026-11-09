@@ -101,6 +101,12 @@ function out = wpn_simulate(p, w, n, seed, mode, opt)
 %   Stage ENV0b: bank member 'kdnn' (E0-kd with the learned drag residual opt.env.nn = struct(net,
 %     box), ENV_EKF_STEP_NN, whole flight); opt.env.train_log [s]: GNSS-phase training samples
 %     o.env.tr = [t; vr_hat; y; vg; yg; vr_true; r_true] (ENV_TRAIN_SAMPLE) every train_log seconds.
+%   Stage ENV1b: members 'kdall' (drag scale estimated over the whole flight, VDM-style baseline),
+%     'kdwin' / 'kdbnd' / 'kdnis' (released at detection, then held after T_win / projected onto bound
+%     / updated only while the accelerometer NIS EMA (time constant nis_tau) exceeds nis_thr), with
+%     opt.env.kdvar = struct(T_win, bound, nis_tau, nis_thr); o.env.kd logs the drag scales (E0, then
+%     the bank, 2 rows each) and o.env.gate the kdnis release state (one row per bank member) at 1 Hz
+%     after t_loss.
 %   Stage C3: opt.mission.oracle_split adds O1m / O1g on the S1 entry (LOSS_RESET 'wind_mean' /
 %     'wind_gust': only the low-pass mean, or only the gust state, set to the truth).
 %   Stage C2: strategy 'S3' (cruise leg: back along the course at v for about T_cal / 2, reverse,
@@ -543,15 +549,23 @@ if isfield(opt, 'env') && ~isempty(opt.env)
         C.env.e_stop = opt.env.e_stop;   % [m] branch ends once every estimator deviates more (PLAN_ENV)
     end
     C.kd_ix_env = opt.e0_consider;  % E0-std's drag-scale consider states (released by 'kd')
+    C.env.kdvar = [];
+    if isfield(opt.env, 'kdvar') && ~isempty(opt.env.kdvar)
+        C.env.kdvar = opt.env.kdvar;  % stage ENV1b: T_win [s], bound [lo hi], nis_tau [s], nis_thr
+    end
+    if any(ismember(opt.env.bank, {'kdwin', 'kdbnd', 'kdnis'}))
+        assert(~isempty(C.env.kdvar), 'wpn_simulate:env', 'opt.env.kdvar needed for kdwin / kdbnd / kdnis');
+        C.env.a_nis = exp(-dt/C.env.kdvar.nis_tau);   % EMA factor of the accelerometer NIS (kdnis)
+    end
     for ib = 1:numel(opt.env.bank)
         [emb, ob, post, x0, P0, same] = env_member(opt.env.bank{ib}, em, C.o, S.x, S.P, p, opt);
         C.bank(ib) = struct('name', opt.env.bank{ib}, 'em', emb, 'o', ob, 'post', post, 'same', same, ...
             'nn', isfield(ob, 'nn'));
-        S.bank(ib) = struct('x', x0, 'P', P0, 'out', false);
+        S.bank(ib) = struct('x', x0, 'P', P0, 'out', false, 'nis', 2, 'gate', false);   % nis: EMA, starts at its dof
     end
     S.env = struct('p0', [NaN; NaN], 't', [], 'd', [], 'e', zeros(numel(C.bank) + 1, 0), 'psi', [], ...
         'rate_max', 0, 'psi_prev', NaN, 't_det', C.k_det*dt - C.t_loss, 'psi0', C.psi0, 'out', false, ...
-        'tr', zeros(13, 0));
+        'tr', zeros(13, 0), 'kd', zeros(2*(numel(C.bank) + 1), 0), 'gate', false(numel(C.bank), 0));
     if isfield(opt.env, 'train_log') && ~isempty(opt.env.train_log)
         C.env.tr_every = round(opt.env.train_log/dt);   % stage ENV0b: GNSS-phase residual log period
     end
@@ -856,7 +870,15 @@ for k = S.k + 1:k_end
             continue;
         end
         if k > C.k_det
-            ob = env_post(ob, C.bank(ib).post, C);
+            ob = env_post(ob, C.bank(ib).post, C, (k - C.k_det)*dt, S.bank(ib).gate);
+        end
+        if k > C.k_det && strcmp(C.bank(ib).post, 'kdnis')
+            % stage ENV1b: drag scale updated only while the accelerometer NIS (EMA) is inconsistent
+            [S.bank(ib).x, S.bank(ib).P, ~, nis_a] = env_ekf_step_nis(S.bank(ib).x, S.bank(ib).P, gyro, acc, ...
+                mag, zg, C.bank(ib).em, ob);
+            S.bank(ib).nis = C.env.a_nis*S.bank(ib).nis + (1 - C.env.a_nis)*nis_a;
+            S.bank(ib).gate = S.bank(ib).nis > C.env.kdvar.nis_thr;
+            continue;
         end
         if C.bank(ib).nn
             % stage ENV0b: hybrid drag model (physical term + learned residual, ENV_EKF_STEP_NN)
@@ -865,6 +887,11 @@ for k = S.k + 1:k_end
         else
             [S.bank(ib).x, S.bank(ib).P] = wps_ekf_step_aug(S.bank(ib).x, S.bank(ib).P, gyro, acc, mag, zg, ...
                 C.bank(ib).em, ob);
+        end
+        if k > C.k_det && strcmp(C.bank(ib).post, 'kdbnd')
+            % stage ENV1b: drag scale projected onto [lo, hi] after each update
+            S.bank(ib).x(C.kd_ix_env) = min(max(S.bank(ib).x(C.kd_ix_env), C.env.kdvar.bound(1)), ...
+                C.env.kdvar.bound(2));
         end
     end
     if C.env.on
@@ -900,6 +927,20 @@ for k = S.k + 1:k_end
             S.env.d(end + 1) = norm(S.xt(1:2) - S.env.p0);
             S.env.e(:, end + 1) = eb;
             S.env.psi(end + 1) = S.xt(7);
+            kdl = S.x(C.kd_ix_env);             % drag scales, E0 then the bank (stage ENV1b log)
+            for ib = 1:numel(C.bank)
+                xb = S.bank(ib).x;
+                if C.bank(ib).same && k < C.k_det
+                    xb = S.x;
+                end
+                kdl = [kdl; xb(C.kd_ix_env)]; %#ok<AGROW>
+            end
+            S.env.kd(:, end + 1) = kdl;
+            gl = false(numel(C.bank), 1);       % kdnis: drag scale released at this sample
+            for ib = 1:numel(C.bank)
+                gl(ib) = S.bank(ib).gate;
+            end
+            S.env.gate(:, end + 1) = gl;
         end
     end
     % DOB: low-pass of the drag acceleration measured by the accelerometer (N-E)
@@ -1657,7 +1698,7 @@ ob = o;
 post = '';
 x0 = x;
 P0 = P;
-same = any(strcmp(name, {'std', 'ins', 'hold', 'kd'}));
+same = any(strcmp(name, {'std', 'ins', 'hold', 'kd', 'kdwin', 'kdbnd', 'kdnis'}));
 switch name
     case 'std'                      % A1: E0-std (PX4 EKF2-style drag fusion, fixed drag scale)
     case 'ins'                      % A0: strapdown INS after the loss (ENV_INS_STEP, no drag aiding)
@@ -1667,6 +1708,14 @@ switch name
         post = 'hold';
     case 'kd'                       % ours: E0-kd (drag scale released at detection)
         post = 'kd';
+    case 'kdall'                    % A4 (ENV1b): VDM-style in-flight parameter estimation, drag scale
+        ob.keep(opt.e0_consider) = 1;   % estimated over the whole flight (Khaghani & Skaloud; Crocoll & Trommer)
+    case 'kdwin'                    % ENV1b: released at detection, held again after kdvar.T_win
+        post = 'kdwin';
+    case 'kdbnd'                    % ENV1b: released at detection, projected onto kdvar.bound
+        post = 'kdbnd';
+    case 'kdnis'                    % ENV1b: released only while the accelerometer NIS (EMA) > kdvar.nis_thr
+        post = 'kdnis';
     case 'kdnn'                     % ours + NN: E0-kd with the learned drag residual (ENV0b), whole flight
         post = 'kd';
         ob.nn = opt.env.nn;
@@ -1690,12 +1739,16 @@ switch name
 end
 end
 
-function o = env_post(o, post, C)
-% Stage ENV: the bank member's change from detection on.
+function o = env_post(o, post, C, t_rel, gate)
+% Stage ENV: the bank member's change from detection on; t_rel [s] since detection, gate (kdnis).
 switch post
     case 'hold'
         o.keep(13:16) = 0;
-    case 'kd'
+    case {'kd', 'kdbnd'}
         o.keep(C.kd_ix_env) = 1;
+    case 'kdwin'
+        o.keep(C.kd_ix_env) = t_rel <= C.env.kdvar.T_win;
+    case 'kdnis'
+        o.keep(C.kd_ix_env) = gate;
 end
 end
