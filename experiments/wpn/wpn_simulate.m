@@ -545,7 +545,7 @@ if C.aug
 end
 % stage ENV (analysis/PLAN_ENV.md): bank of estimators on the same sensor stream
 C.env = struct('on', false, 'truth_ctrl', false, 'kd_true', [1; 1], 'e_stop', Inf);
-C.bank = struct('name', {}, 'em', {}, 'o', {}, 'post', {}, 'same', {}, 'nn', {});
+C.bank = struct('name', {}, 'em', {}, 'o', {}, 'post', {}, 'same', {}, 'nn', {}, 'gm', {}, 'mix', {});
 C.env.tr_every = 0;
 if isfield(opt, 'env') && ~isempty(opt.env)
     assert(C.aug, 'wpn_simulate:env', 'opt.env needs the E0-std (aug) stack');
