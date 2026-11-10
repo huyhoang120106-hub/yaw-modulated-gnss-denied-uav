@@ -108,6 +108,12 @@ function out = wpn_simulate(p, w, n, seed, mode, opt)
 %     the drag scales (E0, then
 %     the bank, 2 rows each), o.env.gate the kdnis release state and o.env.nis its NIS EMA relative to
 %     detection (one row per bank member) at 1 Hz after t_loss.
+%   Stage ENV1c: members 'kdg025' / 'kdg05' / 'kdg2' / 'kdg4' (kdall with the gust-state intensity
+%     x 0.25 / 0.5 / 2 / 4) and 'kdgm' (moment-matched mixture of kdall and the kdg* components, weights
+%     from their innovation log-likelihoods summed up to detection, then frozen; ENV_MIX); the components
+%     are flown to the branch end. o.env.wgm / llgm: the weights / sums at detection (component order of
+%     the bank); o.env.ev (2 rows) and o.env.Pp (3 rows: P_NN, P_NE, P_EE) per estimator (E0, then the
+%     bank) at 1 Hz after t_loss: position error and covariance.
 %   Stage C3: opt.mission.oracle_split adds O1m / O1g on the S1 entry (LOSS_RESET 'wind_mean' /
 %     'wind_gust': only the low-pass mean, or only the gust state, set to the truth).
 %   Stage C2: strategy 'S3' (cruise leg: back along the course at v for about T_cal / 2, reverse,
@@ -561,13 +567,21 @@ if isfield(opt, 'env') && ~isempty(opt.env)
     for ib = 1:numel(opt.env.bank)
         [emb, ob, post, x0, P0, same] = env_member(opt.env.bank{ib}, em, C.o, S.x, S.P, p, opt);
         C.bank(ib) = struct('name', opt.env.bank{ib}, 'em', emb, 'o', ob, 'post', post, 'same', same, ...
-            'nn', isfield(ob, 'nn'));
-        S.bank(ib) = struct('x', x0, 'P', P0, 'out', false, 'nis', 2, 'gate', false, 'nis_ref', NaN);   % nis: EMA (starts at its dof)
+            'nn', isfield(ob, 'nn'), 'gm', isfield(ob, 'gm_f'), 'mix', strcmp(post, 'mix'));
+        S.bank(ib) = struct('x', x0, 'P', P0, 'out', false, 'nis', 2, 'gate', false, 'nis_ref', NaN, ...
+            'll', 0);   % nis: EMA (starts at its dof); ll: summed log-likelihood up to detection (ENV1c)
+    end
+    % stage ENV1c: 'kdgm' mixes the gust-model components ('kdall' and 'kdg*', flown from the start);
+    % the components are then flown to the end of the branch (never stopped at e_stop)
+    C.env.mix = any([C.bank.mix]);
+    if C.env.mix
+        assert(sum([C.bank.gm]) >= 2, 'wpn_simulate:env', 'kdgm needs the gust-model components in the bank');
     end
     S.env = struct('p0', [NaN; NaN], 't', [], 'd', [], 'e', zeros(numel(C.bank) + 1, 0), 'psi', [], ...
         'rate_max', 0, 'psi_prev', NaN, 't_det', C.k_det*dt - C.t_loss, 'psi0', C.psi0, 'out', false, ...
         'tr', zeros(13, 0), 'kd', zeros(2*(numel(C.bank) + 1), 0), 'gate', false(numel(C.bank), 0), ...
-        'nis', zeros(numel(C.bank), 0));
+        'nis', zeros(numel(C.bank), 0), 'Pp', zeros(3*(numel(C.bank) + 1), 0), ...
+        'ev', zeros(2*(numel(C.bank) + 1), 0), 'wgm', [], 'llgm', []);
     if isfield(opt.env, 'train_log') && ~isempty(opt.env.train_log)
         C.env.tr_every = round(opt.env.train_log/dt);   % stage ENV0b: GNSS-phase residual log period
     end
@@ -864,7 +878,20 @@ for k = S.k + 1:k_end
             end
             continue;
         end
+        if C.bank(ib).mix
+            continue;               % ENV1c: kdgm is the mixture of its components (ENV_MIX), not flown
+        end
         ob = C.bank(ib).o;
+        if C.bank(ib).gm
+            % stage ENV1c: gust-model component (drag scale estimated over the whole flight); its
+            % innovation log-likelihood is summed up to detection for the kdgm weights
+            [S.bank(ib).x, S.bank(ib).P, ~, ~, ll] = env_ekf_step_nis(S.bank(ib).x, S.bank(ib).P, gyro, ...
+                acc, mag, zg, C.bank(ib).em, ob);
+            if k <= C.k_det
+                S.bank(ib).ll = S.bank(ib).ll + ll;
+            end
+            continue;
+        end
         if k > C.k_det && strcmp(C.bank(ib).post, 'ins')
             % A0: strapdown INS from detection on (ENV_INS_STEP)
             [S.bank(ib).x, S.bank(ib).P] = env_ins_step(S.bank(ib).x, S.bank(ib).P, gyro, acc, mag, zg, ...
@@ -914,23 +941,46 @@ for k = S.k + 1:k_end
             % of the physical drag model; truth columns for evaluation only (never used by a filter)
             S.env.tr(:, end + 1) = env_train_sample(S, C, acc, k);
         end
+        if C.env.mix && k == C.k_det
+            % stage ENV1c: kdgm weights frozen at detection (summed log-likelihoods of the GNSS phase)
+            ig = find([C.bank.gm]);
+            S.env.llgm = [S.bank(ig).ll].';
+            S.env.wgm = exp(S.env.llgm - max(S.env.llgm));
+            S.env.wgm = S.env.wgm/sum(S.env.wgm);
+        end
         if k == C.k_loss
             S.env.p0 = S.xt(1:2);
         elseif k > C.k_loss && mod(k - C.k_loss, C.n_log) == 0
-            eb = zeros(numel(C.bank) + 1, 1);
+            if C.env.mix
+                S = env_mix(S, C, k);
+            end
+            nb1 = numel(C.bank) + 1;
+            eb = zeros(nb1, 1);
+            ev = NaN(2*nb1, 1);
+            Pl = NaN(3*nb1, 1);
             eb(1) = norm(S.x(1:2) - S.xt(1:2));
+            ev(1:2) = S.x(1:2) - S.xt(1:2);
+            Pl(1:3) = [S.P(1, 1); S.P(1, 2); S.P(2, 2)];
             for ib = 1:numel(C.bank)
                 xb = S.bank(ib).x;
+                Pb = S.bank(ib).P;
                 if C.bank(ib).same && k < C.k_det
                     xb = S.x;
+                    Pb = S.P;
                 end
                 eb(ib + 1) = norm(xb(1:2) - S.xt(1:2));
                 if S.bank(ib).out
                     eb(ib + 1) = NaN;
-                elseif eb(ib + 1) > C.env.e_stop
-                    S.bank(ib).out = true;   % last logged value is the first beyond e_stop
+                else
+                    ev(2*ib + (1:2)) = xb(1:2) - S.xt(1:2);   % ENV1c: error vector and position covariance
+                    Pl(3*ib + (1:3)) = [Pb(1, 1); Pb(1, 2); Pb(2, 2)];
+                    if eb(ib + 1) > C.env.e_stop && ~(C.env.mix && C.bank(ib).gm)
+                        S.bank(ib).out = true;   % last logged value is the first beyond e_stop
+                    end
                 end
             end
+            S.env.ev(:, end + 1) = ev;
+            S.env.Pp(:, end + 1) = Pl;
             S.env.out = eb(1) > C.env.e_stop && all(isnan(eb(2:end)) | eb(2:end) > C.env.e_stop);
             S.env.t(end + 1) = k*dt - C.t_loss;
             S.env.d(end + 1) = norm(S.xt(1:2) - S.env.p0);
@@ -1724,6 +1774,24 @@ switch name
         post = 'kd';
     case 'kdall'                    % A4 (ENV1b): VDM-style in-flight parameter estimation, drag scale
         ob.keep(opt.e0_consider) = 1;   % estimated over the whole flight (Khaghani & Skaloud; Crocoll & Trommer)
+        if any(strcmp(opt.env.bank, 'kdgm'))
+            ob.gm_f = 1;            % ENV1c: also the kdgm component with the nominal gust model
+        end
+    case {'kdg025', 'kdg05', 'kdg2', 'kdg4'}
+        % ENV1c: kdall with the gust model scaled: gust-state intensity and the coloured accelerometer-
+        % model error (F1, proportional to the gust intensity, SK8_PX4_PARAMS e0x) x f; tau unchanged
+        f = str2double(strrep(name(4:end), '0', '0.'));   % kdg025 -> 0.25, kdg05 -> 0.5, kdg2 -> 2, kdg4 -> 4
+        emb.gust_sigma = em.gust_sigma*f;
+        [~, s_g] = gauss_markov_coeffs(em.dt, em.gust_tau, emb.gust_sigma);
+        emb.Qd(15:16, 15:16) = s_g^2*eye(2);
+        a = opt.e0_aug;
+        a.ea_sigma = a.ea_sigma*f;
+        ob = wps_ekf_consts_aug(emb, struct('qc', 0, 'mag3', false), a);
+        ob.keep = o.keep;
+        ob.keep(opt.e0_consider) = 1;
+        ob.gm_f = f;
+    case 'kdgm'                     % ENV1c (ours, A): mixture of the gust-model components, weights
+        post = 'mix';               % from the GNSS-phase likelihood, frozen at detection (ENV_MIX)
     case 'kdwin'                    % ENV1b: released at detection, held again after kdvar.T_win
         post = 'kdwin';
     case 'kdbnd'                    % ENV1b: released at detection, projected onto kdvar.bound
@@ -1751,6 +1819,32 @@ switch name
     otherwise
         error('wpn_simulate:env', 'Unknown bank member %s.', name);
 end
+end
+
+function S = env_mix(S, C, k)
+% Stage ENV1c: kdgm = Gaussian mixture of the gust-model components. Weights: the softmax of the summed
+% innovation log-likelihoods (frozen at detection; before it, the running sums). Mean and covariance of
+% the mixture (moment matched).
+ig = find([C.bank.gm]);
+im = find([C.bank.mix], 1);
+if k <= C.k_det
+    L = [S.bank(ig).ll].';
+    w = exp(L - max(L));
+    w = w/sum(w);
+else
+    w = S.env.wgm;
+end
+x = zeros(size(S.bank(ig(1)).x));
+for j = 1:numel(ig)
+    x = x + w(j)*S.bank(ig(j)).x;
+end
+P = zeros(size(S.bank(ig(1)).P));
+for j = 1:numel(ig)
+    d = S.bank(ig(j)).x - x;
+    P = P + w(j)*(S.bank(ig(j)).P + d*d.');
+end
+S.bank(im).x = x;
+S.bank(im).P = P;
 end
 
 function o = env_post(o, post, C, t_rel, gate)

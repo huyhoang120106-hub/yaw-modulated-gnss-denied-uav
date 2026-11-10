@@ -1,8 +1,11 @@
-function [x, P, nis, nis_a] = env_ekf_step_nis(x, P, gyro, acc, zm, zg, em, o)
+function [x, P, nis, nis_a, ll] = env_ekf_step_nis(x, P, gyro, acc, zm, zg, em, o)
 %ENV_EKF_STEP_NIS WPS_EKF_STEP_AUG plus the accelerometer NIS (stage ENV1b, member 'kdnis').
 %   Same states, model and updates as WPS_EKF_STEP_AUG (x, P equal to round-off; tests/test_env_nis.m).
 %   nis_a: r_a' S_a^-1 r_a of the horizontal accelerometer residual r_a before its update,
 %   S_a = H_a P H_a' + R_a (2 dof; consistent mean 2). Heading magnetometer only (o.mag3 false).
+%   ll (stage ENV1c, the gust-model bank 'kdgm'): Gaussian log-likelihood of this step's innovations,
+%   -1/2 (r' S^-1 r + ln det S) of the accelerometer / heading update plus that of the GNSS update when
+%   there is one (the constant -m/2 ln 2 pi, equal for every model, is left out).
 dt = em.dt;
 g = em.g;
 m = em.m;
@@ -85,6 +88,11 @@ else
 end
 Ha = H(1:2, :);
 nis_a = res(1:2).'*((Ha*P*Ha.' + o.Ram(1:2, 1:2))\res(1:2));
+ll = 0;
+if nargout > 4
+    Sa = H*P*H.' + o.Ram;
+    ll = -0.5*(res.'*(Sa\res) + log(det(Sa)));
+end
 if ground
     % leveling and zero-velocity update replace the drag model
     H(1:2, :) = 0;
@@ -104,7 +112,11 @@ nis = NaN;
 if ~isempty(zg)
     rg = zg - x(1:2) - x(17:18);
     if nargout > 2
-        nis = rg.'*((o.Hg*P*o.Hg.' + em.R_gnss)\rg);
+        Sg = o.Hg*P*o.Hg.' + em.R_gnss;
+        nis = rg.'*(Sg\rg);
+        if nargout > 4
+            ll = ll - 0.5*(nis + log(det(Sg)));
+        end
     end
     [x, P] = update(x, P, rg, o.Hg, em.R_gnss, o.I23, keep);
 end

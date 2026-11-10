@@ -44,3 +44,14 @@ Notes:
   - `results/env/fig/env1_e_of_d.png`.
 - Send back the console logs of the checks, `env1_tables.md`, `env1_summary.mat` and the figure.
   Keep the `.mat` flight files: they are the record.
+
+## 3. Later dev stages (inside MATLAB, from the repository root, after `git pull`)
+
+```
+addpath('experiments/p2');
+c = parcluster('Processes'); c.NumWorkers = 8; saveProfile(c); parpool(c, 8);   % or parpool('Processes', 4)
+env_matlab_run('env1c');        % ENV1c: 1200 (cell, seed) pairs, resumable
+env_matlab_run('summary1c');    % prints the A and B verdicts
+```
+Send back the two verdict lines, `results/env/env1c_tables.md` and `results/env/env1c_summary.mat`.
+Same pattern for ENV1b (`'env1b'`, `'summary1b'`).
