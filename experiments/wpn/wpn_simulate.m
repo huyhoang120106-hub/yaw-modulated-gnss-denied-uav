@@ -571,6 +571,12 @@ if isfield(opt, 'env') && ~isempty(opt.env)
         S.bank(ib) = struct('x', x0, 'P', P0, 'out', false, 'nis', 2, 'gate', false, 'nis_ref', NaN, ...
             'll', 0);   % nis: EMA (starts at its dof); ll: summed log-likelihood up to detection (ENV1c)
     end
+    % stage ENV-D (closed-loop diagnostic): the main filter (the one that feeds the controller when
+    % truth_ctrl is false) configured as kdall; the bank was built from the E0-std constants above
+    if isfield(opt.env, 'main') && strcmp(opt.env.main, 'kdall')
+        assert(~any([C.bank.same]), 'wpn_simulate:env', 'opt.env.main: bank members copied from the main filter are not allowed');
+        C.o.keep(opt.e0_consider) = 1;
+    end
     % stage ENV1c: 'kdgm' mixes the gust-model components ('kdall' and 'kdg*', flown from the start);
     % the components are then flown to the end of the branch (never stopped at e_stop)
     C.env.mix = any([C.bank.mix]);
@@ -1765,6 +1771,8 @@ P0 = P;
 same = any(strcmp(name, {'std', 'ins', 'hold', 'kd', 'kdwin', 'kdbnd'}));
 switch name
     case 'std'                      % A1: E0-std (PX4 EKF2-style drag fusion, fixed drag scale)
+    case 'stdp'                     % ENV-D: A1 flown as a passive member from the start (not copied from
+                                    % the main filter, which may be configured otherwise: opt.env.main)
     case 'ins'                      % A0: strapdown INS after the loss (ENV_INS_STEP, no drag aiding)
         post = 'ins';
         ob.q_ins = p.imu.acc.noise_density^2*em.dt;   % SOURCE: platform accelerometer noise density

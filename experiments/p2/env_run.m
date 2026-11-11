@@ -62,6 +62,10 @@ for j = part:nparts:size(J, 1)
     c = conds(J(j, 1));
     sd = seeds(J(j, 2));
     tag = sprintf('%s_v%d_%s_%s', c.wind, round(c.speed), c.model, c.yaw);
+    cl = isfield(c, 'ctrl') && strcmp(c.ctrl, 'est');   % stage ENV-D: the controller flies on the main filter
+    if cl
+        tag = [tag '_cl' c.main];
+    end
     f = fullfile(od, sprintf('%s_%s_%d.mat', set, tag, sd));
     if exist(f, 'file')
         continue;
@@ -69,6 +73,13 @@ for j = part:nparts:size(J, 1)
     opt = o0;
     opt.env = struct('bank', {bank}, 'truth_ctrl', true, 'e_stop', e_stop, 'train_log', train_log, ...
         'kdvar', kdvar);
+    if isfield(c, 'bank') && ~isempty(c.bank)
+        opt.env.bank = c.bank;      % stage ENV-D: per-cell bank (no member copied from a kdall main filter)
+    end
+    if cl
+        opt.env.truth_ctrl = false;
+        opt.env.main = c.main;      % 'std' (E0-std) | 'kdall' (drag scale estimated over the whole flight)
+    end
     if any(strcmp(bank, 'kdnn'))
         law = 'base';
         if strcmp(c.model, 'sh08')
@@ -147,7 +158,7 @@ for j = part:nparts:size(J, 1)
     r = wpn_simulate(p, w, n, sd, 'test', opt);
     r.wall = toc(t0);
     r.cond = c;
-    r.bank = bank;
+    r.bank = opt.env.bank;
     r.platform = platform_tag(root);   % MATLAB / Octave version and code commit (one platform per stage)
     save(f, 'r', '-v7');
     fprintf('env %s %s seed %d: %.0f s\n', set, tag, sd, r.wall);
