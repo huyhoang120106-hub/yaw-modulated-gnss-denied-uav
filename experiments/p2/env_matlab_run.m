@@ -4,7 +4,7 @@ function env_matlab_run(stage, part, nparts)
 %   -> ENV1 (dev envelope, 2350 flights) -> ENV1 summary. A stage starts only after the previous
 %   gate PASSED (CHECK_ENV0A / CHECK_ENV0B error on FAIL and stop the run).
 %   stage  'env0a' | 'env0b' | 'env1' | 'summary' | 'all' (all four in order) | 'env1b' | 'summary1b'
-%          | 'env1c' | 'summary1c'
+%          | 'env1c' | 'summary1c' | 'env1d' | 'summary1d'
 %   part, nparts (optional): run only worker part of nparts of each flight stage, for several MATLAB
 %     sessions side by side (start one per core: env_matlab_run('env1', p, N), p = 1..N; then
 %     env_matlab_run('summary') in one session). Without them: parfor over the local pool when the
@@ -57,6 +57,10 @@ switch stage
         flights(@env1c_jobs, manual, part, nparts);   % stage ENV1c (ENV1c_criteria.md); summary: 'summary1c'
     case 'summary1c'
         env1c_summary('env1c');
+    case 'env1d'
+        flights(@env1d_jobs, manual, part, nparts);   % stage ENV1d, closed loop (ENV1d_criteria.md); summary: 'summary1d'
+    case 'summary1d'
+        env1d_summary();
     otherwise
         error('env_matlab_run:stage', 'unknown stage %s', stage);
 end

@@ -573,9 +573,23 @@ if isfield(opt, 'env') && ~isempty(opt.env)
     end
     % stage ENV-D (closed-loop diagnostic): the main filter (the one that feeds the controller when
     % truth_ctrl is false) configured as kdall; the bank was built from the E0-std constants above
-    if isfield(opt.env, 'main') && strcmp(opt.env.main, 'kdall')
-        assert(~any([C.bank.same]), 'wpn_simulate:env', 'opt.env.main: bank members copied from the main filter are not allowed');
-        C.o.keep(opt.e0_consider) = 1;
+    if isfield(opt.env, 'main') && ~isempty(opt.env.main) && ~strcmp(opt.env.main, 'std')
+        switch opt.env.main
+            case 'kdall'            % drag scale estimated over the whole flight
+                assert(~any([C.bank.same]), 'wpn_simulate:env', 'main kdall: no bank member copied from the main filter');
+                C.o.keep(opt.e0_consider) = 1;
+            case 'kd'               % drag scale released at detection (E0 up to detection: copies stay valid)
+                C.kd_release = true;
+                C.kd_ix = opt.e0_consider;
+            case 'cons15'           % fixed drag x 1.5 (the controller's drag model follows the filter's)
+                assert(~any([C.bank.same]), 'wpn_simulate:env', 'main cons15: no bank member copied from the main filter');
+                kp = C.o.keep;
+                C.em.drag.D2 = C.em.drag.D2*1.5;
+                C.o = wps_ekf_consts_aug(C.em, struct('qc', 0, 'mag3', false), opt.e0_aug);
+                C.o.keep = kp;
+            otherwise
+                error('wpn_simulate:env', 'Unknown main filter %s.', opt.env.main);
+        end
     end
     % stage ENV1c: 'kdgm' mixes the gust-model components ('kdall' and 'kdg*', flown from the start);
     % the components are then flown to the end of the branch (never stopped at e_stop)
