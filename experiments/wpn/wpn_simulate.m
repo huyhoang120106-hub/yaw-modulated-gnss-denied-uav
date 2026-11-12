@@ -822,7 +822,9 @@ for k = S.k + 1:k_end
                 mat2str(S.xt.', 4), mat2str(S.x(1:16).', 4));
         end
         % test: the branch stops; its later errors count as infinite (criterion amendment 2)
-        S.diverged = t0;
+        if ~isfinite(S.diverged)
+            S.diverged = t0;        % keep the first time: a later branch of a diverged trunk stops at once
+        end
         S.k = k_end;
         return;
     end

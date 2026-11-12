@@ -92,6 +92,14 @@ For comparison, replay ranked kdall at 2–3.7× E0 in D50 (ENV1b / ENV1c).
 
 **kd:** never worse than E0 at T25 / T50 / T100. But it under-flies almost like E0, and at 300 s it is worse than E0 in moderate and strong wind (1.19–1.38).
 
+## Correction (after the ENV-E pilot, `ENVE.md`)
+
+- **The timing of kdall's 8 divergences was mis-logged.** A branch started from a diverged trunk overwrote the divergence time with the loss time, so a divergence before the loss was counted as "0.0 s after the loss". All 8 kdall flights have T25 = T50 = T100 = 0 exactly, the signature of that overwrite.
+- One such flight was reproduced in Octave (ENV-E, calm, seed 92108): it diverges 9.5 s after the start, with GNSS available, with a negative estimated drag scale. The 8 MATLAB flights are very likely the same kind; that is not confirmed (different random streams).
+- kd's 2 divergences have T > 0: they are genuine post-loss events.
+- **Withdrawn:** the hypothesis below that kdall's divergences arise after the loss from the unobservable (scale, wind) direction.
+- The tables and verdicts of this report do not change: a diverged flight counts as beyond every ε from max(divergence time − loss time, 0) = 0 in both readings. What changes is the interpretation: these are take-off failures of the scale estimation, possibly specific to our implementation of kdall (no positivity bound, scale free from the first second).
+
 ## Cause hypotheses (not tested here)
 
 - **E0's speed bias.** In turbulence the mean of the quadratic drag exceeds the drag at the mean air velocity. A filter with the nominal coefficient reads that as a higher airspeed.
