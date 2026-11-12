@@ -1847,6 +1847,21 @@ switch name
             P0(:, 15:16) = 0;
         end
         ob.keep(opt.e0_consider) = 1;
+    case {'khg025', 'khg05', 'khg1', 'khg2', 'khg4'}
+        % ENV-G: E0 (drag scale held as a consider state at the airframe value) with the gust-state
+        % intensity x f (kdg025 ... as ENV1c, but the drag scale is NOT estimated); flown from the start,
+        % innovation log-likelihood summed up to detection for the khgm weights
+        f = str2double(strrep(name(4:end), '0', '0.'));   % khg025 -> 0.25, khg05 -> 0.5, khg1 -> 1, ...
+        emb.gust_sigma = em.gust_sigma*f;
+        [~, s_g] = gauss_markov_coeffs(em.dt, em.gust_tau, emb.gust_sigma);
+        emb.Qd(15:16, 15:16) = s_g^2*eye(2);
+        a = opt.e0_aug;
+        a.ea_sigma = a.ea_sigma*f;
+        ob = wps_ekf_consts_aug(emb, struct('qc', 0, 'mag3', false), a);
+        ob.keep = o.keep;           % E0's mask: the drag scale held
+        ob.gm_f = f;
+    case 'khgm'                     % ENV-G (candidate): mixture of the khg* components, weights from the
+        post = 'mix';               % GNSS-phase likelihood, frozen at detection (ENV_MIX)
     case 'kdgm'                     % ENV1c (ours, A): mixture of the gust-model components, weights
         post = 'mix';               % from the GNSS-phase likelihood, frozen at detection (ENV_MIX)
     case 'kdhold'                   % ENV-E: estimated while GNSS is available (as kdall), held from detection on
