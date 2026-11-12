@@ -108,6 +108,9 @@ function out = wpn_simulate(p, w, n, seed, mode, opt)
 %     the drag scales (E0, then
 %     the bank, 2 rows each), o.env.gate the kdnis release state and o.env.nis its NIS EMA relative to
 %     detection (one row per bank member) at 1 Hz after t_loss.
+%   Stage ENV-H: o.env.sw (10 rows, 1 Hz after t_loss, main filter only): Ia (2), Iw (2), Iwt (2), wind
+%     error (2), position error (2); Ia / Iw = integrals since t_loss of the air-velocity / wind error,
+%     Iwt = integral of the true wind change since t_loss; o.env.ep0 / ew0 / wt0 at t_loss. Logging only.
 %   Stage ENV1c: members 'kdg025' / 'kdg05' / 'kdg2' / 'kdg4' (kdall with the gust-state intensity
 %     x 0.25 / 0.5 / 2 / 4) and 'kdgm' (moment-matched mixture of kdall and the kdg* components, weights
 %     from their innovation log-likelihoods summed up to detection, then frozen; ENV_MIX); the components
@@ -613,7 +616,9 @@ if isfield(opt, 'env') && ~isempty(opt.env)
         'rate_max', 0, 'psi_prev', NaN, 't_det', C.k_det*dt - C.t_loss, 'psi0', C.psi0, 'out', false, ...
         'tr', zeros(13, 0), 'kd', zeros(2*(numel(C.bank) + 1), 0), 'gate', false(numel(C.bank), 0), ...
         'nis', zeros(numel(C.bank), 0), 'Pp', zeros(3*(numel(C.bank) + 1), 0), ...
-        'ev', zeros(2*(numel(C.bank) + 1), 0), 'wgm', [], 'llgm', []);
+        'ev', zeros(2*(numel(C.bank) + 1), 0), 'wgm', [], 'llgm', [], ...
+        'ep0', [NaN; NaN], 'ew0', [NaN; NaN], 'wt0', [NaN; NaN], 'Ia', [0; 0], 'Iw', [0; 0], 'Iwt', [0; 0], ...
+        'sw', zeros(10, 0));
     if isfield(opt.env, 'train_log') && ~isempty(opt.env.train_log)
         C.env.tr_every = round(opt.env.train_log/dt);   % stage ENV0b: GNSS-phase residual log period
     end
@@ -978,6 +983,20 @@ for k = S.k + 1:k_end
         if k >= C.k_loss
             % truth heading and the largest truth yaw rate after the loss (checks K5 / K6)
             S.env.rate_max = max(S.env.rate_max, abs(wrap_pi(S.xt(7) - S.env.psi_prev))/dt);
+            % stage ENV-H: split of the main filter's position error after the loss (truth used for
+            % logging only): Ia = int (air-velocity error), Iw = int (wind error), Iwt = int (true wind
+            % change since the loss); ep0 / ew0 / wt0 = position error, wind error, true wind at the loss
+            wt = C.wbar + S.wg;
+            wh = S.x(13:14) + S.x(15:16);
+            if k == C.k_loss
+                S.env.ep0 = S.x(1:2) - S.xt(1:2);
+                S.env.ew0 = wh - wt;
+                S.env.wt0 = wt;
+            else
+                S.env.Ia = S.env.Ia + ((S.x(3:4) - wh) - (S.xt(3:4) - wt))*dt;
+                S.env.Iw = S.env.Iw + (wh - wt)*dt;
+                S.env.Iwt = S.env.Iwt + (wt - S.env.wt0)*dt;
+            end
         end
         S.env.psi_prev = S.xt(7);
         if C.env.tr_every > 0 && k < C.k_loss && mod(k, C.env.tr_every) == 0
@@ -1025,6 +1044,8 @@ for k = S.k + 1:k_end
             end
             S.env.ev(:, end + 1) = ev;
             S.env.Pp(:, end + 1) = Pl;
+            S.env.sw(:, end + 1) = [S.env.Ia; S.env.Iw; S.env.Iwt; S.x(13:14) + S.x(15:16) - C.wbar - S.wg; ...
+                S.x(1:2) - S.xt(1:2)];   % stage ENV-H (10 rows)
             S.env.out = eb(1) > C.env.e_stop && all(isnan(eb(2:end)) | eb(2:end) > C.env.e_stop);
             S.env.t(end + 1) = k*dt - C.t_loss;
             S.env.d(end + 1) = norm(S.xt(1:2) - S.env.p0);
