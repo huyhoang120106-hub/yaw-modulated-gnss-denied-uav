@@ -388,6 +388,7 @@ if isfield(opt, 'dT_truth') && ~isempty(opt.dT_truth)
 end
 C.duration = p.outage.duration;
 C.kd_release = isfield(opt, 'kd_release') && opt.kd_release;   % stage E3 (E0-kd, WPN_E0_KD)
+C.kd_hold = false;                  % stage ENV-E (main 'kdhold'): drag scale held from detection on
 C.kd_ix = [];
 if C.kd_release
     C.kd_ix = opt.e0_consider;
@@ -578,6 +579,11 @@ if isfield(opt, 'env') && ~isempty(opt.env)
             case 'kdall'            % drag scale estimated over the whole flight
                 assert(~any([C.bank.same]), 'wpn_simulate:env', 'main kdall: no bank member copied from the main filter');
                 C.o.keep(opt.e0_consider) = 1;
+            case 'kdhold'           % ENV-E: drag scale estimated while GNSS is available, held from detection on
+                assert(~any([C.bank.same]), 'wpn_simulate:env', 'main kdhold: no bank member copied from the main filter');
+                C.o.keep(opt.e0_consider) = 1;
+                C.kd_hold = true;
+                C.kd_ix = opt.e0_consider;
             case 'kd'               % drag scale released at detection (E0 up to detection: copies stay valid)
                 C.kd_release = true;
                 C.kd_ix = opt.e0_consider;
@@ -758,6 +764,10 @@ for k = S.k + 1:k_end
     t1 = k*dt;
     if C.kd_release && ~kd_on && k > C.k_det
         o.keep(C.kd_ix) = 1;        % stage E3 (E0-kd): drag scale estimated from detection on
+        kd_on = true;
+    end
+    if C.kd_hold && ~kd_on && k > C.k_det
+        o.keep(C.kd_ix) = 0;        % stage ENV-E (kdhold): drag scale a consider state from detection on
         kd_on = true;
     end
     if C.train
@@ -1814,6 +1824,9 @@ switch name
         ob.gm_f = f;
     case 'kdgm'                     % ENV1c (ours, A): mixture of the gust-model components, weights
         post = 'mix';               % from the GNSS-phase likelihood, frozen at detection (ENV_MIX)
+    case 'kdhold'                   % ENV-E: estimated while GNSS is available (as kdall), held from detection on
+        ob.keep(opt.e0_consider) = 1;
+        post = 'kdhold';
     case 'kdwin'                    % ENV1b: released at detection, held again after kdvar.T_win
         post = 'kdwin';
     case 'kdbnd'                    % ENV1b: released at detection, projected onto kdvar.bound
@@ -1874,6 +1887,8 @@ function o = env_post(o, post, C, t_rel, gate)
 switch post
     case 'hold'
         o.keep(13:16) = 0;
+    case 'kdhold'
+        o.keep(C.kd_ix_env) = 0;
     case {'kd', 'kdbnd'}
         o.keep(C.kd_ix_env) = 1;
     case 'kdwin'
