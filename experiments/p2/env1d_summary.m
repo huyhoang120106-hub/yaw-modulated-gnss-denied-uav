@@ -28,6 +28,7 @@ Tp = NaN(nc, ns, nm, ne);       % passive on the E0-flown flight (kdall, kd, con
 Tq = NaN(nc, ns, nm, ne);       % passive E0 on the flight flown by the main (kdall, kd, cons15)
 stat = zeros(nc, nm, 3);        % flown / infeasible / missing
 short = zeros(nc, nm);          % branches that ended early with no estimator beyond e_stop
+div = zeros(nc, nm, 2);         % diverged flights (non-finite state or ground speed > 50 m/s): before / after the loss
 tag = cell(nc, 1);
 for ic = 1:nc
     c = cells(ic);
@@ -46,15 +47,22 @@ for ic = 1:nc
             end
             stat(ic, im, 1) = stat(ic, im, 1) + 1;
             e = Z.r.mis.S0(1).env;
-            [Tf(ic, is, im, :), Df(ic, is, im, :)] = t_eps(e.t, e.d, e.e(1, :), epsm, H);
-            Ef(ic, is, im, :) = e_at(e.t, e.e(1, :), tq, e_stop);
-            Dg(ic, is, im) = e.d(end);
-            if e.t(end) < H - 1 && ~(max(e.e(1, :)) > e_stop)
+            td = Z.r.mis.S0(1).diverged - Z.r.t_loss;   % [s] after the loss; NaN if not diverged
+            if isfinite(td)
+                div(ic, im, 1 + (td >= 0)) = div(ic, im, 1 + (td >= 0)) + 1;
+            end
+            [Tf(ic, is, im, :), Df(ic, is, im, :)] = t_eps(e.t, e.d, e.e(1, :), epsm, H, td);
+            Ef(ic, is, im, :) = e_at(e.t, e.e(1, :), tq, e_stop, td);
+            Dg(ic, is, im) = 0;
+            if ~isempty(e.d)
+                Dg(ic, is, im) = e.d(end);
+            end
+            if ~isfinite(td) && (isempty(e.t) || e.t(end) < H - 1) && ~(max([e.e(1, :), 0]) > e_stop)
                 short(ic, im) = short(ic, im) + 1;
             end
             bk = Z.r.bank;
             for j = 1:numel(bk)
-                tj = t_eps(e.t, e.d, e.e(j + 1, :), epsm, H);
+                tj = t_eps(e.t, e.d, e.e(j + 1, :), epsm, H, td);
                 if im == 1
                     Tp(ic, is, strcmp(names, bk{j}), :) = tj;   % kd / kdall / cons15 passive on E0's flight
                 else
@@ -68,12 +76,13 @@ for ic = 1:nc
             Z = load(f);
             if isfield(Z.r, 'mis')
                 e = Z.r.mis.S0(1).env;
+                td = Z.r.mis.S0(1).diverged - Z.r.t_loss;
                 rn = [{'std'}, Z.r.bank];
                 for im = 1:nm
                     j = find(strcmp(rn, names{im}), 1);
                     if ~isempty(j)
-                        Tr(ic, is, im, :) = t_eps(e.t, e.d, e.e(j, :), epsm, H);
-                        Er(ic, is, im, :) = e_at(e.t, e.e(j, :), tq, e_stop);
+                        Tr(ic, is, im, :) = t_eps(e.t, e.d, e.e(j, :), epsm, H, td);
+                        Er(ic, is, im, :) = e_at(e.t, e.e(j, :), tq, e_stop, td);
                     end
                 end
             end
@@ -83,12 +92,13 @@ for ic = 1:nc
             Z = load(f);
             if isfield(Z.r, 'mis')
                 e = Z.r.mis.S0(1).env;
+                td = Z.r.mis.S0(1).diverged - Z.r.t_loss;
                 rn = [{'std'}, Z.r.bank];
                 j = find(strcmp(rn, 'cons15'), 1);
                 im = find(strcmp(names, 'cons15'));
                 if ~isempty(j)
-                    Tr(ic, is, im, :) = t_eps(e.t, e.d, e.e(j, :), epsm, H);
-                    Er(ic, is, im, :) = e_at(e.t, e.e(j, :), tq, e_stop);
+                    Tr(ic, is, im, :) = t_eps(e.t, e.d, e.e(j, :), epsm, H, td);
+                    Er(ic, is, im, :) = e_at(e.t, e.e(j, :), tq, e_stop, td);
                 end
             end
         end
@@ -130,13 +140,17 @@ for im = 1:nm
     end
 end
 S = struct('cells', cells, 'tag', {tag}, 'names', {names}, 'eps', epsm, 'tq', tq, 'seeds', seeds, 'Tf', Tf, ...
-    'Df', Df, 'Ef', Ef, 'Dg', Dg, 'Tr', Tr, 'Er', Er, 'Tp', Tp, 'Tq', Tq, 'stat', stat, 'short', short, ...
+    'Df', Df, 'Ef', Ef, 'Dg', Dg, 'Tr', Tr, 'Er', Er, 'Tp', Tp, 'Tq', Tq, 'stat', stat, 'short', short, 'div', div, ...
     'A', A, 'R', R, 'Ro', Ro, 'P', P, 'Q', Q, 'Re', Re, 'V', V);
 S = S(1);
 save(fullfile(od, [set '_summary.mat']), 'S', '-v7');
 write_tables(S, fullfile(od, [set '_tables.md']));
 fprintf('%s: %d flights flown, %d infeasible, %d missing; %d short branches\n', set, sum(sum(stat(:, :, 1))), ...
     sum(sum(stat(:, :, 2))), sum(sum(stat(:, :, 3))), sum(short(:)));
+for im = 1:nm
+    fprintf('diverged flights, %-7s flying: %d before the loss, %d after\n', names{im}, sum(sum(div(:, im, 1))), ...
+        sum(sum(div(:, im, 2))));
+end
 for im = 1:nm
     fprintf('V1 replay bias %-7s median HL T50 flying / replay %.2f, CI < 1 in %d of %d cells -> %s\n', names{im}, ...
         V(im).bias_med, V(im).bias_cells, V(im).bias_n, V(im).bias);
@@ -150,9 +164,10 @@ for im = 2:nm
 end
 end
 
-function [T, D] = t_eps(t, d, e, epsm, H)
+function [T, D] = t_eps(t, d, e, epsm, H, td)
 % time after the loss (and true ground distance) at the first logged deviation above eps, linear
-% interpolation from e = 0 at the loss; censored at H (D: the last logged distance) if never
+% interpolation from e = 0 at the loss; censored at H (D: the last logged distance) if never. A diverged
+% flight (td: divergence time after the loss, NaN if none) counts as beyond every eps from max(td, 0) on.
 t = [0, t];
 d = [0, d];
 e = [0, e];
@@ -160,7 +175,10 @@ T = NaN(1, numel(epsm));
 D = NaN(1, numel(epsm));
 for q = 1:numel(epsm)
     j = find(e > epsm(q), 1);
-    if isempty(j)
+    if isempty(j) && isfinite(td)
+        T(q) = max(td, 0);
+        D(q) = d(find(isfinite(d) & t <= max(td, 0), 1, 'last'));
+    elseif isempty(j)
         T(q) = H;
         D(q) = d(find(isfinite(d), 1, 'last'));
     else
@@ -171,12 +189,15 @@ for q = 1:numel(epsm)
 end
 end
 
-function v = e_at(t, e, tq, e_stop)
-% deviation at tq; e_stop once the estimator stopped beyond it or the branch ended (all beyond it)
+function v = e_at(t, e, tq, e_stop, td)
+% deviation at tq; e_stop once the estimator stopped beyond it, the branch ended (all beyond it) or the
+% flight diverged (td: divergence time after the loss, NaN if none)
 v = NaN(1, numel(tq));
 for q = 1:numel(tq)
     j = find(abs(t - tq(q)) < 1e-6, 1);
-    if isempty(j)
+    if isfinite(td) && tq(q) >= td
+        v(q) = e_stop;
+    elseif isempty(j)
         if ~isempty(e) && (isnan(e(end)) || e(end) > e_stop)
             v(q) = e_stop;
         end
@@ -225,6 +246,11 @@ function write_tables(S, f)
 fid = fopen(f, 'w');
 nm = numel(S.names);
 fprintf(fid, '# ENV1d tables (closed loop, dev seeds %d-%d, heading held; generated by env1d_summary)\n\n', S.seeds(1), S.seeds(end));
+fprintf(fid, 'Diverged flights (flying estimator: before / after the loss):');
+for im = 1:nm
+    fprintf(fid, ' %s %d / %d;', S.names{im}, sum(sum(S.div(:, im, 1))), sum(sum(S.div(:, im, 2))));
+end
+fprintf(fid, '\n\n');
 fprintf(fid, '| estimator | V1: median HL T50 flying / replay | cells with CI < 1 | verdict | V2: median HL T50 vs E0 (flying) | better / worse cells | median HL e600 vs E0 | V3: median HL T50 passive / flying | proxy |\n|---|---|---|---|---|---|---|---|---|\n');
 for im = 1:nm
     v = S.V(im);

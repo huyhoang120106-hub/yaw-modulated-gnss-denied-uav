@@ -80,3 +80,10 @@ Deviation at 120 s [m] of the flying estimator, with the true ground distance (c
 | kd | 118 | 508 m |
 | cons15 | 130 | 506 m |
 | kdall | 46 | 641 m |
+
+## Revision 1 (after all ENV1d flights, before any summary output was seen)
+
+`env1d_summary` stopped with an error on a flight with an empty branch log. In closed loop a flight can **diverge** (non-finite state or ground speed > 50 m/s; `wpn_simulate`, criterion amendment 2), even before the loss, and its branch then logs nothing after that time. The criteria did not say how such a flight counts. Fixed in the summary code only (no flight re-run, no threshold changed), following the repository's convention that a diverged branch's later errors are infinite:
+- every estimator on a diverged flight counts as beyond every ε from max(t_div − t_loss, 0) on, unless it exceeded ε earlier;
+- its deviation at any later log time counts as e_stop (1000 m);
+- diverged flights are counted per flying estimator, before and after the loss, and reported.
