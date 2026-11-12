@@ -97,3 +97,10 @@ The A1d shadow and A1e in-loop linear filter took the drag coefficient from
 seed. The A1d criteria said the shadow uses "only E0's own knowledge": not true for the drag
 coefficient. **The A1d / A1e gains (19–32 % shadow, 32–54 % in the loop) are therefore
 optimistic.** B1 first repeats A1e with the linear filter given E0's drag coefficient.
+
+## 2026-11-12: framing of the user's own estimator (user)
+
+- **The estimator of the paper is the user's own**, not kdall. kdall (drag scale estimated over the whole flight, VDM-style: Khaghani & Skaloud 2016; Crocoll & Trommer 2014) is the main published competitor.
+- **Route:** find kdall's flaws with evidence (ENV1d, ENV-E, ENV-F), then design an estimator that removes them and is at least as light (states, computation) as kdall. Kept for the paper only if, in closed loop on held-out seeds, it is at least as accurate as kdall and better on the flaw axes.
+- **Fairness:** kdall's flaws that may come from our implementation (drag scale free and unbounded from take-off) are fixed in the kdall baseline as well (a fair "kdall+"), so the comparison is not against a straw man.
+- **Two papers, in this order:** (1) how far can it fly safely: own estimator + safe-distance predictor + safety map + return; (2) steering to minimise the deviation (uncertainty-aware guidance: speed, heading against the wind, return time) using the estimator of (1). Paper 2 is a new direction: to be agreed with the advisor.
