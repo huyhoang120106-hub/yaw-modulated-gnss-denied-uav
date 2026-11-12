@@ -3,7 +3,7 @@
 Criteria: `ENV1d_criteria.md` (e6f94f1), summary revision 1 (8f320f7, after the flights, before any output: diverged flights).
 - Run on the user's machine with MATLAB R2022b.
 - 4000 (flight type, seed) pairs: 3332 flown, 668 infeasible, none missing; 0 short branches.
-- Console output of `env_matlab_run('summary1d')`, copied below. The per-cell tables (`env1d_tables.md`) are to be added when the file arrives.
+- Summary: `env_matlab_run('summary1d')` → `results/env_matlab/env1d_summary.mat` and `env1d_tables.md` (copied from the user, not in git).
 
 **Gate: PASS** (pipeline complete, the three verdicts printed). Dev only.
 
@@ -55,13 +55,47 @@ For comparison, replay ranked kdall at 2–3.7× E0 in D50 (ENV1b / ENV1c).
    - kdall's clear closed-loop advantage is at **long range**: 38 % less deviation at 600 s.
 3. **kdall is the only estimator whose passive proxy fails** (1.17). It does better when it only listens on E0's flight than when it flies. Something in kdall's own loop hurts it: the 8 divergences are the extreme case.
 
-## Cause hypothesis (not tested here)
+## Per-cell detail (from `env1d_tables.md` and `env1d_summary.mat`, received after the first version of this report)
 
-- The controller uses the filter's drag model, including the estimated drag scale, for its feed-forward (`wpn_simulate`: `emc.drag.D2 = em.drag.D2*diag(xh(22:23))`).
-- kdall's drag scale settles at 2–3.4× nominal in wind (ENV1b): an effective gain, not the physical drag.
-- In closed loop, the controller then compensates a drag that is 2–3× too large. The vehicle's true air velocity departs from what the filter assumes, and the drag scale and wind estimates chase each other through the loop: a closed-loop coupling that replay cannot show.
-- kd releases the scale only at the loss, so the coupling has less time to build; E0 has no free scale.
+**Closed-loop ranking by threshold, HL ratio against E0 flying (range over the 20 cells):**
 
-If this holds, the weakness is in **sharing one drag model between navigation and control**, not in the estimator alone.
+| | T25 | T50 | T100 | deviation at 300 s |
+|---|---|---|---|---|
+| kdall | 0.78–1.43 measured / turbulent; 3.0–4.6 calm, steady | 0.84–1.34; 2.3–3.8 calm, steady | 1.08–2.36 (sh08 0.75) | **0.22–0.73** |
+| kd | 1.02–1.56 | 1.02–1.66, never < 1 | 1.00–1.51 | 0.57–1.38 (worse in moderate, strong, dry10) |
+| cons15 | 0.27–1.24 | 0.31–1.27 (calm 0.31, steady 0.47) | 0.48–1.42 | 0.65–1.70 |
 
-**Stop here.** The per-cell tables will be added when they arrive. The next stage (the design of "ours" in closed loop) needs its own criteria.
+- kdall is **significantly worse than E0 at T50 under drag-model error**: dp30 0.85 [0.75, 0.96], sh08 0.84 [0.74, 0.99]. In light wind at 2–5 m/s it is not better (0.90, 0.93).
+- kdall's gain grows with the threshold: T100 is 1.5–2.4× E0 in most cells, and the deviation at 300 s is 0.4–0.7× E0.
+
+**Where the replay bias is (T50 flying / replay):**
+- kdall: 0.31–0.57 in measured wind and the model-error cells; 0.85–0.88 in calm and steady wind.
+- E0: 0.98–1.01 in measured wind. It is *better* in closed loop in low or synthetic turbulence (calm 1.15, steady 1.51, dry02 1.52, vk05 1.22) and worse under shape error (sh08 0.81).
+
+**The vehicle's true ground speed up to T50, relative to the commanded speed (median over seeds):**
+
+| flying | light | moderate (5–10 m/s) | strong (5–10 m/s) | dry10 / vk05 | calm / steady |
+|---|---|---|---|---|---|
+| E0 | **0.80–0.87** | 0.89–0.91 | 0.88–0.93 | **0.79 / 0.74** | 1.01 / 0.99 |
+| kd | 0.89–0.92 | 0.93–0.95 | 0.93–0.98 | 0.82 / 0.78 | 1.00 / 0.98 |
+| cons15 | 0.93–0.95 | 0.95–0.96 | 0.91–0.93 | 0.86 / 0.80 | 1.08 / 1.06 |
+| kdall | 0.96–1.02 | 0.99–1.00 | 0.95–0.97 | 0.99 / 0.94 | 1.00 / 1.00 |
+
+- **With E0 flying in turbulent wind, the vehicle flies 7–26 % slower than commanded.** The fixed-coefficient filter over-estimates its own speed, so the controller slows the vehicle down. This along-track bias is E0's main closed-loop error. It does not appear in calm or steady wind.
+- kdall's drag scale, learnt while GNSS is available, removes the bias (0.94–1.02). That is the source of its long-range advantage.
+- At 2 m/s in moderate and strong wind the sign reverses for E0 (1.09, 1.24).
+
+**kdall's closed-loop weaknesses:**
+1. **All 8 divergences are in low or synthetic turbulence:** calm 4 of 50 flights, steady 2, Dryden 0.2 m/s 1, von Kármán 1. None is in measured wind. These are the cells where replay showed kdall at its best.
+2. Its early error is not monotone. Of the flights that cross 50 m within 60 s, 26–35 % are back below 50 m at 60 s (light / moderate at 5 m/s), and 24 % in strong wind. For E0 the share is 0–9 %.
+3. The passive proxy fails in measured wind: passive on E0's flight / flying is 1.12–1.40. In calm and steady wind it is the other way round (0.73–0.75).
+
+**kd:** never worse than E0 at T25 / T50 / T100. But it under-flies almost like E0, and at 300 s it is worse than E0 in moderate and strong wind (1.19–1.38).
+
+## Cause hypotheses (not tested here)
+
+- **E0's speed bias.** In turbulence the mean of the quadratic drag exceeds the drag at the mean air velocity. A filter with the nominal coefficient reads that as a higher airspeed.
+- **kdall's divergences.** In calm or steady air at constant velocity the drag scale and the wind are not separately observable: one steady drag reading fits many (scale, wind) pairs. After the loss nothing anchors them, and in closed loop a drift along that direction feeds back through the controller. In replay the estimate does not feed back, so the drift is harmless. This would be the classical loss of excitation of an adaptive loop.
+- **Withdrawn:** the first version of this report suggested that the controller compensates a drag 2–3× too large. That is doubtful. The controller's feed-forward uses the filter's scale *and* the filter's air velocity, and their product matches the measured drag. The location of the divergences (calm air, where the scale is near 1) does not support it either.
+
+**Stop here.** The next stage (the design of "ours" in closed loop) needs its own criteria.
