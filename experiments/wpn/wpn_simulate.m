@@ -390,6 +390,7 @@ end
 C.duration = p.outage.duration;
 C.kd_release = isfield(opt, 'kd_release') && opt.kd_release;   % stage E3 (E0-kd, WPN_E0_KD)
 C.kd_hold = false;                  % stage ENV-E (main 'kdhold'): drag scale held from detection on
+C.main_mix = false;                 % stage ENV-G (main 'khgm'): the controller flies on the khgm mixture mean
 C.kd_ix = [];
 if C.kd_release
     C.kd_ix = opt.e0_consider;
@@ -588,6 +589,10 @@ if isfield(opt, 'env') && ~isempty(opt.env)
             case 'kd'               % drag scale released at detection (E0 up to detection: copies stay valid)
                 C.kd_release = true;
                 C.kd_ix = opt.e0_consider;
+            case 'khgm'             % ENV-G: the khgm mixture (drag scale held, gust intensity from the GNSS
+                                    % phase) flies the vehicle; the main filter E0 is passive
+                assert(any([C.bank.mix]), 'wpn_simulate:env', 'main khgm: khgm and its khg* components in the bank');
+                C.main_mix = true;
             case 'cons15'           % fixed drag x 1.5 (the controller's drag model follows the filter's)
                 assert(~any([C.bank.same]), 'wpn_simulate:env', 'main cons15: no bank member copied from the main filter');
                 kp = C.o.keep;
@@ -795,6 +800,11 @@ for k = S.k + 1:k_end
         end
     end
     xh = S.x;
+    if C.main_mix
+        % stage ENV-G: the controller flies on the khgm mixture mean (weights: running GNSS-phase
+        % likelihood up to detection, frozen after; ENV_MIX_MEAN)
+        xh = env_mix_mean(S, C, k);
+    end
     if C.lin.on && C.lin.ctrl && S.lin.on
         xh = lin_full(S, C, t0);    % stage A1e: the linear filter feeds the controller
     end
@@ -1893,6 +1903,22 @@ switch name
         P0(:, 13:16) = 0;
     otherwise
         error('wpn_simulate:env', 'Unknown bank member %s.', name);
+end
+end
+
+function x = env_mix_mean(S, C, k)
+% Stage ENV-G: mean of the khgm mixture (as ENV_MIX, mean only) for the controller.
+ig = find([C.bank.gm]);
+if k <= C.k_det
+    L = [S.bank(ig).ll].';
+    w = exp(L - max(L));
+    w = w/sum(w);
+else
+    w = S.env.wgm;
+end
+x = zeros(size(S.bank(ig(1)).x));
+for j = 1:numel(ig)
+    x = x + w(j)*S.bank(ig(j)).x;
 end
 end
 

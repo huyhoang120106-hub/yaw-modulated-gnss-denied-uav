@@ -1,51 +1,69 @@
 function S = envg_summary()
-%ENVG_SUMMARY Stage ENV-G pilot readings (analysis/staged/env/ENVG_criteria.md) from results/env/envg_*.
-%   Members compared: E0 (main), kdall, khg4, khgm. Prints the readings and the pre-registered decision;
+%ENVG_SUMMARY Stage ENV-G pilot readings (analysis/staged/env/ENVG_criteria.md, revision 1) from
+%   results/env/envg_<tag>_cl<main>_<seed>.mat. Every estimator flies its own flight (closed loop); the
+%   readings are those of the flying estimator. Prints the readings and the pre-registered decision;
 %   writes results/env/envg_summary.mat.
 root = add_project_paths();
 addpath(fullfile(root, 'checks'));
 od = fullfile(root, 'results', 'env');
-[conds, seeds, e_stop, fac] = envg_cells();
+[conds, seeds, e_stop, fac, mains] = envg_cells();
 H = conds(1).horizon;
 epsm = [25 50 100];             % [m] CHECK: ENV-G criteria
 tq = [60 120 300];              % [s] CHECK: ENV-G criteria
 k_chi = 2.448;                  % [-] CHECK: 95 % radius of a 2-D Gaussian (as ENV1c B)
-lim = struct('d50_kdall', 1.00, 'e300_kdall', 1.15, 'd50_e0', 1.30, 'e300_e0', 0.80, 'cov', 0.80);   % CHECK
-names = {'E0', 'kdall', 'khg4', 'khgm'};
-nc = numel(conds);
+lim = struct('t50', 1.00, 'e300', 1.00, 'cov', 0.80);   % CHECK: decision (revision 1)
+names = {'E0', 'kdall', 'khgm'};
+winds = unique({conds.wind}, 'stable');
+nc = numel(winds);
 ns = numel(seeds);
-nm = numel(names);
+nm = numel(mains);
 T = NaN(nc, ns, nm, numel(epsm));
 D = NaN(nc, ns, nm, numel(epsm));
 E = NaN(nc, ns, nm, numel(tq));
 A = NaN(nc, ns, nm, 2);         % signed along-track error (estimate - truth, North = course) at 60 / 120 s
 C = NaN(nc, ns, nm);            % 1 if e <= k_chi sigma_r over the whole logged branch
+V = NaN(nc, ns, nm);            % true ground speed up to T50 / commanded
+DV = zeros(nc, ns, nm, 2);      % diverged before / after the loss
 Fsel = NaN(nc, ns);             % khgm: gust factor of the largest weight
-Kd = NaN(nc, ns);               % kdall: drag scale at the loss / true
+Kd = NaN(nc, ns);               % kdall flying: drag scale at the loss / true
 tag = cell(nc, 1);
 for ic = 1:nc
-    c = conds(ic);
+    c = conds(find(strcmp({conds.wind}, winds{ic}), 1));
     tag{ic} = sprintf('%s_v%d_%s_%s', c.wind, round(c.speed), c.model, c.yaw);
     for is = 1:ns
-        f = fullfile(od, sprintf('envg_%s_%d.mat', tag{ic}, seeds(is)));
-        if ~exist(f, 'file')
-            continue;
-        end
-        Z = load(f);
-        if ~isfield(Z.r, 'mis')
-            continue;
-        end
-        e = Z.r.mis.S0(1).env;
-        if isempty(e.t)
-            continue;
-        end
-        td = Z.r.mis.S0(1).diverged - Z.r.t_loss;
-        rn = [{'E0'}, Z.r.bank];
         for im = 1:nm
-            j = find(strcmp(rn, names{im}), 1);
-            v = e.e(j, :);
+            f = fullfile(od, sprintf('envg_%s_cl%s_%d.mat', tag{ic}, mains{im}, seeds(is)));
+            if ~exist(f, 'file')
+                continue;
+            end
+            Z = load(f);
+            if ~isfield(Z.r, 'mis')
+                continue;
+            end
+            e = Z.r.mis.S0(1).env;
+            td = Z.r.mis.S0(1).diverged - Z.r.t_loss;
+            if isfinite(td)
+                DV(ic, is, im, 1 + (td >= 0)) = 1;
+            end
+            j = 1;              % the flying estimator's row: the main filter, or khgm in the bank
+            if strcmp(mains{im}, 'khgm')
+                j = 1 + find(strcmp(Z.r.bank, 'khgm'), 1);
+                if ~isempty(e.wgm)
+                    [~, iw] = max(e.wgm);
+                    Fsel(ic, is) = fac(iw);
+                end
+            end
+            if isempty(e.t)
+                v = zeros(1, 0);
+            else
+                v = e.e(j, :);
+            end
             [T(ic, is, im, :), D(ic, is, im, :)] = t_eps(e.t, e.d, v, epsm, H, td);
             E(ic, is, im, :) = e_at(e.t, v, tq, e_stop, td);
+            V(ic, is, im) = D(ic, is, im, 2)/max(T(ic, is, im, 2), eps)/c.speed;
+            if isempty(e.t)
+                continue;
+            end
             for q = 1:2
                 i = find(abs(e.t - tq(q)) < 1e-6, 1);
                 if ~isempty(i)
@@ -56,26 +74,38 @@ for ic = 1:nc
             P = e.Pp(3*j - 2:3*j, ok);
             lmax = (P(1, :) + P(3, :))/2 + sqrt(((P(1, :) - P(3, :))/2).^2 + P(2, :).^2);
             C(ic, is, im) = all(v(ok) <= k_chi*sqrt(lmax));
+            if strcmp(mains{im}, 'kdall')
+                Kd(ic, is) = mean(e.kd(1:2, 1))/mean(Z.r.params.kd_true);
+            end
         end
-        [~, iw] = max(e.wgm);
-        Fsel(ic, is) = fac(iw);
-        j = find(strcmp(Z.r.bank, 'kdall'), 1);
-        Kd(ic, is) = mean(e.kd(2*j + (1:2), 1))/mean(Z.r.params.kd_true);
     end
 end
-% paired HL ratios, per cell (rows 1..nc) and pooled (row nc + 1)
-R.d50_kdall = ratio(pool(D(:, :, 4, 2)), pool(D(:, :, 2, 2)), Inf);
-R.e300_kdall = ratio(pool(E(:, :, 4, 3)), pool(E(:, :, 2, 3)), e_stop);
-R.d50_e0 = ratio(pool(D(:, :, 4, 2)), pool(D(:, :, 1, 2)), Inf);
-R.e300_e0 = ratio(pool(E(:, :, 4, 3)), pool(E(:, :, 1, 3)), e_stop);
-R.d50_k4_kdall = ratio(pool(D(:, :, 3, 2)), pool(D(:, :, 2, 2)), Inf);
-R.e300_k4_kdall = ratio(pool(E(:, :, 3, 3)), pool(E(:, :, 2, 3)), e_stop);
-R.d50_kdall_e0 = ratio(pool(D(:, :, 2, 2)), pool(D(:, :, 1, 2)), Inf);
+% pairs used for the decision: no flight of the (cell, seed) diverged before the loss
+pre = any(DV(:, :, :, 1), 3);
+Tk = T;
+Ek = E;
+for im = 1:nm
+    x = Tk(:, :, im, 2); x(pre) = NaN; Tk(:, :, im, 2) = x;
+    x = Ek(:, :, im, 3); x(pre) = NaN; Ek(:, :, im, 3) = x;
+end
+R.t50 = ratio(pool(Tk(:, :, 3, 2)), pool(Tk(:, :, 2, 2)), H);         % khgm / kdall (decision)
+R.e300 = ratio(pool(Ek(:, :, 3, 3)), pool(Ek(:, :, 2, 3)), e_stop);    % khgm / kdall (decision)
+R.t50_all = ratio(pool(T(:, :, 3, 2)), pool(T(:, :, 2, 2)), H);       % all pairs
+R.e300_all = ratio(pool(E(:, :, 3, 3)), pool(E(:, :, 2, 3)), e_stop);
+R.t25 = ratio(pool(Tk(:, :, 3, 1)), pool(Tk(:, :, 2, 1)), H);
+R.t100 = ratio(pool(Tk(:, :, 3, 3)), pool(Tk(:, :, 2, 3)), H);
+R.t50_e0 = ratio(pool(Tk(:, :, 3, 2)), pool(Tk(:, :, 1, 2)), H);      % khgm / E0
+R.e300_e0 = ratio(pool(Ek(:, :, 3, 3)), pool(Ek(:, :, 1, 3)), e_stop);
+R.t50_kdall_e0 = ratio(pool(Tk(:, :, 2, 2)), pool(Tk(:, :, 1, 2)), H); % kdall / E0
 rows = [tag; {'POOLED'}];
-fprintf('ENV-G pilot (Octave, dev seeds %d-%d, replay, %d s branch)\n', seeds(1), seeds(end), H);
-lab = {'d50_kdall', 'D50 khgm / kdall'; 'e300_kdall', 'deviation at 300 s khgm / kdall'; 'd50_e0', 'D50 khgm / E0'; ...
-    'e300_e0', 'deviation at 300 s khgm / E0'; 'd50_k4_kdall', 'D50 khg4 / kdall'; 'e300_k4_kdall', ...
-    'deviation at 300 s khg4 / kdall'; 'd50_kdall_e0', 'D50 kdall / E0'};
+fprintf('ENV-G pilot (Octave, dev seeds %d-%d, closed loop, %d s branch)\n', seeds(1), seeds(end), H);
+fprintf('diverged flights (before / after the loss): E0 %d / %d; kdall %d / %d; khgm %d / %d; (cell, seed) pairs left out: %d\n', ...
+    sum(sum(DV(:, :, 1, 1))), sum(sum(DV(:, :, 1, 2))), sum(sum(DV(:, :, 2, 1))), sum(sum(DV(:, :, 2, 2))), ...
+    sum(sum(DV(:, :, 3, 1))), sum(sum(DV(:, :, 3, 2))), sum(pre(:)));
+lab = {'t50', 'T50 khgm / kdall (decision pairs)'; 'e300', 'deviation at 300 s khgm / kdall (decision pairs)'; ...
+    't50_all', 'T50 khgm / kdall (all pairs)'; 'e300_all', 'deviation at 300 s khgm / kdall (all pairs)'; ...
+    't25', 'T25 khgm / kdall'; 't100', 'T100 khgm / kdall'; 't50_e0', 'T50 khgm / E0'; 'e300_e0', ...
+    'deviation at 300 s khgm / E0'; 't50_kdall_e0', 'T50 kdall / E0'};
 for il = 1:size(lab, 1)
     X = R.(lab{il, 1});
     fprintf('\n%s: HL [95 %% CI] (pairs)\n', lab{il, 2});
@@ -83,12 +113,13 @@ for il = 1:size(lab, 1)
         fprintf('  %-22s %.2f [%.2f, %.2f]  (%d)\n', rows{i}, X.hl(i), X.lo(i), X.hi(i), X.n(i));
     end
 end
-fprintf('\nPer cell: median D50 [m] E0 / kdall / khg4 / khgm; median deviation 300 s; along-track error at 120 s;\n');
-fprintf('coverage (e <= %.2f sigma over the branch); khgm selected gust factor (share); kdall scale / true\n', k_chi);
+fprintf('\nPer cell, E0 / kdall / khgm flying: median T50 [s]; deviation at 300 s [m]; along-track error at 120 s [m];\n');
+fprintf('speed to T50 / commanded; coverage (e <= %.2f sigma over the branch); khgm selected gust factor; kdall scale / true\n', k_chi);
 for ic = 1:nc
     fprintf(' %s\n', tag{ic});
-    fprintf('   D50 %s | e300 %s | along120 %s | cov %s\n', fm(D(ic, :, :, 2)), fm(E(ic, :, :, 3)), fm(A(ic, :, :, 2)), ...
-        strjoin(arrayfun(@(m) sprintf('%.2f', nmean(C(ic, :, m))), 1:nm, 'UniformOutput', false), ' / '));
+    fprintf('   T50 %s | e300 %s | along120 %s | speed %s | cov %s\n', fm(T(ic, :, :, 2)), fm(E(ic, :, :, 3)), ...
+        fm(A(ic, :, :, 2)), fm2(V(ic, :, :)), strjoin(arrayfun(@(m) sprintf('%.2f', nmean(C(ic, :, m))), 1:nm, ...
+        'UniformOutput', false), ' / '));
     fprintf('   khgm selected:');
     for q = 1:numel(fac)
         fprintf(' x%g %.0f%%', fac(q), 100*mean(Fsel(ic, ~isnan(Fsel(ic, :))) == fac(q)));
@@ -96,21 +127,23 @@ for ic = 1:nc
     fprintf('   kdall scale / true %.2f\n', nmedian(Kd(ic, :)));
 end
 cov = arrayfun(@(m) nmean(reshape(C(:, :, m), 1, [])), 1:nm);
-fprintf('\npooled coverage E0 / kdall / khg4 / khgm: %.2f / %.2f / %.2f / %.2f\n', cov);
-a = R.d50_kdall.hl(end) >= lim.d50_kdall && R.e300_kdall.hl(end) <= lim.e300_kdall;
-b = R.d50_e0.hl(end) >= lim.d50_e0 && R.e300_e0.hl(end) <= lim.e300_e0;
-go = (a || b) && cov(4) >= lim.cov;
+fprintf('\npooled coverage E0 / kdall / khgm: %.2f / %.2f / %.2f\n', cov);
+go = R.t50.hl(end) >= lim.t50 && R.e300.hl(end) <= lim.e300 && cov(3) >= lim.cov;
 verdict = 'NEGATIVE pilot';
 if go
-    verdict = 'GO to a closed-loop pilot';
+    verdict = 'GO to a full stage';
 end
-fprintf(['DECISION: (a) vs kdall: D50 %.2f (>= %.2f), e300 %.2f (<= %.2f) -> %d; (b) vs E0: D50 %.2f (>= %.2f), ' ...
-    'e300 %.2f (<= %.2f) -> %d; coverage %.2f (>= %.2f) -> %s\n'], R.d50_kdall.hl(end), lim.d50_kdall, ...
-    R.e300_kdall.hl(end), lim.e300_kdall, a, R.d50_e0.hl(end), lim.d50_e0, R.e300_e0.hl(end), lim.e300_e0, b, ...
-    cov(4), lim.cov, verdict);
+fprintf('DECISION: T50 khgm / kdall %.2f (>= %.2f), e300 %.2f (<= %.2f), coverage khgm %.2f (>= %.2f) -> %s\n', ...
+    R.t50.hl(end), lim.t50, R.e300.hl(end), lim.e300, cov(3), lim.cov, verdict);
 S = struct('tag', {tag}, 'names', {names}, 'seeds', seeds, 'fac', fac, 'T', T, 'D', D, 'E', E, 'A', A, 'C', C, ...
-    'Fsel', Fsel, 'Kd', Kd, 'R', R, 'cov', cov, 'go', go);
+    'V', V, 'DV', DV, 'Fsel', Fsel, 'Kd', Kd, 'R', R, 'cov', cov, 'go', go);
 save(fullfile(od, 'envg_summary.mat'), 'S', '-v7');
+end
+
+function s = fm2(X)
+% medians over seeds of the members, two decimals
+X = squeeze(X);
+s = strjoin(arrayfun(@(m) sprintf('%.2f', nmedian(X(:, m))), 1:size(X, 2), 'UniformOutput', false), ' / ');
 end
 
 function s = fm(X)
