@@ -282,6 +282,7 @@ if ~train && isfield(opt, 'wind_spec') && ~isempty(opt.wind_spec)
     C.wbar = zeros(2, 1);
     C.sig = 0;
     C.wsrc = struct('file', 'gust_series2', 'start', 1, 'fs', W.fs, 'spec', sp);
+    opt.tau_truth = sp.L/sp.V;      % stage ENV-F: the truth turbulence's Taylor time constant (kdtau oracle)
 end
 if ~train && isfield(opt, 'wind_data')
     W = opt.wind_data;
@@ -682,7 +683,8 @@ else
         va = norm(opt.mission.v*[cos(C.wb.course); sin(C.wb.course)] - wm);
         out = struct('seed', seed, 'mode', mode, 't_loss', t_loss, 't_det', k_det*dt, 'airspeed', va, ...
             'infeasible', va > opt.mission.va_max);
-        out.params = struct('u_drag', u_drag, 'wbar', C.wbar, 'w_mean', wm, 'sigma_u', C.sig, 'psi0', C.psi0);
+        out.params = struct('u_drag', u_drag, 'wbar', C.wbar, 'w_mean', wm, 'sigma_u', C.sig, 'psi0', C.psi0, ...
+            'kd_true', C.env.kd_true, 'gust_sigma', em.gust_sigma, 'gust_tau', em.gust_tau);   % ENV-F: logged
         if isfield(C, 'wsrc')
             out.params.wind_source = C.wsrc;
         end
@@ -1824,6 +1826,27 @@ switch name
         ob.keep = o.keep;
         ob.keep(opt.e0_consider) = 1;
         ob.gm_f = f;
+    case {'kdtau', 'kdng'}
+        % ENV-F diagnosis: kdall with the gust correlation time set to the truth turbulence's Taylor time
+        % constant L / V (kdtau; ORACLE: a truth parameter of the synthetic turbulence, not a truth state;
+        % synthetic winds only), or with no gust state (kdng: states held at zero with no covariance)
+        if strcmp(name, 'kdtau')
+            assert(isfield(opt, 'tau_truth') && isfinite(opt.tau_truth), 'wpn_simulate:env', ...
+                'kdtau: synthetic truth turbulence only (opt.wind_spec)');
+            emb.gust_tau = opt.tau_truth;
+            [emb.gust_a, s_g] = gauss_markov_coeffs(em.dt, emb.gust_tau, emb.gust_sigma);
+            emb.Qd(15:16, 15:16) = s_g^2*eye(2);
+            ob = wps_ekf_consts_aug(emb, struct('qc', 0, 'mag3', false), opt.e0_aug);
+            ob.keep = o.keep;
+        else
+            ob.keep(15:16) = 0;
+            ob.Qd(15:16, :) = 0;
+            ob.Qd(:, 15:16) = 0;
+            x0(15:16) = 0;
+            P0(15:16, :) = 0;
+            P0(:, 15:16) = 0;
+        end
+        ob.keep(opt.e0_consider) = 1;
     case 'kdgm'                     % ENV1c (ours, A): mixture of the gust-model components, weights
         post = 'mix';               % from the GNSS-phase likelihood, frozen at detection (ENV_MIX)
     case 'kdhold'                   % ENV-E: estimated while GNSS is available (as kdall), held from detection on
