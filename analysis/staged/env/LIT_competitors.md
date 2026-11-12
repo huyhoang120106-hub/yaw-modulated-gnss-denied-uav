@@ -31,3 +31,30 @@ How far each source was checked is marked: **read** (full text read), **abstract
 - Svacha et al. RA-L 2019.
 - Cioffi et al. RA-L 2023 (full text).
 - PX4 EKF2 drag-fusion source.
+
+## Khaghani & Skaloud, Robotics and Autonomous Systems 106 (2018) 152–164 (read in full, 2026-11-12)
+
+*Assessment of VDM-based autonomous navigation of a UAV under operational conditions*, doi 10.1016/j.robot.2018.05.007. PDF supplied by the user (not in git).
+
+**Method (what kdall follows):**
+- EKF with the full vehicle dynamic model (fixed-wing, fed by the autopilot's control inputs) as the process model; IMU, GNSS and barometer are observations.
+- **26 aerodynamic parameters are filter states, "modeled as constant parameters with initial uncertainties"**: no process noise, estimated from the start of the flight, no positivity bound stated. Initial parameter error 10 % (1σ).
+- **Wind: a 3-axis random walk; no gust model.** The paper says that for gustier conditions the wind process noise can be raised, at the price of a larger navigation uncertainty during the outage.
+- IMU errors: random walks (bias and long Gauss–Markov lumped).
+
+**Evaluation:**
+- Monte Carlo, 100 runs: **the same trajectory and the same real wind series in every run**; only sensor errors, initial values and parameter errors change. The flight is simulated through waypoints and the filter is passive.
+- Real flight: a custom fixed-wing (2.5 kg, Pixhawk) flown by its autopilot with GNSS; **the outage is cut in post-processing** (100 s GNSS, then 3 min without). The filter does not fly the vehicle in either case: both are replay evaluations in our sense (ENV-D).
+- Results: 3-min outage, maximum position RMS 38 m (simulation, INS 681 m) and maximum error 53 m (real flight, INS about 2 km by the 39× ratio). Filter 1σ close to the empirical RMS (simulation).
+
+**What they report about the parameters:**
+- Individual parameter errors level off at 5–6 %; strong correlations inside groups of parameters, so groups rather than single parameters are estimated.
+- Real flight: the filter captured only about 40 % of the parameter error (against more than 80 % of the IMU errors).
+- No report of a parameter drifting far from its true value. Their platform is a fixed-wing in stable cruise: air speed high against the turbulence intensity.
+
+**Cost:** 2.68× an INS/GNSS filter with parameter estimation, 1.69× without.
+
+**Consequences for our work:**
+1. kdall's design matches theirs: parameter states constant, free from the start, no positivity. kdall's take-off failure (ENV-E) is therefore not a deviation from the published method. A kdall+ with a positivity bound and a delayed start is an engineering improvement **we** add, to be disclosed as such.
+2. Their evaluation is replay with one trajectory and one wind series. The replay bias (ENV-D, ENV1d) and the turbulence dependence of the learnt scale (ENV1b/c, ENV-F) are outside what they tested.
+3. A multirotor at 5 m/s has a turbulence-to-air-speed ratio several times a fixed-wing's in cruise. If the absorption of turbulence by the drag scale (ENV-F) is confirmed, this is a gap specific to multirotors that the VDM papers could not see.
