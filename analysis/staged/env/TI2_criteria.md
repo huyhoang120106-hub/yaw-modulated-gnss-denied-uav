@@ -66,3 +66,12 @@ Also reported per cell: the IQR, the abstention count, and TI-1's one-axis ratio
 - vib1 is the raw vibration level before the autopilot low-pass, an upper bound (`wpn_params`), not a measured spectrum.
 - The airframe anisotropy D2_yy / D2_xx is taken from CB. The truth's per-axis mismatch (±15 %) enters m_y.
 - Synthetic turbulence and measured wind go through the ENV wind pipeline. Real flight logs come later (PLAN_v3, P5).
+
+## Revision 1 (before any TI-2 result; the flights had just started)
+
+A bug in `ti2_summary`, found by running it on an empty folder: a cell with no files was labelled NOT FLOWN, so an empty run read as FEASIBLE.
+
+Fixed (code only; no threshold, rule or case changed):
+- NOT FLOWN needs every file present and every flight infeasible for the mission;
+- a cell with a missing file is MISSING, and one with files but no usable flight is NO READING; both count as FAIL;
+- FEASIBLE needs at least one flown core cell.

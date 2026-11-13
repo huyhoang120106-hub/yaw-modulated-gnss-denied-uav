@@ -43,6 +43,8 @@ St = NaN(nc, ns);
 S1 = NaN(nc, ns);
 Ab = false(nc, ns);
 Fl = false(nc, ns);
+In = false(nc, ns);                 % infeasible for the mission (file present, not flown)
+Mi = false(nc, ns);                 % file missing
 nmiss = 0;
 ninf = 0;
 ndiv = 0;
@@ -55,11 +57,13 @@ for ic = 1:nc
         f = fullfile(od, sprintf('ti2_%s_cl%s_%d.mat', tag, c.main, seeds(is)));
         if ~exist(f, 'file')
             nmiss = nmiss + 1;
+            Mi(ic, is) = true;
             continue;
         end
         Z = load(f);
         if ~isfield(Z.r, 'mis')
             ninf = ninf + 1;        % infeasible flight (as ENV: not flown)
+            In(ic, is) = true;
             continue;
         end
         S0 = Z.r.mis.S0(1);
@@ -112,8 +116,12 @@ for ic = 1:nc
     r = Sh(ic, ok)./St(ic, ok);
     e = abs(Sh(ic, ok) - St(ic, ok));
     mt = nmedian(St(ic, Fl(ic, :)));
-    if nf == 0
+    if any(Mi(ic, :))
+        V{ic} = 'MISSING';              % incomplete run: counted as FAIL
+    elseif nf == 0 && all(In(ic, :))
         V{ic} = 'NOT FLOWN';             % every flight infeasible for the mission (as ENV): no reading
+    elseif nf == 0
+        V{ic} = 'NO READING';           % flights present but none usable (diverged / short window): FAIL
     elseif na >= ab_max*nf
         V{ic} = 'NOT MEASURABLE';
     elseif mt >= s_lo
@@ -127,9 +135,9 @@ for ic = 1:nc
 end
 fc = V(core);
 fr = V(robust);
-fail_c = tags(core(strcmp(fc, 'FAIL')));
+fail_c = tags(core(strcmp(fc, 'FAIL') | strcmp(fc, 'MISSING') | strcmp(fc, 'NO READING')));
 nm_c = tags(core(strcmp(fc, 'NOT MEASURABLE')));
-fail_r = tags(robust(strcmp(fr, 'FAIL')));
+fail_r = tags(robust(strcmp(fr, 'FAIL') | strcmp(fr, 'MISSING') | strcmp(fr, 'NO READING')));
 nm_r = tags(robust(strcmp(fr, 'NOT MEASURABLE')));
 fprintf('\ncore: %d cells; PASS %d, FAIL %d, NOT MEASURABLE %d\n', numel(core), sum(strcmp(fc, 'PASS')), ...
     numel(fail_c), numel(nm_c));
@@ -138,7 +146,8 @@ fprintf('robust: %d cells; PASS %d, FAIL %d, NOT MEASURABLE %d\n', numel(robust)
 fprintf('FAIL (core): %s\nNOT MEASURABLE (core): %s\nFAIL (robust): %s\nNOT MEASURABLE (robust): %s\n', ...
     strjoin(fail_c, ', '), strjoin(nm_c, ', '), strjoin(fail_r, ', '), strjoin(nm_r, ', '));
 fprintf('NOT FLOWN (all flights infeasible): %s\n', strjoin(tags(strcmp(V, 'NOT FLOWN')), ', '));
-if isempty(fail_c) && numel(nm_c) <= nm_max*sum(~strcmp(fc, 'NOT FLOWN'))
+nfl = sum(~strcmp(fc, 'NOT FLOWN'));
+if nfl > 0 && isempty(fail_c) && numel(nm_c) <= nm_max*nfl
     v = 'FEASIBLE';
     if isempty(fail_r)
         v = 'FEASIBLE and ROBUST';
