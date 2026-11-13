@@ -1,4 +1,4 @@
-function S = ti2_summary(od, drop)
+function S = ti2_summary(od, drop, set)
 %TI2_SUMMARY Stage TI-2 (analysis/staged/env/TI2_criteria.md): horizontal gust intensity from the
 %   GNSS-phase accelerometer, two-axis, the vehicle's own ground-velocity fluctuation removed, without
 %   the drag scale; every case of TI2_CELLS at once.
@@ -27,12 +27,16 @@ end
 if nargin < 2
     drop = {};
 end
+if nargin < 3 || isempty(set)
+    set = 'ti2';                    % 'ti2v': stage TI-2V vibration cells (TI2V_CELLS; core = vib1, robust = vib2)
+end
 root = add_project_paths();
 addpath(fullfile(root, 'experiments', 'wpr'));
 addpath(fullfile(root, 'experiments', 'wpn'));
 p = params_default();
 w = wpr_params(p);
-[conds, seeds, ~, ~, win, core, robust] = ti2_cells();
+cf = str2func([set '_cells']);
+[conds, seeds, ~, ~, win, core, robust] = cf();
 an = p.drag.D2(2, 2)/p.drag.D2(1, 1);               % [-] SOURCE: CB Sec. IV-B, D2_yy / D2_xx
 V_ab = p.wind.V_min;                % [m/s] SOURCE: params_default V_min (2 m/s): abstain below
 lo = 0.77;                          % [-] CHECK: ratio band (+/- 30 %, as TI-1)
@@ -60,7 +64,7 @@ for ic = 1:nc
     tags{ic} = sprintf('%s_v%d_%s', c.wind, round(c.speed), c.model);
     tag = sprintf('%s_v%d_%s_%s', c.wind, round(c.speed), c.model, c.yaw);
     for is = 1:ns
-        f = fullfile(od, sprintf('ti2_%s_cl%s_%d.mat', tag, c.main, seeds(is)));
+        f = fullfile(od, sprintf('%s_%s_cl%s_%d.mat', set, tag, c.main, seeds(is)));
         if ~exist(f, 'file')
             nmiss = nmiss + 1;
             Mi(ic, is) = true;

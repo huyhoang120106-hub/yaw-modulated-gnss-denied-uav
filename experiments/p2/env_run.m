@@ -7,8 +7,8 @@ function env_run(part, nparts, set, conds, seeds, bank, e_stop, train_log, kdvar
 %            GUST_SERIES2: mean m/s, Dryden / von Karman sigma_u)
 %     speed  [m/s] commanded path speed
 %     model  'base' | 'dp15' | 'dm15' | 'dp30' | 'dm30' (estimator D2 = truth x (1 +/- 0.15 / 0.30))
-%            | 'sh08' (truth linear-drag share 0.8 at 10 m/s, B2a) | 'vib1' (motor vibration, n.vib level 1,
-%            stage TI-2) | 'nocal' (no take-off
+%            | 'sh08' (truth linear-drag share 0.8 at 10 m/s, B2a) | 'vib1' / 'vib2' (motor vibration, n.vib
+%            entry 2 / 3: 15 / 30 m/s^2; stage TI-2V) | 'nocal' (no take-off
 %            calibration) | 'dT5' (5 degC thermal ramp after the loss) | 'lintruth' (truth = CB
 %            linear fit; check K3 only)
 %     yaw    'Y0' held | 'Y1' one 90 deg turn after detection | 'Y2' one +/-180 deg period
@@ -107,7 +107,10 @@ for j = part:nparts:size(J, 1)
         case 'lintruth'
             opt.truth_drag = 'linear';
         case 'vib1'
-            opt.vib = 1;                % stage TI-2: motor vibration, first non-zero level of WPN_PARAMS n.vib
+            opt.vib = 2;                % stage TI-2V: motor vibration, first non-zero level of WPN_PARAMS n.vib
+                                        % (entry 2, 15 m/s^2); TI-2's 'vib1' flights used entry 1 = off (bug)
+        case 'vib2'
+            opt.vib = 3;                % stage TI-2V: second non-zero level (entry 3, 30 m/s^2, peak limit)
         otherwise
             error('env_run:model', 'unknown model %s', c.model);
     end
