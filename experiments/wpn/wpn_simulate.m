@@ -1948,13 +1948,13 @@ switch name
         post = 'mix';               % GNSS-phase likelihood, frozen at detection (ENV_MIX)
     case 'kdgm'                     % ENV1c (ours, A): mixture of the gust-model components, weights
         post = 'mix';               % from the GNSS-phase likelihood, frozen at detection (ENV_MIX)
-    case 'e1g'                      % stage E1a (E1_gates.md, ours): kdall (drag scale estimated over the whole
-                                    % flight, block 3) + gust intensity measured online with the GNSS velocity
-                                    % and its own air velocity (block 2, E1G_POST) + its own accelerometer
-                                    % white-noise estimate in the measurement noise (requirement 5, E1G_PRE)
+    case 'e1g'                      % stage E1a (E1_gates.md, ours): E0-std (drag scale from calibration, held as
+                                    % a consider state, as PX4 EKF2_BCOEF; user 2026-11-13) + gust intensity
+                                    % measured online with the GNSS velocity and its own air velocity (block 2,
+                                    % E1G_POST) + its own accelerometer white-noise estimate in the measurement
+                                    % noise (requirement 5, E1G_PRE)
         assert(isfield(opt, 'gnss_vel') && opt.gnss_vel && isfield(opt.env, 'e1') && ~isempty(opt.env.e1), ...
             'wpn_simulate:env', 'e1g needs opt.gnss_vel and opt.env.e1 (E1G_PARAMS)');
-        ob.keep(opt.e0_consider) = 1;
         ob.e1 = opt.env.e1;
         ob.e1.a_n = exp(-em.dt/ob.e1.tau_n);
         ob.e1.s_nom2 = ob.e1.acc_nd^2/em.dt;   % nominal per-sample white variance (datasheet)

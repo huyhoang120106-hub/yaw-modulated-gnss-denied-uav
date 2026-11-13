@@ -41,3 +41,9 @@ E1 is a new file. E0-std stays frozen (87b4e69). The estimator never reads the t
 
 - **Sample size of G1.** G1 is a per-cell median rule over many cells (77 cells: winds × speeds × vibration levels), as TI-2. It uses 8 new dev seeds per cell (616 flights), as TI-2 and TI-2V did. N = 50 stays for the gates on the safe distance and the prediction (G2–G5).
 - **Requirement 3** (drag scaling not from E0's air velocity alone) is not part of G1. It moves to blocks ② and ③, where the filter knows its own noise level (requirement 5). Thresholds are unchanged.
+
+## Revision 2 (2026-11-13, user decision, before any E1a flight; `decisions.md`)
+
+- **Block ③ changes:** the drag scale is not learned in flight. It comes from calibration and is held as a consider state with its uncertainty, as PX4 (EKF2_BCOEF) and E0-std do. Pilot evidence: `E1a_pilot.md`.
+- **G2 is replaced:** "robust to a drag-scale calibration error" replaces "learns the drag scale". The ±15 % per-seed draw is in every flight. Its ends (`dp15`, `dm15`) and a different truth drag law (`sh08`) are robust cells of E1a. The effect on the safe distance and on its prediction is tested in G3–G5, whose thresholds are unchanged.
+- E1a tests G1b (the gust reading of E1g) only.

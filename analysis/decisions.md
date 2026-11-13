@@ -114,3 +114,14 @@ optimistic.** B1 first repeats A1e with the linear filter given E0's drag coeffi
   - Robust: the code prints "and ROBUST", but robustness holds **only for the drag law (sh08)**. The vib1 cells did not vibrate (`TI2.md`), so motor vibration is **untested**.
 - Known limit carried forward: a false floor of about 0.11–0.15 m/s. It comes from E0's ground velocity (TI-2D, TI-2E: about half drag-fusion damping, half GNSS-level noise). It adds in quadrature: about +9 % at a true σ of 0.3 m/s and +2 % at 0.7 m/s.
 - The lowest turbulence that was tested and passed is Dryden σ = 0.2 m/s, with a true horizontal σ of about 0.17–0.19 m/s. Below that the statistic is not validated.
+
+## 2026-11-13: drag scale from calibration, not learned in flight (user)
+
+- **Decision (user, "lm đi", after the E1a pilot flights, `E1a_pilot.md`):** the new estimator E1g does **not** learn the drag scale in flight. It takes it from calibration and holds it as a consider state with its uncertainty. That is what PX4 does: EKF2_BCOEF_X/Y is a parameter set from flight-log calibration, not a filter state. E0-std does the same.
+- **Why:** on the pilot seed, the free drag scale drifted 50–110 % during straight, constant-heading flight, even without vibration and with the measured gust intensity, with a σ of only 0.02–0.03. kdall did the same. It also distorted E1g's air velocity and gust reading in moderate wind. The user asked that everything stay realistic, feasible on a real vehicle, and reasonable ("mọi thứ thực tế xíu … có thật trong thực tế có thể làm và hợp lý").
+- **The new parts of E1g:**
+  - the gust intensity, measured in the GNSS phase with the GNSS velocity and E1g's own air velocity, sets its gust model (block ②);
+  - its own accelerometer white-noise estimate enters R (requirement 5).
+
+  Both use only data a PX4 log already has.
+- **Gate G2 of `E1_gates.md` is replaced (revision 2):** robustness to a calibration error of the drag scale, instead of learning it. The error is the ±15 % per-seed draw of every flight, with its ends (dp15, dm15) and a different truth drag law (sh08) as robust cells. It is tested on the gust reading here (E1a / G1b) and on the safe distance and its prediction in G3–G5.

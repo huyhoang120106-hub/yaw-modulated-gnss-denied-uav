@@ -22,3 +22,20 @@ In dry05 base, E1g's k̂_d over the window (6 points from the window start to th
 - Block ② alone behaves as intended in the two dry05 flights: ratio 0.81–0.82, against 1.21 with E0's air velocity at vp085. In moderate wind, E1g's air velocity is distorted by the drifting k_d (−9.49 against −6.86 across), and ŝ reads 1.7×.
 
 The design question (how the drag scale is obtained) goes to the user before any E1a flight.
+
+## Second pilot: drag scale held (user decision 2026-11-13, `decisions.md`)
+
+E1g as committed for E1a: the drag scale is held as a consider state, as in E0 and PX4. Same pilot seed 92101, 5 m/s, E1g alone in the bank.
+
+| flight | E1g ŝ / s_true (ratio) | G1 ratio with E0's V (same flight) | mean V_x: E1g / E0 / truth | E1g white-noise estimate (std, x / y) |
+|---|---|---|---|---|
+| dry05, base | 1.05 | 1.04 | 6.57 / 6.57 / 6.14 | 0.021 / 0.020 |
+| dry05, vp085 | **1.03** | 1.21 | 6.47 / 7.18 / 6.15 | 0.876 / 0.856 |
+| light, vp085 | 0.98 | 1.03 | 3.54 / 3.59 / 3.27 | 0.852 / 0.832 |
+| moderate, vp085 | abstained at the loss (V_x 1.88 < 2) | 2.05 | **1.88 / 5.36 / 1.63** | 0.856 / 0.836 |
+
+Development reading:
+- With vibration, E1g's mean air velocity is close to the truth, while E0's is off by up to 3.7 m/s along x in moderate wind.
+- The white-noise estimate recovers the injected 0.85 m/s² and the nominal 0.02 m/s².
+- The moderate flight is a crosswind seed: the truth V_x is 1.63 m/s, so abstaining is the correct outcome under the G1 rule.
+- These four flights are not E1a results; seed 92101 is not an E1a seed.
