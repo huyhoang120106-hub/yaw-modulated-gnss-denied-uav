@@ -1,4 +1,4 @@
-function S = envh_summary(od, v0_ext)
+function S = envh_summary(od, v0_ext, set, seeds)
 %ENVH_SUMMARY Stage ENV-H diagnosis (analysis/staged/env/ENVH_criteria.md): where the position error of
 %   the flying estimator (E0, kdall; closed loop) comes from after the loss.
 %   At time t after the loss, with e = position error, ep0 = e at the loss, ew0 = wind error at the loss:
@@ -11,10 +11,17 @@ function S = envh_summary(od, v0_ext)
 %   tracking rho = 1 - |Wb| / |int (true wind change)|.
 %   v0_ext (revision 1): the result of experiments/p2/envh_v0.py (true = PASS), used when the ENV-G
 %   flight files are not available for the file-by-file comparison.
+%   set, seeds (optional, stage ENV-H2): file set name (default 'envh') and seeds (default ENVH_CELLS).
 if nargin < 1 || isempty(od)
     od = fullfile('results', 'env');
 end
-[conds, seeds, e_stop, tq] = envh_cells();
+[conds, seeds0, e_stop, tq] = envh_cells();
+if nargin < 3 || isempty(set)
+    set = 'envh';
+end
+if nargin < 4 || isempty(seeds)
+    seeds = seeds0;
+end
 eps50 = 50;                          % [m] CHECK: deviation for the primary time T50 (as ENV-G)
 tol_v0 = 1e-6;                       % [m] CHECK: V0 reproduction tolerance (same flights as ENV-G)
 v1_max = 0.20;                       % [-] CHECK: V1 largest median share of the corrections (3)
@@ -37,7 +44,7 @@ for ic = 1:numel(winds)
     tag = sprintf('%s_v%d_%s_%s', c.wind, round(c.speed), c.model, c.yaw);
     for is = 1:numel(seeds)
         for im = 1:2
-            f = fullfile(od, sprintf('envh_%s_cl%s_%d.mat', tag, mains{im}, seeds(is)));
+            f = fullfile(od, sprintf('%s_%s_cl%s_%d.mat', set, tag, mains{im}, seeds(is)));
             if ~exist(f, 'file')
                 nmiss = nmiss + 1;
                 continue;
@@ -119,8 +126,8 @@ for im = 1:2
 end
 it = ismember(winds, turb);
 tl = [{'T50'}, arrayfun(@(x) sprintf('%d s', x), tq, 'UniformOutput', false)];
-fprintf('ENV-H diagnosis (Octave, dev seeds %d-%d, closed loop, the ENV-G flights of E0 and kdall)\n', ...
-    seeds(1), seeds(end));
+fprintf('ENV-H diagnosis, set %s (Octave, dev seeds %d-%d, closed loop, E0 and kdall flying)\n', ...
+    set, seeds(1), seeds(end));
 fprintf('missing files %d; (cell, seed) pairs left out (divergence before the loss) %d\n', nmiss, sum(DVb(:)));
 if nv0 > 0
     ok0 = v0 <= tol_v0;
