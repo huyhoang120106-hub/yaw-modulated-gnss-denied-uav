@@ -21,6 +21,21 @@ So the position error splits into an air-velocity part and a wind part. Only the
 - The only change is an extra log (`o.env.sw`, main filter, 1 Hz). It uses the truth for logging only, so the flights are identical to ENV-G.
 - khgm is not included: its flying output is a mixture with no single wind state.
 
+## Revision 1 (2026-11-13, before any ENV-H result)
+
+The container was restarted while the first ENV-H run was going. `results/` (all ENV-G flight files and the wind data) and Octave were lost; no ENV-H result had been read.
+
+Restored:
+- Octave from the package manager (GNU Octave 8.4.0);
+- the WFIP2 moderate records, rebuilt with `experiments/p2/wfip2_records.py` from the b0 files of the 51 moderate calibration/dev days (Wind Data Hub);
+- the MoTUS caches, re-downloaded with `experiments/p1/motus_fetch.py`.
+
+V0 cannot compare with the ENV-G flight files any more, since they are gone. It is replaced by:
+- **V0 (revision 1):** `envg_summary`, run on the ENV-H files (linked under the ENV-G names), prints for every cell the same E0 and kdall medians as the committed `ENVG_summary_output.txt`, at the printed precision: T50, e300, along-track error at 120 s, speed ratio, coverage (`experiments/p2/envh_v0.py`).
+- This checks the rebuilt wind data and the reinstalled Octave as well as the code.
+
+If V0 fails, the result is INCONCLUSIVE, as before. Nothing else changes.
+
 ## The split (main filter, at time t after the loss)
 
 With e the position error, ep0 = e at the loss and ew0 = the wind error at the loss:
@@ -44,7 +59,7 @@ They are read at the flight's own **T50** (the first second with |e| ≥ 50 m, p
 
 | check | condition |
 |---|---|
-| V0 reproduction | the error e(t) of every flight equals ENV-G's within 1e-6 m |
+| V0 reproduction | revision 1: per-cell E0 / kdall medians equal the committed ENV-G output (see above) |
 | V1 the split explains the error | median share of (3), kdall at T50, pooled, ≤ 0.20 |
 
 If V0 or V1 fails, the result is **INCONCLUSIVE**.

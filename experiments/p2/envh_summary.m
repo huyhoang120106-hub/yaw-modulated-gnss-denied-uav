@@ -1,4 +1,4 @@
-function S = envh_summary(od)
+function S = envh_summary(od, v0_ext)
 %ENVH_SUMMARY Stage ENV-H diagnosis (analysis/staged/env/ENVH_criteria.md): where the position error of
 %   the flying estimator (E0, kdall; closed loop) comes from after the loss.
 %   At time t after the loss, with e = position error, ep0 = e at the loss, ew0 = wind error at the loss:
@@ -9,7 +9,9 @@ function S = envh_summary(od)
 %     (0) ep0
 %   Norm share s_X = |X| / sum of the five norms; cancellation kappa = |e| / sum of the norms; wind
 %   tracking rho = 1 - |Wb| / |int (true wind change)|.
-if nargin < 1
+%   v0_ext (revision 1): the result of experiments/p2/envh_v0.py (true = PASS), used when the ENV-G
+%   flight files are not available for the file-by-file comparison.
+if nargin < 1 || isempty(od)
     od = fullfile('results', 'env');
 end
 [conds, seeds, e_stop, tq] = envh_cells();
@@ -28,6 +30,7 @@ RH = NaN(numel(winds), numel(seeds), 2, nt);
 TT = NaN(numel(winds), numel(seeds), 2);
 DVb = false(numel(winds), numel(seeds));
 v0 = 0;
+nv0 = 0;
 nmiss = 0;
 for ic = 1:numel(winds)
     c = conds(find(strcmp({conds.wind}, winds{ic}), 1));
@@ -48,6 +51,7 @@ for ic = 1:numel(winds)
             g = fullfile(od, sprintf('envg_%s_cl%s_%d.mat', tag, mains{im}, seeds(is)));
             if exist(g, 'file')
                 G = load(g);
+                nv0 = nv0 + 1;
                 a = S0.env.e(1, :);
                 b = G.r.mis.S0(1).env.e(1, :);
                 if numel(a) ~= numel(b)
@@ -118,7 +122,13 @@ tl = [{'T50'}, arrayfun(@(x) sprintf('%d s', x), tq, 'UniformOutput', false)];
 fprintf('ENV-H diagnosis (Octave, dev seeds %d-%d, closed loop, the ENV-G flights of E0 and kdall)\n', ...
     seeds(1), seeds(end));
 fprintf('missing files %d; (cell, seed) pairs left out (divergence before the loss) %d\n', nmiss, sum(DVb(:)));
-fprintf('V0 reproduction of ENV-G: max |e difference| %.3g m (<= %g): %s\n', v0, tol_v0, pf(v0 <= tol_v0));
+if nv0 > 0
+    ok0 = v0 <= tol_v0;
+    fprintf('V0 reproduction of ENV-G (%d files): max |e difference| %.3g m (<= %g): %s\n', nv0, v0, tol_v0, pf(ok0));
+else
+    ok0 = nargin >= 2 && isequal(v0_ext, true);
+    fprintf('V0 (revision 1, envh_v0.py on the per-cell medians): %s\n', pf(ok0));
+end
 lab = {'E0', 'kdall'};
 for im = 1:2
     fprintf('\n%s flying: median norm share [95 %% CI] pooled over the turbulent cells (n flights)\n', lab{im});
@@ -148,7 +158,6 @@ sh = zeros(1, 5);
 for k = 1:5
     sh(k) = medci(reshape(SH(it, :, 2, 1, k), [], 1));
 end
-ok0 = v0 <= tol_v0;
 ok1 = sh(4) <= v1_max;
 if ~ok0 || ~ok1
     verdict = 'INCONCLUSIVE (validity check failed)';
