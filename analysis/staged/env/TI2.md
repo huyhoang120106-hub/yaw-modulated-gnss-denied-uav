@@ -91,3 +91,11 @@ A check that separates H1–H3 needs no new flights: on the existing calm and st
 - 8 seeds per cell: a pilot, with no CI.
 - Octave only, so the random draws differ from MATLAB.
 - The truth wind enters only s_true. The statistic itself uses estimator quantities only.
+
+## Addendum: user scope decision (2026-11-13, after this result; `analysis/decisions.md`)
+
+The user left the no-turbulence winds (calm, steady 2, steady 5) out of the scope, because in flight there is always some turbulence. The verdict above, under the committed criteria, stays **NOT FEASIBLE**.
+
+Re-read under the user's scope (`ti2_summary([], {'calm','steady2','steady5'})`, `TI2_scope_output.txt`; same flights, same thresholds):
+- core: 21 cells; PASS 18, FAIL 0, NOT MEASURABLE 1 (moderate at 3 m/s), NOT FLOWN 2 → **FEASIBLE**;
+- robust: 10 PASS, 0 FAIL. The code prints "FEASIBLE and ROBUST", but that holds for the drag law (sh08) only: vibration is untested (vib1 bug above).

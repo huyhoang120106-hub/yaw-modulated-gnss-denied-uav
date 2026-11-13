@@ -1,4 +1,4 @@
-function S = ti2_summary(od)
+function S = ti2_summary(od, drop)
 %TI2_SUMMARY Stage TI-2 (analysis/staged/env/TI2_criteria.md): horizontal gust intensity from the
 %   GNSS-phase accelerometer, two-axis, the vehicle's own ground-velocity fluctuation removed, without
 %   the drag scale; every case of TI2_CELLS at once.
@@ -18,8 +18,14 @@ function S = ti2_summary(od)
 %     median s_true >= s_lo:  median of s_hat / s_true in [lo, hi]
 %     median s_true <  s_lo:  median of |s_hat - s_true| <= e_abs
 %   over the flights that did not abstain; NOT MEASURABLE if >= ab_max of the flown flights abstained.
+%   S = TI2_SUMMARY(od, drop) also prints the decision with the winds in cell array DROP left out of
+%   the scope (user decision 2026-11-13, analysis/decisions.md: no-turbulence winds are not flown in
+%   practice); the decision of the committed criteria (no DROP) is printed first and is unchanged.
 if nargin < 1 || isempty(od)
     od = fullfile('results', 'env');
+end
+if nargin < 2
+    drop = {};
 end
 root = add_project_paths();
 addpath(fullfile(root, 'experiments', 'wpr'));
@@ -133,30 +139,43 @@ for ic = 1:nc
         nmedian(Sh(ic, ok)), mt, nmedian(r), q(r, 0.25), q(r, 0.75), nmedian(e), V{ic}, ...
         nmedian(S1(ic, ok)./St(ic, ok)));
 end
-fc = V(core);
-fr = V(robust);
-fail_c = tags(core(strcmp(fc, 'FAIL') | strcmp(fc, 'MISSING') | strcmp(fc, 'NO READING')));
-nm_c = tags(core(strcmp(fc, 'NOT MEASURABLE')));
-fail_r = tags(robust(strcmp(fr, 'FAIL') | strcmp(fr, 'MISSING') | strcmp(fr, 'NO READING')));
-nm_r = tags(robust(strcmp(fr, 'NOT MEASURABLE')));
-fprintf('\ncore: %d cells; PASS %d, FAIL %d, NOT MEASURABLE %d\n', numel(core), sum(strcmp(fc, 'PASS')), ...
-    numel(fail_c), numel(nm_c));
-fprintf('robust: %d cells; PASS %d, FAIL %d, NOT MEASURABLE %d\n', numel(robust), sum(strcmp(fr, 'PASS')), ...
-    numel(fail_r), numel(nm_r));
-fprintf('FAIL (core): %s\nNOT MEASURABLE (core): %s\nFAIL (robust): %s\nNOT MEASURABLE (robust): %s\n', ...
-    strjoin(fail_c, ', '), strjoin(nm_c, ', '), strjoin(fail_r, ', '), strjoin(nm_r, ', '));
-fprintf('NOT FLOWN (all flights infeasible): %s\n', strjoin(tags(strcmp(V, 'NOT FLOWN')), ', '));
-nfl = sum(~strcmp(fc, 'NOT FLOWN'));
-if nfl > 0 && isempty(fail_c) && numel(nm_c) <= nm_max*nfl
-    v = 'FEASIBLE';
-    if isempty(fail_r)
-        v = 'FEASIBLE and ROBUST';
+winds_c = {conds.wind};
+v_all = cell(1, 2);
+for sc = 1:1 + ~isempty(drop)
+    keep = true(1, nc);
+    if sc == 2
+        keep = ~ismember(winds_c, drop);
+        fprintf('\n--- scope of the user decision (2026-11-13): winds left out: %s ---\n', strjoin(drop, ', '));
     end
-else
-    v = 'NOT FEASIBLE';
+    core_s = core(keep(core));
+    robust_s = robust(keep(robust));
+    fc = V(core_s);
+    fr = V(robust_s);
+    fail_c = tags(core_s(strcmp(fc, 'FAIL') | strcmp(fc, 'MISSING') | strcmp(fc, 'NO READING')));
+    nm_c = tags(core_s(strcmp(fc, 'NOT MEASURABLE')));
+    fail_r = tags(robust_s(strcmp(fr, 'FAIL') | strcmp(fr, 'MISSING') | strcmp(fr, 'NO READING')));
+    nm_r = tags(robust_s(strcmp(fr, 'NOT MEASURABLE')));
+    fprintf('\ncore: %d cells; PASS %d, FAIL %d, NOT MEASURABLE %d\n', numel(core_s), sum(strcmp(fc, 'PASS')), ...
+        numel(fail_c), numel(nm_c));
+    fprintf('robust: %d cells; PASS %d, FAIL %d, NOT MEASURABLE %d\n', numel(robust_s), sum(strcmp(fr, 'PASS')), ...
+        numel(fail_r), numel(nm_r));
+    fprintf('FAIL (core): %s\nNOT MEASURABLE (core): %s\nFAIL (robust): %s\nNOT MEASURABLE (robust): %s\n', ...
+        strjoin(fail_c, ', '), strjoin(nm_c, ', '), strjoin(fail_r, ', '), strjoin(nm_r, ', '));
+    fprintf('NOT FLOWN (all flights infeasible): %s\n', strjoin(tags(keep & strcmp(V, 'NOT FLOWN')), ', '));
+    nfl = sum(~strcmp(fc, 'NOT FLOWN'));
+    if nfl > 0 && isempty(fail_c) && numel(nm_c) <= nm_max*nfl
+        v = 'FEASIBLE';
+        if isempty(fail_r)
+            v = 'FEASIBLE and ROBUST';
+        end
+    else
+        v = 'NOT FEASIBLE';
+    end
+    fprintf('DECISION: %s\n', v);
+    v_all{sc} = v;
 end
-fprintf('DECISION: %s\n', v);
-S = struct('tags', {tags}, 'Sh', Sh, 'St', St, 'S1', S1, 'Ab', Ab, 'Fl', Fl, 'verdict', {V}, 'decision', v);
+v = v_all{1};
+S = struct('tags', {tags}, 'Sh', Sh, 'St', St, 'S1', S1, 'Ab', Ab, 'Fl', Fl, 'verdict', {V}, 'decision', v, 'decision_scope', v_all{end});
 end
 
 function y = detr(t, x)

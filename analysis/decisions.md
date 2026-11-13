@@ -104,3 +104,13 @@ optimistic.** B1 first repeats A1e with the linear filter given E0's drag coeffi
 - **Route:** find kdall's flaws with evidence (ENV1d, ENV-E, ENV-F), then design an estimator that removes them and is at least as light (states, computation) as kdall. Kept for the paper only if, in closed loop on held-out seeds, it is at least as accurate as kdall and better on the flaw axes.
 - **Fairness:** kdall's flaws that may come from our implementation (drag scale free and unbounded from take-off) are fixed in the kdall baseline as well (a fair "kdall+"), so the comparison is not against a straw man.
 - **Scope: paper 1 only** — how far can it fly safely: own estimator + safe-distance predictor + safety map + return. Steering to minimise the deviation (uncertainty-aware guidance) is set aside (user, 2026-11-12): not part of this work until the user reopens it.
+
+## 2026-11-13: TI-2 scope, no-turbulence winds left out (user)
+
+- **Decision (user, after seeing TI-2 / TI-2D / TI-2E):** "ngoài đời làm gì có trời lặng; đã bay thì ít nhất có gió nhẹ" — leave the no-turbulence winds (calm, steady 2, steady 5: a constant wind with no gusts) out of the scope of the gust-intensity statistic. In flight there is always some turbulence.
+- This was decided **after** the TI-2 result was seen. TI-2's verdict under its committed criteria stays **NOT FEASIBLE** and is not rewritten (`TI2.md`, `TI2_summary_output.txt`). The re-read under this scope is printed separately (`ti2_summary(od, drop)`, `TI2_scope_output.txt`); no threshold, rule or flight changed.
+- Under this scope:
+  - **FEASIBLE**: core 21 cells, PASS 18, FAIL 0, NOT MEASURABLE 1 (moderate at 3 m/s), NOT FLOWN 2.
+  - Robust: the code prints "and ROBUST", but robustness holds **only for the drag law (sh08)**. The vib1 cells did not vibrate (`TI2.md`), so motor vibration is **untested**.
+- Known limit carried forward: a false floor of about 0.11–0.15 m/s. It comes from E0's ground velocity (TI-2D, TI-2E: about half drag-fusion damping, half GNSS-level noise). It adds in quadrature: about +9 % at a true σ of 0.3 m/s and +2 % at 0.7 m/s.
+- The lowest turbulence that was tested and passed is Dryden σ = 0.2 m/s, with a true horizontal σ of about 0.17–0.19 m/s. Below that the statistic is not validated.
