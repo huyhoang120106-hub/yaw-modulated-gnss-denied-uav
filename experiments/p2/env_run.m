@@ -15,7 +15,8 @@ function env_run(part, nparts, set, conds, seeds, bank, e_stop, train_log, kdvar
 %     gv     (optional) true: stage G1, GNSS velocity logged (WPN_SIMULATE opt.gnss_vel)
 %     yaw    'Y0' held | 'Y1' one 90 deg turn after detection | 'Y2' one +/-180 deg period
 %            | 'Y012' all three as branches of one flight at t_loss (r.mis.yaw names r.mis.S0)
-%   bank (optional) cell list of ENV_MEMBER names, default {std, ins, hold, kd, cons15, lin};
+%   bank (optional) cell list of ENV_MEMBER names, default {std, ins, hold, kd, cons15, lin}; 'e1g' (stage
+%   E1a, the new estimator) needs cond field gv (GNSS velocity) and takes its settings from E1G_PARAMS;
 %   e_stop (optional) [m]: a member beyond it is no longer flown; the branch ends when all are.
 %   train_log (optional) [s]: stage ENV0b GNSS-phase training samples (r.mis.S0(1).env.tr); bank {}
 %   flies E0 only. Member 'kdnn' loads results/env/nn_<law>.mat, law 'sh08' for model 'sh08', else
@@ -78,6 +79,9 @@ for j = part:nparts:size(J, 1)
         'kdvar', kdvar);
     if isfield(c, 'bank') && ~isempty(c.bank)
         opt.env.bank = c.bank;      % stage ENV-D: per-cell bank (no member copied from a kdall main filter)
+    end
+    if any(strcmp(opt.env.bank, 'e1g'))
+        opt.env.e1 = e1g_params(p, w);   % stage E1a: settings of the E1g bank member
     end
     if cl
         opt.env.truth_ctrl = false;

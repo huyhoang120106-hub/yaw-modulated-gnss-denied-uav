@@ -1,0 +1,37 @@
+function [s, ab, sig2] = e1g_gust(tj, U, F, V, g)
+%E1G_GUST Gust intensity of stage G1 (G1_STAT) from already formed fix samples (estimator E1g, block 2).
+%   tj (1 x n) fix times; U (2 x n) GNSS velocity in the body frame (estimator heading); F (2 x n) drag
+%   specific force, block means of the accelerometer minus the bias estimate; V (2 x 1) mean air
+%   velocity of the estimator; g: an (D2_yy / D2_xx), V_min, n_min. Same arithmetic as G1_STAT after
+%   its blocks: M, J from V and mean F; v_a' = -J^-1 M^-1 F'; g' = U' - v_a'; per axis 2 C_1 - C_2.
+%   ab = true: abstained (|V_x| < V_min). s = NaN with ab false: fewer than n_min fixes.
+s = NaN;
+ab = false;
+sig2 = [NaN; NaN];
+if abs(V(1)) < g.V_min
+    ab = true;
+    return;
+end
+if numel(tj) < g.n_min
+    return;
+end
+nV = norm(V);
+mx = -mean(F(1, :))/(nV*V(1));
+M = diag([mx, mx*g.an]);
+J = nV*eye(2) + V*V.'/nV;
+va = -(J\(M\dtr2(tj, F)));
+gp = dtr2(tj, U) - va;
+n = numel(tj);
+sig2 = zeros(2, 1);
+for i = 1:2
+    x = gp(i, :);
+    sig2(i) = 2*sum(x(1:n - 1).*x(2:n))/n - sum(x(1:n - 2).*x(3:n))/n;
+end
+s = sqrt(max(sum(sig2)/2, 0));
+end
+
+function y = dtr2(t, x)
+% Remove the least-squares line from each row.
+A = [ones(numel(t), 1), (t(:) - mean(t))];
+y = (x.' - A*(A\x.')).';
+end

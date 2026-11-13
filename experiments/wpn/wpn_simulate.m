@@ -565,7 +565,8 @@ if C.aug
 end
 % stage ENV (analysis/PLAN_ENV.md): bank of estimators on the same sensor stream
 C.env = struct('on', false, 'truth_ctrl', false, 'kd_true', [1; 1], 'e_stop', Inf);
-C.bank = struct('name', {}, 'em', {}, 'o', {}, 'post', {}, 'same', {}, 'nn', {}, 'gm', {}, 'mix', {});
+C.bank = struct('name', {}, 'em', {}, 'o', {}, 'post', {}, 'same', {}, 'nn', {}, 'gm', {}, 'mix', {}, 'e1', {});
+C.e1_ix = 0;                        % stage E1a: index of the E1g bank member (0: none)
 C.env.tr_every = 0;
 if isfield(opt, 'env') && ~isempty(opt.env)
     assert(C.aug, 'wpn_simulate:env', 'opt.env needs the E0-std (aug) stack');
@@ -587,9 +588,19 @@ if isfield(opt, 'env') && ~isempty(opt.env)
     for ib = 1:numel(opt.env.bank)
         [emb, ob, post, x0, P0, same] = env_member(opt.env.bank{ib}, em, C.o, S.x, S.P, p, opt);
         C.bank(ib) = struct('name', opt.env.bank{ib}, 'em', emb, 'o', ob, 'post', post, 'same', same, ...
-            'nn', isfield(ob, 'nn'), 'gm', isfield(ob, 'gm_f'), 'mix', strcmp(post, 'mix'));
+            'nn', isfield(ob, 'nn'), 'gm', isfield(ob, 'gm_f'), 'mix', strcmp(post, 'mix'), 'e1', isfield(ob, 'e1'));
         S.bank(ib) = struct('x', x0, 'P', P0, 'out', false, 'nis', 2, 'gate', false, 'nis_ref', NaN, ...
-            'll', 0);   % nis: EMA (starts at its dof); ll: summed log-likelihood up to detection (ENV1c)
+            'll', 0, 'e1', []);   % nis: EMA (starts at its dof); ll: summed log-likelihood up to detection (ENV1c)
+        if C.bank(ib).e1
+            % stage E1a: E1g state of blocks 2 and requirement 5 (E1G_PRE / E1G_POST)
+            S.bank(ib).e1 = struct('g', ob.e1, 'oc', ob, 'dn', [0; 0], 'ap', [NaN; NaN], 'sv', [0; 0], ...
+                'sb', [0; 0], 'ns', 0, 'as', [0; 0], 'nb', 0, 'kf', NaN, 'uf', [NaN; NaN], 'T', zeros(1, 0), ...
+                'U', zeros(2, 0), 'A', zeros(2, 0), 's', NaN, 'abst', false, 'tu', -Inf);
+        end
+    end
+    C.e1_ix = find([C.bank.e1], 1);
+    if isempty(C.e1_ix)
+        C.e1_ix = 0;
     end
     % stage ENV-D (closed-loop diagnostic): the main filter (the one that feeds the controller when
     % truth_ctrl is false) configured as kdall; the bank was built from the E0-std constants above
@@ -628,7 +639,7 @@ if isfield(opt, 'env') && ~isempty(opt.env)
     end
     S.env = struct('p0', [NaN; NaN], 't', [], 'd', [], 'e', zeros(numel(C.bank) + 1, 0), 'psi', [], ...
         'rate_max', 0, 'psi_prev', NaN, 't_det', C.k_det*dt - C.t_loss, 'psi0', C.psi0, 'out', false, ...
-        'tr', zeros(19 + 3*C.gv, 0), 'kd', zeros(2*(numel(C.bank) + 1), 0), 'gate', false(numel(C.bank), 0), ...
+        'tr', zeros(19 + 3*C.gv + 11*(C.e1_ix > 0), 0), 'kd', zeros(2*(numel(C.bank) + 1), 0), 'gate', false(numel(C.bank), 0), ...
         'nis', zeros(numel(C.bank), 0), 'Pp', zeros(3*(numel(C.bank) + 1), 0), ...
         'ev', zeros(2*(numel(C.bank) + 1), 0), 'wgm', [], 'llgm', [], ...
         'ep0', [NaN; NaN], 'ew0', [NaN; NaN], 'wt0', [NaN; NaN], 'Ia', [0; 0], 'Iw', [0; 0], 'Iwt', [0; 0], ...
@@ -951,6 +962,15 @@ for k = S.k + 1:k_end
             continue;               % ENV1c: kdgm is the mixture of its components (ENV_MIX), not flown
         end
         ob = C.bank(ib).o;
+        if C.bank(ib).e1
+            % stage E1a: E1g (requirement 5 before the step, block 2 after it; drag scale as kdall)
+            [S.bank(ib).e1, obR] = e1g_pre(S.bank(ib).e1, acc);
+            [S.bank(ib).x, S.bank(ib).P] = wps_ekf_step_aug(S.bank(ib).x, S.bank(ib).P, gyro, acc, mag, zg, ...
+                C.bank(ib).em, obR);
+            S.bank(ib).e1 = e1g_post(S.bank(ib).e1, S.bank(ib).x, acc, S.zv, k, C.k_loss, ge, dt, ...
+                C.bank(ib).em.gust_tau);
+            continue;
+        end
         if C.bank(ib).gm
             % stage ENV1c: gust-model component (drag scale estimated over the whole flight); its
             % innovation log-likelihood is summed up to detection for the kdgm weights
@@ -1827,6 +1847,14 @@ z = [k*C.dt; vr; y; vg; yg; vt; (ft - fm)/em.m; acc; x(8:9); C.wbar + S.wg];
 if C.gv
     z = [z; S.zv; x(7)];            % stage G1: GNSS velocity (NED, NaN between fixes), E0's heading
 end
+if isfield(C, 'e1_ix') && C.e1_ix > 0
+    % stage E1a: E1g's air velocity (body), drag scales, their covariance (xx, yy, xy), its current gust
+    % intensity and abstention flag, its accelerometer white-noise estimate (rows 23:33)
+    B = S.bank(C.e1_ix);
+    E = B.e1;
+    z = [z; rot2d(B.x(7)).'*(B.x(3:4) - B.x(13:14) - B.x(15:16)); B.x(22:23); B.P(22, 22); B.P(23, 23); ...
+        B.P(22, 23); E.s; E.abst; E.dn];
+end
 end
 
 function [Cy, My] = yaw_variant(C, M, ps)
@@ -1920,6 +1948,16 @@ switch name
         post = 'mix';               % GNSS-phase likelihood, frozen at detection (ENV_MIX)
     case 'kdgm'                     % ENV1c (ours, A): mixture of the gust-model components, weights
         post = 'mix';               % from the GNSS-phase likelihood, frozen at detection (ENV_MIX)
+    case 'e1g'                      % stage E1a (E1_gates.md, ours): kdall (drag scale estimated over the whole
+                                    % flight, block 3) + gust intensity measured online with the GNSS velocity
+                                    % and its own air velocity (block 2, E1G_POST) + its own accelerometer
+                                    % white-noise estimate in the measurement noise (requirement 5, E1G_PRE)
+        assert(isfield(opt, 'gnss_vel') && opt.gnss_vel && isfield(opt.env, 'e1') && ~isempty(opt.env.e1), ...
+            'wpn_simulate:env', 'e1g needs opt.gnss_vel and opt.env.e1 (E1G_PARAMS)');
+        ob.keep(opt.e0_consider) = 1;
+        ob.e1 = opt.env.e1;
+        ob.e1.a_n = exp(-em.dt/ob.e1.tau_n);
+        ob.e1.s_nom2 = ob.e1.acc_nd^2/em.dt;   % nominal per-sample white variance (datasheet)
     case 'kdhold'                   % ENV-E: estimated while GNSS is available (as kdall), held from detection on
         ob.keep(opt.e0_consider) = 1;
         post = 'kdhold';

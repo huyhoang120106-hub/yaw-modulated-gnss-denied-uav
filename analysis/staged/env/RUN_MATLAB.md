@@ -91,3 +91,21 @@ matlab -batch "addpath('experiments/p2'); env_matlab_run('g1', p, N)"
 matlab -batch "addpath('experiments/p2'); env_matlab_run('summaryg1')" > G1_summary_output.txt
 ```
 Send back `G1_summary_output.txt`. Keep the `results/env/g1_*.mat` files: they are the record.
+
+## 5. Stage E1a (the new estimator E1g in the GNSS phase; `E1a_draft.md`)
+
+**ON HOLD: do not run.** The pilot flights (`E1a_pilot.md`) sent the design back to the user.
+
+1498 flights. Each flies E0 with kdall and E1g passive, so it takes about 1.5–2× a G1 flight. Resumable.
+
+Inside MATLAB, from the repository root (`E:\Q1`):
+```
+!git pull
+addpath('checks'); add_project_paths; results = runtests({'tests/test_e1g.m', 'tests/test_g1_stat.m'})
+addpath('experiments/p2'); parpool('Processes', 8); env_matlab_run('e1a')
+```
+When it has finished (`numel(dir('results/env/e1a_*.mat'))` is 1498):
+```
+diary('E1a_summary_output.txt'); env_matlab_run('summarye1a'); diary off
+```
+Send back `E1a_summary_output.txt`.
