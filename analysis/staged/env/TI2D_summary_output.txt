@@ -1,0 +1,23 @@
+TI-2D: split of the false gust floor in the cells without turbulence (TI-2 flights)
+identity residual (max, relative): 9.34e-14 -> VALID
+cell         n |  s_hat |        G      A_m      A_c        X |    shG   shAm   shAc    shX |   R_y |  |Vg|
+               |  [m/s] |              median terms [m^2/s^2] |  median shares of 2 s_hat^2 |
+calm_v3      8 |  0.046 |  0.00562  0.00010  0.00046 -0.00142 |   1.29   0.03   0.09  -0.40 |  1.05 |  3.07
+calm_v5      8 |  0.054 |  0.00712  0.00012  0.00015 -0.00057 |   1.11   0.01   0.02  -0.14 |  0.52 |  5.16
+calm_v8      8 |  0.111 |  0.02334  0.00006  0.00007 -0.00010 |   1.00   0.00   0.00  -0.01 |  0.10 |  8.08
+steady2_v3   7 |  0.061 |  0.00782  0.00050  0.00017 -0.00309 |   1.15   0.09   0.03  -0.30 |  0.83 |  3.19
+steady2_v5   8 |  0.083 |  0.01344  0.00031  0.00011 -0.00088 |   1.05   0.02   0.01  -0.06 |  0.42 |  5.20
+steady2_v8   8 |  0.131 |  0.03522  0.00008  0.00005 -0.00005 |   1.00   0.00   0.00  -0.00 |  0.14 |  8.06
+steady5_v3   7 |  0.121 |  0.03085  0.00016  0.00006 -0.00041 |   1.01   0.01   0.00  -0.01 |  0.75 |  3.08
+steady5_v5   7 |  0.132 |  0.03577  0.00010  0.00005  0.00063 |   0.98   0.00   0.00   0.02 |  0.66 |  5.08
+steady5_v8   8 |  0.152 |  0.04548  0.00009  0.00003  0.00002 |   1.00   0.00   0.00  -0.00 |  0.58 |  8.06
+steady minus calm, median G [m^2/s^2] (H4 wind part):
+  3 m/s: steady2 +0.00219, steady5 +0.02523
+  5 m/s: steady2 +0.00631, steady5 +0.02865
+  8 m/s: steady2 +0.01188, steady5 +0.02214
+Attribution over the five FAIL cells (38 flights pooled), median share of 2 s_hat^2:
+  G (ground side: H1/H4)             1.00  DOMINANT
+  A_m (drag-matrix mismatch: H2)     0.00  RULED OUT
+  A_c (coloured noise: H3)           0.00  RULED OUT
+  X (cross term)                    -0.01  RULED OUT
+Ground side: R_y = 0.26 (across / along), R_v = 4.15 (calm G, 8 vs 3 m/s) -> MIXED / UNDETERMINED
