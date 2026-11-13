@@ -85,3 +85,9 @@ The env line is `E = OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1`.
 - Compare: `envh2_compare('envh2a','envh2b',ca,sa)` and `envh2_compare('envh2a','envh',ca,sa)`.
 - Part B: `[c,~,~,sb,sr]=envh2_cells(); env_run(p, 4, 'envh2', c, sb, {}, 1000, [], [])`, with p = 1..4. Then `env_run(1, 1, 'envh2r', c, sr, ...)`.
 - Then `envh2_compare('envh2','envh2r',c,sr)` and `envh_summary([], v0, 'envh2', sb)`.
+
+## Revision 1 (2026-11-13, before any ENV-H2 result): Part B dropped
+
+The user dropped Part B. Under the fixed table, ENV-H's kdall shares already read as "mixed → the user decides": air 0.38, wind at loss 0.40, wind change 0.15, κ 0.17. The user has decided the direction: separate drag and wind. Part B would re-measure the same reading on new seeds and could not change that choice.
+
+Part A runs unchanged. It still checks that the error-split log does not change the flight (X2), because later stages use the same log. The ENV-H numbers stay INCONCLUSIVE and descriptive.
