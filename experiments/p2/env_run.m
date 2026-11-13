@@ -7,8 +7,9 @@ function env_run(part, nparts, set, conds, seeds, bank, e_stop, train_log, kdvar
 %            GUST_SERIES2: mean m/s, Dryden / von Karman sigma_u)
 %     speed  [m/s] commanded path speed
 %     model  'base' | 'dp15' | 'dm15' | 'dp30' | 'dm30' (estimator D2 = truth x (1 +/- 0.15 / 0.30))
-%            | 'sh08' (truth linear-drag share 0.8 at 10 m/s, B2a) | 'vib1' / 'vib2' (motor vibration, n.vib
-%            entry 2 / 3: 15 / 30 m/s^2; stage TI-2V) | 'nocal' (no take-off
+%            | 'sh08' (truth linear-drag share 0.8 at 10 m/s, B2a) | 'vib1' / 'vib2' (raw motor vibration, n.vib
+%            entry 2 / 3: 15 / 30 m/s^2) | 'vp015' / 'vp085' / 'vp280' (post-filter vibration from real
+%            PX4 logs, B2a: 0.15 / 0.85 / 2.8 m/s^2; stage TI-2V) | 'nocal' (no take-off
 %            calibration) | 'dT5' (5 degC thermal ramp after the loss) | 'lintruth' (truth = CB
 %            linear fit; check K3 only)
 %     yaw    'Y0' held | 'Y1' one 90 deg turn after detection | 'Y2' one +/-180 deg period
@@ -111,6 +112,9 @@ for j = part:nparts:size(J, 1)
                                         % (entry 2, 15 m/s^2); TI-2's 'vib1' flights used entry 1 = off (bug)
         case 'vib2'
             opt.vib = 3;                % stage TI-2V: second non-zero level (entry 3, 30 m/s^2, peak limit)
+        case {'vp015', 'vp085', 'vp280'}
+            opt.vib = find(strcmp(c.model, {'vp015', 'vp085', 'vp280'})) + 3;   % stage TI-2V: post-filter
+                                        % vibration from real PX4 logs (B2a), n.vib entries 4-6: 0.15 / 0.85 / 2.8 m/s^2
         otherwise
             error('env_run:model', 'unknown model %s', c.model);
     end

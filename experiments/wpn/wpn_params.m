@@ -114,8 +114,8 @@ n.esc2.imu_I = ii;                  % SOURCE: computed, industrial grade (ADIS16
 % --- motor vibration (WPN_SIMULATE opt.vib = entry of the ranges; off by default) -----------
 % [APv] ArduPilot Copter docs, "Measuring Vibration" (read 2026-10-29): VIBE = RMS of the raw
 %       accelerometer above 5 Hz. [MPU] InvenSense PS-MPU-6000A-00 rev 3.1, Sec. 6.1 (Pixhawk 1).
-n.vib.acc_rms_range = [0 15 30];    % [m/s^2] RANGE: per-sample std at hover: 0 off; [APv] 3DR IRIS normally below 15, peaks to 30 (= limit of normally acceptable); raw level before the autopilot low-pass: an upper bound
-n.vib.gyro_gsens_range = [0 0.015 0.1]*d2r/p.g;   % [rad/s per m/s^2] RANGE: gyro linear-acceleration sensitivity: 0; [ADIS] 0.015 deg/s/g; [MPU] 0.1 deg/s/g (ICM-20689 gives none)
+n.vib.acc_rms_range = [0 15 30 0.15 0.85 2.8];   % [m/s^2] RANGE: per-sample std at hover: 0 off; entries 2-3 [APv] 3DR IRIS raw normally below 15, peaks to 30 (= limit of normally acceptable): raw level before the autopilot low-pass, an upper bound; entries 4-6 SOURCE: B2a (analysis/staged/B2a.md, 20 real PX4 vehicles) drag-fit residual RMSE after the autopilot filters, 0.15-0.85, one vehicle 2.8 (vibration plus unmodelled effects: an upper bound of the post-filter vibration)
+n.vib.gyro_gsens_range = [0 0.015 0.1 0.1 0.1 0.1]*d2r/p.g;   % [rad/s per m/s^2] RANGE: gyro linear-acceleration sensitivity: 0; [ADIS] 0.015 deg/s/g; [MPU] 0.1 deg/s/g (ICM-20689 gives none)
 n.vib.exp_omega = 2;                % [-] SOURCE: rotating-imbalance force m e Omega^2, amplitude ~ Omega^2
 
 % --- statistics ------------------------------------------------------------------------------
