@@ -75,3 +75,14 @@ Fixed (code only; no threshold, rule or case changed):
 - NOT FLOWN needs every file present and every flight infeasible for the mission;
 - a cell with a missing file is MISSING, and one with files but no usable flight is NO READING; both count as FAIL;
 - FEASIBLE needs at least one flown core cell.
+
+## Revision 2 (after the 336 flights, before any TI-2 number was printed)
+
+The first run of `ti2_summary` on the finished flights stopped with an error before printing anything ("operator \: nonconformant arguments", line 95). The cause: three two-row signals were built as `[row, row].'`, a 2N × 1 column, instead of `[row; row]`, a 2 × N matrix:
+- the truth wind (`wt`);
+- the detrended force (`Fp`);
+- the ground velocity (`vg`).
+
+With the bug, `wt(1, :)` would have been one sample. Revision 1 had been tested only on an empty folder, so the bug was not reached.
+
+Fixed (code only: three lines; no threshold, rule, case or flight changed). No TI-2 number had been seen when this was committed.
