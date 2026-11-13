@@ -308,6 +308,8 @@ assert(isfinite(m.S0.Lc) && m.S0.Lc > 0 && isfinite(m.S1.Lc) && isfinite(m.O3.Lc
 assert(m.S1.Lc ~= m.S2.Lc || m.S1.err.tilt ~= m.S2.err.tilt);   % the sweep changes the S2 branch
 
 %% Shadow linear filter (stage A1d): E0's S0 results unchanged; the shadow gives a finite L_lin
+% (one section with the A1e, B1, B1-diag and B1g checks below: they reuse its flights, and
+% matlab.unittest gives each section only the variables defined above the first section)
 nq = n;
 nq.t_loss_range = [70 70];
 c = sk8_px4_params(p);
@@ -326,7 +328,7 @@ for iW = 1:2
     assert(isfinite(b.mis.S0(iW).L_lin) && b.mis.S0(iW).L_lin > 0);
 end
 
-%% Linear filter in the loop (stage A1e): flag off = the shadow run; on: the flight differs, L_lin finite
+% --- Linear filter in the loop (stage A1e): flag off = the shadow run; on: the flight differs, L_lin finite
 o.mission.shadow.control = false;
 b0 = wpn_simulate(pc, wc, nq, 92101, 'test', o);
 o.mission.shadow.control = true;
@@ -337,7 +339,7 @@ for iW = 1:2
 end
 assert(~isequaln([b1.mis.S0.Lc], [b.mis.S0.Lc]) || ~isequaln([b1.mis.S0.L_lin], [b.mis.S0.L_lin]));
 
-%% Linear filter with E0's drag model (stage B1): flag off = the A1e run; on: finite, different
+% --- Linear filter with E0's drag model (stage B1): flag off = the A1e run; on: finite, different
 o.mission.shadow.e0_drag = false;
 b2 = wpn_simulate(pc, wc, nq, 92101, 'test', o);
 assert(isequaln([b2.mis.S0.L_lin], [b1.mis.S0.L_lin]) && isequaln([b2.mis.S0.Lc], [b1.mis.S0.Lc]));
@@ -345,7 +347,7 @@ o.mission.shadow.e0_drag = true;
 b3 = wpn_simulate(pc, wc, nq, 92101, 'test', o);
 assert(all(isfinite([b3.mis.S0.L_lin])) && ~isequaln([b3.mis.S0.L_lin, b3.mis.S0.Lc], [b1.mis.S0.L_lin, b1.mis.S0.Lc]));
 
-%% Operating-point refresh, nonlinear drag, linear law (stage B1-diag): empty relin = the B1 run
+% --- Operating-point refresh, nonlinear drag, linear law (stage B1-diag): empty relin = the B1 run
 o.mission.shadow.relin = '';
 b4 = wpn_simulate(pc, wc, nq, 92101, 'test', o);
 assert(isequaln([b4.mis.S0.L_lin, b4.mis.S0.Lc], [b3.mis.S0.L_lin, b3.mis.S0.Lc]));
@@ -365,7 +367,7 @@ Pl.D1 = 2*eye(2);
 Ml = a1b_model(Pl, false);
 assert(norm(Ml.Ha(:, 3:4) + Pl.D1/Pl.m) < 1e-12);
 
-%% Mixed drag law (stage B1g): model Jacobians; Lg finite; mixed truth changes the flight
+% --- Mixed drag law (stage B1g): model Jacobians; Lg finite; mixed truth changes the flight
 Pm = Ps;
 Pm.mixed = true;
 Pm.D1 = diag([1.5 1]);
