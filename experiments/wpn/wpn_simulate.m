@@ -100,7 +100,8 @@ function out = wpn_simulate(p, w, n, seed, mode, opt)
 %     A bank member beyond e_stop is no longer flown (logged NaN after its first value beyond).
 %   Stage ENV0b: bank member 'kdnn' (E0-kd with the learned drag residual opt.env.nn = struct(net,
 %     box), ENV_EKF_STEP_NN, whole flight); opt.env.train_log [s]: GNSS-phase training samples
-%     o.env.tr = [t; vr_hat; y; vg; yg; vr_true; r_true] (ENV_TRAIN_SAMPLE) every train_log seconds.
+%     o.env.tr = [t; vr_hat; y; vg; yg; vr_true; r_true; acc; b_a_hat] (ENV_TRAIN_SAMPLE) every train_log
+%     seconds (rows 14:17, acc and b_a_hat, added for stage TI-1; rows 1:13 unchanged).
 %   Stage ENV1b: members 'kdall' (drag scale estimated over the whole flight, VDM-style baseline),
 %     'kdwin' / 'kdbnd' / 'kdnis' (released at detection, then held after T_win / projected onto bound
 %     / updated only while the accelerometer NIS EMA (time constant nis_tau) exceeds nis_ratio x its
@@ -614,7 +615,7 @@ if isfield(opt, 'env') && ~isempty(opt.env)
     end
     S.env = struct('p0', [NaN; NaN], 't', [], 'd', [], 'e', zeros(numel(C.bank) + 1, 0), 'psi', [], ...
         'rate_max', 0, 'psi_prev', NaN, 't_det', C.k_det*dt - C.t_loss, 'psi0', C.psi0, 'out', false, ...
-        'tr', zeros(13, 0), 'kd', zeros(2*(numel(C.bank) + 1), 0), 'gate', false(numel(C.bank), 0), ...
+        'tr', zeros(17, 0), 'kd', zeros(2*(numel(C.bank) + 1), 0), 'gate', false(numel(C.bank), 0), ...
         'nis', zeros(numel(C.bank), 0), 'Pp', zeros(3*(numel(C.bank) + 1), 0), ...
         'ev', zeros(2*(numel(C.bank) + 1), 0), 'wgm', [], 'llgm', [], ...
         'ep0', [NaN; NaN], 'ew0', [NaN; NaN], 'wt0', [NaN; NaN], 'Ia', [0; 0], 'Iw', [0; 0], 'Iwt', [0; 0], ...
@@ -1781,7 +1782,8 @@ end
 end
 
 function z = env_train_sample(S, C, acc, k)
-% Stage ENV0b: [t; vr_hat (2); y (2); vg (2); yg (2); vr_true (2); r_true (2)] (13 x 1).
+% Stage ENV0b: [t; vr_hat (2); y (2); vg (2); yg (2); vr_true (2); r_true (2)] (13 x 1); stage TI-1 appends
+%   the horizontal accelerometer reading acc (2, body) and E0's bias estimate b_a_hat (2): 17 x 1.
 %   vr_hat = R_hat' (v_hat - w_hat), y = acc - b_a_hat - f_d(vr_hat) / m: E0's own air velocity and
 %   residual (the filter label). vg = R_hat' v_hat, yg = acc - b_a_hat - f_d(vg) / m: the still-air
 %   label (air velocity = GNSS-aided ground velocity). E0's physical drag model with the drag-scale
@@ -1801,7 +1803,7 @@ vt = Rt.'*(S.xt(3:4) - C.wbar - S.wg);
 tm = C.tm.drag;
 ft = -(tm.d0 + tm.D1*vt + norm(vt)*(tm.D2*vt));
 fm = -(dm.d0 + dm.D1*vt + norm(vt)*(dm.D2*vt));
-z = [k*C.dt; vr; y; vg; yg; vt; (ft - fm)/em.m];
+z = [k*C.dt; vr; y; vg; yg; vt; (ft - fm)/em.m; acc; x(8:9)];
 end
 
 function [Cy, My] = yaw_variant(C, M, ps)
