@@ -55,3 +55,39 @@ env_matlab_run('summary1c');    % prints the A and B verdicts
 ```
 Send back the two verdict lines, `results/env/env1c_tables.md` and `results/env/env1c_summary.mat`.
 Same pattern for ENV1b (`'env1b'`, `'summary1b'`).
+
+## 4. Stage G1 (gust intensity with the GNSS velocity; `G1_criteria.md`)
+
+616 flights (77 cells × 8 seeds), E0 flying, GNSS phase only. Resumable: existing `results/env/g1_*.mat` files are skipped.
+
+**Before the run**, after `git pull`:
+1. Tests (must all pass):
+   ```
+   matlab -batch "addpath('checks'); add_project_paths; results = runtests({'tests/test_g1_stat.m', 'tests/test_wpn.m'})"
+   ```
+2. Data check (the same wind files as before). In MATLAB from the repository root:
+   ```
+   numel(dir('results/wpn_motus/motus_*_anem7.mat'))        % at least 56
+   ```
+   and the WFIP2 files must match (any md5 tool, e.g. `certutil -hashfile <file> MD5` on Windows):
+   - `results/p2/wfip2_cal_moderate.csv`: 958dd9583dd4834c8632188d8e4cf51d
+   - `results/p2/wfip2_cal_strong.csv`: a28d12741ce50e74ed6b1d7f7fa9451c
+
+   If either differs or is missing, stop and send the hashes back.
+
+**Flights.** With the Parallel Computing Toolbox (as ENV1c / ENV1d), inside MATLAB:
+```
+addpath('experiments/p2');
+parpool('Processes', 8);           % or the number of cores
+env_matlab_run('g1');
+```
+Without it, one terminal per core (N terminals, p = 1..N):
+```
+matlab -batch "addpath('experiments/p2'); env_matlab_run('g1', p, N)"
+```
+
+**Summary**, when all flights are done, one session:
+```
+matlab -batch "addpath('experiments/p2'); env_matlab_run('summaryg1')" > G1_summary_output.txt
+```
+Send back `G1_summary_output.txt`. Keep the `results/env/g1_*.mat` files: they are the record.

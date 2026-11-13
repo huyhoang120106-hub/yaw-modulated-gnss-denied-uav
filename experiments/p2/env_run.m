@@ -12,6 +12,7 @@ function env_run(part, nparts, set, conds, seeds, bank, e_stop, train_log, kdvar
 %            PX4 logs, B2a: 0.15 / 0.85 / 2.8 m/s^2; stage TI-2V) | 'nocal' (no take-off
 %            calibration) | 'dT5' (5 degC thermal ramp after the loss) | 'lintruth' (truth = CB
 %            linear fit; check K3 only)
+%     gv     (optional) true: stage G1, GNSS velocity logged (WPN_SIMULATE opt.gnss_vel)
 %     yaw    'Y0' held | 'Y1' one 90 deg turn after detection | 'Y2' one +/-180 deg period
 %            | 'Y012' all three as branches of one flight at t_loss (r.mis.yaw names r.mis.S0)
 %   bank (optional) cell list of ENV_MEMBER names, default {std, ins, hold, kd, cons15, lin};
@@ -162,6 +163,9 @@ for j = part:nparts:size(J, 1)
             opt.wind_spec = struct('speed', ms(1), 'sigma', ms(2), 'model', mdl, 'L_scale', 1, ...
                 'n_tau', G.n_tau, 'fs', G.fs, 'seed_offset', G.seed_offset, 'ramp', [], 'ramp_dw', [], ...
                 'dgust', []);
+    end
+    if isfield(c, 'gv') && c.gv
+        opt.gnss_vel = true;        % stage G1: GNSS velocity in the GNSS-phase log (no filter uses it)
     end
     opt.mission = M;
     t0 = tic;

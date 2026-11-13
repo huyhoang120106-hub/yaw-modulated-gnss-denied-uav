@@ -63,6 +63,11 @@ function out = wpn_simulate(p, w, n, seed, mode, opt)
 %     (Dryden: the true mean; measured: its last 10 s mean), gust state = the rest of the
 %     instantaneous true wind; 'tilt_ba': tilt and the effective accelerometer bias (turn-on
 %     + thermal + f_z cross-axis term); 'vel': velocity. out.res.N2 is unchanged.
+%   opt.gnss_vel = true (stage G1, analysis/staged/env/G1_criteria.md): a GNSS velocity (Doppler)
+%     measurement at every GNSS fix, truth NED velocity + white noise of per-axis std drawn uniform per
+%     flight in n.gnss_vel.sigma_range (draws after every other draw). No filter uses it; with the ENV
+%     training log (opt.env.train_log) it is appended as rows 20:21 (NaN between fixes), with E0's
+%     heading as row 22. Absent: the flight and its draws are unchanged.
 %   opt.mission (test mode, method N2 with opt.e0_aug; stage P2, analysis/staged/P2_criteria.md):
 %     struct v, tilt_max (tan of the tilt limit), W, T_cal, horizon, T_extra, va_max, tol, grid,
 %     return_mode ('none', 'bisect', 'grid', 'grid_full'), oracles, reenter_max. GNSS is denied
@@ -197,6 +202,13 @@ if has_lvl
     % IMU level other than G1 (WPN_LEVEL; as WPS_SIMULATE), drawn after the G1 draws
     z_am = stream_randn(rs, 2, 1);
     C.Nam = stream_randn(rs, 2, nkd);
+end
+C.gv = isfield(opt, 'gnss_vel') && opt.gnss_vel;
+if C.gv
+    % stage G1: GNSS velocity (Doppler) noise, drawn after every other draw (other runs unchanged)
+    u_gv = stream_rand(rs, 1, 1);
+    C.Ngv = stream_randn(rs, 2, nkd);
+    C.s_gv = n.gnss_vel.sigma_range(1) + u_gv*(n.gnss_vel.sigma_range(2) - n.gnss_vel.sigma_range(1));
 end
 if isfinite(opt.drag_u)
     u_drag = opt.drag_u*[1; 1];
@@ -616,7 +628,7 @@ if isfield(opt, 'env') && ~isempty(opt.env)
     end
     S.env = struct('p0', [NaN; NaN], 't', [], 'd', [], 'e', zeros(numel(C.bank) + 1, 0), 'psi', [], ...
         'rate_max', 0, 'psi_prev', NaN, 't_det', C.k_det*dt - C.t_loss, 'psi0', C.psi0, 'out', false, ...
-        'tr', zeros(19, 0), 'kd', zeros(2*(numel(C.bank) + 1), 0), 'gate', false(numel(C.bank), 0), ...
+        'tr', zeros(19 + 3*C.gv, 0), 'kd', zeros(2*(numel(C.bank) + 1), 0), 'gate', false(numel(C.bank), 0), ...
         'nis', zeros(numel(C.bank), 0), 'Pp', zeros(3*(numel(C.bank) + 1), 0), ...
         'ev', zeros(2*(numel(C.bank) + 1), 0), 'wgm', [], 'llgm', [], ...
         'ep0', [NaN; NaN], 'ew0', [NaN; NaN], 'wt0', [NaN; NaN], 'Ia', [0; 0], 'Iw', [0; 0], 'Iwt', [0; 0], ...
@@ -884,8 +896,14 @@ for k = S.k + 1:k_end
     S.beta = C.a_beta*S.beta + C.s_beta*C.Nbeta(:, k);
     mag = wrap_pi(S.xt(7) + C.d_psi + C.s_mag*C.Nmag(k));
     zg = [];
+    if C.gv
+        S.zv = [NaN; NaN];
+    end
     if mod(k, ge) == 0 && (k < C.k_loss || (C.mis.on && S.xt(1) < S.mis.s_e))
         zg = S.xt(1:2) + S.beta + C.s_gnss*C.Ngnss(:, k);
+        if C.gv
+            S.zv = S.xt(3:4) + C.s_gv*C.Ngv(:, k);   % stage G1: GNSS velocity, NED (no filter uses it)
+        end
     end
     if C.adapt_R
         % accelerometer noise + its own short-window variance (unmodelled turbulence drag)
@@ -1806,6 +1824,9 @@ tm = C.tm.drag;
 ft = -(tm.d0 + tm.D1*vt + norm(vt)*(tm.D2*vt));
 fm = -(dm.d0 + dm.D1*vt + norm(vt)*(dm.D2*vt));
 z = [k*C.dt; vr; y; vg; yg; vt; (ft - fm)/em.m; acc; x(8:9); C.wbar + S.wg];
+if C.gv
+    z = [z; S.zv; x(7)];            % stage G1: GNSS velocity (NED, NaN between fixes), E0's heading
+end
 end
 
 function [Cy, My] = yaw_variant(C, M, ps)

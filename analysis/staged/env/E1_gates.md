@@ -36,3 +36,8 @@ E1 is a new file. E0-std stays frozen (87b4e69). The estimator never reads the t
 1. G1: the measurement alone, no filter change.
 2. Blocks ② (gust model from ŝ) and ③ (k_d as a state with a broad prior), then G2.
 3. The full estimator, then G3, G4, G5.
+
+## Revision 1 (2026-11-13, with the G1 criteria, before any G1 flight)
+
+- **Sample size of G1.** G1 is a per-cell median rule over many cells (77 cells: winds × speeds × vibration levels), as TI-2. It uses 8 new dev seeds per cell (616 flights), as TI-2 and TI-2V did. N = 50 stays for the gates on the safe distance and the prediction (G2–G5).
+- **Requirement 3** (drag scaling not from E0's air velocity alone) is not part of G1. It moves to blocks ② and ③, where the filter knows its own noise level (requirement 5). Thresholds are unchanged.
