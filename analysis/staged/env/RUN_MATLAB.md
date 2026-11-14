@@ -125,3 +125,19 @@ When it has finished (`numel(dir('results/env/g3_*.mat'))` is 1200):
 diary('G3_summary_output.txt'); env_matlab_run('summaryg3'); diary off
 ```
 Send back `G3_summary_output.txt`.
+
+## 7. Stage G1c (E1g's gust measurement at real vibration, E1g flying; `G1c_criteria.md`)
+
+672 flights (84 cells × 8 seeds). E1g flies, with E0 passive. About as long as G1. Resumable.
+
+Inside MATLAB, from the repository root (`E:\Q1`):
+```
+!git pull
+addpath('checks'); add_project_paths; results = runtests({'tests/test_e1g.m', 'tests/test_g1_stat.m'})
+addpath('experiments/p2'); parpool('Processes', 8); env_matlab_run('g1c')
+```
+When it has finished (`numel(dir('results/env/g1c_*.mat'))` is 672):
+```
+diary('G1c_summary_output.txt'); env_matlab_run('summaryg1c'); diary off
+```
+Send back what it prints.

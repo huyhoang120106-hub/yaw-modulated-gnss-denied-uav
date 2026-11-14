@@ -82,6 +82,9 @@ for j = part:nparts:size(J, 1)
     end
     if any(strcmp(opt.env.bank, 'e1g'))
         opt.env.e1 = e1g_params(p, w);   % stage E1a: settings of the E1g bank member
+        if isfield(c, 'e1est') && ~isempty(c.e1est)
+            opt.env.e1.est = c.e1est;     % stage G1c: E1g's gust statistic ('lag1')
+        end
     end
     if cl
         opt.env.truth_ctrl = false;
@@ -100,28 +103,31 @@ for j = part:nparts:size(J, 1)
     if isfield(c, 'horizon') && ~isempty(c.horizon)
         M.horizon = c.horizon;      % smoke runs only (shorter branch after the loss)
     end
-    switch c.model
-        case 'base'
-        case {'dp15', 'dm15', 'dp30', 'dm30'}
-            opt.drag_u = sign((c.model(2) == 'p') - 0.5)*str2double(c.model(3:4))/15;   % +/-1, +/-2
-        case 'sh08'
-            opt.truth_drag = struct('share', [0.8; 0.8], 'V_ref', G.V_ref);
-        case 'nocal'
-            opt.cal_sweep = 0;
-        case 'dT5'
-            opt.dT_truth = 5;
-        case 'lintruth'
-            opt.truth_drag = 'linear';
-        case 'vib1'
-            opt.vib = 2;                % stage TI-2V: motor vibration, first non-zero level of WPN_PARAMS n.vib
-                                        % (entry 2, 15 m/s^2); TI-2's 'vib1' flights used entry 1 = off (bug)
-        case 'vib2'
-            opt.vib = 3;                % stage TI-2V: second non-zero level (entry 3, 30 m/s^2, peak limit)
-        case {'vp015', 'vp085', 'vp280', 'vp220'}
-            opt.vib = find(strcmp(c.model, {'vp015', 'vp085', 'vp280', 'vp220'})) + 3;   % vp220: entry 7 (RV1b)   % stage TI-2V: post-filter
-                                        % vibration from real PX4 logs (B2a), n.vib entries 4-6: 0.15 / 0.85 / 2.8 m/s^2
-        otherwise
-            error('env_run:model', 'unknown model %s', c.model);
+    for mpart = regexp(c.model, '\+', 'split')   % stage G1c: '+' combines models (e.g. 'sh08+vp085')
+        mp = mpart{1};
+        switch mp
+            case 'base'
+            case {'dp15', 'dm15', 'dp30', 'dm30'}
+                opt.drag_u = sign((mp(2) == 'p') - 0.5)*str2double(mp(3:4))/15;   % +/-1, +/-2
+            case 'sh08'
+                opt.truth_drag = struct('share', [0.8; 0.8], 'V_ref', G.V_ref);
+            case 'nocal'
+                opt.cal_sweep = 0;
+            case 'dT5'
+                opt.dT_truth = 5;
+            case 'lintruth'
+                opt.truth_drag = 'linear';
+            case 'vib1'
+                opt.vib = 2;                % stage TI-2V: motor vibration, first non-zero level of WPN_PARAMS n.vib
+                                            % (entry 2, 15 m/s^2); TI-2's 'vib1' flights used entry 1 = off (bug)
+            case 'vib2'
+                opt.vib = 3;                % stage TI-2V: second non-zero level (entry 3, 30 m/s^2, peak limit)
+            case {'vp015', 'vp085', 'vp280', 'vp220'}
+                opt.vib = find(strcmp(mp, {'vp015', 'vp085', 'vp280', 'vp220'})) + 3;   % vp220: entry 7 (RV1b)   % stage TI-2V: post-filter
+                                            % vibration from real PX4 logs (B2a), n.vib entries 4-6: 0.15 / 0.85 / 2.8 m/s^2
+            otherwise
+                error('env_run:model', 'unknown model %s', mp);
+        end
     end
     Y1 = struct('delay', 0, 'amp', pi/2, 'rate', pi/4, 'duration', Inf, 'mode', 'turn');
     Y2 = struct('delay', 0, 'amp', pi, 'rate', pi/4, 'duration', 4*pi/(pi/4), ...

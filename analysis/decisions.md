@@ -203,3 +203,10 @@ optimistic.** B1 first repeats A1e with the linear filter given E0's drag coeffi
   - **2.2 m/s² is a core vibration level.** It is the upper end of normal vehicles: in RV1b it passes PX4's own rules, and it matches PX4's "borderline-acceptable" S500 example.
   - Core levels are 0.15, 0.85 and 2.2 m/s², and every gate must pass at all three.
 - **More logs** to make the boundary firm: stage RV1c (`RV1c_criteria.md`). If the healthy p90 of the larger sample is above 2.2, the upper core level is raised to it. It is never lowered.
+
+## 2026-11-14: step 2 = G1c (user, "làm đi")
+
+- (a) E1g flies the vehicle in the measurement gate (E0 passive).
+- (b) Lag-1 gust statistic.
+- (c) In G3's re-specification, the competitors (E0, kdall, khgm) are given the vehicle's measured accelerometer noise, as PX4 users tune EKF2_ACC_NOISE: a fair comparison, not a weakened one.
+- RV1c's INSUFFICIENT (14 of 15) stands. The 2.2 m/s² core level does not depend on it. More logs will be fetched when the safety map needs the distribution.

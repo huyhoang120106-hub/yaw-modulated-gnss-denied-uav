@@ -5,6 +5,7 @@ function [s, ab, sig2] = e1g_gust(tj, U, F, V, g)
 %   velocity of the estimator; g: an (D2_yy / D2_xx), V_min, n_min. Same arithmetic as G1_STAT after
 %   its blocks: M, J from V and mean F; v_a' = -J^-1 M^-1 F'; g' = U' - v_a'; per axis 2 C_1 - C_2.
 %   ab = true: abstained (|V_x| < V_min). s = NaN with ab false: fewer than n_min fixes.
+%   g.est (optional): 'lag12' (default, 2 C_1 - C_2, as G1) or 'lag1' (stage G1c: C_1 alone).
 s = NaN;
 ab = false;
 sig2 = [NaN; NaN];
@@ -23,9 +24,15 @@ va = -(J\(M\dtr2(tj, F)));
 gp = dtr2(tj, U) - va;
 n = numel(tj);
 sig2 = zeros(2, 1);
+lag1 = isfield(g, 'est') && strcmp(g.est, 'lag1');
 for i = 1:2
     x = gp(i, :);
-    sig2(i) = 2*sum(x(1:n - 1).*x(2:n))/n - sum(x(1:n - 2).*x(3:n))/n;
+    if lag1
+        sig2(i) = sum(x(1:n - 1).*x(2:n))/n;   % stage G1c: lag-1 autocovariance only (half the scatter;
+                                                % low by 1 - rho(0.2 s), about 1-2 % at the gust scales flown)
+    else
+        sig2(i) = 2*sum(x(1:n - 1).*x(2:n))/n - sum(x(1:n - 2).*x(3:n))/n;
+    end
 end
 s = sqrt(max(sum(sig2)/2, 0));
 end

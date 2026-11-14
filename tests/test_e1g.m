@@ -45,6 +45,11 @@ end
 assert(~ab2 && abs(s2 - s1) < 1e-12*s1, sprintf('%.15g %.15g', s1, s2));
 [s3, ab3] = e1g_gust(t(kf), U, F, [1; 3], g);
 assert(ab3 && isnan(s3));
+gl = g;
+gl.est = 'lag1';
+s4 = e1g_gust(t(kf), U, F, V, gl);
+s_true = sqrt((var(wg(1, :) - mean(wg(1, :))) + var(wg(2, :) - mean(wg(2, :))))/2);
+assert(abs(s4/s_true - 1) < 0.1 && abs(s4/s2 - 1) < 0.1, sprintf('lag1 %.3f lag12 %.3f true %.3f', s4, s2, s_true));
 
 %% E1G_PRE: the white-noise estimate converges to the accelerometer's per-sample variance
 E = struct('g', struct('a_n', exp(-0.005/5), 's_nom2', 0.01^2), 'oc', struct('Ram', diag([0.02 0.02 0.01])), ...
