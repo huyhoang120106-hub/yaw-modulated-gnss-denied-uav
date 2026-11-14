@@ -60,3 +60,21 @@ One smoke flight (seed 92101, dry05, `sh08+vp085`, E1g flying, lag-1) checks onl
 - White vibration.
 - The gust correlation time stays nominal.
 - E0 passive here; the comparison with the competitors is G3.
+
+## Pilot 2 (after this file was committed, before any G1c flight; pilot seeds 92101–92103, not G1c seeds; disclosed)
+
+The user asked to check that the fix works before the MATLAB run ("fix vấn đề đấy chưa thì mới chạy"). E1g flies, vp220, 5 m/s, lag-1 statistic (as committed). Ratio ŝ / s_true:
+
+| wind | seed 92101 | 92102 | 92103 | same seeds with lag-1/2 (pilot 1) |
+|---|---|---|---|---|
+| dry05 | 1.01 | 1.37 | 0.95 | 0.71, 1.54 |
+| dry10 | 1.03 | 1.18 | 0.99 | 0.98, 1.23 |
+| light | 0.82 | 1.40 | 1.01 | 0.52, 1.76 |
+| moderate | abstained | 1.15 | abstained | abstained, 1.36 |
+
+- The scatter is clearly smaller than with lag-1/2, and the readings centre near 1.
+- Seed 92102 has the shortest window (184 s) and reads highest.
+- The two moderate abstentions are crosswind seeds (truth V_x about 1.6 m/s < 2), the correct outcome under the rule.
+- The vehicle's own motion is 0.4–1.2 m/s.
+
+Nothing in the criteria or the code was changed after this pilot.
