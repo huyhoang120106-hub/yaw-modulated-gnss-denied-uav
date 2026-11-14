@@ -27,7 +27,10 @@ Why both maps: the cluster map says **where** the vehicle is (with what certaint
 | stage | content | platform |
 |---|---|---|
 | E1a / G1b | gust measurement of E1g | 2D dev, **done: PASS** |
-| G3 | E1g flies farther than E0, kdall, khgm (closed loop) | 2D dev, running |
+| RV1–RV1c | real vibration levels from PX4 logs (healthy vehicles) | real data, **done**: core 0.15 / 0.85 / 2.2 m/s² |
+| G1c | gust measurement at the real levels, E1g flying, lag-1 | 2D dev, **done: FAIL by 1 corner cell, accepted as a limit of use** (user) |
+| DR | realistic drag: truth law per seed from B2a, E1g calibrated by the batch fit (consistency checks 1–3) | 2D dev, next |
+| G3 | E1g flies farther than E0, kdall, khgm (closed loop; competitors given the vehicle's noise) | 2D dev, after DR |
 | G4 | E1g's own prediction of its safe distance is honest (misses ≤ 5 %, not over-cautious) | 2D dev |
 | G5 | robustness: calibration ±15 %, drag-law shape, J ±30 %, crosswind, speeds, the 2.8 m/s² outlier | 2D dev |
 | CM | ② cluster map: classes, features, probability; tested on held-out flights | 2D dev, then 3D |

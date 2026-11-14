@@ -210,3 +210,9 @@ optimistic.** B1 first repeats A1e with the linear filter given E0's drag coeffi
 - (b) Lag-1 gust statistic.
 - (c) In G3's re-specification, the competitors (E0, kdall, khgm) are given the vehicle's measured accelerometer noise, as PX4 users tune EKF2_ACC_NOISE: a fair comparison, not a weakened one.
 - RV1c's INSUFFICIENT (14 of 15) stands. The 2.2 m/s² core level does not depend on it. More logs will be fetched when the safety map needs the distribution.
+
+## 2026-11-14: G1c's failing corner treated as a limit of use (user)
+
+- G1c failed by 1 of 60 flown core cells: very weak turbulence (0.16 m/s) × 3 m/s × 2.2 m/s². It reads about 0.27 instead of 0.16 m/s (|err| 0.155 > 0.1).
+- **User:** this corner is not a meaningful operating case ("bay chậm … rung cao nhất vô lý"). It is recorded as a **limit of use**: below about 0.2 m/s of turbulence, at slow flight with borderline vibration, the gust reading is about 0.1 m/s high, with no practical effect on drift. The G1c verdict stays **FAIL** as reported. No threshold or rule was changed.
+- E1g's gust measurement (block ①) is accepted for the next stages with that limit. The strong-wind sh08 reading (0.72) goes to the realistic-drag step (consistency checks 1–3).
