@@ -216,3 +216,12 @@ optimistic.** B1 first repeats A1e with the linear filter given E0's drag coeffi
 - G1c failed by 1 of 60 flown core cells: very weak turbulence (0.16 m/s) × 3 m/s × 2.2 m/s². It reads about 0.27 instead of 0.16 m/s (|err| 0.155 > 0.1).
 - **User:** this corner is not a meaningful operating case ("bay chậm … rung cao nhất vô lý"). It is recorded as a **limit of use**: below about 0.2 m/s of turbulence, at slow flight with borderline vibration, the gust reading is about 0.1 m/s high, with no practical effect on drift. The G1c verdict stays **FAIL** as reported. No threshold or rule was changed.
 - E1g's gust measurement (block ①) is accepted for the next stages with that limit. The strong-wind sh08 reading (0.72) goes to the realistic-drag step (consistency checks 1–3).
+
+## 2026-11-14: DR result carried forward
+
+- **DR part 2 PASS:** the gust measurement holds with the realistic drag (60 / 63, 0 FAIL).
+- **DR part 1 LARGER:**
+  - the calibration error is |e| median 4.8 %, p90 19 %, max 74 %, with form L in 98 % of flights;
+  - the calibration step stays inside every flight from now on (cond `e1cal`), instead of a ±15 % draw;
+  - its own σ is over-confident (coverage 0.56), which G4 must handle.
+- **Proposed for G3** (to confirm with the user): give E0 and khgm the same calibrated drag (as PX4 users calibrate EKF2_BCOEF) and the vehicle's noise level. kdall learns its own drag scale, as published.
