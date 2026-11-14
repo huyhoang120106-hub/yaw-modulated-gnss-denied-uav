@@ -1,0 +1,65 @@
+# PLAN v4 (2026-11-14, user): measure → classify → safety map → return, official results in 3D 6-DoF
+
+Governing plan from 2026-11-14. It consolidates `PLAN_v3.md` (13–01 Nov), `PLAN_ENV.md` (05 Nov) and the user's decisions since (`decisions.md`: 2026-11-12 paper scope, 2026-11-13 TI-2 scope and drag scale from calibration). Where they disagree, this file holds. The working rules of `CLAUDE.md` and PLAN_v3 Section 5 (seeds, criteria before runs, no loosening, PASS / FAIL then STOP) are unchanged.
+
+## 1. The paper in one sentence
+
+> After a complete GNSS loss, a multirotor that **measured its own wind while GNSS was available** knows **which wind class it is in, how far it can fly safely in that class, and when it must turn back** — shown in 6-DoF simulation with measured winds and checked on real PX4 logs.
+
+## 2. The chain (user, 2026-11-14)
+
+| | GNSS available | → GNSS lost | → | → |
+|---|---|---|---|---|
+| step | **① Measure**: the vehicle measures its wind (gust intensity, mean wind) | **② Cluster map**: which wind class it is in, with a probability ("light gusts, 85 % sure") | **③ Safety map**: how far / how long that class flies safely ("this class: about 150 s") | **④ Return**: when to turn back |
+| in the code | estimator **E1g**: G1 statistic with the GNSS velocity and its own air velocity; noise-aware; drag scale from calibration (`E1a_criteria.md`) | classifier on the measured features, with the measurement's own uncertainty | per class, a safe time / distance quantile from Monte Carlo on calibration seeds, E1g flying | decision rule: turn back while the remaining safe budget still covers the way back |
+| status | **G1b PASS** (E1a, MATLAB, 728 flights); G3 running | to design | to design (G4 is its core) | to design |
+
+Why both maps: the cluster map says **where** the vehicle is (with what certainty). The safety map says **what that means** for its range. The return decision needs both: it uses the safety quantile under the class probabilities, so an uncertain class gives a more cautious decision.
+
+## 3. Platform and where results come from (user, 2026-11-14)
+
+- **Official results, the safety map and every number in the paper come from the 3D 6-DoF simulator**: B3a plant (cascaded controller → rotor speeds, 3-axis Dryden, SK8-X + Pixhawk 4) with E1g ported onto E0-3D (B3b). 3D is closer to a real vehicle: tilt and thrust coupling, vertical gusts, barometer.
+- **2D is for development only**: fast iteration of the design, about 2–3× faster per flight. No 2D number is reported as a result of the paper. The 2D gates (G1b, G3, …) decide whether a design is worth porting.
+- Real PX4 logs (P5) check the measurement and the safe-distance prediction outside simulation.
+
+## 4. Stages (each: criteria committed first, run, PASS / FAIL with numbers, STOP)
+
+| stage | content | platform |
+|---|---|---|
+| E1a / G1b | gust measurement of E1g | 2D dev, **done: PASS** |
+| G3 | E1g flies farther than E0, kdall, khgm (closed loop) | 2D dev, running |
+| G4 | E1g's own prediction of its safe distance is honest (misses ≤ 5 %, not over-cautious) | 2D dev |
+| G5 | robustness: calibration ±15 %, drag-law shape, J ±30 %, crosswind, speeds, the 2.8 m/s² outlier | 2D dev |
+| CM | ② cluster map: classes, features, probability; tested on held-out flights | 2D dev, then 3D |
+| 3D-a | port E1g (blocks ①, noise-aware R) onto E0-3D; staged checks (B3b equivalents) | 3D |
+| 3D-b | G1b, G3, G4 repeated in 3D (the design confirmed in 6-DoF) | 3D |
+| SM | ③ safety map built in 3D on calibration seeds 94001–94200 / calibration days | 3D |
+| RT | ④ return rule designed on dev seeds, then evaluated | 3D |
+| P5 | real PX4 logs: ① and the safe-distance prediction against the logged GNSS | real data |
+| P6 | **official test in 3D**: test seeds 93201–93400, frozen test days, N = 200, criteria frozen first | 3D |
+| P7 | paper | |
+
+## 5. Decided (kept)
+
+- E0-std frozen (87b4e69). The new estimator is E1g, in its own files.
+- Drag scale from calibration and held, as PX4 EKF2_BCOEF (2026-11-13). Learning it in flight (kdall) is a competitor and a reported flaw: it drifts on a straight path and loses control in closed loop.
+- No-turbulence winds are out of scope (2026-11-13).
+- Vibration: post-filter levels of real PX4 logs (B2a), 0.15–0.85 m/s². 2.8 m/s² is an outlier, reported only.
+- Thresholds are tied to the mission corridor W = 20 / 50 m (`E1_gates.md`).
+
+## 6. Open points (to be decided with the user before the stage that needs them)
+
+- Cluster map:
+  - the classes (by gust intensity only, or gust × mean wind relative to the path);
+  - how many classes;
+  - the features (ŝ, mean wind, vibration level);
+  - how the probability is formed (the measurement's sampling uncertainty, or a classifier calibrated on held-out flights).
+- Safety map:
+  - time or distance;
+  - which quantile ("safe" = 95 %?);
+  - per W.
+- Return rule:
+  - the margin for the way back, and the turn itself;
+  - how it combines the class probabilities;
+  - what "success" means (back inside GNSS before a violation).
+- Whether a short realistic yaw manoeuvre stays as an option in the return (PLAN_ENV's Y1 / Y2 factors).

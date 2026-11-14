@@ -125,3 +125,14 @@ optimistic.** B1 first repeats A1e with the linear filter given E0's drag coeffi
 
   Both use only data a PX4 log already has.
 - **Gate G2 of `E1_gates.md` is replaced (revision 2):** robustness to a calibration error of the drag scale, instead of learning it. The error is the ±15 % per-seed draw of every flight, with its ends (dp15, dm15) and a different truth drag law (sh08) as robust cells. It is tested on the gust reading here (E1a / G1b) and on the safe distance and its prediction in G3–G5.
+
+## 2026-11-14: plan v4 — the measure → cluster map → safety map → return chain; official results in 3D (user)
+
+- **The user's chain** (image of 2026-11-14): with GNSS, the vehicle measures its wind (gust, mean wind). After the loss:
+  - a **cluster map** gives its wind class with a probability ("light gusts, 85 % sure");
+  - a **safety map** gives that class's safe range ("about 150 s");
+  - these decide **when to return**.
+
+  PLAN_v3 did not contain this chain. `analysis/PLAN_v4.md` now does, and is the governing plan; `CLAUDE.md` points to it.
+- **Official results come from the 3D 6-DoF simulator** (B3a plant + E1g ported onto E0-3D), as the user asked: "kết quả của 3D đưa vào mới phù hợp thực tế hơn". 2D is development only, and no 2D number is reported as a paper result. The safety map is built in 3D.
+- G3 (2D, running) is kept as a development gate: it decides whether E1g is worth porting to 3D as designed.

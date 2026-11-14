@@ -2,9 +2,10 @@
 
 Quadrotor mất GNSS và camera trong gió giật.
 
-**Kế hoạch hiện hành: `analysis/PLAN_v3.md` (2026-11-01, user + thầy hướng dẫn).** Đọc nó
-trước mọi việc. `PLAN.md` (13/10) chỉ còn là bản gốc để tham khảo quy ước; hướng đi theo
-PLAN_v3. Quyết định đã đóng: `analysis/decisions.md`.
+**Kế hoạch hiện hành: `analysis/PLAN_v4.md` (2026-11-14, user): đo → bản đồ phân cụm → bản đồ
+an toàn → quay về; kết quả chính thức từ mô phỏng 3D 6-DoF, 2D chỉ để phát triển.** Đọc nó
+trước mọi việc. `PLAN_v3.md` (2026-11-01) và `PLAN_ENV.md` là bản trước, giữ để tham khảo;
+`PLAN.md` (13/10) là bản gốc cho quy ước. Quyết định đã đóng: `analysis/decisions.md`.
 
 - Hướng: (A) giới hạn thời gian bay an toàn + (C) quy trình quay về / quay yaw / bay vào
   lại + kiểm chứng trên dữ liệu thật (gió đo thật, log bay thật).
