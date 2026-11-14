@@ -6,6 +6,7 @@ function [s, ab, sig2] = e1g_gust(tj, U, F, V, g)
 %   its blocks: M, J from V and mean F; v_a' = -J^-1 M^-1 F'; g' = U' - v_a'; per axis 2 C_1 - C_2.
 %   ab = true: abstained (|V_x| < V_min). s = NaN with ab false: fewer than n_min fixes.
 %   g.est (optional): 'lag12' (default, 2 C_1 - C_2, as G1) or 'lag1' (stage G1c: C_1 alone).
+%   g.D1, g.D2 (optional, stage DR): calibrated drag form; its Jacobian replaces the quadratic M, J.
 s = NaN;
 ab = false;
 sig2 = [NaN; NaN];
@@ -17,10 +18,18 @@ if numel(tj) < g.n_min
     return;
 end
 nV = norm(V);
-mx = -mean(F(1, :))/(nV*V(1));
-M = diag([mx, mx*g.an]);
 J = nV*eye(2) + V*V.'/nV;
-va = -(J\(M\dtr2(tj, F)));
+if isfield(g, 'D1') && ~isempty(g.D1)
+    % stage DR: calibrated drag form d(v) = D1 v + D2 |v| v; its Jacobian at V, scaled by the mean of F
+    % along x (drag-scale free, as m_x)
+    dV = g.D1*V + nV*(g.D2*V);
+    K = (mean(F(1, :))/(-dV(1)))*(g.D1 + g.D2*J);
+    va = -(K\dtr2(tj, F));
+else
+    mx = -mean(F(1, :))/(nV*V(1));
+    M = diag([mx, mx*g.an]);
+    va = -(J\(M\dtr2(tj, F)));
+end
 gp = dtr2(tj, U) - va;
 n = numel(tj);
 sig2 = zeros(2, 1);

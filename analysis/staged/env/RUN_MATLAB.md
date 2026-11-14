@@ -141,3 +141,19 @@ When it has finished (`numel(dir('results/env/g1c_*.mat'))` is 672):
 diary('G1c_summary_output.txt'); env_matlab_run('summaryg1c'); diary off
 ```
 Send back what it prints.
+
+## 8. Stage DR (realistic drag, E1g calibrates its drag; `DR_criteria.md`)
+
+504 flights (63 cells × 8 seeds). E1g flies. A flight is a little longer than in G1c (the calibration fit). Resumable.
+
+Inside MATLAB, from the repository root (`E:\Q1`):
+```
+!git pull
+addpath('checks'); add_project_paths; results = runtests({'tests/test_e1g_dragfit.m', 'tests/test_e1g.m', 'tests/test_g1_stat.m'})
+delete(gcp('nocreate')); parpool('Processes', 8); env_matlab_run('dr')
+```
+When it has finished (`numel(dir('results/env/dr_*.mat'))` is 504):
+```
+diary('DR_summary_output.txt'); env_matlab_run('summarydr'); diary off
+```
+Send back what it prints.

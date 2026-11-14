@@ -210,6 +210,12 @@ if C.gv
     C.Ngv = stream_randn(rs, 2, nkd);
     C.s_gv = n.gnss_vel.sigma_range(1) + u_gv*(n.gnss_vel.sigma_range(2) - n.gnss_vel.sigma_range(1));
 end
+C.td = isfield(opt, 'truth_drag_draw') && ~isempty(opt.truth_drag_draw);
+if C.td
+    % stage DR: per-seed truth drag law, linear share per axis drawn uniform in opt.truth_drag_draw.range
+    % at V_ref (B2a), drawn after every other draw (other runs unchanged)
+    u_td = stream_rand(rs, 2, 1);
+end
 if isfinite(opt.drag_u)
     u_drag = opt.drag_u*[1; 1];
 end
@@ -356,6 +362,13 @@ tm = p2d_truth_model(p);
 if isfield(opt, 'truth_drag') && ischar(opt.truth_drag) && strcmp(opt.truth_drag, 'linear')
     tm.drag.D1 = p.drag.linear_fit.D1(1:2, 1:2);   % stage B1: CB's linear fit as the truth drag
     tm.drag.D2 = zeros(2);
+elseif C.td
+    % stage DR: mixed truth as B1g, with the share drawn per seed and per axis
+    td = opt.truth_drag_draw;
+    sh = td.range(1) + u_td*(td.range(2) - td.range(1));
+    Mt = diag(tm.drag.D2);
+    tm.drag.D1 = diag(sh.*Mt*td.V_ref);
+    tm.drag.D2 = diag((1 - sh).*Mt);
 elseif isfield(opt, 'truth_drag') && isstruct(opt.truth_drag)
     % stage B1g: mixed truth, share s at V_ref of the CB magnitude: D1 = s M V_ref, D2 = (1 - s) M
     Mt = diag(tm.drag.D2);
@@ -596,7 +609,9 @@ if isfield(opt, 'env') && ~isempty(opt.env)
             % stage E1a: E1g state of blocks 2 and requirement 5 (E1G_PRE / E1G_POST)
             S.bank(ib).e1 = struct('g', ob.e1, 'oc', ob, 'dn', [0; 0], 'ap', [NaN; NaN], 'sv', [0; 0], ...
                 'sb', [0; 0], 'ns', 0, 'as', [0; 0], 'nb', 0, 'kf', NaN, 'uf', [NaN; NaN], 'T', zeros(1, 0), ...
-                'U', zeros(2, 0), 'A', zeros(2, 0), 's', NaN, 'abst', false, 'tu', -Inf);
+                'U', zeros(2, 0), 'A', zeros(2, 0), 's', NaN, 'abst', false, 'tu', -Inf, 'em', emb, ...
+                'cal', [], 'cal_new', false, 'Uc', zeros(2, 0), 'Pc', zeros(1, 0), 'Ac', zeros(2, 0), ...
+                'un', [NaN; NaN], 'pf', NaN);   % stage DR: em (its drag model) and the calibration data
         end
     end
     C.e1_ix = find([C.bank.e1], 1);
@@ -648,7 +663,7 @@ if isfield(opt, 'env') && ~isempty(opt.env)
         'nis', zeros(numel(C.bank), 0), 'Pp', zeros(3*(numel(C.bank) + 1), 0), ...
         'ev', zeros(2*(numel(C.bank) + 1), 0), 'wgm', [], 'llgm', [], ...
         'ep0', [NaN; NaN], 'ew0', [NaN; NaN], 'wt0', [NaN; NaN], 'Ia', [0; 0], 'Iw', [0; 0], 'Iwt', [0; 0], ...
-        'sw', zeros(10, 0));
+        'sw', zeros(10, 0), 'e1cal', []);   % e1cal: stage DR, E1g's drag calibration
     if isfield(opt.env, 'train_log') && ~isempty(opt.env.train_log)
         C.env.tr_every = round(opt.env.train_log/dt);   % stage ENV0b: GNSS-phase residual log period
     end
@@ -724,7 +739,8 @@ else
         out = struct('seed', seed, 'mode', mode, 't_loss', t_loss, 't_det', k_det*dt, 'airspeed', va, ...
             'infeasible', va > opt.mission.va_max);
         out.params = struct('u_drag', u_drag, 'wbar', C.wbar, 'w_mean', wm, 'sigma_u', C.sig, 'psi0', C.psi0, ...
-            'kd_true', C.env.kd_true, 'gust_sigma', em.gust_sigma, 'gust_tau', em.gust_tau);   % ENV-F: logged
+            'kd_true', C.env.kd_true, 'gust_sigma', em.gust_sigma, 'gust_tau', em.gust_tau, ...
+            'truth_D1', tm.drag.D1, 'truth_D2', tm.drag.D2, 'm_truth', tm.m);   % ENV-F / DR: logged
         if isfield(C, 'wsrc')
             out.params.wind_source = C.wsrc;
         end
@@ -854,7 +870,10 @@ for k = S.k + 1:k_end
         xh(22:23) = C.env.kd_true;
     end
     emc = em;
-    emc.drag.D2 = em.drag.D2*diag(xh(22:23));
+    if C.main_bank > 0 && ~isempty(S.bank(C.main_bank).e1)
+        emc = S.bank(C.main_bank).e1.em;   % stage DR: E1g flies on its own (calibrated) drag model
+    end
+    emc.drag.D2 = emc.drag.D2*diag(xh(22:23));
     switch method
         case {'N2', 'N3'}
             [w_cmd, th] = wpn_controller(xh, ref, C.cm, emc, struct('mode', 'ekf'), zeros(2, 1));
@@ -974,9 +993,35 @@ for k = S.k + 1:k_end
             % stage E1a: E1g (requirement 5 before the step, block 2 after it; drag scale as kdall)
             [S.bank(ib).e1, obR] = e1g_pre(S.bank(ib).e1, acc);
             [S.bank(ib).x, S.bank(ib).P] = wps_ekf_step_aug(S.bank(ib).x, S.bank(ib).P, gyro, acc, mag, zg, ...
-                C.bank(ib).em, obR);
+                S.bank(ib).e1.em, obR);
             S.bank(ib).e1 = e1g_post(S.bank(ib).e1, S.bank(ib).x, acc, S.zv, k, C.k_loss, ge, dt, ...
                 C.bank(ib).em.gust_tau);
+            if S.bank(ib).e1.cal_new
+                % stage DR: apply the drag calibration once (E1G_DRAGFIT): E1g's drag model becomes the
+                % calibrated form (per unit mass x its mass), the drag-scale consider states restart at 1
+                % with the calibration's relative uncertainty, and the gust statistic uses that form
+                S.bank(ib).e1.cal_new = false;
+                cl = S.bank(ib).e1.cal;
+                S.env.e1cal = cl;
+                if cl.ok
+                    me = S.bank(ib).e1.em;
+                    if cl.form == 'Q'
+                        me.drag.D1 = zeros(2);
+                        me.drag.D2 = diag(cl.c*me.m);
+                    else
+                        me.drag.D1 = diag(cl.c*me.m);
+                        me.drag.D2 = zeros(2);
+                    end
+                    S.bank(ib).e1.em = me;
+                    S.bank(ib).e1.g.D1 = me.drag.D1;
+                    S.bank(ib).e1.g.D2 = me.drag.D2;
+                    ix = C.kd_ix_env;
+                    S.bank(ib).x(ix) = 1;
+                    S.bank(ib).P(ix, :) = 0;
+                    S.bank(ib).P(:, ix) = 0;
+                    S.bank(ib).P(ix, ix) = diag(cl.sig_rel.^2);
+                end
+            end
             continue;
         end
         if C.bank(ib).gm

@@ -6,34 +6,53 @@ function E = e1g_post(E, x, acc, zv, k, k_loss, ge, dt, gust_tau)
 %   Blocks: the fix at step m ge owns the steps m ge - ge/2 .. m ge + ge/2 - 1 (as G1_STAT, at the
 %   filter rate); the bias estimate enters as its window mean (the mean of f, hence m_x, is unchanged).
 %   Nothing is accumulated or updated from k_loss on (the gust model then stays as set).
+%   Stage DR (E.g.cal true): from E.g.tc0 to E.g.t0 the same blocks (GNSS velocity in NED, heading, raw
+%   accelerometer) are kept for the drag calibration; at the first step at or after t0, E1G_DRAGFIT
+%   runs once and E.cal is set (E.cal_new true: the caller applies it to E.em, the state and E.g).
 t = k*dt;
 g = E.g;
-if k >= k_loss || t < g.t0
+docal = isfield(g, 'cal') && g.cal;
+if k >= k_loss || t < g.t0 && ~(docal && t >= g.tc0)
     return;
 end
 R = rot2d(x(7));
-E.sv = E.sv + R.'*(x(3:4) - x(13:14) - x(15:16));
-E.sb = E.sb + x(8:9);
-E.ns = E.ns + 1;
+ing = t >= g.t0;                    % gust window (else: calibration window)
+if ing
+    if docal && isempty(E.cal)
+        E.cal = e1g_dragfit(E.Uc, E.Pc, E.Ac, g);
+        E.cal_new = true;
+    end
+    E.sv = E.sv + R.'*(x(3:4) - x(13:14) - x(15:16));
+    E.sb = E.sb + x(8:9);
+    E.ns = E.ns + 1;
+end
 E.as = E.as + acc;
 E.nb = E.nb + 1;
 if all(isfinite(zv))
     E.kf = k;
     E.uf = R.'*zv;
+    E.un = zv;
+    E.pf = x(7);
 end
 if mod(k - ge/2 + 1, ge) == 0
     if E.nb == ge && isfinite(E.kf)
-        E.T(end + 1) = E.kf*dt;
-        E.U(:, end + 1) = E.uf;
-        E.A(:, end + 1) = E.as/E.nb;
+        if E.kf*dt >= g.t0
+            E.T(end + 1) = E.kf*dt;
+            E.U(:, end + 1) = E.uf;
+            E.A(:, end + 1) = E.as/E.nb;
+        elseif docal
+            E.Uc(:, end + 1) = E.un;
+            E.Pc(end + 1) = E.pf;
+            E.Ac(:, end + 1) = E.as/E.nb;
+        end
     end
     E.as = [0; 0];
     E.nb = 0;
     E.kf = NaN;
 end
-if t >= g.t0 + g.T_min && t >= E.tu + g.T_upd
+if ing && t >= g.t0 + g.T_min && t >= E.tu + g.T_upd
     E.tu = t;
-    [s, ab] = e1g_gust(E.T, E.U, E.A - E.sb/E.ns, E.sv/E.ns, g);
+    [s, ab] = e1g_gust(E.T, E.U, E.A - E.sb/E.ns, E.sv/E.ns, E.g);
     E.abst = ab;
     if ~ab && isfinite(s)
         E.s = s;

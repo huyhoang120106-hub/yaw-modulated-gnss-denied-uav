@@ -85,6 +85,9 @@ for j = part:nparts:size(J, 1)
         if isfield(c, 'e1est') && ~isempty(c.e1est)
             opt.env.e1.est = c.e1est;     % stage G1c: E1g's gust statistic ('lag1')
         end
+        if isfield(c, 'e1cal') && ~isempty(c.e1cal)
+            opt.env.e1.cal = c.e1cal;     % stage DR: E1g calibrates its drag (E1G_DRAGFIT)
+        end
     end
     if cl
         opt.env.truth_ctrl = false;
@@ -111,6 +114,10 @@ for j = part:nparts:size(J, 1)
                 opt.drag_u = sign((mp(2) == 'p') - 0.5)*str2double(mp(3:4))/15;   % +/-1, +/-2
             case 'sh08'
                 opt.truth_drag = struct('share', [0.8; 0.8], 'V_ref', G.V_ref);
+            case 'tdb2a'
+                % stage DR: per-seed truth drag law, linear share at V_ref drawn per axis
+                opt.truth_drag_draw = struct('range', [0.68 0.98], 'V_ref', G.V_ref);   % RANGE: B2a D5 IQR of the
+                                            % linear share at 10 m/s (x axis; analysis/staged/B2a.md)
             case 'nocal'
                 opt.cal_sweep = 0;
             case 'dT5'

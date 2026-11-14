@@ -10,5 +10,14 @@ e.an = p.drag.D2(2, 2)/p.drag.D2(1, 1);   % [-] SOURCE: CB Sec. IV-B, D2_yy / D2
 e.V_min = p.wind.V_min;             % [m/s] SOURCE: params_default V_min (as G1)
 e.n_min = 50;                       % [-] CHECK: as G1 (10 s of fixes)
 e.est = 'lag12';                   % CHECK: gust statistic, 2 C_1 - C_2 (E1a); 'lag1' = C_1 alone (stage G1c, cond field e1est)
+e.cal = false;                      % CHECK: stage DR drag calibration (cond field e1cal)
+e.tc0 = p.proto2d.traj.t_start;     % [s] SOURCE: params_default, start of the figure-eight manoeuvre (calibration window start; window end = t0)
+e.n_min_cal = 100;                  % [-] CHECK: fixes needed for a calibration (20 s)
+e.chunk = 25;                       % [-] NUMERIC: holdout chunk, fixes (5 s)
+e.wmax = 15;                        % [m/s] NUMERIC: wind grid half-width (above the strong class)
+e.wstep = 1;                        % [m/s] NUMERIC: wind grid step
+e.wtol = 1e-3;                      % [m/s] NUMERIC: FMINSEARCH tolerance on the wind
+e.maxfev = 400;                     % [-] NUMERIC: FMINSEARCH evaluations
+e.sig_floor_rel = 0.02;             % [-] NUMERIC: floor of the calibration's relative uncertainty
 e.acc_nd = p.imu.acc.noise_density; % [m/s^2/sqrt(Hz)] SOURCE: platform accelerometer noise density (datasheet; estimator's nominal)
 end
