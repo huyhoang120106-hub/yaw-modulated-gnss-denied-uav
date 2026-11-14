@@ -79,7 +79,10 @@ All reported comparisons (both levels) come from the 3D official test (P6, N = 2
 ### Consistency checks to keep simulation and reality in line (each done at the stage named; a mismatch goes to the user)
 
 1. **Calibration error, simulation against reality (P5a).** The holdout error of the real calibration (B2a style) must be compared with the ±15 % used in simulation. If the real error is larger, the larger level enters G5, the 3D stages and the safety map.
-2. **Drag-law shape (before 3D-a; user decision needed).** The simulation truth is CB's quadratic law (user, 2026-10-13). B2a found real PX4 vehicles **linear-dominated**, with the mixed form not identifiable from logs. The sh08 case (linear share 0.8, from B2a) is therefore the realistic one. Today it is a robust case, and G1b passed in it. Open: whether sh08-type truth becomes a core condition in 3D and in the safety map.
+2. **Drag-law shape (before 3D-a; DECIDED by the user 2026-11-14: realistic per-seed law).** The simulation truth is CB's quadratic law (user, 2026-10-13). B2a found real PX4 vehicles **linear-dominated**, with the mixed form not identifiable from logs. The sh08 case (linear share 0.8, from B2a) is therefore the realistic one. Today it is a robust case, and G1b passed in it. **Decision (user, 2026-11-14: "oke nếu thực tế ổn và có khả năng như vậy"):**
+   - From the calibration step on (before 3D-a), the simulation truth draws a **mixed drag law per seed**, with its linear share sampled from B2a's measured range (D5: about 0.75–0.99 by axis and airspeed). This replaces the fixed CB quadratic law of 2026-10-13.
+   - E1g's drag form is one identifiable effective form (check 3). It is calibrated by the **same batch fit as on real logs**, run on the simulated GNSS phase (check 1). The calibration error then comes from the method, not from an assumed ±15 %.
+   - The 2D stages already run (G1b, G3) keep their committed setting and are not re-labelled.
 3. **E1g's drag form on real logs (P5a).** The form E1g uses must be the form that is calibrated: one effective form, chosen in the P5a criteria by holdout error, since B2a found the mixed form not identifiable. It must not be a form the logs cannot pin down.
 4. **Vibration (P5b).** E1g's own accelerometer white-noise estimate on real logs should fall in the 0.15–0.85 m/s² range used in simulation (B2a). If it does not, the simulated levels are revised before the 3D safety map.
 5. **Mass or configuration change.** The safety map and k_d hold for one configuration. A change means re-calibration, and it is stated as a limit of use.
@@ -132,5 +135,4 @@ All reported comparisons (both levels) come from the 3D official test (P6, N = 2
 ## 7. Still open (decided with the user before the stage that needs them)
 
 - Whether a short realistic yaw manoeuvre stays as an option in the return (PLAN_ENV's Y1 / Y2 factors).
-- Drag-law shape in 3D (consistency check 2 of Section 4c): CB quadratic as the core with sh08 as robust (as now), or the B2a linear-dominated law as a core condition.
 - The exact class boundaries and numbers, fixed in the CM stage's criteria before any classification run.

@@ -158,3 +158,13 @@ optimistic.** B1 first repeats A1e with the linear filter given E0's drag coeffi
   3. E1g's drag form on logs, one identifiable form;
   4. the vibration level seen by E1g on real logs;
   5. a configuration change means re-calibration.
+
+## 2026-11-14: realistic drag law and simulated calibration (consistency checks 1–3); vibration check now (user)
+
+- **Approved** ("oke nếu thực tế ổn và có khả năng như vậy, và là điểm 4 luôn đi"):
+  - from the calibration step on, before 3D-a, the simulation truth draws a mixed drag law per seed, with its linear share from B2a's measured range;
+  - E1g uses one identifiable effective drag form, calibrated by the same batch fit as on real logs, run on the simulated GNSS phase;
+  - the calibration error comes from the method, not from an assumed ±15 %.
+
+  This replaces the user decision of 2026-10-13 (CB quadratic truth) for those stages. The stages already run keep their committed setting.
+- Consistency check 4 (vibration level of real Pixhawk 4 vehicles) runs now as stage RV1 (`RV1_criteria.md`).
