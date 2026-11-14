@@ -225,3 +225,11 @@ optimistic.** B1 first repeats A1e with the linear filter given E0's drag coeffi
   - the calibration step stays inside every flight from now on (cond `e1cal`), instead of a ±15 % draw;
   - its own σ is over-confident (coverage 0.56), which G4 must handle.
 - **Proposed for G3** (to confirm with the user): give E0 and khgm the same calibrated drag (as PX4 users calibrate EKF2_BCOEF) and the vehicle's noise level. kdall learns its own drag scale, as published.
+
+## 2026-11-14: G3b design (user, "làm đi")
+
+- The competitors are set up as a PX4 user would:
+  - the same drag calibration and noise awareness as E1g (E0+, khgm+);
+  - kdall+ learns its drag scale from the calibrated value, as published.
+- E1g differs from E0+ only in the measured gust model.
+- Seeds 92133–92182 (the withdrawn G3's, never read) are reused: they are the last 50 dev seeds.

@@ -9,6 +9,7 @@ function E = e1g_post(E, x, acc, zv, k, k_loss, ge, dt, gust_tau)
 %   Stage DR (E.g.cal true): from E.g.tc0 to E.g.t0 the same blocks (GNSS velocity in NED, heading, raw
 %   accelerometer) are kept for the drag calibration; at the first step at or after t0, E1G_DRAGFIT
 %   runs once and E.cal is set (E.cal_new true: the caller applies it to E.em, the state and E.g).
+%   E.g.gust_update false (stage G3b competitors): no gust measurement; the gust model stays nominal.
 t = k*dt;
 g = E.g;
 docal = isfield(g, 'cal') && g.cal;
@@ -50,7 +51,7 @@ if mod(k - ge/2 + 1, ge) == 0
     E.nb = 0;
     E.kf = NaN;
 end
-if ing && t >= g.t0 + g.T_min && t >= E.tu + g.T_upd
+if ing && (~isfield(g, 'gust_update') || g.gust_update) && t >= g.t0 + g.T_min && t >= E.tu + g.T_upd
     E.tu = t;
     [s, ab] = e1g_gust(E.T, E.U, E.A - E.sb/E.ns, E.sv/E.ns, E.g);
     E.abst = ab;

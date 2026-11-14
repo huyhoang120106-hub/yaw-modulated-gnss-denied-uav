@@ -637,10 +637,13 @@ if isfield(opt, 'env') && ~isempty(opt.env)
                                     % phase) flies the vehicle; the main filter E0 is passive
                 assert(any([C.bank.mix]), 'wpn_simulate:env', 'main khgm: khgm and its khg* components in the bank');
                 C.main_mix = true;
-            case 'e1g'              % stage G3: the new estimator E1g (bank member 'e1g', flown from take-off)
-                                    % flies the vehicle; the main filter E0 is passive
-                C.main_bank = find(strcmp({C.bank.name}, 'e1g'), 1);
-                assert(~isempty(C.main_bank), 'wpn_simulate:env', 'main e1g: e1g in the bank');
+            case {'e1g', 'e0c', 'kdc'}   % stage G3 / G3b: that bank member (flown from take-off) flies the
+                                    % vehicle; the main filter E0 is passive
+                C.main_bank = find(strcmp({C.bank.name}, opt.env.main), 1);
+                assert(~isempty(C.main_bank), 'wpn_simulate:env', 'main %s: %s in the bank', opt.env.main, opt.env.main);
+            case 'khgc'             % stage G3b: the khgm+ mixture flies the vehicle (as khgm)
+                assert(any([C.bank.mix]), 'wpn_simulate:env', 'main khgc: khgc and its khc* components in the bank');
+                C.main_mix = true;
             case 'cons15'           % fixed drag x 1.5 (the controller's drag model follows the filter's)
                 assert(~any([C.bank.same]), 'wpn_simulate:env', 'main cons15: no bank member copied from the main filter');
                 kp = C.o.keep;
@@ -874,6 +877,7 @@ for k = S.k + 1:k_end
         emc = S.bank(C.main_bank).e1.em;   % stage DR: E1g flies on its own (calibrated) drag model
     end
     emc.drag.D2 = emc.drag.D2*diag(xh(22:23));
+    emc.drag.D1 = emc.drag.D1*diag(xh(22:23));   % stage G3b: the drag scale also scales a linear term (E0: D1 = 0)
     switch method
         case {'N2', 'N3'}
             [w_cmd, th] = wpn_controller(xh, ref, C.cm, emc, struct('mode', 'ekf'), zeros(2, 1));
@@ -992,8 +996,17 @@ for k = S.k + 1:k_end
         if C.bank(ib).e1
             % stage E1a: E1g (requirement 5 before the step, block 2 after it; drag scale as kdall)
             [S.bank(ib).e1, obR] = e1g_pre(S.bank(ib).e1, acc);
-            [S.bank(ib).x, S.bank(ib).P] = wps_ekf_step_aug(S.bank(ib).x, S.bank(ib).P, gyro, acc, mag, zg, ...
-                S.bank(ib).e1.em, obR);
+            if C.bank(ib).gm
+                % stage G3b: khgm+ component, its log-likelihood summed up to detection (as khgm)
+                [S.bank(ib).x, S.bank(ib).P, ~, ~, ll] = env_ekf_step_nis(S.bank(ib).x, S.bank(ib).P, gyro, ...
+                    acc, mag, zg, S.bank(ib).e1.em, obR);
+                if k <= C.k_det
+                    S.bank(ib).ll = S.bank(ib).ll + ll;
+                end
+            else
+                [S.bank(ib).x, S.bank(ib).P] = wps_ekf_step_aug(S.bank(ib).x, S.bank(ib).P, gyro, acc, mag, zg, ...
+                    S.bank(ib).e1.em, obR);
+            end
             S.bank(ib).e1 = e1g_post(S.bank(ib).e1, S.bank(ib).x, acc, S.zv, k, C.k_loss, ge, dt, ...
                 C.bank(ib).em.gust_tau);
             if S.bank(ib).e1.cal_new
@@ -2011,6 +2024,33 @@ switch name
         ob.e1 = opt.env.e1;
         ob.e1.a_n = exp(-em.dt/ob.e1.tau_n);
         ob.e1.s_nom2 = ob.e1.acc_nd^2/em.dt;   % nominal per-sample white variance (datasheet)
+    case {'e0c', 'kdc', 'khc025', 'khc05', 'khc1', 'khc2', 'khc4'}
+        % stage G3b, the competitors as a PX4 user would set them up (decisions.md 2026-11-14): E0-std with
+        % the same drag calibration as E1g (E1G_DRAGFIT on the figure-eight, as EKF2_BCOEF from a log) and
+        % the same accelerometer noise awareness (E1G_PRE, as a tuned EKF2_ACC_NOISE); NO gust measurement
+        % (the gust model stays nominal). e0c = E0+; kdc = kdall+ (drag scale estimated over the whole
+        % flight, from the calibrated value); khc* = khgm+ components (gust-state intensity x f, drag scale
+        % held, innovation log-likelihood summed up to detection; mixture 'khgc')
+        assert(isfield(opt, 'gnss_vel') && opt.gnss_vel && isfield(opt.env, 'e1') && ~isempty(opt.env.e1), ...
+            'wpn_simulate:env', '%s needs opt.gnss_vel and opt.env.e1 (E1G_PARAMS)', name);
+        if strncmp(name, 'khc', 3)
+            f = str2double(strrep(name(4:end), '0', '0.'));   % khc025 -> 0.25, ..., khc4 -> 4
+            emb.gust_sigma = em.gust_sigma*f;
+            [~, s_g] = gauss_markov_coeffs(em.dt, em.gust_tau, emb.gust_sigma);
+            emb.Qd(15:16, 15:16) = s_g^2*eye(2);
+            ob = wps_ekf_consts_aug(emb, struct('qc', 0, 'mag3', false), opt.e0_aug);
+            ob.keep = o.keep;
+            ob.gm_f = f;
+        end
+        if strcmp(name, 'kdc')
+            ob.keep(opt.e0_consider) = 1;
+        end
+        ob.e1 = opt.env.e1;
+        ob.e1.gust_update = false;
+        ob.e1.a_n = exp(-em.dt/ob.e1.tau_n);
+        ob.e1.s_nom2 = ob.e1.acc_nd^2/em.dt;
+    case 'khgc'                     % stage G3b: khgm+ = mixture of the khc* components (as khgm)
+        post = 'mix';
     case 'kdhold'                   % ENV-E: estimated while GNSS is available (as kdall), held from detection on
         ob.keep(opt.e0_consider) = 1;
         post = 'kdhold';

@@ -52,12 +52,13 @@ sn = sin(x(7));
 R = [cp, -sn; sn, cp];
 vr = R.'*(x(3:4) - x(13:14) - x(15:16));
 D2k = dm.D2.*[x(22), x(23)];
+D1k = dm.D1.*[x(22), x(23)];   % stage G3b: the drag scale also scales a calibrated linear term (E0: D1 = 0, unchanged)
 nv = sqrt(vr.'*vr);
-fd = -(dm.d0 + dm.D1*vr + nv*(D2k*vr));
+fd = -(dm.d0 + D1k*vr + nv*(D2k*vr));
 if nv > em.jac_floor
-    A = -(dm.D1 + D2k*(nv*o.I2 + (vr*vr.')/nv));
+    A = -(D1k + D2k*(nv*o.I2 + (vr*vr.')/nv));
 else
-    A = -dm.D1;
+    A = -D1k;
 end
 M = R*A*R.'/m;
 RS = [R(:, 2), -R(:, 1)];
@@ -65,7 +66,7 @@ Phi = o.Phi0;
 Phi(3:4, 3:4) = o.I2 + M*dt;
 Phi(3:4, 7) = (R*([-fd(2); fd(1)] - A*[-vr(2); vr(1)])/m)*dt;
 Phi(3:4, 13:16) = [-M, -M]*dt;
-Phi(3:4, 22:23) = (R*(-nv*dm.D2.*[vr(1), vr(2)])/m)*dt;
+Phi(3:4, 22:23) = (R*(-(dm.D1 + nv*dm.D2).*[vr(1), vr(2)])/m)*dt;
 Phi(5:6, 7) = (-R*wxy)*dt;
 Phi(5:6, 10:12) = [-RS, RS*c2]*dt;
 Phi(5:6, 20:21) = (-RS*r)*dt;
@@ -92,16 +93,17 @@ sn = sin(x(7));
 R = [cp, -sn; sn, cp];
 vr = R.'*(x(3:4) - x(13:14) - x(15:16));
 D2k = dm.D2.*[x(22), x(23)];
+D1k = dm.D1.*[x(22), x(23)];   % stage G3b: the drag scale also scales a calibrated linear term (E0: D1 = 0, unchanged)
 nv = sqrt(vr.'*vr);
-fd = -(dm.d0 + dm.D1*vr + nv*(D2k*vr));
+fd = -(dm.d0 + D1k*vr + nv*(D2k*vr));
 if nv > em.jac_floor
-    A = -(dm.D1 + D2k*(nv*o.I2 + (vr*vr.')/nv));
+    A = -(D1k + D2k*(nv*o.I2 + (vr*vr.')/nv));
 else
-    A = -dm.D1;
+    A = -D1k;
 end
 G = A*R.'/m;
 H = o.Ham0;
-H(1:2, [3 4 7 13 14 15 16 22 23]) = [G, -A*[-vr(2); vr(1)]/m, -G, -G, -nv*dm.D2.*[vr(1), vr(2)]/m];
+H(1:2, [3 4 7 13 14 15 16 22 23]) = [G, -A*[-vr(2); vr(1)]/m, -G, -G, -(dm.D1 + nv*dm.D2).*[vr(1), vr(2)]/m];
 fm = fd/m;
 H(1:2, o.ix_sa) = [fm(1), fm(2), 0, 0; 0, 0, fm(1), fm(2)];
 if o.mag3
