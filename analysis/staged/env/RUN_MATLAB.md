@@ -197,4 +197,16 @@ Send back what it prints.
 
 ## 11. Stage G3d (each competitor as its source; `G3d_criteria.md`)
 
-**PENDING: a pilot is running here first. Do not run until this section says so.**
+1500 flights (6 cells × 5 flyers × 50 seeds). Plan for an overnight run. Resumable.
+
+Inside MATLAB, from the repository root (`E:\Q1`):
+```
+!git pull
+addpath('checks'); add_project_paths; results = runtests({'tests/test_e1g.m', 'tests/test_e1g_dragfit.m'})
+delete(gcp('nocreate')); parpool('Processes', 8); env_matlab_run('g3d')
+```
+When it has finished (`numel(dir('results/env/g3d_*.mat'))` is 1500):
+```
+diary('G3d_summary_output.txt'); env_matlab_run('summaryg3d'); diary off
+```
+Send back what it prints.

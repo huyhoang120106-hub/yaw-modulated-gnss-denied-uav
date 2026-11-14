@@ -1,8 +1,6 @@
 # G3d criteria: E1g against the competitors, each exactly as its source defines it
 
-**STATUS: pilot running on pilot seeds; not final, do not run G3d yet.**
-
-To be committed as final with the code before any G3d flight, after a pilot on pilot seeds (below). The user set the principle on 2026-11-14:
+Committed as final with the code before any G3d flight, after a pilot on pilot seeds (below). The user set the principle on 2026-11-14:
 
 > each competitor runs its own algorithm as its paper or manual does; ours runs ours; then all are compared on the same new set of flights.
 
@@ -65,4 +63,15 @@ A FAIL is reported with hypotheses only.
 - losses of control;
 - the summary on real files.
 
-**Nothing in this file or the code was changed after the pilot**, except as recorded under "Pilot findings" below, if any.
+**Nothing in this file or the code was changed after the pilot.**
+
+### Pilot findings (development; `G3d_pilot.txt`)
+
+| finding | detail |
+|---|---|
+| every estimator flies | E0, A2, E1g and E0+noise never lost control |
+| calibration form | linear in most flights, quadratic in a few |
+| **kdall (as published)** | its free drag scale **collapses to about 0 (−0.02 … 0.17) during the GNSS phase in all 8 flights**; it then lost control 7–14 s after the loss in 5 of 8. This is the published method's behaviour here (constant parameter states, no bound, default noise), not a coding fault. The scale moves only through the filter's updates, and the code path is the one that ENV1b / ENV1d exercised. It counts as is, under the rule above |
+| **A2** (no wind model) | fails within a few metres in moderate wind (median L*_20 1 m), as expected for a still-air method |
+| E1g and E0+noise | the longest safe distances in the pilot; the ablation suggests both new parts contribute |
+| `g3d_summary` | runs on the real files; it gives an HL ratio only from 5 pairs, so the 4-seed pilot prints NaN |
