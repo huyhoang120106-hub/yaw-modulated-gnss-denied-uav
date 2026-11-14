@@ -1,5 +1,7 @@
 # G3b criteria: does E1g fly farther without GNSS than the competitors, set up as a PX4 user would?
 
+**WITHDRAWN by the user on 2026-11-14, before any G3b result** ("sao lại cho mượn … bộ của nó không có sao lại thêm vào"). The competitors must be compared exactly as they are, without E1g's calibration and noise awareness. It is replaced by G3c (`G3c_criteria.md`). The `e0c` / `kdc` / `khc*` code stays, unused.
+
 Committed with the code before any G3b flight. The user asked for this step on 2026-11-14 ("làm đi"). It replaces the withdrawn G3: real vibration (RV1–RV1c), realistic drag (DR), and fair competitors. The gate and its threshold are those of `E1_gates.md` G3, unchanged.
 
 ## Flying estimators (`env_member`; each flies its own flight; E0-std passive)

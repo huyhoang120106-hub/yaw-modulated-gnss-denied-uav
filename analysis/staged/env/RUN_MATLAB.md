@@ -160,6 +160,8 @@ Send back what it prints.
 
 ## 9. Stage G3b (fair comparison in closed loop; `G3b_criteria.md`)
 
+**WITHDRAWN (2026-11-14): do not run.** If it was started, stop it (Ctrl+C, then `delete(gcp('nocreate'))`). Its files will not be used. See section 10.
+
 1200 flights (6 cells × 4 flying estimators × 50 seeds). This is the longest run so far: the khgm+ flights carry 6 filters. Plan for an overnight run. Resumable.
 
 Inside MATLAB, from the repository root (`E:\Q1`):
@@ -171,5 +173,23 @@ delete(gcp('nocreate')); parpool('Processes', 8); env_matlab_run('g3b')
 When it has finished (`numel(dir('results/env/g3b_*.mat'))` is 1200):
 ```
 diary('G3b_summary_output.txt'); env_matlab_run('summaryg3b'); diary off
+```
+Send back what it prints.
+
+## 10. Stage G3c (E1g against the competitors exactly as they are; `G3c_criteria.md`)
+
+**PENDING: do not run yet.** The criteria are a draft until the user decides two points.
+
+1200 flights (6 cells × 4 flying estimators × 50 seeds). The khgm flights carry 6 filters. Plan for an overnight run. Resumable.
+
+Inside MATLAB, from the repository root (`E:\Q1`):
+```
+!git pull
+addpath('checks'); add_project_paths; results = runtests({'tests/test_e1g.m', 'tests/test_e1g_dragfit.m'})
+delete(gcp('nocreate')); parpool('Processes', 8); env_matlab_run('g3c')
+```
+When it has finished (`numel(dir('results/env/g3c_*.mat'))` is 1200):
+```
+diary('G3c_summary_output.txt'); env_matlab_run('summaryg3c'); diary off
 ```
 Send back what it prints.

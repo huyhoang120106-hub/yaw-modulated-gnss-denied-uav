@@ -233,3 +233,9 @@ optimistic.** B1 first repeats A1e with the linear filter given E0's drag coeffi
   - kdall+ learns its drag scale from the calibrated value, as published.
 - E1g differs from E0+ only in the measured gust model.
 - Seeds 92133–92182 (the withdrawn G3's, never read) are reused: they are the last 50 dev seeds.
+
+## 2026-11-14: G3b withdrawn, G3c instead (user)
+
+- **User:** the competitors must not borrow E1g's parts ("sao lại cho mượn … bộ của nó không có sao lại thêm vào").
+- **G3c:** E1g, complete, against E0, kdall and khgm exactly as they are (PX4 as shipped; as published). G3b was withdrawn before any result.
+- The per-part analysis (which of E1g's parts gives the gain) is left for later, if a reviewer asks.
