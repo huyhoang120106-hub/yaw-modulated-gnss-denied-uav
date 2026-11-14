@@ -39,6 +39,28 @@ Why both maps: the cluster map says **where** the vehicle is (with what certaint
 | P6 | **official test in 3D**: test seeds 93201–93400, frozen test days, N = 200, criteria frozen first | 3D |
 | P7 | paper | |
 
+## 4b. Where the comparison with other algorithms happens (proposed 2026-11-14; to confirm with the user)
+
+**Level 1: the estimator alone.** Each algorithm flies its own flight, with the same seed, wind and vibration, and we measure its safe distance L*_W.
+- In 2D: G3 (now).
+- In 3D: 3D-b, and in P6 for the reported numbers.
+- Question answered: how much farther does E1g fly than E0 (PX4-style), kdall (published, learns the drag scale) and khgm, before it is outside the corridor?
+
+**Level 2: the whole chain (②–④).** Each competitor gets **its own** cluster map, safety map and return rule, built the same way from its own flights. That is the fair version: a map built for E1g says nothing about E0. On the same test flights, measure:
+- the mission outcome: back inside GNSS before a violation, or not;
+- the distance reached before turning back;
+- false "safe" (it believed it was safe when it was not) and wasted range (it turned back much earlier than needed).
+
+Question answered: with its own maps, which system gets farther **and** comes back safely more often?
+
+**Baselines without the maps:**
+- one fixed safe time for all winds (no cluster map);
+- the estimator's own covariance alone (no safety map).
+
+These show what the maps add, separately from the estimator.
+
+All reported comparisons (both levels) come from the 3D official test (P6, N = 200, test seeds and days).
+
 ## 5. Decided (kept)
 
 - E0-std frozen (87b4e69). The new estimator is E1g, in its own files.
