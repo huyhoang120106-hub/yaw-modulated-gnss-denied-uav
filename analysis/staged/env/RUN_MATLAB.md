@@ -107,3 +107,19 @@ When it has finished (`numel(dir('results/env/e1a_*.mat'))` is 728):
 diary('E1a_summary_output.txt'); env_matlab_run('summarye1a'); diary off
 ```
 Send back `E1a_summary_output.txt`.
+
+## 6. Stage G3 (closed loop: does E1g fly farther without GNSS?; `G3_criteria.md`)
+
+1200 flights (6 cells × 4 flying estimators × 50 seeds). The khgm flights carry 6 filters and are the slowest. Expect about 3–5× the G1 run time. Resumable.
+
+Inside MATLAB, from the repository root (`E:\Q1`):
+```
+!git pull
+addpath('checks'); add_project_paths; results = runtests({'tests/test_e1g.m'})
+addpath('experiments/p2'); parpool('Processes', 8); env_matlab_run('g3')
+```
+When it has finished (`numel(dir('results/env/g3_*.mat'))` is 1200):
+```
+diary('G3_summary_output.txt'); env_matlab_run('summaryg3'); diary off
+```
+Send back `G3_summary_output.txt`.

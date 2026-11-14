@@ -408,6 +408,7 @@ C.duration = p.outage.duration;
 C.kd_release = isfield(opt, 'kd_release') && opt.kd_release;   % stage E3 (E0-kd, WPN_E0_KD)
 C.kd_hold = false;                  % stage ENV-E (main 'kdhold'): drag scale held from detection on
 C.main_mix = false;                 % stage ENV-G (main 'khgm'): the controller flies on the khgm mixture mean
+C.main_bank = 0;                    % stage G3 (main 'e1g'): index of the bank member that flies the vehicle (0: none)
 C.kd_ix = [];
 if C.kd_release
     C.kd_ix = opt.e0_consider;
@@ -621,6 +622,10 @@ if isfield(opt, 'env') && ~isempty(opt.env)
                                     % phase) flies the vehicle; the main filter E0 is passive
                 assert(any([C.bank.mix]), 'wpn_simulate:env', 'main khgm: khgm and its khg* components in the bank');
                 C.main_mix = true;
+            case 'e1g'              % stage G3: the new estimator E1g (bank member 'e1g', flown from take-off)
+                                    % flies the vehicle; the main filter E0 is passive
+                C.main_bank = find(strcmp({C.bank.name}, 'e1g'), 1);
+                assert(~isempty(C.main_bank), 'wpn_simulate:env', 'main e1g: e1g in the bank');
             case 'cons15'           % fixed drag x 1.5 (the controller's drag model follows the filter's)
                 assert(~any([C.bank.same]), 'wpn_simulate:env', 'main cons15: no bank member copied from the main filter');
                 kp = C.o.keep;
@@ -834,6 +839,9 @@ for k = S.k + 1:k_end
         % stage ENV-G: the controller flies on the khgm mixture mean (weights: running GNSS-phase
         % likelihood up to detection, frozen after; ENV_MIX_MEAN)
         xh = env_mix_mean(S, C, k);
+    end
+    if C.main_bank > 0
+        xh = S.bank(C.main_bank).x;  % stage G3: E1g flies the vehicle
     end
     if C.lin.on && C.lin.ctrl && S.lin.on
         xh = lin_full(S, C, t0);    % stage A1e: the linear filter feeds the controller
@@ -1077,7 +1085,7 @@ for k = S.k + 1:k_end
                 else
                     ev(2*ib + (1:2)) = xb(1:2) - S.xt(1:2);   % ENV1c: error vector and position covariance
                     Pl(3*ib + (1:3)) = [Pb(1, 1); Pb(1, 2); Pb(2, 2)];
-                    if eb(ib + 1) > C.env.e_stop && ~(C.env.mix && C.bank(ib).gm)
+                    if eb(ib + 1) > C.env.e_stop && ~(C.env.mix && C.bank(ib).gm) && ib ~= C.main_bank
                         S.bank(ib).out = true;   % last logged value is the first beyond e_stop
                     end
                 end
