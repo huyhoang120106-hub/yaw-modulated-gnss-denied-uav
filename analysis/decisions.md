@@ -182,3 +182,17 @@ optimistic.** B1 first repeats A1e with the linear filter given E0's drag coeffi
 
 - The user stopped G3 before any result: its vibration levels (0.15 / 0.85 m/s² per sample) are not those of real vehicles (RV1: median 2.7 m/s²).
 - Order: (1) RV1b, healthy vehicles by PX4's own criteria and their noise distribution; (2) the gust measurement improved for that noise, with new criteria and seeds.
+
+## 2026-11-14: vibration levels for the next stages (user, after RV1b)
+
+- **User:** keep 0.15 and 0.85 m/s² as normal vehicles, add one level for a vehicle with a slight problem, and do not study damaged or badly vibrating vehicles ("đừng xét máy hỏng hay vấn đề nặng … phí thời gian").
+- **Levels** (per-sample white noise at the filter rate):
+
+  | level | vehicle |
+  |---|---|
+  | 0.15, 0.85 m/s² | normal |
+  | **2.2 m/s²** | borderline: the upper end of the real Pixhawk 4 vehicles that pass PX4's own vibration rules (RV1b: healthy max 2.16, median 1.1) |
+
+  Above 2.2 m/s² is **out of scope**: every such vehicle in RV1b fails PX4's raw-acceleration rule or clips. 2.8 m/s² is no longer used.
+- RV1b's INSUFFICIENT stands as reported. The user chose not to extend the sample: the levels above are read from the 11 healthy vehicles.
+- Added as `n.vib` entry 7 (`wpn_params`) and model `vp220` (`env_run`). Existing entries are unchanged.

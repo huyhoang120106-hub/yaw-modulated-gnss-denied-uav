@@ -117,8 +117,8 @@ for j = part:nparts:size(J, 1)
                                         % (entry 2, 15 m/s^2); TI-2's 'vib1' flights used entry 1 = off (bug)
         case 'vib2'
             opt.vib = 3;                % stage TI-2V: second non-zero level (entry 3, 30 m/s^2, peak limit)
-        case {'vp015', 'vp085', 'vp280'}
-            opt.vib = find(strcmp(c.model, {'vp015', 'vp085', 'vp280'})) + 3;   % stage TI-2V: post-filter
+        case {'vp015', 'vp085', 'vp280', 'vp220'}
+            opt.vib = find(strcmp(c.model, {'vp015', 'vp085', 'vp280', 'vp220'})) + 3;   % vp220: entry 7 (RV1b)   % stage TI-2V: post-filter
                                         % vibration from real PX4 logs (B2a), n.vib entries 4-6: 0.15 / 0.85 / 2.8 m/s^2
         otherwise
             error('env_run:model', 'unknown model %s', c.model);
