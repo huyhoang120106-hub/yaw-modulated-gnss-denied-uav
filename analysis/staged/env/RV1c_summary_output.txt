@@ -1,0 +1,3 @@
+RV1c: Pixhawk 4 vehicles, RV1b (40) + RV1c (new); health by PX4 rules (H1 raw acceleration, H2 clipping)
+vehicles 80: healthy 14, not healthy / not evaluable 66
+DECISION RV1c: INSUFFICIENT (14 healthy < 15)
