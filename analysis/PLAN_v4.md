@@ -84,7 +84,7 @@ All reported comparisons (both levels) come from the 3D official test (P6, N = 2
    - E1g's drag form is one identifiable effective form (check 3). It is calibrated by the **same batch fit as on real logs**, run on the simulated GNSS phase (check 1). The calibration error then comes from the method, not from an assumed ±15 %.
    - The 2D stages already run (G1b, G3) keep their committed setting and are not re-labelled.
 3. **E1g's drag form on real logs (P5a).** The form E1g uses must be the form that is calibrated: one effective form, chosen in the P5a criteria by holdout error, since B2a found the mixed form not identifiable. It must not be a form the logs cannot pin down.
-4. **Vibration (P5b).** E1g's own accelerometer white-noise estimate on real logs should fall in the 0.15–0.85 m/s² range used in simulation (B2a). If it does not, the simulated levels are revised before the 3D safety map.
+4. **Vibration (RV1, now; user 2026-11-14: healthy vehicles only).** E1g's own accelerometer white-noise estimate on real logs should fall in the 0.15–0.85 m/s² range used in simulation (B2a). If it does not, the simulated levels are revised before the 3D safety map.
 5. **Mass or configuration change.** The safety map and k_d hold for one configuration. A change means re-calibration, and it is stated as a limit of use.
 
 ## 5. Decided (kept)
@@ -92,7 +92,7 @@ All reported comparisons (both levels) come from the 3D official test (P6, N = 2
 - E0-std frozen (87b4e69). The new estimator is E1g, in its own files.
 - Drag scale from calibration and held, as PX4 EKF2_BCOEF (2026-11-13). Learning it in flight (kdall) is a competitor and a reported flaw: it drifts on a straight path and loses control in closed loop.
 - No-turbulence winds are out of scope (2026-11-13).
-- Vibration: post-filter levels of real PX4 logs (B2a), 0.15–0.85 m/s². 2.8 m/s² is an outlier, reported only.
+- Vibration: the sensor noise of a **normal, well-maintained** vehicle (user, 2026-11-14). Levels are the post-filter levels of real PX4 logs (B2a), 0.15–0.85 m/s², to be confirmed or revised by RV1 on the healthy subset. 2.8 m/s² is reported only. Damaged vehicles are out of scope (a limit of use). E1g's own noise estimate flags "outside the validated envelope".
 - Thresholds are tied to the mission corridor W = 20 / 50 m (`E1_gates.md`).
 
 ## 6. Chosen (user, 2026-11-14: "cũng được", after the proposal)

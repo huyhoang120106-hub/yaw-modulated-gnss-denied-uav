@@ -168,3 +168,12 @@ optimistic.** B1 first repeats A1e with the linear filter given E0's drag coeffi
 
   This replaces the user decision of 2026-10-13 (CB quadratic truth) for those stages. The stages already run keep their committed setting.
 - Consistency check 4 (vibration level of real Pixhawk 4 vehicles) runs now as stage RV1 (`RV1_criteria.md`).
+
+## 2026-11-14: vibration scope = healthy vehicles (user)
+
+- **User:** "rung kiểu là nhiễu thôi … máy bay bình thường, cánh quạt ổn, thì rung khá là ít; đừng làm cho rung nhiều kiểu máy bị hỏng cánh, bất hợp lý". Vibration is modelled as the sensor noise of a **normal, well-maintained** vehicle. Damaged vehicles (bad propellers, loose mounts) are **out of scope**: they should not fly a GNSS-denied mission. That is stated as a limit of use.
+- Consequences:
+  - core vibration levels stay those of normal vehicles (0.15–0.85 m/s², B2a);
+  - 2.8 m/s² stays a reported-only case, never a gate;
+  - RV1 keeps its committed rule. If it says REVISE, the "healthy" subset of the real logs is defined by **PX4's own logged health indicators** (accelerometer clipping, PX4 vibration metrics; thresholds sourced from the PX4 documentation in that stage's criteria, written before use), not by a threshold chosen after seeing the numbers. The simulated levels are then drawn from the healthy subset only.
+- E1g's own noise estimate gives a simple in-flight health flag: above the validated level, it reports "outside the validated envelope" instead of a safe range. This is a safety feature, not a test focus.
