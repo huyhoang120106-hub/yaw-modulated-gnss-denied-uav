@@ -136,3 +136,14 @@ optimistic.** B1 first repeats A1e with the linear filter given E0's drag coeffi
   PLAN_v3 did not contain this chain. `analysis/PLAN_v4.md` now does, and is the governing plan; `CLAUDE.md` points to it.
 - **Official results come from the 3D 6-DoF simulator** (B3a plant + E1g ported onto E0-3D), as the user asked: "kết quả của 3D đưa vào mới phù hợp thực tế hơn". 2D is development only, and no 2D number is reported as a paper result. The safety map is built in 3D.
 - G3 (2D, running) is kept as a development gate: it decides whether E1g is worth porting to 3D as designed.
+
+## 2026-11-14: plan v4 choices; real data = PX4 Flight Review only (user)
+
+- The user accepted the proposed choices ("cũng được"):
+  - comparison at both levels, with the main claim on the whole chain;
+  - cluster map by gust × mean wind with a measurement-based probability, checked for calibration;
+  - safety map in distance at the 95 % level, built in 3D;
+  - return when out + back + turn margin reaches the mixture's 95 % safe distance.
+
+  Recorded in `PLAN_v4.md` Section 6.
+- **Real flight data: PX4 Flight Review only.** The user has no vehicle to fly and cannot reach the INSANE dataset. P5 replays E1g on FMU-v5 logs with GNSS hidden from a random time; the truth is the logged GNSS, with an RTK subset.

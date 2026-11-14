@@ -69,19 +69,44 @@ All reported comparisons (both levels) come from the 3D official test (P6, N = 2
 - Vibration: post-filter levels of real PX4 logs (B2a), 0.15–0.85 m/s². 2.8 m/s² is an outlier, reported only.
 - Thresholds are tied to the mission corridor W = 20 / 50 m (`E1_gates.md`).
 
-## 6. Open points (to be decided with the user before the stage that needs them)
+## 6. Chosen (user, 2026-11-14: "cũng được", after the proposal)
 
-- Cluster map:
-  - the classes (by gust intensity only, or gust × mean wind relative to the path);
-  - how many classes;
-  - the features (ŝ, mean wind, vibration level);
-  - how the probability is formed (the measurement's sampling uncertainty, or a classifier calibrated on held-out flights).
-- Safety map:
-  - time or distance;
-  - which quantile ("safe" = 95 %?);
-  - per W.
-- Return rule:
-  - the margin for the way back, and the turn itself;
-  - how it combines the class probabilities;
-  - what "success" means (back inside GNSS before a violation).
+**Comparison**
+- Both levels of Section 4b. The paper's main claim rests on level 2, the whole chain with each competitor given its own maps.
+- Level 1 is the supporting evidence.
+- The two no-map baselines are kept.
+
+**② Cluster map**
+- Classes: gust intensity × mean wind along the path (head / tail), about 3 × 3. Boundaries come from the distribution of the measured winds (MoTUS, WFIP2).
+- Probability: from the measurement's own uncertainty (number of fixes, spread of the estimate), checked for calibration on held-out flights ("85 %" must be right about 85 % of the time).
+
+**③ Safety map**
+- Measured in distance, with the time at the path speed given beside it.
+- "Safe" = the 95 % level: at most 5 % of flights exceed it, as G4.
+- Built in 3D, with E1g, for the platform simulated.
+
+**④ Return rule**
+- Turn back when out + back + a turn margin reaches the 95 % safe distance of the **probability-weighted mixture** of classes. A less certain class therefore turns back sooner.
+- The turn margin is measured in 3D.
+- Success = back inside GNSS with no corridor violation at any time.
+
+**Real data (P5)**
+- **PX4 Flight Review only.** Public, CC-BY. FMU-v5 / Pixhawk 4 logs carry the platform's sensor suite. The download works from the session (as B2a).
+- **Not available:** the user has no vehicle to fly, and cannot reach the INSANE dataset (2026-11-14).
+- Method:
+  1. select moving steady segments of 60 s or more (about 65 of 130 FMU-v5 logs in the P1 survey);
+  2. split dev / test and freeze the test list before any run; exclude the P1 survey and B2a logs;
+  3. calibrate the drag scale from each log's GNSS phase (as PX4 EKF2_BCOEF; block ③ on real data);
+  4. hide GNSS from a random time, run E1g on the logged IMU, magnetometer and barometer, and compare with the logged GNSS.
+- Checks:
+  - ① the stability of the gust measurement between the two halves of a segment (there is no wind truth);
+  - ③ the honesty of the safe-distance prediction (false "safe" ≤ 5 %).
+- **Limits:**
+  - the truth is GNSS, at meter level, small against W/2 = 10–25 m; the 19 RTK logs give a cm-level subset;
+  - mass and drag of each vehicle are unknown (hence calibration per log);
+  - replay only: the logged vehicle was not flown by E1g, so ④ is tested in 3D only.
+
+## 7. Still open (decided with the user before the stage that needs them)
+
 - Whether a short realistic yaw manoeuvre stays as an option in the return (PLAN_ENV's Y1 / Y2 factors).
+- The exact class boundaries and numbers, fixed in the CM stage's criteria before any classification run.
