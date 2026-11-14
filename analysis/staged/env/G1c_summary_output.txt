@@ -1,0 +1,10 @@
+G1c: gust intensity of E1g at the loss (lag-1 statistic; E1g flying, E0 passive), dev seeds 92191-92198
+missing 0; infeasible 81; diverged before the loss 0
+(full per-cell table as printed on the user's MATLAB console, 2026-11-14; key lines below, complete table in G1c.md)
+core: 63 cells; PASS 59, FAIL 1, NOT MEASURABLE 0
+robust: 21 cells; PASS 20, FAIL 1, NOT MEASURABLE 0
+FAIL (core): dry02_v3_vp220
+NOT MEASURABLE (core): 
+FAIL (robust): strong_v5_sh08+vp085
+NOT FLOWN (all flights infeasible): strong_v8_vp015, strong_v8_vp085, strong_v8_vp220
+DECISION G1c: FAIL
