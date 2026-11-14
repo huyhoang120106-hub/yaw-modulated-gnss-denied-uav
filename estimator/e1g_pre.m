@@ -9,5 +9,7 @@ if all(isfinite(E.ap))
 end
 E.ap = acc;
 ob = E.oc;
-ob.Ram(1:2, 1:2) = E.oc.Ram(1:2, 1:2) + diag(max(E.dn - E.g.s_nom2, 0));
+if ~isfield(E.g, 'noise_adapt') || E.g.noise_adapt   % stage G3c: false = fixed (default) noise tuning
+    ob.Ram(1:2, 1:2) = E.oc.Ram(1:2, 1:2) + diag(max(E.dn - E.g.s_nom2, 0));
+end
 end

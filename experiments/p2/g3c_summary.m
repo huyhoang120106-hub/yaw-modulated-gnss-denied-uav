@@ -17,7 +17,8 @@ addpath(fullfile(root, 'checks'));
 H = conds(1).horizon;
 Wv = [20 50];                       % [m] CHECK: stage P2 corridor widths
 epsm = Wv/2;                        % [m] CHECK: violation = position error > W / 2 (P2)
-names = {'E0', 'kdall', 'khgm', 'E1g'};
+names = {'E0', 'kdall', 'khgm', 'E1g', 'E0+noise'};
+Lfloor = 1;                         % [m] CHECK: L* floor for the log ratio (a vehicle lost before the loss: L* = 0 -> 1 m)
 nc = numel(cells);
 ns = numel(seeds);
 nm = numel(mains);
@@ -48,8 +49,8 @@ for ic = 1:nc
             if isfinite(td)
                 DV(ic, is, im, 1 + (td >= 0)) = 1;
             end
-            j = 1;                      % the flying estimator's row: the main filter, or khgm / e1g in the bank
-            if any(strcmp(mains(im).name, {'khgm', 'e1g'}))
+            j = 1;                      % the flying estimator's row: the main filter (kdall), or a bank member
+            if ~strcmp(mains(im).name, 'kdall')
                 j = 1 + find(strcmp(Z.r.bank, mains(im).name), 1);
             end
             if isempty(e.t)
@@ -61,12 +62,15 @@ for ic = 1:nc
         end
     end
 end
-pre = any(DV(:, :, :, 1), 3);
+pre = false(nc, ns);                % G3c: a loss of control before the loss counts as L* = 0 for that estimator only
 fprintf('G3c: safe distance in closed loop (each flies its own flight; competitors as they are), dev seeds %d-%d, %d s branch\n', ...
     seeds(1), seeds(end), H);
-fprintf('missing files: %d; infeasible flights: %d; diverged before / after the loss: E0 %d / %d, kdall %d / %d, khgm %d / %d, E1g %d / %d; seeds left out (diverged before the loss): %d\n\n', ...
-    sum(Mi(:)), sum(In(:)), squeeze(sum(sum(DV(:, :, 1, :), 1), 2)), squeeze(sum(sum(DV(:, :, 2, :), 1), 2)), ...
-    squeeze(sum(sum(DV(:, :, 3, :), 1), 2)), squeeze(sum(sum(DV(:, :, 4, :), 1), 2)), sum(pre(:)));
+fprintf('missing files: %d; infeasible flights: %d\n', sum(Mi(:)), sum(In(:)));
+for m = 1:nm
+    fprintf('  %-9s lost control before / after the loss: %d / %d (L* = 0 / ends at that time)\n', names{m}, ...
+        sum(sum(DV(:, :, m, 1))), sum(sum(DV(:, :, m, 2))));
+end
+fprintf('\n');
 pass = false(nc, numel(Wv));
 for ic = 1:nc
     iscore = any(core == ic);
@@ -77,10 +81,10 @@ for ic = 1:nc
         Dq(pre(ic, :), :) = NaN;
         md = arrayfun(@(m) nmedian(Dq(:, m)), 1:nm);
         [~, ib] = max(md(1:3));
-        fprintf('  W %2d m: median L* [m] E0 %.0f, kdall %.0f, khgm %.0f, E1g %.0f; best competitor %s\n', Wv(q), ...
-            md, names{ib});
+        fprintf('  W %2d m: median L* [m] E0 %.0f, kdall %.0f, khgm %.0f, E1g %.0f; E0+noise %.0f; best competitor %s\n', ...
+            Wv(q), md, names{ib});
         for m = 1:3
-            R = hlr(Dq(:, 4), Dq(:, m), Tq(:, 4), Tq(:, m), H);
+            R = hlr(Dq(:, 4), Dq(:, m), Tq(:, 4), Tq(:, m), H, Lfloor);
             tagm = '';
             if m == ib
                 pass(ic, q) = R.lo > 1;
@@ -88,6 +92,10 @@ for ic = 1:nc
             end
             fprintf('    E1g / %-5s HL %.2f [%.2f, %.2f] (%d pairs)%s\n', names{m}, R.hl, R.lo, R.hi, R.n, tagm);
         end
+        R = hlr(Dq(:, 5), Dq(:, 1), Tq(:, 5), Tq(:, 1), H, Lfloor);
+        fprintf('    ablation: E0+noise / E0 HL %.2f [%.2f, %.2f]', R.hl, R.lo, R.hi);
+        R = hlr(Dq(:, 4), Dq(:, 5), Tq(:, 4), Tq(:, 5), H, Lfloor);
+        fprintf('; E1g / E0+noise HL %.2f [%.2f, %.2f] (reported only)\n', R.hl, R.lo, R.hi);
     end
 end
 ok = all(all(pass(core, :))) && sum(Mi(:)) == 0;
@@ -97,9 +105,12 @@ fprintf('DECISION G3c: %s\n', ifelse(ok, 'PASS', 'FAIL'));
 S = struct('tags', {tags}, 'names', {names}, 'D', D, 'T', T, 'DV', DV, 'pass', pass, 'decision', ifelse(ok, 'PASS', 'FAIL'));
 end
 
-function R = hlr(a, b, ta, tb, H)
-% Paired HL ratio a / b with 95 % CI (WSR_HL on log ratios); pairs censored at H in both left out.
-k = ~isnan(a) & ~isnan(b) & a > 0 & b > 0 & ~(ta >= H & tb >= H);
+function R = hlr(a, b, ta, tb, H, Lf)
+% Paired HL ratio a / b with 95 % CI (WSR_HL on log ratios); pairs censored at H in both left out; L* = 0
+% (lost before the loss) floored at 1 m (G3c).
+a(a < Lf) = Lf;                     % NaN (missing / infeasible) stays NaN: MAX would turn it into Lf
+b(b < Lf) = Lf;
+k = ~isnan(a) & ~isnan(b) & ~(ta >= H & tb >= H);
 lr = log(a(k)./b(k));
 R = struct('hl', NaN, 'lo', NaN, 'hi', NaN, 'n', sum(k));
 if R.n >= 5 && any(lr ~= 0)

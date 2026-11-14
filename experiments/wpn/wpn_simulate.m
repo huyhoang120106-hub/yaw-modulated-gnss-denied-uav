@@ -637,7 +637,7 @@ if isfield(opt, 'env') && ~isempty(opt.env)
                                     % phase) flies the vehicle; the main filter E0 is passive
                 assert(any([C.bank.mix]), 'wpn_simulate:env', 'main khgm: khgm and its khg* components in the bank');
                 C.main_mix = true;
-            case {'e1g', 'e0c', 'kdc'}   % stage G3 / G3b: that bank member (flown from take-off) flies the
+            case {'e1g', 'e0c', 'kdc', 'e0p'}   % stage G3 / G3b / G3c: that bank member (flown from take-off) flies the
                                     % vehicle; the main filter E0 is passive
                 C.main_bank = find(strcmp({C.bank.name}, opt.env.main), 1);
                 assert(~isempty(C.main_bank), 'wpn_simulate:env', 'main %s: %s in the bank', opt.env.main, opt.env.main);
@@ -2024,7 +2024,7 @@ switch name
         ob.e1 = opt.env.e1;
         ob.e1.a_n = exp(-em.dt/ob.e1.tau_n);
         ob.e1.s_nom2 = ob.e1.acc_nd^2/em.dt;   % nominal per-sample white variance (datasheet)
-    case {'e0c', 'kdc', 'khc025', 'khc05', 'khc1', 'khc2', 'khc4'}
+    case {'e0c', 'kdc', 'khc025', 'khc05', 'khc1', 'khc2', 'khc4', 'e0p'}
         % stage G3b, the competitors as a PX4 user would set them up (decisions.md 2026-11-14): E0-std with
         % the same drag calibration as E1g (E1G_DRAGFIT on the figure-eight, as EKF2_BCOEF from a log) and
         % the same accelerometer noise awareness (E1G_PRE, as a tuned EKF2_ACC_NOISE); NO gust measurement
@@ -2047,6 +2047,11 @@ switch name
         end
         ob.e1 = opt.env.e1;
         ob.e1.gust_update = false;
+        if strcmp(name, 'e0p')
+            % stage G3c: E0 as the PX4 manual says (drag calibrated from a log, EKF2_BCOEF / MCOEF), noise and
+            % gust parameters at their defaults: no noise awareness, no gust measurement
+            ob.e1.noise_adapt = false;
+        end
         ob.e1.a_n = exp(-em.dt/ob.e1.tau_n);
         ob.e1.s_nom2 = ob.e1.acc_nd^2/em.dt;
     case 'khgc'                     % stage G3b: khgm+ = mixture of the khc* components (as khgm)

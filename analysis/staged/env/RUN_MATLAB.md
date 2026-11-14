@@ -178,9 +178,8 @@ Send back what it prints.
 
 ## 10. Stage G3c (E1g against the competitors exactly as they are; `G3c_criteria.md`)
 
-**PENDING: do not run yet.** The criteria are a draft until the user decides two points.
 
-1200 flights (6 cells × 4 flying estimators × 50 seeds). The khgm flights carry 6 filters. Plan for an overnight run. Resumable.
+1500 flights (6 cells × 5 flyers × 50 seeds). The khgm flights carry 6 filters. Plan for an overnight run. Resumable.
 
 Inside MATLAB, from the repository root (`E:\Q1`):
 ```
@@ -188,7 +187,7 @@ Inside MATLAB, from the repository root (`E:\Q1`):
 addpath('checks'); add_project_paths; results = runtests({'tests/test_e1g.m', 'tests/test_e1g_dragfit.m'})
 delete(gcp('nocreate')); parpool('Processes', 8); env_matlab_run('g3c')
 ```
-When it has finished (`numel(dir('results/env/g3c_*.mat'))` is 1200):
+When it has finished (`numel(dir('results/env/g3c_*.mat'))` is 1500):
 ```
 diary('G3c_summary_output.txt'); env_matlab_run('summaryg3c'); diary off
 ```

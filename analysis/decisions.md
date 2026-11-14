@@ -239,3 +239,9 @@ optimistic.** B1 first repeats A1e with the linear filter given E0's drag coeffi
 - **User:** the competitors must not borrow E1g's parts ("sao lại cho mượn … bộ của nó không có sao lại thêm vào").
 - **G3c:** E1g, complete, against E0, kdall and khgm exactly as they are (PX4 as shipped; as published). G3b was withdrawn before any result.
 - The per-part analysis (which of E1g's parts gives the gain) is left for later, if a reviewer asks.
+
+## 2026-11-14: G3c final (user, "t nghĩ ổn")
+
+- **E0 as the PX4 manual says:** drag calibrated from a log; noise and gust parameters at defaults.
+- **A loss of control before the loss gives L* = 0 for that estimator only.**
+- **One ablation flyer, E0+noise** (E0 + E1g's noise awareness, no gust measurement), reported only. Through E0 → E0+noise → E1g it separates the gain of the two new parts in the same run ("cho mượn để test", without changing the decision).
