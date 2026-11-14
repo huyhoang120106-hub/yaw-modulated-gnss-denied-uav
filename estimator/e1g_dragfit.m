@@ -19,9 +19,12 @@ end
 ia = mod(floor((0:n - 1)/g.chunk), 2) == 0;
 ib = ~ia;
 forms = 'LQ';
-rh = NaN(1, 2);
-cs = NaN(2, 2, 2);
-for q = 1:2
+if isfield(g, 'forms') && ~isempty(g.forms)
+    forms = g.forms;                % stage G3d: A2 calibrates the linear form only
+end
+rh = NaN(1, numel(forms));
+cs = NaN(2, 2, numel(forms));
+for q = 1:numel(forms)
     [ca, ba, wa] = fitw(U(:, ia), PSI(ia), A(:, ia), forms(q), g);
     [cb, bb, wb] = fitw(U(:, ib), PSI(ib), A(:, ib), forms(q), g);
     ra = resid(U(:, ib), PSI(ib), A(:, ib), forms(q), wa, ca, ba);

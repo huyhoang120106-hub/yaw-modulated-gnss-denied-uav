@@ -637,7 +637,7 @@ if isfield(opt, 'env') && ~isempty(opt.env)
                                     % phase) flies the vehicle; the main filter E0 is passive
                 assert(any([C.bank.mix]), 'wpn_simulate:env', 'main khgm: khgm and its khg* components in the bank');
                 C.main_mix = true;
-            case {'e1g', 'e0c', 'kdc', 'e0p'}   % stage G3 / G3b / G3c: that bank member (flown from take-off) flies the
+            case {'e1g', 'e0c', 'kdc', 'e0p', 'kdv', 'linc'}   % stage G3 / G3b / G3c / G3d: that bank member (flown from take-off) flies the
                                     % vehicle; the main filter E0 is passive
                 C.main_bank = find(strcmp({C.bank.name}, opt.env.main), 1);
                 assert(~isempty(C.main_bank), 'wpn_simulate:env', 'main %s: %s in the bank', opt.env.main, opt.env.main);
@@ -1033,6 +1033,12 @@ for k = S.k + 1:k_end
                     S.bank(ib).P(ix, :) = 0;
                     S.bank(ib).P(:, ix) = 0;
                     S.bank(ib).P(ix, ix) = diag(cl.sig_rel.^2);
+                    gE = S.bank(ib).e1.g;
+                    if isfield(gE, 'kd_learn') && gE.kd_learn
+                        % stage G3d, kdall as published: from the prior on, the drag scale is a free state
+                        S.bank(ib).P(ix, ix) = gE.kd_sig0^2*eye(numel(ix));
+                        S.bank(ib).e1.oc.keep(ix) = 1;
+                    end
                 end
             end
             continue;
@@ -2024,7 +2030,7 @@ switch name
         ob.e1 = opt.env.e1;
         ob.e1.a_n = exp(-em.dt/ob.e1.tau_n);
         ob.e1.s_nom2 = ob.e1.acc_nd^2/em.dt;   % nominal per-sample white variance (datasheet)
-    case {'e0c', 'kdc', 'khc025', 'khc05', 'khc1', 'khc2', 'khc4', 'e0p'}
+    case {'e0c', 'kdc', 'khc025', 'khc05', 'khc1', 'khc2', 'khc4', 'e0p', 'kdv', 'linc'}
         % stage G3b, the competitors as a PX4 user would set them up (decisions.md 2026-11-14): E0-std with
         % the same drag calibration as E1g (E1G_DRAGFIT on the figure-eight, as EKF2_BCOEF from a log) and
         % the same accelerometer noise awareness (E1G_PRE, as a tuned EKF2_ACC_NOISE); NO gust measurement
@@ -2047,10 +2053,30 @@ switch name
         end
         ob.e1 = opt.env.e1;
         ob.e1.gust_update = false;
-        if strcmp(name, 'e0p')
-            % stage G3c: E0 as the PX4 manual says (drag calibrated from a log, EKF2_BCOEF / MCOEF), noise and
-            % gust parameters at their defaults: no noise awareness, no gust measurement
+        if any(strcmp(name, {'e0p', 'kdv', 'linc'}))
+            % stage G3c / G3d: the competitors as their sources define them; noise and gust parameters at their
+            % defaults (no noise awareness, no gust measurement). e0p = E0 as the PX4 manual says (drag
+            % calibrated from a log, EKF2_BCOEF / MCOEF)
             ob.e1.noise_adapt = false;
+        end
+        if strcmp(name, 'kdv')
+            % stage G3d: kdall as Khaghani & Skaloud, RAS 106 (2018) 152-164 (LIT_competitors.md): the drag
+            % parameters are filter states, constant (no process noise), starting from the identified value
+            % (here: the calibration, available at its time) with a 10 % (1 sigma) initial uncertainty,
+            % estimated from then on, no bound, no delay beyond the availability of the prior
+            ob.e1.kd_learn = true;
+            ob.e1.kd_sig0 = ob.e1.kdv_sig0;
+        end
+        if strcmp(name, 'linc')
+            % stage G3d: A2 as Abeywardena et al., IEEE RAM 20(4) 2013 / Leishman et al. 2014: a LINEAR drag
+            % coefficient calibrated offline and held constant, no wind model (wind states held at zero)
+            ob.e1.forms = 'L';
+            ob.keep(13:16) = 0;
+            ob.Qd(13:16, :) = 0;
+            ob.Qd(:, 13:16) = 0;
+            x0(13:16) = 0;
+            P0(13:16, :) = 0;
+            P0(:, 13:16) = 0;
         end
         ob.e1.a_n = exp(-em.dt/ob.e1.tau_n);
         ob.e1.s_nom2 = ob.e1.acc_nd^2/em.dt;

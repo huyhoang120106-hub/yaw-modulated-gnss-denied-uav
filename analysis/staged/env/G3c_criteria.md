@@ -1,5 +1,12 @@
 # G3c criteria: does E1g fly farther without GNSS than the existing estimators, exactly as they are?
 
+**WITHDRAWN on 2026-11-14 before any G3c flight.** Its competitor set mixed sources:
+- khgm is our own candidate, not a published method;
+- kdall did not follow its paper's initialisation;
+- E0 was calibrated while the others were not.
+
+Replaced by G3d (`G3d_criteria.md`), each competitor exactly as its source.
+
 Committed with the code before any G3c flight, after the user's decisions of 2026-11-14 ("t nghĩ ổn"):
 1. E0 as the PX4 manual says.
 2. A loss of control before the loss counts as L* = 0 for that estimator only.

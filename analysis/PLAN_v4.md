@@ -35,7 +35,7 @@ Why both maps: the cluster map says **where** the vehicle is (with what certaint
 | G5 | robustness: calibration ±15 %, drag-law shape, J ±30 %, crosswind, speeds, the 2.8 m/s² outlier | 2D dev |
 | CM | ② cluster map: classes, features, probability; tested on held-out flights | 2D dev, then 3D |
 | 3D-a | port E1g (blocks ①, noise-aware R) onto E0-3D; staged checks (B3b equivalents) | 3D |
-| 3D-b | G1b, G3, G4 repeated in 3D (the design confirmed in 6-DoF) | 3D |
+| 3D-b | G1b, G3, G4 repeated in 3D (the design confirmed in 6-DoF). **kdall becomes the full VDM of Khaghani & Skaloud 2018** (dynamic model driven by the rotor speeds, parameters and wind as states), as its paper (user 2026-11-14). Each 3D step is first flown as a pilot of moderate size to see the process before the large run (user) | 3D |
 | SM | ③ safety map built in 3D on calibration seeds 94001–94200 / calibration days | 3D |
 | RT | ④ return rule designed on dev seeds, then evaluated | 3D |
 | P5 | real PX4 logs: ① and the safe-distance prediction against the logged GNSS | real data |

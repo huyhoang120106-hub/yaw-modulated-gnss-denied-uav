@@ -19,5 +19,6 @@ e.wstep = 1;                        % [m/s] NUMERIC: wind grid step
 e.wtol = 1e-3;                      % [m/s] NUMERIC: FMINSEARCH tolerance on the wind
 e.maxfev = 400;                     % [-] NUMERIC: FMINSEARCH evaluations
 e.sig_floor_rel = 0.02;             % [-] NUMERIC: floor of the calibration's relative uncertainty
+e.kdv_sig0 = 0.10;                  % [-] SOURCE: Khaghani & Skaloud, RAS 106 (2018): initial parameter error 10 % (1 sigma) (stage G3d, kdall as published)
 e.acc_nd = p.imu.acc.noise_density; % [m/s^2/sqrt(Hz)] SOURCE: platform accelerometer noise density (datasheet; estimator's nominal)
 end

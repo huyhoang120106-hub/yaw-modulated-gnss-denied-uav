@@ -178,6 +178,8 @@ Send back what it prints.
 
 ## 10. Stage G3c (E1g against the competitors exactly as they are; `G3c_criteria.md`)
 
+**WITHDRAWN (2026-11-14): do not run.** See section 11 (G3d) once it is final.
+
 
 1500 flights (6 cells × 5 flyers × 50 seeds). The khgm flights carry 6 filters. Plan for an overnight run. Resumable.
 
@@ -192,3 +194,7 @@ When it has finished (`numel(dir('results/env/g3c_*.mat'))` is 1500):
 diary('G3c_summary_output.txt'); env_matlab_run('summaryg3c'); diary off
 ```
 Send back what it prints.
+
+## 11. Stage G3d (each competitor as its source; `G3d_criteria.md`)
+
+**PENDING: a pilot is running here first. Do not run until this section says so.**

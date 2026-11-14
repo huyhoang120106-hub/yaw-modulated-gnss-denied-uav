@@ -80,7 +80,7 @@ for j = part:nparts:size(J, 1)
     if isfield(c, 'bank') && ~isempty(c.bank)
         opt.env.bank = c.bank;      % stage ENV-D: per-cell bank (no member copied from a kdall main filter)
     end
-    if any(~cellfun(@isempty, regexp(opt.env.bank, '^(e1g|e0c|e0p|kdc|khc)', 'once')))   % E1g and the G3b competitors
+    if any(~cellfun(@isempty, regexp(opt.env.bank, '^(e1g|e0c|e0p|kdc|kdv|linc|khc)', 'once')))   % E1g and the G3b competitors
         opt.env.e1 = e1g_params(p, w);   % stage E1a: settings of the E1g bank member
         if isfield(c, 'e1est') && ~isempty(c.e1est)
             opt.env.e1.est = c.e1est;     % stage G1c: E1g's gust statistic ('lag1')

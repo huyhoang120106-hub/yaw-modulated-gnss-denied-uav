@@ -245,3 +245,13 @@ optimistic.** B1 first repeats A1e with the linear filter given E0's drag coeffi
 - **E0 as the PX4 manual says:** drag calibrated from a log; noise and gust parameters at defaults.
 - **A loss of control before the loss gives L* = 0 for that estimator only.**
 - **One ablation flyer, E0+noise** (E0 + E1g's noise awareness, no gust measurement), reported only. Through E0 → E0+noise → E1g it separates the gain of the two new parts in the same run ("cho mượn để test", without changing the decision).
+
+## 2026-11-14: competitor principle; G3c withdrawn, G3d (user)
+
+- **User:** each competitor runs its own algorithm as its paper or manual does; ours runs ours; all are compared on the same new flights. In 3D, kdall becomes the full VDM of its paper. Each large run is preceded by a pilot of moderate size.
+- **Competitors:**
+  - E0 as the PX4 manual (drag calibrated from a log; defaults otherwise);
+  - A2 as Abeywardena 2013 / Leishman 2014 (linear drag calibrated offline, no wind);
+  - kdall as Khaghani & Skaloud 2018 (constant parameter states from the identified prior, 10 % 1σ, free, no bound).
+- **khgm** is our own earlier candidate, so it is not a competitor.
+- **E0+noise** stays as a reported ablation.
