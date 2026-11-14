@@ -44,3 +44,7 @@ Also reported: the shares below 0.15, inside [0.15, 0.85], above 0.85 and above 
 - The airframes are mostly "Generic Quadcopter", so mass and size are unknown.
 - The statistic includes any real high-frequency motion, not only vibration. Over 5 ms that motion is small.
 - PX4's accelerometer filter (IMU_ACCEL_CUTOFF) correlates neighbouring samples, so the per-sample white variance reads below the total high-frequency variance. That is also what E1g would read on that vehicle, which is the point of the check.
+
+## Revision 1 (code only, before any log was downloaded)
+
+`rv1_measure.py` stopped while reading the Flight Review index, which is served gzip-compressed. It now reads the index as P1 and B2a do. No log had been downloaded, no number had been printed, and no rule changed.

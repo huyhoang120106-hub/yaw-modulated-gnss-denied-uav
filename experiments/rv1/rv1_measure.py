@@ -10,6 +10,7 @@ s): per horizontal body axis (sensor_combined, FRD x / y) the per-sample white v
 mean((a_k - a_k-1)^2) / 2 over sample pairs with dt <= GAP_F x the median dt (E1G_PRE's statistic);
 sigma = sqrt of the mean over the two axes.
 """
+import gzip
 import json
 import os
 import random
@@ -110,7 +111,10 @@ def measure(path, e):
 
 def main(db_path, b2a_md, out):
     os.makedirs(out, exist_ok=True)
-    db = json.load(open(db_path))
+    raw = open(db_path, 'rb').read()
+    if raw[:2] == b'\x1f\x8b':
+        raw = gzip.decompress(raw)   # the Flight Review index is served gzip-compressed (as P1 / B2a)
+    db = json.loads(raw)
     b2a = set(re.findall(r'^\| ([0-9a-f]{20,}) \|', open(b2a_md).read(), re.M))
     c = [e for e in db if e.get('mav_type') == 'Quadrotor' and e.get('sys_hw') == 'PX4_FMU_V5'
          and 'SITL' not in str(e.get('sys_hw')) and 'HIL' not in str(e.get('airframe_name'))
