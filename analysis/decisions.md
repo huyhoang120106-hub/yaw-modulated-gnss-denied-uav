@@ -196,3 +196,10 @@ optimistic.** B1 first repeats A1e with the linear filter given E0's drag coeffi
   Above 2.2 m/s² is **out of scope**: every such vehicle in RV1b fails PX4's raw-acceleration rule or clips. 2.8 m/s² is no longer used.
 - RV1b's INSUFFICIENT stands as reported. The user chose not to extend the sample: the levels above are read from the 11 healthy vehicles.
 - Added as `n.vib` entry 7 (`wpn_params`) and model `vp220` (`env_run`). Existing entries are unchanged.
+
+## 2026-11-14: 2.2 m/s² is a core level; more logs (user)
+
+- **User:** "đưa 2.2 vào chính đi, tại đây là máy thực tế vẫn bay ổn; nếu 2.2 mà ổn thì mức ở dưới chắc chắn tốt rồi".
+  - **2.2 m/s² is a core vibration level.** It is the upper end of normal vehicles: in RV1b it passes PX4's own rules, and it matches PX4's "borderline-acceptable" S500 example.
+  - Core levels are 0.15, 0.85 and 2.2 m/s², and every gate must pass at all three.
+- **More logs** to make the boundary firm: stage RV1c (`RV1c_criteria.md`). If the healthy p90 of the larger sample is above 2.2, the upper core level is raised to it. It is never lowered.

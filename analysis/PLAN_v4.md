@@ -92,7 +92,7 @@ All reported comparisons (both levels) come from the 3D official test (P6, N = 2
 - E0-std frozen (87b4e69). The new estimator is E1g, in its own files.
 - Drag scale from calibration and held, as PX4 EKF2_BCOEF (2026-11-13). Learning it in flight (kdall) is a competitor and a reported flaw: it drifts on a straight path and loses control in closed loop.
 - No-turbulence winds are out of scope (2026-11-13).
-- Vibration (user, 2026-11-14, after RV1 / RV1b): per-sample levels **0.15 and 0.85 m/s² (normal)** and **2.2 m/s² (borderline**, the upper end of real Pixhawk 4 vehicles that pass PX4's own vibration rules). Above 2.2 m/s² is out of scope: damaged or badly vibrating vehicles should not fly the mission. E1g's own noise estimate flags "outside the validated envelope".
+- Vibration (user, 2026-11-14, after RV1 / RV1b): per-sample core levels **0.15, 0.85 and 2.2 m/s²**, every gate passing at all three (user: 2.2 is the upper end of normal real vehicles that pass PX4's own vibration rules, RV1b; the upper level may only be raised by RV1c). Above 2.2 m/s² is out of scope: damaged or badly vibrating vehicles should not fly the mission. E1g's own noise estimate flags "outside the validated envelope".
 - Thresholds are tied to the mission corridor W = 20 / 50 m (`E1_gates.md`).
 
 ## 6. Chosen (user, 2026-11-14: "cũng được", after the proposal)
