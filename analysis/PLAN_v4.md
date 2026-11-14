@@ -39,7 +39,7 @@ Why both maps: the cluster map says **where** the vehicle is (with what certaint
 | P6 | **official test in 3D**: test seeds 93201–93400, frozen test days, N = 200, criteria frozen first | 3D |
 | P7 | paper | |
 
-## 4b. Where the comparison with other algorithms happens (proposed 2026-11-14; to confirm with the user)
+## 4b. Where the comparison with other algorithms happens (accepted by the user 2026-11-14)
 
 **Level 1: the estimator alone.** Each algorithm flies its own flight, with the same seed, wind and vibration, and we measure its safe distance L*_W.
 - In 2D: G3 (now).
@@ -60,6 +60,29 @@ Question answered: with its own maps, which system gets farther **and** comes ba
 These show what the maps add, separately from the estimator.
 
 All reported comparisons (both levels) come from the 3D official test (P6, N = 200, test seeds and days).
+
+## 4c. Drag: what is calibrated, what is estimated in flight (user, 2026-11-14; one logic for simulation, 3D and real logs)
+
+| quantity | changes during a flight? | how E1g handles it |
+|---|---|---|
+| drag per unit mass (k_d; the mass is inside it, as PX4 EKF2_BCOEF) | **no**: a property of the airframe (shape, mass, propellers) | **calibrated once per vehicle configuration** and held as a consider state with its calibration uncertainty. It is re-calibrated only when the configuration changes (payload, propellers). |
+| mean wind, gusts | **yes**, continuously | **estimated in flight**: the wind states, and the gust intensity measured by E1g (block ①) |
+
+- Why not learn k_d in flight: on a straight path the filter cannot separate "more drag + less wind" from "less drag + more wind". It pushes the wind error into k_d, which drifts 50–110 % (kdall; `E1a_pilot.md`). Learning in flight spoils a quantity that was right.
+- **How calibration is done** (the same in every setting): a batch least-squares fit of the drag coefficient and a constant mean wind, on GNSS-phase data **with heading or speed changes**; it is not done by a filter.
+  - When the heading turns, the wind stays fixed in NED while the drag turns with the body, so the two separate.
+  - The fit is cross-validated on another segment or flight of the same vehicle, and that holdout error is the calibration uncertainty given to E1g.
+  - A log whose calibration part has too little heading change is **excluded, not guessed**. The exact threshold is fixed in the P5a criteria.
+- **In simulation (2D and 3D):** the calibration error is the per-seed ±15 % draw (user, 2026-10-13), with its ends (dp15 / dm15) as robust cases.
+- **On real logs (P5):** the GNSS part of the same log before the cut is used. This is the method of B2a, where 20 real PX4 vehicles had a drag fit with a cross-flight holdout.
+
+### Consistency checks to keep simulation and reality in line (each done at the stage named; a mismatch goes to the user)
+
+1. **Calibration error, simulation against reality (P5a).** The holdout error of the real calibration (B2a style) must be compared with the ±15 % used in simulation. If the real error is larger, the larger level enters G5, the 3D stages and the safety map.
+2. **Drag-law shape (before 3D-a; user decision needed).** The simulation truth is CB's quadratic law (user, 2026-10-13). B2a found real PX4 vehicles **linear-dominated**, with the mixed form not identifiable from logs. The sh08 case (linear share 0.8, from B2a) is therefore the realistic one. Today it is a robust case, and G1b passed in it. Open: whether sh08-type truth becomes a core condition in 3D and in the safety map.
+3. **E1g's drag form on real logs (P5a).** The form E1g uses must be the form that is calibrated: one effective form, chosen in the P5a criteria by holdout error, since B2a found the mixed form not identifiable. It must not be a form the logs cannot pin down.
+4. **Vibration (P5b).** E1g's own accelerometer white-noise estimate on real logs should fall in the 0.15–0.85 m/s² range used in simulation (B2a). If it does not, the simulated levels are revised before the 3D safety map.
+5. **Mass or configuration change.** The safety map and k_d hold for one configuration. A change means re-calibration, and it is stated as a limit of use.
 
 ## 5. Decided (kept)
 
@@ -109,4 +132,5 @@ All reported comparisons (both levels) come from the 3D official test (P6, N = 2
 ## 7. Still open (decided with the user before the stage that needs them)
 
 - Whether a short realistic yaw manoeuvre stays as an option in the return (PLAN_ENV's Y1 / Y2 factors).
+- Drag-law shape in 3D (consistency check 2 of Section 4c): CB quadratic as the core with sh08 as robust (as now), or the B2a linear-dominated law as a core condition.
 - The exact class boundaries and numbers, fixed in the CM stage's criteria before any classification run.

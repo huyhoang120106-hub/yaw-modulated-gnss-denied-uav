@@ -147,3 +147,14 @@ optimistic.** B1 first repeats A1e with the linear filter given E0's drag coeffi
 
   Recorded in `PLAN_v4.md` Section 6.
 - **Real flight data: PX4 Flight Review only.** The user has no vehicle to fly and cannot reach the INSANE dataset. P5 replays E1g on FMU-v5 logs with GNSS hidden from a random time; the truth is the logged GNSS, with an RTK subset.
+
+## 2026-11-14: drag logic, calibrated vs estimated in flight (user: "khớp dữ liệu logic lại với nhau, ghi plan")
+
+- **Calibrated once per vehicle configuration:** k_d, drag per unit mass. It is a property of the airframe. Calibration is a batch fit on data with heading or speed changes, cross-validated, and its holdout error becomes E1g's uncertainty.
+- **Estimated in flight:** the mean wind and the gusts.
+- One logic for 2D, 3D and real logs. `PLAN_v4.md` Section 4c records it, with five consistency checks between simulation and reality:
+  1. calibration error ±15 % against the real holdout error;
+  2. drag-law shape, CB quadratic against B2a linear-dominated (an open point for 3D);
+  3. E1g's drag form on logs, one identifiable form;
+  4. the vibration level seen by E1g on real logs;
+  5. a configuration change means re-calibration.
