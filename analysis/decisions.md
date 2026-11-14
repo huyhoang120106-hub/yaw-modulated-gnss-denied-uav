@@ -177,3 +177,8 @@ optimistic.** B1 first repeats A1e with the linear filter given E0's drag coeffi
   - 2.8 m/s² stays a reported-only case, never a gate;
   - RV1 keeps its committed rule. If it says REVISE, the "healthy" subset of the real logs is defined by **PX4's own logged health indicators** (accelerometer clipping, PX4 vibration metrics; thresholds sourced from the PX4 documentation in that stage's criteria, written before use), not by a threshold chosen after seeing the numbers. The simulated levels are then drawn from the healthy subset only.
 - E1g's own noise estimate gives a simple in-flight health flag: above the validated level, it reports "outside the validated envelope" instead of a safe range. This is a safety feature, not a test focus.
+
+## 2026-11-14: G3 withdrawn; RV1b (healthy vehicles), then the improved gust measurement (user)
+
+- The user stopped G3 before any result: its vibration levels (0.15 / 0.85 m/s² per sample) are not those of real vehicles (RV1: median 2.7 m/s²).
+- Order: (1) RV1b, healthy vehicles by PX4's own criteria and their noise distribution; (2) the gust measurement improved for that noise, with new criteria and seeds.

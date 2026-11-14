@@ -1,5 +1,7 @@
 # G3 criteria: does E1g fly farther without GNSS than the existing estimators? (closed loop)
 
+**WITHDRAWN by the user on 2026-11-14, before any result was seen** ("dừng g3 lại, phải đúng nhiễu thực tế mới chạy"). RV1 showed the simulated vibration levels are 3–8× below real Pixhawk 4 vehicles (`RV1.md`). G3 will be re-specified after RV1b and the improved gust measurement. No G3 number is reported.
+
 Committed with the code before any G3 flight. The user asked for this step on 2026-11-14 ("làm đi", after E1a / G1b PASS). The gate is G3 of `E1_gates.md`, with its threshold unchanged. All flights run on the user's MATLAB R2022b.
 
 ## Flights (`g3_cells`, `g3_jobs`)

@@ -110,6 +110,8 @@ Send back `E1a_summary_output.txt`.
 
 ## 6. Stage G3 (closed loop: does E1g fly farther without GNSS?; `G3_criteria.md`)
 
+**WITHDRAWN (2026-11-14): stop the run** (Ctrl+C in MATLAB, then `delete(gcp('nocreate'))`). The `results/env/g3_*.mat` files can be deleted; they will not be used.
+
 1200 flights (6 cells × 4 flying estimators × 50 seeds). The khgm flights carry 6 filters and are the slowest. Expect about 3–5× the G1 run time. Resumable.
 
 Inside MATLAB, from the repository root (`E:\Q1`):
