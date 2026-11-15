@@ -627,7 +627,7 @@ if isfield(opt, 'env') && ~isempty(opt.env)
                 'sb', [0; 0], 'ns', 0, 'as', [0; 0], 'nb', 0, 'kf', NaN, 'uf', [NaN; NaN], 'T', zeros(1, 0), ...
                 'U', zeros(2, 0), 'A', zeros(2, 0), 's', NaN, 'abst', false, 'tu', -Inf, 'em', emb, ...
                 'cal', [], 'cal_new', false, 'Uc', zeros(2, 0), 'Pc', zeros(1, 0), 'Ac', zeros(2, 0), ...
-                'un', [NaN; NaN], 'pf', NaN, 'Tg', NaN, 'bs', [0; 0], 'bn', 0, 'bm', NaN(2, 2));   % bs, bn, bm:
+                'un', [NaN; NaN], 'pf', NaN, 'Tg', NaN, 'bs', [0; 0], 'bn', 0, 'bm', NaN(2, 2), 'dnb', [0; 0]);   % bs, bn, bm:
                                     % stage V2 (E1j) block sums, count and the last two block means   % stage DR: em (its drag model) and the calibration data;
                                     % Tg: stage O2 (E1h), the measured gust time constant
         end
@@ -655,7 +655,7 @@ if isfield(opt, 'env') && ~isempty(opt.env)
                                     % phase) flies the vehicle; the main filter E0 is passive
                 assert(any([C.bank.mix]), 'wpn_simulate:env', 'main khgm: khgm and its khg* components in the bank');
                 C.main_mix = true;
-            case {'e1g', 'e1h', 'e1i', 'e1j', 'e1ho_d', 'e1ho_w', 'e1ho_n', 'e1ho_a', 'e1ho_dw', 'e0c', 'kdc', 'e0p', 'kdv', 'linc', 'crc', 'iaer', 'iaert', 'iaeq', 'iaeqt', 'vb', 'vbt'}
+            case {'e1g', 'e1h', 'e1i', 'e1j', 'e1k', 'e1ho_d', 'e1ho_w', 'e1ho_n', 'e1ho_a', 'e1ho_dw', 'e0c', 'kdc', 'e0p', 'kdv', 'linc', 'crc', 'iaer', 'iaert', 'iaeq', 'iaeqt', 'vb', 'vbt'}
                                     % stage G3 / G3b / G3c / G3d / G3e: that bank member (flown from take-off) flies the
                                     % vehicle; the main filter E0 is passive
                 C.main_bank = find(strcmp({C.bank.name}, opt.env.main), 1);
@@ -1023,7 +1023,7 @@ for k = S.k + 1:k_end
         ob = C.bank(ib).o;
         if C.bank(ib).e1
             % stage E1a: E1g (requirement 5 before the step, block 2 after it; drag scale as kdall)
-            [S.bank(ib).e1, obR] = e1g_pre(S.bank(ib).e1, acc);
+            [S.bank(ib).e1, obR, blkR] = e1g_pre(S.bank(ib).e1, acc);
             if isfield(S.bank(ib).e1.g, 'oracle') && S.bank(ib).e1.g.oracle.noise
                 % stage OH, ORACLE (headroom measurement only): the accelerometer noise excess from the truth
                 % per-sample std of this step instead of the filter's own estimate
@@ -1036,6 +1036,10 @@ for k = S.k + 1:k_end
                 if k <= C.k_det
                     S.bank(ib).ll = S.bank(ib).ll + ll;
                 end
+            elseif isfield(S.bank(ib).e1.g, 'noise_est') && strcmp(S.bank(ib).e1.g.noise_est, 'blkf')
+                % stage V3: E1k, the accelerometer fused at the block rate (E1K_EKF_STEP)
+                [S.bank(ib).x, S.bank(ib).P] = e1k_ekf_step(S.bank(ib).x, S.bank(ib).P, gyro, acc, mag, zg, ...
+                    S.bank(ib).e1.em, obR, blkR);
             elseif C.bank(ib).ak
                 % stage G3e: E0 with a published noise-adaptive block (IAE / VB-AKF, AKF_EKF_STEP)
                 [S.bank(ib).x, S.bank(ib).P, S.bank(ib).ak] = akf_ekf_step(S.bank(ib).x, S.bank(ib).P, gyro, acc, ...
@@ -2102,7 +2106,7 @@ switch name
         post = 'mix';               % GNSS-phase likelihood, frozen at detection (ENV_MIX)
     case 'kdgm'                     % ENV1c (ours, A): mixture of the gust-model components, weights
         post = 'mix';               % from the GNSS-phase likelihood, frozen at detection (ENV_MIX)
-    case {'e1g', 'e1h', 'e1i', 'e1j', 'e1ho_d', 'e1ho_w', 'e1ho_n', 'e1ho_a', 'e1ho_dw'}   % stage E1a (E1_gates.md, ours): E0-std (drag scale from calibration, held as
+    case {'e1g', 'e1h', 'e1i', 'e1j', 'e1k', 'e1ho_d', 'e1ho_w', 'e1ho_n', 'e1ho_a', 'e1ho_dw'}   % stage E1a (E1_gates.md, ours): E0-std (drag scale from calibration, held as
                                     % a consider state, as PX4 EKF2_BCOEF; user 2026-11-13) + gust intensity
                                     % measured online with the GNSS velocity and its own air velocity (block 2,
                                     % E1G_POST) + its own accelerometer white-noise estimate in the measurement
@@ -2114,6 +2118,14 @@ switch name
         ob.e1.s_nom2 = ob.e1.acc_nd^2/em.dt;   % nominal per-sample white variance (datasheet)
         if any(strcmp(name, {'e1h', 'e1i'}))
             ob.e1.wfit = true;      % stage O2: E1h = E1g with the gust sigma AND tau measured (E1H_WIND)
+        end
+        if strcmp(name, 'e1k')
+            % stage V3: E1k = E1h with the accelerometer fused at the block rate with its block-mean variance
+            assert(~ob.mag3, 'wpn_simulate:env', 'e1k needs the heading magnetometer');
+            ob.e1.wfit = true;
+            ob.e1.noise_est = 'blkf';
+            ob.e1.n_blk = em.gnss_every;
+            ob.e1.a_blk = exp(-ob.e1.n_blk*em.dt/ob.e1.tau_n);
         end
         if strcmp(name, 'e1j')
             ob.e1.wfit = true;      % stage V2: E1j = E1h with the block second-difference noise estimate
