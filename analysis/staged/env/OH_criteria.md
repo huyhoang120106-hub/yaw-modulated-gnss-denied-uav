@@ -18,7 +18,9 @@ Everything else is E1h's. Nothing of the truth reaches the estimator outside the
 
 - G3d's 6 core cells (light, moderate × 0.15 / 0.85 / 2.2 m/s², `tdb2a`), path, branch and closed loop.
 - **Seeds: dev block B, 92251–92300.** Unused (O4 was withdrawn before its run); their purpose, the OH headroom, is written here before use.
-- Flyers `e1h`, `e1ho_d`, `e1ho_dw`: 3 × 6 × 50 = **900 flights** on the user's MATLAB (set `oh`).
+- Flyers **`e1h`, `e1ho_d`**: 2 × 6 × 50 = **600 flights** on the user's MATLAB (set `oh`).
+- **The drag+wind oracle waits for its redesign** (revised after its re-pilot, before the large run). Even with the mean-only wind it hurt in a pilot flight (moderate 92102: 80 against 303 m at W 20). Hypothesis: the reset keeps P's old wind–velocity cross-covariances, so the filter pulls the wind back at once. An oracle must also set the covariance it implies.
+- Meanwhile E1h's wind error at the loss (`ewl`, truth for logging only) is printed per cell as a direct diagnostic.
 - Caveat, disclosed: the simulator's vibration is white (RV2: real is coloured). The drag and wind headroom do not depend on the noise's colour to first order. They are re-checked on a few cells once V1 is in.
 
 ## Reading (`oh_summary`; fixed now)

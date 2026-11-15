@@ -236,3 +236,19 @@ When it has finished (`numel(dir('results/env/o2_*.mat'))` is 900):
 diary('O2_summary_output.txt'); env_matlab_run('summaryo2'); diary off
 ```
 Send back what it prints.
+
+## 14. Stage OH (headroom: the drag oracle; `OH_criteria.md`)
+
+600 flights (6 cells x 2 flyers x 50 seeds 92251-92300), about 3.5 h. Resumable. Keep `results/env/g3d_*.mat`.
+
+Inside MATLAB, from the repository root (`E:\Q1`):
+```
+!git pull
+addpath('checks'); add_project_paths; results = runtests({'tests/test_e1h.m', 'tests/test_e1j.m', 'tests/test_e1k.m', 'tests/test_akf.m'})
+delete(gcp('nocreate')); parpool('Processes', 8); env_matlab_run('oh')
+```
+When it has finished (`numel(dir('results/env/oh_*.mat'))` is 600):
+```
+diary('OH_summary_output.txt'); env_matlab_run('summaryoh'); diary off
+```
+Send back what it prints.

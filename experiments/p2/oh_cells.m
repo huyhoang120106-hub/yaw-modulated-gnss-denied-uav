@@ -8,7 +8,7 @@ function [conds, seeds, e_stop, cells, mains, core] = oh_cells()
 %   flight; G3d's cells, path and branch; seeds: dev block B 92251-92300 (unused by O4; purpose written
 %   before use: E1g optimisation, headroom).
 [c3, ~, e_stop, cells, ~, core] = g3d_cells();
-mains = struct('name', {'e1h', 'e1ho_d', 'e1ho_dw'});
+mains = struct('name', {'e1h', 'e1ho_d'});   % the drag+wind oracle waits for its redesign (OH_criteria.md)
 for i = 1:numel(mains)
     mains(i).bank = {mains(i).name};
 end

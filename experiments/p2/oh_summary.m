@@ -25,7 +25,7 @@ epsm = Wv/2;                        % [m] CHECK: violation = position error > W 
 g_min = 1.15;                       % [-] CHECK: headroom worth working on: > 15 % longer safe distance
 n_cells = 2;                        % [-] CHECK: in at least 2 of the 6 core cells
 T_fit = 10;                         % [s] CHECK: O1 fit window for |v0|
-names = {'E1h', 'drag oracle', 'drag+wind oracle'};
+names = {'E1h', 'drag oracle', 'drag+wind oracle'};   % only the first nm are flown (OH_CELLS)
 Lfloor = 1;                         % [m] CHECK: L* floor for the log ratio (as G3d)
 nc = numel(cells);
 ns = numel(seeds);
@@ -33,6 +33,7 @@ nm = numel(mains);
 D = NaN(nc, ns, nm, numel(epsm));
 T = NaN(nc, ns, nm, numel(epsm));
 V0 = NaN(nc, ns, nm);
+EWL = NaN(nc, ns, nm);
 DV = zeros(nc, ns, nm, 2);
 Mi = zeros(nc, nm);
 In = zeros(nc, nm);
@@ -66,6 +67,9 @@ for ic = 1:nc
                 v = e.e(j + 1, :);
             end
             [T(ic, is, im, :), D(ic, is, im, :)] = t_eps(e.t, e.d, v, epsm, H, td);
+            if isfield(e, 'ewl') && ~isempty(e.ewl)
+                EWL(ic, is, im) = norm(e.ewl);
+            end
             k = e.t >= 1 & e.t <= T_fit;
             if ~(isfinite(td) && td < T_fit) && sum(k) >= 4
                 tt = e.t(k).';
@@ -92,7 +96,10 @@ for ic = 1:nc
         Dq = squeeze(D(ic, :, :, q));
         Tq = squeeze(T(ic, :, :, q));
         md = arrayfun(@(m) nmedian(Dq(:, m)), 1:nm);
-        fprintf('  W %2d m: median L* [m] E1h %.0f, drag %.0f, drag+wind %.0f\n', Wv(q), md);
+        fprintf('  W %2d m: median L* [m]', Wv(q));
+        nmd = [names(1:nm); num2cell(md)];
+        fprintf(' %s %.0f,', nmd{:});
+        fprintf('\n');
         for m = 2:nm
             mr = 1 + (m == 3);      % drag oracle against E1h; drag+wind oracle against the drag oracle (the wind's share)
             R = hlr(Dq(:, m), Dq(:, mr), Tq(:, m), Tq(:, mr), H, Lfloor);
@@ -101,8 +108,14 @@ for ic = 1:nc
             fprintf('    %-16s / %-11s HL %.2f [%.2f, %.2f] (%d)\n', names{m}, names{mr}, R.hl, R.lo, R.hi, R.n);
         end
     end
-    fprintf('  |v0| at the loss median [m/s]: E1h %.3f, drag %.3f, drag+wind %.3f\n', ...
-        arrayfun(@(m) nmedian(V0(ic, :, m).'), 1:nm));
+    fprintf('  |v0| at the loss median [m/s]:');
+    fprintf(' %.3f', arrayfun(@(m) nmedian(V0(ic, :, m).'), 1:nm));
+    fprintf('\n');
+    EW = squeeze(EWL(ic, :, :));
+    if any(isfinite(EW(:)))
+        fprintf('  E1h wind error at the loss |w_hat - w_true| median %.2f m/s [IQR %.2f-%.2f] (truth for logging only)\n', ...
+            nmedian(EW(:, 1)), qtl(EW(isfinite(EW(:, 1)), 1), 0.25), qtl(EW(isfinite(EW(:, 1)), 1), 0.75));
+    end
 end
 fprintf('\nreading (g_min %.2f, >= %d core cells at both W):\n', g_min, n_cells);
 verdict = cell(1, nm);
@@ -118,6 +131,17 @@ for m = 2:nm
     fprintf('  %-13s cells with CI above %.2f at both W: %d of %d -> %s\n', names{m}, g_min, nh, numel(core), verdict{m});
 end
 S = struct('tags', {tags}, 'names', {names}, 'D', D, 'T', T, 'V0', V0, 'DV', DV, 'verdict', {verdict}, 'missing', miss);
+end
+
+function y = qtl(x, p)
+% Quantile p of x (linear interpolation between order statistics; base MATLAB, no toolbox).
+x = sort(x(:));
+if isempty(x)
+    y = NaN;
+    return;
+end
+r = 1 + p*(numel(x) - 1);
+y = x(floor(r)) + (r - floor(r))*(x(min(floor(r) + 1, numel(x))) - x(floor(r)));
 end
 
 function R = hlr(a, b, ta, tb, H, Lf)
