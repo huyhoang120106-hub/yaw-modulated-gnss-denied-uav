@@ -58,3 +58,38 @@ How far each source was checked is marked: **read** (full text read), **abstract
 1. kdall's design matches theirs: parameter states constant, free from the start, no positivity. kdall's take-off failure (ENV-E) is therefore not a deviation from the published method. A kdall+ with a positivity bound and a delayed start is an engineering improvement **we** add, to be disclosed as such.
 2. Their evaluation is replay with one trajectory and one wind series. The replay bias (ENV-D, ENV1d) and the turbulence dependence of the learnt scale (ENV1b/c, ENV-F) are outside what they tested.
 3. A multirotor at 5 m/s has a turbulence-to-air-speed ratio several times a fixed-wing's in cruise. If the absorption of turbulence by the drag scale (ENV-F) is confirmed, this is a gap specific to multirotors that the VDM papers could not see.
+
+## Crocoll, dissertation KIT 2015 (read, chapter 6; open access, publikationen.bibliothek.kit.edu/1000047229), 2026-11-15
+
+*Robuste Navigation für Quadrokopter* (referee G. F. Trommer). It is the source of Crocoll & Trommer 2014 ("Quadrotor Inertial Navigation Aided by a Vehicle Dynamics Model with In-Flight Parameter Estimation", KIT 1000045391). **This is the quadrotor VDM, the right competitor for a multirotor** (user, 2026-11-15: the fixed-wing VDM of Khaghani & Skaloud is not comparable to a quadrotor).
+
+**Model (§6.3, eq. 6.56–6.58).**
+- Translational model only: §6.3.1.2 found that the rotational model "brings no notable benefit".
+- Specific force = Σ motor forces m_i ω_m,i² − k_f |v| v. The drag is **quadratic**, with k_f (inverse mass × ½ C_D A ρ) per body axis (k_f1, k_f2, k_f3) interpolated by the flow direction (eq. 6.58).
+- Fused with the INS by the "Unified Model" (§6.2). The propagation and the pseudo-measurement are combined (§6.2.2); in effect this is drag-model fusion inside the EKF.
+
+**In-flight parameter estimation (§6.4).**
+- *External* estimation: separate constrained Kalman filters, with k_f ≥ 0 enforced because negative k_f was observed with ordinary KFs, and with low-pass (IIR) filtering of the accelerometer "to account for unmodelled vibrations". Its best use: run the navigation filter without model aiding as long as the aiding sensors are there.
+- *Internal* estimation: the parameters are **constant states (k̇_f = 0)** in the navigation filter, estimated **throughout** the flight.
+- Reduced models:
+  - "vertical motor forces" (7 parameters);
+  - **"horizontal drag model"**: states p, v_b, q, b_ω, **k_fx, k_fy** only, needing **no motor-speed measurement**.
+- Experiments (§6.4.2, 8 indoor flights; 3 outdoor GPS flights): all online methods were at least as good as offline identification. The internal ones were better than the external, and **the reduced models, the horizontal drag model in particular, were the best**. 30–40 s of aided flight with manoeuvres (velocity along body x and y) is enough for observability; with GPS, about 60 s.
+
+**Wind (§6.5).**
+- The drag uses the air velocity v_a = v − v_w.
+- Wind model **"static + decaying"**: a static part with little or no process noise, plus a first-order Gauss–Markov gust part. It was chosen over pure random walk or pure GM in 100 Monte Carlo runs with recorded wind.
+- "The process noise of the wind should be adapted at least roughly to the prevailing wind conditions; an adaptive estimation could be realised."
+- In the wind flights, the initial parameters come from earlier flights with **±30 % (3σ) uncertainty**, and the parameter estimation stays active.
+
+**Consequences for the competitor (2D and 3D).**
+- Crocoll's recommended variant, the horizontal drag model, **needs no rotor speeds**. It can be implemented faithfully in 2D, and it is also the variant to use in 3D.
+- What "as the source" means for the competitor:
+  - quadratic drag k_fx, k_fy as constant states, starting from an earlier-flight value with 10 % 1σ, estimated throughout, no bound (the internal method states none);
+  - wind static + GM, with E0's static random walk plus GM gust state;
+  - IMU noise from the specification;
+  - manoeuvres in the aided phase (the figure-eight).
+- Remaining differences, to be disclosed:
+  - k_f per axis instead of the direction interpolation of eq. 6.58 (identical for flow along an axis);
+  - the Unified Model is replaced by E0's drag fusion. That is the same information, but not the same algebra.
+- "Adapting the wind process noise to the conditions" is named by Crocoll as possible future work. E1g's measured gust model is exactly that.
