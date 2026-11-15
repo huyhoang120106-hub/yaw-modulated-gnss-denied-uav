@@ -1,6 +1,6 @@
 G3e checks before the pilot (Octave 8.4; pilot seed 92101; light, 5 m/s, tdb2a + vp085; development, not results)
 
-Bit identity (G3e_criteria.md "Reuse of the G3d flights"): e0p, e1g, kdv flown with a 20 s branch at a3ee0b4-era code
+Bit identity (G3e_criteria.md "Reuse of the G3d flights"): e0p, e1g, kdv flown with a 20 s branch at 65703f1 code
 (bitidA, before any G3e change) and again with the G3e + O2 code (bitidC, 59c2459): the whole result struct is identical
 (isequaln, apart from wall time, platform and the new log fields akf / akf60 / e1w):
   e0p: identical 1 (env.e max |diff| 0)
