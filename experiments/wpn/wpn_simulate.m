@@ -227,6 +227,10 @@ if C.vr
     C.vr_iv = gvr(1 + min(floor(u_vr(1)*numel(gvr)), numel(gvr) - 1));
     C.vrH = opt.vib_real.lib{C.vr_iv};
     C.vr_off = floor(u_vr(2)*size(C.vrH, 2));
+    if isfield(opt, 'draws_only') && opt.draws_only
+        out = struct('vr_vehicle', C.vr_iv, 'vr_off', C.vr_off);   % check of the draw only (no flight)
+        return;
+    end
 end
 if isfinite(opt.drag_u)
     u_drag = opt.drag_u*[1; 1];
