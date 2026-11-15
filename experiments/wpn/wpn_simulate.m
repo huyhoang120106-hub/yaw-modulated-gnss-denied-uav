@@ -1113,10 +1113,12 @@ for k = S.k + 1:k_end
                 end
             end
             if k == C.k_loss && isfield(S.bank(ib).e1.g, 'oracle') && S.bank(ib).e1.g.oracle.wind
-                % stage OH, ORACLE (headroom measurement only): the member's wind at the loss set to the truth,
-                % split as LOSS_RESET 'wind' (static = 10 s low-pass of the truth wind, gust state = the rest)
-                Tw = loss_reset(struct('x', S.bank(ib).x, 'wg', S.wg, 'k', k), C, 'wind');
-                S.bank(ib).x(13:16) = Tw.x(13:16);
+                % stage OH, ORACLE (headroom measurement only): the member's wind at the loss set to the best
+                % predictor of the coming wind, the truth's 10 s low-pass (LOSS_RESET 'wind_mean'), gust state 0
+                % (revised after the pilot: the instantaneous truth includes turbulence that changes at once)
+                Tw = loss_reset(struct('x', S.bank(ib).x, 'wg', S.wg, 'k', k), C, 'wind_mean');
+                S.bank(ib).x(13:14) = Tw.x(13:14);
+                S.bank(ib).x(15:16) = 0;
                 if ib == C.main_bank
                     S.env.ewl_or = S.bank(ib).x(13:14) + S.bank(ib).x(15:16) - (C.wbar + S.wg);   % after the oracle
                 end
