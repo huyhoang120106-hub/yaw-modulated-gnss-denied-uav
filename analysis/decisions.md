@@ -267,3 +267,17 @@ optimistic.** B1 first repeats A1e with the linear filter given E0's drag coeffi
 - **G3e** (`staged/env/G3e_criteria.md`):
   - G3d's flights and decision rule, with the new competitor set;
   - E0, A2, E1g and E0+noise are read from the G3d files, and only the new flyers are flown.
+
+## 2026-11-15: optimise E1g before comparing (user)
+
+- **User:** E1g is not yet optimal; optimise it fully first, then compare. The G3e large run is postponed; its competitor code stays.
+- **Scope now:** O1–O3, the wind part:
+  - O1: diagnose the low-vibration loss;
+  - O2: measure the slow wind drift;
+  - O3: measure the gust time constant.
+
+  The drag calibration (O4) comes later.
+- **Seeds** (user: "tải thêm nhiều seed nữa, bao h đủ thì thôi"):
+  - the dev range is extended from 92201 on, in blocks of 50, up to 93200 (93201+ stay test, 94001+ calibration);
+  - each block's purpose is written before use;
+  - the block for the final comparison is never used for tuning.

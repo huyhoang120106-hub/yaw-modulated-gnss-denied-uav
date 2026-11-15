@@ -210,3 +210,13 @@ When it has finished (`numel(dir('results/env/g3d_*.mat'))` is 1500):
 diary('G3d_summary_output.txt'); env_matlab_run('summaryg3d'); diary off
 ```
 Send back what it prints.
+
+## 12. Stage O1 (diagnosis on the G3d files, no flight; `O1_criteria.md`)
+
+A few minutes; it only reads `results/env/g3d_*.mat`. Inside MATLAB, from the repository root (`E:\Q1`):
+```
+!git pull
+addpath('checks'); add_project_paths; addpath('experiments/p2');
+diary('O1_output.txt'); o1_diag; diary off
+```
+Send back what it prints.
