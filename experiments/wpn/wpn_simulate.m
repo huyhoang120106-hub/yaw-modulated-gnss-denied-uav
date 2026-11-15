@@ -655,7 +655,7 @@ if isfield(opt, 'env') && ~isempty(opt.env)
                                     % phase) flies the vehicle; the main filter E0 is passive
                 assert(any([C.bank.mix]), 'wpn_simulate:env', 'main khgm: khgm and its khg* components in the bank');
                 C.main_mix = true;
-            case {'e1g', 'e1h', 'e1i', 'e1j', 'e1ho_d', 'e1ho_w', 'e1ho_n', 'e1ho_a', 'e0c', 'kdc', 'e0p', 'kdv', 'linc', 'crc', 'iaer', 'iaert', 'iaeq', 'iaeqt', 'vb', 'vbt'}
+            case {'e1g', 'e1h', 'e1i', 'e1j', 'e1ho_d', 'e1ho_w', 'e1ho_n', 'e1ho_a', 'e1ho_dw', 'e0c', 'kdc', 'e0p', 'kdv', 'linc', 'crc', 'iaer', 'iaert', 'iaeq', 'iaeqt', 'vb', 'vbt'}
                                     % stage G3 / G3b / G3c / G3d / G3e: that bank member (flown from take-off) flies the
                                     % vehicle; the main filter E0 is passive
                 C.main_bank = find(strcmp({C.bank.name}, opt.env.main), 1);
@@ -2100,7 +2100,7 @@ switch name
         post = 'mix';               % GNSS-phase likelihood, frozen at detection (ENV_MIX)
     case 'kdgm'                     % ENV1c (ours, A): mixture of the gust-model components, weights
         post = 'mix';               % from the GNSS-phase likelihood, frozen at detection (ENV_MIX)
-    case {'e1g', 'e1h', 'e1i', 'e1j', 'e1ho_d', 'e1ho_w', 'e1ho_n', 'e1ho_a'}   % stage E1a (E1_gates.md, ours): E0-std (drag scale from calibration, held as
+    case {'e1g', 'e1h', 'e1i', 'e1j', 'e1ho_d', 'e1ho_w', 'e1ho_n', 'e1ho_a', 'e1ho_dw'}   % stage E1a (E1_gates.md, ours): E0-std (drag scale from calibration, held as
                                     % a consider state, as PX4 EKF2_BCOEF; user 2026-11-13) + gust intensity
                                     % measured online with the GNSS velocity and its own air velocity (block 2,
                                     % E1G_POST) + its own accelerometer white-noise estimate in the measurement
@@ -2123,11 +2123,12 @@ switch name
             ob.e1.cal_method = 'fem';   % stage O4: E1i = E1h with the filter-error drag calibration
         end
         if strncmp(name, 'e1ho_', 5)
-            % stage OH: E1h with an ORACLE for the headroom measurement only (never an estimator): d = truth
-            % drag law, w = truth wind at the loss, n = truth accelerometer noise level, a = all three
+            % stage OH: E1h with an ORACLE for the headroom measurement only (never an estimator): letters after
+            % 'e1ho_': d = truth drag law, w = truth wind at the loss, n = truth accelerometer noise level, a = all
             ob.e1.wfit = true;
-            t = name(6);
-            ob.e1.oracle = struct('drag', any(t == 'da'), 'wind', any(t == 'wa'), 'noise', any(t == 'na'));
+            t = name(6:end);
+            ob.e1.oracle = struct('drag', any(ismember('da', t)), 'wind', any(ismember('wa', t)), ...
+                'noise', any(ismember('na', t)));
         end
     case {'e0c', 'kdc', 'khc025', 'khc05', 'khc1', 'khc2', 'khc4', 'e0p', 'kdv', 'linc', 'crc', 'iaer', 'iaert', ...
             'iaeq', 'iaeqt', 'vb', 'vbt'}
