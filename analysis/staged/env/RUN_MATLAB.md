@@ -220,3 +220,19 @@ addpath('checks'); add_project_paths; addpath('experiments/p2');
 diary('O1_output.txt'); o1_diag; diary off
 ```
 Send back what it prints.
+
+## 13. Stage O2 (E1h against E1g; `O2_criteria.md`)
+
+900 flights (6 cells x 3 flyers x 50 new seeds 92201-92250), about 60 % of G3d's run time. Resumable. Keep `results/env/g3d_*.mat`.
+
+Inside MATLAB, from the repository root (`E:\Q1`):
+```
+!git pull
+addpath('checks'); add_project_paths; results = runtests({'tests/test_e1g.m', 'tests/test_e1h.m', 'tests/test_akf.m'})
+delete(gcp('nocreate')); parpool('Processes', 8); env_matlab_run('o2')
+```
+When it has finished (`numel(dir('results/env/o2_*.mat'))` is 900):
+```
+diary('O2_summary_output.txt'); env_matlab_run('summaryo2'); diary off
+```
+Send back what it prints.
