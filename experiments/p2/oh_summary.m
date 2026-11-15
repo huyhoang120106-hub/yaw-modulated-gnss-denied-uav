@@ -2,7 +2,7 @@ function S = oh_summary(od, set, seeds)
 %OH_SUMMARY Stage OH (analysis/staged/env/OH_criteria.md): headroom of E1h by part, from oracles.
 %   Optional set (file prefix, default 'oh') and seeds (default OH_CELLS seeds): the pilot uses its own.
 %   Safe distance L*_W as G3d (W = 20, 50 m). Per core cell and W: paired HL ratio L*(oracle) / L*(E1h) with
-%   95 % CI, for the drag, wind-at-loss and noise oracles; the O1 velocity error at the loss |v0| (fit t =
+%   95 % CI, for the drag and wind-at-loss oracles; the O1 velocity error at the loss |v0| (fit t =
 %   1-10 s) per flyer. Reading per oracle (fixed before the run): HEADROOM if in >= 2 of the 6 core cells
 %   the CI lower bound is above g_min at both W; AT CEILING if in every core cell and W the CI upper bound is
 %   below g_min; else SMALL / UNCERTAIN.
@@ -24,7 +24,7 @@ epsm = Wv/2;                        % [m] CHECK: violation = position error > W 
 g_min = 1.15;                       % [-] CHECK: headroom worth working on: > 15 % longer safe distance
 n_cells = 2;                        % [-] CHECK: in at least 2 of the 6 core cells
 T_fit = 10;                         % [s] CHECK: O1 fit window for |v0|
-names = {'E1h', 'drag oracle', 'wind oracle', 'noise oracle'};
+names = {'E1h', 'drag oracle', 'wind oracle'};
 Lfloor = 1;                         % [m] CHECK: L* floor for the log ratio (as G3d)
 nc = numel(cells);
 ns = numel(seeds);
@@ -91,7 +91,7 @@ for ic = 1:nc
         Dq = squeeze(D(ic, :, :, q));
         Tq = squeeze(T(ic, :, :, q));
         md = arrayfun(@(m) nmedian(Dq(:, m)), 1:nm);
-        fprintf('  W %2d m: median L* [m] E1h %.0f, drag %.0f, wind %.0f, noise %.0f\n', Wv(q), md);
+        fprintf('  W %2d m: median L* [m] E1h %.0f, drag %.0f, wind %.0f\n', Wv(q), md);
         for m = 2:nm
             R = hlr(Dq(:, m), Dq(:, 1), Tq(:, m), Tq(:, 1), H, Lfloor);
             up(ic, q, m) = R.lo > g_min;
@@ -99,7 +99,7 @@ for ic = 1:nc
             fprintf('    %-13s / E1h HL %.2f [%.2f, %.2f] (%d)\n', names{m}, R.hl, R.lo, R.hi, R.n);
         end
     end
-    fprintf('  |v0| at the loss median [m/s]: E1h %.3f, drag %.3f, wind %.3f, noise %.3f\n', ...
+    fprintf('  |v0| at the loss median [m/s]: E1h %.3f, drag %.3f, wind %.3f\n', ...
         arrayfun(@(m) nmedian(V0(ic, :, m).'), 1:nm));
 end
 fprintf('\nreading (g_min %.2f, >= %d core cells at both W):\n', g_min, n_cells);
