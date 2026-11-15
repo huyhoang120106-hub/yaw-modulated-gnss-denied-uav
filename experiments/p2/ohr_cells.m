@@ -1,8 +1,8 @@
 function [conds, seeds, e_stop, cells, mains, core] = ohr_cells()
 %OHR_CELLS Stage OHR (analysis/staged/env/OHR_criteria.md): headroom of E1h under the real coloured vibration
 %   (V1), measured with ORACLES (truth given to E1h for the measurement only; never an estimator): e1ho_d the
-%   truth drag law; e1ho_dw the truth drag law and, at the loss, the best predictor of the coming wind (the
-%   truth's 10 s low-pass) with the covariance it implies; against E1h. Closed loop, each flies its own
+%   truth drag law; e1ho_dwb the truth drag law and, at the loss, the best predictor of the coming wind (the
+%   truth's 10 s low-pass), the truth accelerometer bias and tilt, with the covariance they imply; against E1h. Closed loop, each flies its own
 %   flight; light, moderate x vibration groups low / mid / high; seeds: dev block D 92351-92400 (purpose
 %   written before use: E1h headroom).
 c3 = g3d_cells();
@@ -14,7 +14,7 @@ for m = {'vrlo', 'vrmid', 'vrhi'}
     end
 end
 core = 1:numel(cells);
-mains = struct('name', {'e1h', 'e1ho_d', 'e1ho_dw'});
+mains = struct('name', {'e1h', 'e1ho_d', 'e1ho_dwb'});
 for i = 1:numel(mains)
     mains(i).bank = {mains(i).name};
 end

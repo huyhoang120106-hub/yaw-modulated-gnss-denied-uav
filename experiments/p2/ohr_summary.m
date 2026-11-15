@@ -26,7 +26,7 @@ epsm = Wv/2;                        % [m] CHECK: violation = position error > W 
 g_min = 1.15;                       % [-] CHECK: headroom worth working on: > 15 % longer safe distance
 n_cells = 2;                        % [-] CHECK: in at least 2 of the 6 core cells
 T_fit = 10;                         % [s] CHECK: O1 fit window for |v0|
-names = {'E1h', 'drag oracle', 'drag+wind oracle'};   % only the first nm are flown (OH_CELLS)
+names = {'E1h', 'drag oracle', 'drag+state oracle'};   % only the first nm are flown (OH_CELLS)
 Lfloor = 1;                         % [m] CHECK: L* floor for the log ratio (as G3d)
 nc = numel(cells);
 ns = numel(seeds);
@@ -102,7 +102,7 @@ for ic = 1:nc
         fprintf(' %s %.0f,', nmd{:});
         fprintf('\n');
         for m = 2:nm
-            mr = 1 + (m == 3);      % drag oracle against E1h; drag+wind oracle against the drag oracle (the wind's share)
+            mr = 1 + (m == 3);      % drag oracle against E1h; drag+state oracle against the drag oracle (the state's share)
             R = hlr(Dq(:, m), Dq(:, mr), Tq(:, m), Tq(:, mr), H, Lfloor);
             up(ic, q, m) = R.lo > g_min;
             lo(ic, q, m) = R.hi < g_min;

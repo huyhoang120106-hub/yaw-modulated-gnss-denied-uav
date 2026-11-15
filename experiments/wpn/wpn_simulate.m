@@ -659,7 +659,7 @@ if isfield(opt, 'env') && ~isempty(opt.env)
                                     % phase) flies the vehicle; the main filter E0 is passive
                 assert(any([C.bank.mix]), 'wpn_simulate:env', 'main khgm: khgm and its khg* components in the bank');
                 C.main_mix = true;
-            case {'e1g', 'e1h', 'e1i', 'e1j', 'e1k', 'e1ho_d', 'e1ho_w', 'e1ho_n', 'e1ho_a', 'e1ho_dw', 'e0c', 'kdc', 'e0p', 'kdv', 'linc', 'crc', 'iaer', 'iaert', 'iaeq', 'iaeqt', 'vb', 'vbt'}
+            case {'e1g', 'e1h', 'e1i', 'e1j', 'e1k', 'e1ho_d', 'e1ho_w', 'e1ho_n', 'e1ho_a', 'e1ho_dw', 'e1ho_dwb', 'e0c', 'kdc', 'e0p', 'kdv', 'linc', 'crc', 'iaer', 'iaert', 'iaeq', 'iaeqt', 'vb', 'vbt'}
                                     % stage G3 / G3b / G3c / G3d / G3e: that bank member (flown from take-off) flies the
                                     % vehicle; the main filter E0 is passive
                 C.main_bank = find(strcmp({C.bank.name}, opt.env.main), 1);
@@ -1139,6 +1139,18 @@ for k = S.k + 1:k_end
                     sgw = C.bank(ib).em.gust_sigma;
                 end
                 S.bank(ib).P(iw, iw) = diag([S.bank(ib).e1.g.oracle_p0*[1 1], sgw^2*[1 1]]);
+                if S.bank(ib).e1.g.oracle.bias
+                    % stage OHR (revised after its pilot): the accelerometer bias and the tilt set to the truth
+                    % too (LOSS_RESET 'tilt_ba'). On a straight leg a wind error is compensated by a bias error
+                    % (both give a constant body force), so the wind alone cannot be set right
+                    Tb = loss_reset(struct('x', S.bank(ib).x, 'xt', S.xt, 'k', k, 'bam', S.bam, 'fb', S.fb), ...
+                        C, 'tilt_ba');
+                    ibt = [5 6 8 9];
+                    S.bank(ib).x(ibt) = Tb.x(ibt);
+                    S.bank(ib).P(ibt, :) = 0;
+                    S.bank(ib).P(:, ibt) = 0;
+                    S.bank(ib).P(ibt, ibt) = diag([S.bank(ib).e1.g.oracle_pt*[1 1], S.bank(ib).e1.g.oracle_pb*[1 1]]);
+                end
                 if ib == C.main_bank
                     S.env.ewl_or = S.bank(ib).x(13:14) + S.bank(ib).x(15:16) - (C.wbar + S.wg);   % after the oracle
                 end
@@ -2122,7 +2134,7 @@ switch name
         post = 'mix';               % GNSS-phase likelihood, frozen at detection (ENV_MIX)
     case 'kdgm'                     % ENV1c (ours, A): mixture of the gust-model components, weights
         post = 'mix';               % from the GNSS-phase likelihood, frozen at detection (ENV_MIX)
-    case {'e1g', 'e1h', 'e1i', 'e1j', 'e1k', 'e1ho_d', 'e1ho_w', 'e1ho_n', 'e1ho_a', 'e1ho_dw'}   % stage E1a (E1_gates.md, ours): E0-std (drag scale from calibration, held as
+    case {'e1g', 'e1h', 'e1i', 'e1j', 'e1k', 'e1ho_d', 'e1ho_w', 'e1ho_n', 'e1ho_a', 'e1ho_dw', 'e1ho_dwb'}   % stage E1a (E1_gates.md, ours): E0-std (drag scale from calibration, held as
                                     % a consider state, as PX4 EKF2_BCOEF; user 2026-11-13) + gust intensity
                                     % measured online with the GNSS velocity and its own air velocity (block 2,
                                     % E1G_POST) + its own accelerometer white-noise estimate in the measurement
@@ -2158,8 +2170,11 @@ switch name
             ob.e1.wfit = true;
             t = name(6:end);
             ob.e1.oracle = struct('drag', any(ismember('da', t)), 'wind', any(ismember('wa', t)), ...
-                'noise', any(ismember('na', t)));
+                'noise', any(ismember('na', t)), 'bias', any(ismember('ba', t)));
+            assert(~ob.e1.oracle.bias || ob.e1.oracle.wind, 'wpn_simulate:env', 'the bias oracle comes with the wind oracle');
             ob.e1.oracle_p0 = 1e-4;     % [m^2/s^2] NUMERIC: variance floor of the known mean wind (wind oracle)
+            ob.e1.oracle_pt = 1e-8;     % [rad^2] NUMERIC: variance floor of the known tilt (bias oracle)
+            ob.e1.oracle_pb = 1e-6;     % [m^2/s^4] NUMERIC: variance floor of the known accelerometer bias (bias oracle)
         end
     case {'e0c', 'kdc', 'khc025', 'khc05', 'khc1', 'khc2', 'khc4', 'e0p', 'kdv', 'linc', 'crc', 'iaer', 'iaert', ...
             'iaeq', 'iaeqt', 'vb', 'vbt'}
