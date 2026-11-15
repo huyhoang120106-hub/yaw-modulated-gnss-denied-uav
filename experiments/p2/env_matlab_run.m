@@ -4,7 +4,7 @@ function env_matlab_run(stage, part, nparts)
 %   -> ENV1 (dev envelope, 2350 flights) -> ENV1 summary. A stage starts only after the previous
 %   gate PASSED (CHECK_ENV0A / CHECK_ENV0B error on FAIL and stop the run).
 %   stage  'env0a' | 'env0b' | 'env1' | 'summary' | 'all' (all four in order) | 'env1b' | 'summary1b'
-%          | 'env1c' | 'summary1c' | 'env1d' | 'summary1d' | 'g1' | 'summaryg1' | 'e1a' | 'summarye1a' | 'g3' | 'summaryg3' | 'g1c' | 'summaryg1c' | 'dr' | 'summarydr' | 'g3b' | 'summaryg3b' | 'g3c' | 'summaryg3c' | 'g3d' | 'summaryg3d'
+%          | 'env1c' | 'summary1c' | 'env1d' | 'summary1d' | 'g1' | 'summaryg1' | 'e1a' | 'summarye1a' | 'g3' | 'summaryg3' | 'g1c' | 'summaryg1c' | 'dr' | 'summarydr' | 'g3b' | 'summaryg3b' | 'g3c' | 'summaryg3c' | 'g3d' | 'summaryg3d' | 'o2' | 'summaryo2' | 'g3e' | 'summaryg3e'
 %   part, nparts (optional): run only worker part of nparts of each flight stage, for several MATLAB
 %     sessions side by side (start one per core: env_matlab_run('env1', p, N), p = 1..N; then
 %     env_matlab_run('summary') in one session). Without them: parfor over the local pool when the
@@ -93,6 +93,14 @@ switch stage
         flights(@g3d_jobs, manual, part, nparts);     % stage G3d (analysis/staged/env/G3d_criteria.md); summary: 'summaryg3d'
     case 'summaryg3d'
         g3d_summary();
+    case 'o2'
+        flights(@o2_jobs, manual, part, nparts);      % stage O2 (analysis/staged/env/O2_criteria.md); summary: 'summaryo2'
+    case 'summaryo2'
+        o2_summary();
+    case 'g3e'
+        flights(@g3e_jobs, manual, part, nparts);     % stage G3e (analysis/staged/env/G3e_criteria.md); summary: 'summaryg3e'
+    case 'summaryg3e'
+        g3e_summary();
     otherwise
         error('env_matlab_run:stage', 'unknown stage %s', stage);
 end

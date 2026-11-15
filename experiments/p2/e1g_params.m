@@ -20,6 +20,10 @@ e.wtol = 1e-3;                      % [m/s] NUMERIC: FMINSEARCH tolerance on the
 e.maxfev = 400;                     % [-] NUMERIC: FMINSEARCH evaluations
 e.sig_floor_rel = 0.02;             % [-] NUMERIC: floor of the calibration's relative uncertainty
 e.kdv_sig0 = 0.10;                  % [-] SOURCE: Khaghani & Skaloud, RAS 106 (2018): initial parameter error 10 % (1 sigma) (stage G3d, kdall as published)
+e.wfit = false;                     % CHECK: stage O2, E1h (bank member 'e1h' sets it): gust sigma and tau from E1H_WIND
+e.sf_lag_s = [0.2 0.4 1 2 5 10 20 40];   % [s] CHECK: structure-function lags of E1h (the O1 offline check: 0.2-40 s, plus 0.4 s)
+e.sf_nwin = 5;                      % [-] NUMERIC: a lag is used once the window holds 5 x the lag
+e.sf_T = logspace(log10(0.5), log10(300), 200);   % [s] NUMERIC: grid of the gust time constant fit
 e.crc_sig0 = 0.10;                  % [-] SOURCE: Crocoll, diss. KIT 2015, Sec. 6.5: initial parameters from earlier flights, +/-30 % (3 sigma) (stage G3e)
 e.acc_nd = p.imu.acc.noise_density; % [m/s^2/sqrt(Hz)] SOURCE: platform accelerometer noise density (datasheet; estimator's nominal)
 end

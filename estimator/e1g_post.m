@@ -53,6 +53,21 @@ if mod(k - ge/2 + 1, ge) == 0
 end
 if ing && (~isfield(g, 'gust_update') || g.gust_update) && t >= g.t0 + g.T_min && t >= E.tu + g.T_upd
     E.tu = t;
+    if isfield(g, 'wfit') && g.wfit
+        % stage O2, E1h: gust intensity AND time constant from the structure function of the measured,
+        % non-detrended wind series (E1H_WIND); the gust state's decay, transition and process noise follow
+        [s, Tg, wi] = e1h_wind(E.T, E.U, E.A - E.sb/E.ns, E.sv/E.ns, E.g);
+        E.abst = wi.ab;
+        if ~wi.ab && isfinite(s)
+            E.s = s;
+            E.Tg = Tg;
+            [E.em.gust_a, s_g] = gauss_markov_coeffs(dt, Tg, max(s, g.sig_floor));
+            E.em.gust_tau = Tg;
+            E.oc.Qd(15:16, 15:16) = s_g^2*eye(2);
+            E.oc.Phi0(15:16, 15:16) = (1 - dt/Tg)*eye(2);   % as WPS_EKF_CONSTS: I + dt F, F = -I / tau
+        end
+        return;
+    end
     [s, ab] = e1g_gust(E.T, E.U, E.A - E.sb/E.ns, E.sv/E.ns, E.g);
     E.abst = ab;
     if ~ab && isfinite(s)
