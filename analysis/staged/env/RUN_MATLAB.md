@@ -252,3 +252,19 @@ When it has finished (`numel(dir('results/env/oh_*.mat'))` is 600):
 diary('OH_summary_output.txt'); env_matlab_run('summaryoh'); diary off
 ```
 Send back what it prints.
+
+## 15. Stage V3 (real coloured vibration; E1k block-rate fusion; `V3_criteria.md`)
+
+1200 flights (6 cells x 4 flyers x 50 seeds 92301-92350), about 7 h. Run it after OH has finished. Resumable.
+
+Inside MATLAB, from the repository root (`E:\Q1`):
+```
+!git pull
+addpath('checks'); add_project_paths; results = runtests({'tests/test_e1j.m', 'tests/test_e1k.m'})
+delete(gcp('nocreate')); parpool('Processes', 8); env_matlab_run('v3')
+```
+When it has finished (`numel(dir('results/env/v3_*.mat'))` is 1200):
+```
+diary('V3_summary_output.txt'); env_matlab_run('summaryv3'); diary off
+```
+Send back what it prints.

@@ -1,0 +1,40 @@
+V3 pilot (Octave 8.4; pilot seeds 92101-92102; development, not results). Code 824d0d9; nothing changed after the pilot.
+Flown: E1k, E1h, E1j, E0 at vrhi (light, moderate; vehicle 12 drawn in all: draw checked, seeds 92101-92112 draw 12 12 4 12 12 2 11 4 4 4 2 12), E1h at vrlo light 92101 (vehicle 9); the remaining flights were still running.
+
+V3 [v12pilot]: real coloured vibration; E1k (block-rate fusion) against E1h; E1j, E0 reported; seeds 92101-92102, 300 s branch
+missing files: 33; infeasible flights: 0
+  E1k  lost control before / after the loss: 0 / 0
+  E1h  lost control before / after the loss: 0 / 0
+  E1j  lost control before / after the loss: 0 / 0
+  E0   lost control before / after the loss: 0 / 0
+noise-estimate error |log(estimate / truth long-run)| (3 pairs): median E1k 0.84 (x2.31), E1h 2.91 (x18.41); difference -2.07, 95 % CI [-2.52, -2.01]
+light_v5_tdb2a+vrlo  (core); vehicles drawn: 9
+  W 20 m: median L* [m] E1k NaN, E1h 40, E1j NaN, E0 NaN; E1k / E1h NaN [NaN, NaN] (0); E1h / E0 NaN [NaN, NaN]; E1k / E0 NaN [NaN, NaN]; E1j / E1h NaN [NaN, NaN]
+  W 50 m: median L* [m] E1k NaN, E1h 86, E1j NaN, E0 NaN; E1k / E1h NaN [NaN, NaN] (0); E1h / E0 NaN [NaN, NaN]; E1k / E0 NaN [NaN, NaN]; E1j / E1h NaN [NaN, NaN]
+light_v5_tdb2a+vrhi  (core); vehicles drawn: 12
+  W 20 m: median L* [m] E1k 102, E1h 99, E1j 37, E0 19; E1k / E1h NaN [NaN, NaN] (2); E1h / E0 NaN [NaN, NaN]; E1k / E0 NaN [NaN, NaN]; E1j / E1h NaN [NaN, NaN]
+  W 50 m: median L* [m] E1k 238, E1h 227, E1j 81, E0 45; E1k / E1h NaN [NaN, NaN] (2); E1h / E0 NaN [NaN, NaN]; E1k / E0 NaN [NaN, NaN]; E1j / E1h NaN [NaN, NaN]
+moderate_v5_tdb2a+vrhi  (core); vehicles drawn: 12
+  W 20 m: median L* [m] E1k 232, E1h 192, E1j 16, E0 15; E1k / E1h NaN [NaN, NaN] (1); E1h / E0 NaN [NaN, NaN]; E1k / E0 NaN [NaN, NaN]; E1j / E1h NaN [NaN, NaN]
+  W 50 m: median L* [m] E1k 374, E1h 350, E1j 50, E0 39; E1k / E1h NaN [NaN, NaN] (1); E1h / E0 NaN [NaN, NaN]; E1k / E0 NaN [NaN, NaN]; E1j / E1h NaN [NaN, NaN]
+(a) core cells x W with E1k below E1h: 0; (b) cells with E1k above E1h at both W: 0, noise-error CI below 0: yes; missing 33
+DECISION V3: REJECT (E1h stays)
+
+Per flight (L* at 10 m / 25 m error, the noise estimate at the loss dn0 against the vehicle's truth long-run variance v40):
+light_v5_tdb2a+vrhi_Y0_cle0p_92101.mat         veh 12 L10   27 L25   57 dn0 [2.4 2.4] v40 [0.09 0.13] wall 719 s
+light_v5_tdb2a+vrhi_Y0_cle0p_92102.mat         veh 12 L10   19 L25   39 dn0 [1.2 3.3] v40 [0.09 0.13] wall 652 s
+light_v5_tdb2a+vrhi_Y0_cle1h_92101.mat         veh 12 L10   57 L25  160 dn0 [2.4 2.4] v40 [0.09 0.13] wall 810 s
+light_v5_tdb2a+vrhi_Y0_cle1h_92102.mat         veh 12 L10  145 L25  297 dn0 [1.2 3.3] v40 [0.09 0.13] wall 672 s
+light_v5_tdb2a+vrhi_Y0_cle1j_92101.mat         veh 12 L10   45 L25   79 dn0 [0.044 0.09] v40 [0.09 0.13] wall 861 s
+light_v5_tdb2a+vrhi_Y0_cle1j_92102.mat         veh 12 L10   42 L25   93 dn0 [0.18 0.35] v40 [0.09 0.13] wall 686 s
+light_v5_tdb2a+vrhi_Y0_cle1k_92101.mat         veh 12 L10   45 L25  142 dn0 [0.044 0.091] v40 [0.09 0.13] wall 1029 s
+light_v5_tdb2a+vrhi_Y0_cle1k_92102.mat         veh 12 L10  162 L25  340 dn0 [0.18 0.35] v40 [0.09 0.13] wall 505 s
+light_v5_tdb2a+vrlo_Y0_cle1h_92101.mat         veh  9 L10   42 L25   90 dn0 [0.096 0.49] v40 [0.027 0.054] wall 794 s
+moderate_v5_tdb2a+vrhi_Y0_cle0p_92102.mat      veh 12 L10   20 L25   39 dn0 [1.2 3.3] v40 [0.09 0.13] wall 610 s
+moderate_v5_tdb2a+vrhi_Y0_cle1h_92101.mat      veh 12 L10   94 L25  207 dn0 [2.4 2.4] v40 [0.09 0.13] wall 1041 s
+moderate_v5_tdb2a+vrhi_Y0_cle1h_92102.mat      veh 12 L10  292 L25  498 dn0 [1.2 3.3] v40 [0.09 0.13] wall 780 s
+moderate_v5_tdb2a+vrhi_Y0_cle1j_92101.mat      veh 12 L10   31 L25   66 dn0 [0.047 0.075] v40 [0.09 0.13] wall 933 s
+moderate_v5_tdb2a+vrhi_Y0_cle1j_92102.mat      veh 12 L10   12 L25   47 dn0 [0.22 0.33] v40 [0.09 0.13] wall 455 s
+moderate_v5_tdb2a+vrhi_Y0_cle1k_92102.mat      veh 12 L10  232 L25  375 dn0 [0.22 0.33] v40 [0.09 0.13] wall 668 s
+
+Readings: every flyer flies (no loss of control); E1k's noise estimate is x2.3 the truth long-run variance (median |log|), E1h's x18; at vrhi (vehicle 12) the medians are E1k 102 / 238 and 232 / 374, E1h 99 / 227 and 192 / 350, E1j 37 / 81 and 16 / 50, E0 19 / 45 and 15 / 39 m (W 20 / 50, light and moderate): under the real vibration E0 and per-sample fusion with the right R (E1j) collapse; the block fusion holds. 2 seeds, one vehicle: no decision. v3_summary runs on the real files.
