@@ -38,3 +38,11 @@ moderate_v5_tdb2a+vrhi_Y0_cle1j_92102.mat      veh 12 L10   12 L25   47 dn0 [0.2
 moderate_v5_tdb2a+vrhi_Y0_cle1k_92102.mat      veh 12 L10  232 L25  375 dn0 [0.22 0.33] v40 [0.09 0.13] wall 668 s
 
 Readings: every flyer flies (no loss of control); E1k's noise estimate is x2.3 the truth long-run variance (median |log|), E1h's x18; at vrhi (vehicle 12) the medians are E1k 102 / 238 and 232 / 374, E1h 99 / 227 and 192 / 350, E1j 37 / 81 and 16 / 50, E0 19 / 45 and 15 / 39 m (W 20 / 50, light and moderate): under the real vibration E0 and per-sample fusion with the right R (E1j) collapse; the block fusion holds. 2 seeds, one vehicle: no decision. v3_summary runs on the real files.
+
+Pilot completed afterwards (20 flights; the remaining ones; nothing changed):
+light vrlo 92101 (vehicle 9, per-sample sigma 0.51, long-run v40 [0.027 0.054]), L* at 10 m / 25 m error and the noise estimate at the loss:
+  E0   47 / 110 m, dn0 [0.096 0.49]
+  E1h  42 /  90 m, dn0 [0.096 0.49]
+  E1j  43 /  78 m, dn0 [0.084 0.099]
+  E1k  49 / 147 m, dn0 [0.084 0.1]
+At low vibration all four are close at 10 m; E1k is the longest at 25 m. No loss of control in any of the 20 pilot flights.
