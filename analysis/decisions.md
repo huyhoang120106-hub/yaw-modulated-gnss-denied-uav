@@ -255,3 +255,15 @@ optimistic.** B1 first repeats A1e with the linear filter given E0's drag coeffi
   - kdall as Khaghani & Skaloud 2018 (constant parameter states from the identified prior, 10 % 1σ, free, no bound).
 - **khgm** is our own earlier candidate, so it is not a competitor.
 - **E0+noise** stays as a reported ablation.
+
+## 2026-11-15: competitor set for G3e (user)
+
+- **kdall dropped** (user: Khaghani & Skaloud's VDM is fixed-wing, not comparable to a quadrotor). It is **replaced by the quadrotor VDM of Crocoll** (diss. KIT 2015, horizontal drag model; user: "là bây giờ bỏ kdall … thay bằng vdm crocoll").
+- **Two more published competitors, read and approved** (user: "làm đi, chuẩn chỉnh"):
+  - **IAE**: Mohamed & Schwarz 1999 / Mohamed's dissertation;
+  - **VB-AKF**: Särkkä & Nummenmaa 2009.
+
+  Each runs on E0 as its source defines it, with nothing of E1g's.
+- **G3e** (`staged/env/G3e_criteria.md`):
+  - G3d's flights and decision rule, with the new competitor set;
+  - E0, A2, E1g and E0+noise are read from the G3d files, and only the new flyers are flown.
