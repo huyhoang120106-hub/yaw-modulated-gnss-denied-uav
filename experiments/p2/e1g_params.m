@@ -20,5 +20,6 @@ e.wtol = 1e-3;                      % [m/s] NUMERIC: FMINSEARCH tolerance on the
 e.maxfev = 400;                     % [-] NUMERIC: FMINSEARCH evaluations
 e.sig_floor_rel = 0.02;             % [-] NUMERIC: floor of the calibration's relative uncertainty
 e.kdv_sig0 = 0.10;                  % [-] SOURCE: Khaghani & Skaloud, RAS 106 (2018): initial parameter error 10 % (1 sigma) (stage G3d, kdall as published)
+e.crc_sig0 = 0.10;                  % [-] SOURCE: Crocoll, diss. KIT 2015, Sec. 6.5: initial parameters from earlier flights, +/-30 % (3 sigma) (stage G3e)
 e.acc_nd = p.imu.acc.noise_density; % [m/s^2/sqrt(Hz)] SOURCE: platform accelerometer noise density (datasheet; estimator's nominal)
 end

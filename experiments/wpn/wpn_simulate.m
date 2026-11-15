@@ -579,7 +579,7 @@ if C.aug
 end
 % stage ENV (analysis/PLAN_ENV.md): bank of estimators on the same sensor stream
 C.env = struct('on', false, 'truth_ctrl', false, 'kd_true', [1; 1], 'e_stop', Inf);
-C.bank = struct('name', {}, 'em', {}, 'o', {}, 'post', {}, 'same', {}, 'nn', {}, 'gm', {}, 'mix', {}, 'e1', {});
+C.bank = struct('name', {}, 'em', {}, 'o', {}, 'post', {}, 'same', {}, 'nn', {}, 'gm', {}, 'mix', {}, 'e1', {}, 'ak', {});
 C.e1_ix = 0;                        % stage E1a: index of the E1g bank member (0: none)
 C.env.tr_every = 0;
 if isfield(opt, 'env') && ~isempty(opt.env)
@@ -602,9 +602,13 @@ if isfield(opt, 'env') && ~isempty(opt.env)
     for ib = 1:numel(opt.env.bank)
         [emb, ob, post, x0, P0, same] = env_member(opt.env.bank{ib}, em, C.o, S.x, S.P, p, opt);
         C.bank(ib) = struct('name', opt.env.bank{ib}, 'em', emb, 'o', ob, 'post', post, 'same', same, ...
-            'nn', isfield(ob, 'nn'), 'gm', isfield(ob, 'gm_f'), 'mix', strcmp(post, 'mix'), 'e1', isfield(ob, 'e1'));
+            'nn', isfield(ob, 'nn'), 'gm', isfield(ob, 'gm_f'), 'mix', strcmp(post, 'mix'), 'e1', isfield(ob, 'e1'), ...
+            'ak', isfield(ob, 'akf'));   % ak: stage G3e, a published noise-adaptive block (AKF_EKF_STEP)
         S.bank(ib) = struct('x', x0, 'P', P0, 'out', false, 'nis', 2, 'gate', false, 'nis_ref', NaN, ...
-            'll', 0, 'e1', []);   % nis: EMA (starts at its dof); ll: summed log-likelihood up to detection (ENV1c)
+            'll', 0, 'e1', [], 'ak', []);   % nis: EMA (starts at its dof); ll: summed log-likelihood up to detection (ENV1c)
+        if C.bank(ib).ak
+            S.bank(ib).ak = akf_init(ob.akf, ob.Ram, emb.R_gnss, ob.n);   % stage G3e: IAE / VB-AKF state
+        end
         if C.bank(ib).e1
             % stage E1a: E1g state of blocks 2 and requirement 5 (E1G_PRE / E1G_POST)
             S.bank(ib).e1 = struct('g', ob.e1, 'oc', ob, 'dn', [0; 0], 'ap', [NaN; NaN], 'sv', [0; 0], ...
@@ -637,7 +641,8 @@ if isfield(opt, 'env') && ~isempty(opt.env)
                                     % phase) flies the vehicle; the main filter E0 is passive
                 assert(any([C.bank.mix]), 'wpn_simulate:env', 'main khgm: khgm and its khg* components in the bank');
                 C.main_mix = true;
-            case {'e1g', 'e0c', 'kdc', 'e0p', 'kdv', 'linc'}   % stage G3 / G3b / G3c / G3d: that bank member (flown from take-off) flies the
+            case {'e1g', 'e0c', 'kdc', 'e0p', 'kdv', 'linc', 'crc', 'iaer', 'iaert', 'iaeq', 'iaeqt', 'vb', 'vbt'}
+                                    % stage G3 / G3b / G3c / G3d / G3e: that bank member (flown from take-off) flies the
                                     % vehicle; the main filter E0 is passive
                 C.main_bank = find(strcmp({C.bank.name}, opt.env.main), 1);
                 assert(~isempty(C.main_bank), 'wpn_simulate:env', 'main %s: %s in the bank', opt.env.main, opt.env.main);
@@ -666,7 +671,8 @@ if isfield(opt, 'env') && ~isempty(opt.env)
         'nis', zeros(numel(C.bank), 0), 'Pp', zeros(3*(numel(C.bank) + 1), 0), ...
         'ev', zeros(2*(numel(C.bank) + 1), 0), 'wgm', [], 'llgm', [], ...
         'ep0', [NaN; NaN], 'ew0', [NaN; NaN], 'wt0', [NaN; NaN], 'Ia', [0; 0], 'Iw', [0; 0], 'Iwt', [0; 0], ...
-        'sw', zeros(10, 0), 'e1cal', []);   % e1cal: stage DR, E1g's drag calibration
+        'sw', zeros(10, 0), 'e1cal', [], 'akf', [], 'akf60', []);   % e1cal: stage DR, E1g's drag calibration;
+                                    % akf / akf60: stage G3e, the flying member's adapted noise at the loss / 60 s after
     if isfield(opt.env, 'train_log') && ~isempty(opt.env.train_log)
         C.env.tr_every = round(opt.env.train_log/dt);   % stage ENV0b: GNSS-phase residual log period
     end
@@ -1002,6 +1008,15 @@ for k = S.k + 1:k_end
                     acc, mag, zg, S.bank(ib).e1.em, obR);
                 if k <= C.k_det
                     S.bank(ib).ll = S.bank(ib).ll + ll;
+                end
+            elseif C.bank(ib).ak
+                % stage G3e: E0 with a published noise-adaptive block (IAE / VB-AKF, AKF_EKF_STEP)
+                [S.bank(ib).x, S.bank(ib).P, S.bank(ib).ak] = akf_ekf_step(S.bank(ib).x, S.bank(ib).P, gyro, acc, ...
+                    mag, zg, S.bank(ib).e1.em, obR, S.bank(ib).ak);
+                if ib == C.main_bank && k == C.k_loss
+                    S.env.akf = akf_snap(S.bank(ib).ak);
+                elseif ib == C.main_bank && k == C.k_loss + round(60/dt)
+                    S.env.akf60 = akf_snap(S.bank(ib).ak);
                 end
             else
                 [S.bank(ib).x, S.bank(ib).P] = wps_ekf_step_aug(S.bank(ib).x, S.bank(ib).P, gyro, acc, mag, zg, ...
@@ -2030,7 +2045,8 @@ switch name
         ob.e1 = opt.env.e1;
         ob.e1.a_n = exp(-em.dt/ob.e1.tau_n);
         ob.e1.s_nom2 = ob.e1.acc_nd^2/em.dt;   % nominal per-sample white variance (datasheet)
-    case {'e0c', 'kdc', 'khc025', 'khc05', 'khc1', 'khc2', 'khc4', 'e0p', 'kdv', 'linc'}
+    case {'e0c', 'kdc', 'khc025', 'khc05', 'khc1', 'khc2', 'khc4', 'e0p', 'kdv', 'linc', 'crc', 'iaer', 'iaert', ...
+            'iaeq', 'iaeqt', 'vb', 'vbt'}
         % stage G3b, the competitors as a PX4 user would set them up (decisions.md 2026-11-14): E0-std with
         % the same drag calibration as E1g (E1G_DRAGFIT on the figure-eight, as EKF2_BCOEF from a log) and
         % the same accelerometer noise awareness (E1G_PRE, as a tuned EKF2_ACC_NOISE); NO gust measurement
@@ -2053,7 +2069,7 @@ switch name
         end
         ob.e1 = opt.env.e1;
         ob.e1.gust_update = false;
-        if any(strcmp(name, {'e0p', 'kdv', 'linc'}))
+        if any(strcmp(name, {'e0p', 'kdv', 'linc', 'crc', 'iaer', 'iaert', 'iaeq', 'iaeqt', 'vb', 'vbt'}))
             % stage G3c / G3d: the competitors as their sources define them; noise and gust parameters at their
             % defaults (no noise awareness, no gust measurement). e0p = E0 as the PX4 manual says (drag
             % calibrated from a log, EKF2_BCOEF / MCOEF)
@@ -2066,6 +2082,36 @@ switch name
             % estimated from then on, no bound, no delay beyond the availability of the prior
             ob.e1.kd_learn = true;
             ob.e1.kd_sig0 = ob.e1.kdv_sig0;
+        end
+        if strcmp(name, 'crc')
+            % stage G3e: the quadrotor VDM of Crocoll, diss. KIT 2015, ch. 6 (LIT_competitors.md), recommended
+            % "horizontal drag model": QUADRATIC drag k_fx, k_fy as constant states (no process noise), from
+            % the earlier-flight value (here: the calibration, form forced quadratic, at its time) with
+            % +/-30 % (3 sigma), estimated from then on, no bound; wind static + Gauss-Markov (E0's)
+            ob.e1.forms = 'Q';
+            ob.e1.kd_learn = true;
+            ob.e1.kd_sig0 = ob.e1.crc_sig0;
+        end
+        if any(strcmp(name, {'iaer', 'iaert', 'iaeq', 'iaeqt', 'vb', 'vbt'}))
+            % stage G3e: E0 as G3d (e0p) + a published noise-adaptive block (AKF_EKF_STEP; settings
+            % AKF_PARAMS, opt.env.akf): IAE R only / Q only (Mohamed & Schwarz 1999) or VB-AKF (Sarkka &
+            % Nummenmaa 2009); suffix 't': the source's epoch settings read as the same memory in seconds
+            assert(isfield(opt.env, 'akf') && ~isempty(opt.env.akf) && ~ob.mag3, 'wpn_simulate:env', ...
+                '%s needs opt.env.akf (AKF_PARAMS) and the heading magnetometer', name);
+            s = opt.env.akf;
+            tm = name(end) == 't';
+            ge = em.gnss_every;
+            ak = struct('mode', regexprep(name, 't$', ''), 'N_am', s.iae_N, 'N_g', s.iae_N, ...
+                'N_q', ceil(s.iae_N/s.iae_n_src*sum(ob.keep ~= 0)), 'rho_am', s.vb_rho, 'rho_g', s.vb_rho, ...
+                'n_iter', s.vb_n_iter, 'alpha0', s.vb_alpha0);
+            if tm
+                ak.N_am = round(s.iae_T/em.dt);
+                ak.N_g = round(s.iae_T/(ge*em.dt));
+                ak.N_q = ak.N_am;
+                ak.rho_am = s.vb_rho^(em.dt/s.vb_dt_src);
+                ak.rho_g = s.vb_rho^(ge*em.dt/s.vb_dt_src);
+            end
+            ob.akf = ak;
         end
         if strcmp(name, 'linc')
             % stage G3d: A2 as Abeywardena et al., IEEE RAM 20(4) 2013 / Leishman et al. 2014: a LINEAR drag
@@ -2111,6 +2157,24 @@ switch name
         P0(:, 13:16) = 0;
     otherwise
         error('wpn_simulate:env', 'Unknown bank member %s.', name);
+end
+end
+
+function a = akf_snap(A)
+% Stage G3e: the adapted noise of an AKF_EKF_STEP block (no buffers): diagonal R of the accelerometer /
+% heading rows and of the GNSS, or the diagonal Q.
+a = struct('mode', A.mode, 'R_am', [], 'R_g', [], 'Q', []);
+switch A.mode
+    case 'iaer'
+        a.R_am = A.am.R;
+        a.R_g = A.g.R;
+        a.n = [A.am.n; A.g.n];
+    case 'iaeq'
+        a.Q = A.q.s/A.q.N;
+        a.n = A.q.n;
+    case 'vb'
+        a.R_am = A.am.be./A.am.al;
+        a.R_g = A.g.be./A.g.al;
 end
 end
 
