@@ -1127,6 +1127,18 @@ for k = S.k + 1:k_end
                 Tw = loss_reset(struct('x', S.bank(ib).x, 'wg', S.wg, 'k', k), C, 'wind_mean');
                 S.bank(ib).x(13:14) = Tw.x(13:14);
                 S.bank(ib).x(15:16) = 0;
+                % stage OHR: the covariance the oracle implies (revised after the OH pilot, where the old
+                % wind-velocity cross-covariances pulled the wind back at once): no correlation of the wind
+                % states with the others; the mean wind known (variance floor); the gust state at the
+                % stationary variance of the member's own (measured) gust model
+                iw = 13:16;
+                S.bank(ib).P(iw, :) = 0;
+                S.bank(ib).P(:, iw) = 0;
+                sgw = max(S.bank(ib).e1.s, S.bank(ib).e1.g.sig_floor);
+                if ~isfinite(sgw)
+                    sgw = C.bank(ib).em.gust_sigma;
+                end
+                S.bank(ib).P(iw, iw) = diag([S.bank(ib).e1.g.oracle_p0*[1 1], sgw^2*[1 1]]);
                 if ib == C.main_bank
                     S.env.ewl_or = S.bank(ib).x(13:14) + S.bank(ib).x(15:16) - (C.wbar + S.wg);   % after the oracle
                 end
@@ -2147,6 +2159,7 @@ switch name
             t = name(6:end);
             ob.e1.oracle = struct('drag', any(ismember('da', t)), 'wind', any(ismember('wa', t)), ...
                 'noise', any(ismember('na', t)));
+            ob.e1.oracle_p0 = 1e-4;     % [m^2/s^2] NUMERIC: variance floor of the known mean wind (wind oracle)
         end
     case {'e0c', 'kdc', 'khc025', 'khc05', 'khc1', 'khc2', 'khc4', 'e0p', 'kdv', 'linc', 'crc', 'iaer', 'iaert', ...
             'iaeq', 'iaeqt', 'vb', 'vbt'}
