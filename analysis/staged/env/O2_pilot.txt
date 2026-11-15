@@ -6,10 +6,17 @@ O2 [o2pilot]: E1h (gust sigma and tau measured) against E1g, closed loop, seeds 
   E1g       lost control before / after the loss: 0 / 0
   E0+noise  lost control before / after the loss: 0 / 0
 light_v5_tdb2a+vp015  (core); E1h gust model at the loss: sigma median 0.50 [IQR 0.32-0.78] m/s, tau median 8.1 [IQR 6.7-12.5] s (4)
+  W 20 m: median L* [m] E1h 102, E1g 74, E0+noise 75
+  W 50 m: median L* [m] E1h 203, E1g 145, E0+noise 162
 moderate_v5_tdb2a+vp015  (core); E1h gust model at the loss: sigma median 0.93 [IQR 0.48-1.57] m/s, tau median 21.8 [IQR 10.2-76.4] s (4)
+  W 20 m: median L* [m] E1h 123, E1g 110, E0+noise 121
+  W 50 m: median L* [m] E1h 214, E1g 169, E0+noise 200
 light_v5_tdb2a+vp085  (core); E1h gust model at the loss: sigma median 0.49 [IQR 0.33-0.77] m/s, tau median 8.6 [IQR 6.7-12.0] s (4)
+  W 20 m: median L* [m] E1h 103, E1g NaN, E0+noise NaN
+  W 50 m: median L* [m] E1h 227, E1g NaN, E0+noise NaN
 moderate_v5_tdb2a+vp085  (core); E1h gust model at the loss: sigma median 0.51 [IQR 0.45-0.73] m/s, tau median 9.4 [IQR 6.2-17.7] s (4)
-DECISION O2: REJECT (E1g stays)
+  W 20 m: median L* [m] E1h 101, E1g NaN, E0+noise NaN
+  W 50 m: median L* [m] E1h 187, E1g NaN, E0+noise NaN
 light    vp015 92101 e1h: L(10m)   59 L(25m)  161 m | gust sigma 0.63 tau 7.4 | lost NaN | cal Q | 812 s
 light    vp015 92102 e1h: L(10m)  142 L(25m)  260 m | gust sigma 0.38 tau 8.7 | lost NaN | cal L | 364 s
 light    vp015 92103 e1h: L(10m)   67 L(25m)   86 m | gust sigma 1.24 tau 4.3 | lost NaN | cal L | 801 s
@@ -42,5 +49,6 @@ moderate vp085 92101 e1h: L(10m)  102 L(25m)  199 m | gust sigma 0.49 tau 7.2 | 
 moderate vp085 92102 e1h: L(10m)  336 L(25m)  NaN m | gust sigma 0.34 tau 3.2 | lost NaN | cal L | 410 s
 moderate vp085 92103 e1h: L(10m)  103 L(25m)  182 m | gust sigma 0.54 tau 36.0 | lost NaN | cal L | 315 s
 moderate vp085 92104 e1h: L(10m)  104 L(25m)  145 m | gust sigma 1.30 tau 11.7 | lost NaN | cal Q | 396 s
+(The summary's decision line is not printed: the pilot holds only 4 seeds and 4 of 6 cells; HL ratios need >= 5 pairs.)
 
 Readings: every flyer flies (no loss of control); E1h's measured gust model at the loss: light sigma 0.16-1.27 m/s, tau 4-24 s; moderate sigma 0.34-2.26 m/s, tau 3-211 s (one flight put the slow drift into a long tau), against the offline truth-wind fit 0.68 / 6.3 and 0.99 / 7.4; at 0.15 the median L* of E1h is above E1g and E0+noise in both winds (4 seeds, no CI: the summary needs 5 pairs); one seed (light 92104) E1h is far below E1g at 10 m (347 vs 1184 m). o2_summary runs on the real files (missing = the cells not in the pilot). Octave run time 315-943 s per flight (4 processes on 4 cores).
