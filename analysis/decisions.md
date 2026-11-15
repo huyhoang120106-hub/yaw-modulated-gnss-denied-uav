@@ -316,3 +316,10 @@ optimistic.** B1 first repeats A1e with the linear filter given E0's drag coeffi
 - Real post-filter vibration is coloured: mostly high-frequency (aliased motor vibration). Its long-run variance at the 0.2 s block is a median 0.25× E1h's (Δa)²/2 (range 0.02–2.26).
 - The simulator's white vibration is harsher than real, and E1h's estimate measures the wrong quantity. The root fix (V1 realistic coloured vibration in the simulator, V2 the long-run noise estimate in E1h) goes to the user.
 - The OH large run waits: headroom measured under an unrealistic noise would be wasted.
+
+## 2026-11-17: V3 result: REJECT (E1h stays), by the fixed rule
+
+- E1k (block-rate fusion) is +17–40 % at the low vibration and equal at the mid level, but 6–9 % below E1h in light wind at the high vibration (CI below 1). E1h stays.
+- Under the real vibration, E1h is ×5–11 over E0 at the mid / high levels.
+- Per-sample fusion with the right noise level (E1j) is far worse (×0.22–0.67).
+- Block C is used.
