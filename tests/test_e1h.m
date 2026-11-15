@@ -21,9 +21,11 @@ V = [5; 0.5];
 F = repmat(-0.3*V, 1, n);           % constant drag force: the air velocity does not fluctuate
 g = struct('an', 0.78, 'V_min', 2, 'n_min', 50, 'sf_lag_s', [0.2 0.4 1 2 5 10 20 40], 'sf_nwin', 5, ...
     'sf_T', logspace(log10(0.5), log10(300), 200));
+[s0, T0, info0] = e1h_wind(tj, w + [3; -1], F, V, g);   % shared by the sections (MATLAB: each section sees
+                                    % only the code before the first section)
 
 %% Noise-free: sigma and tau recovered
-[s0, T0, info] = e1h_wind(tj, w + [3; -1], F, V, g);
+info = info0;
 assert(~info.ab && abs(s0/sw - 1) < 0.15 && abs(T0/Tw - 1) < 0.3, sprintf('sigma %.3f tau %.2f', s0, T0));
 
 %% White measurement noise 1.2 m/s (above the wind): still recovered, noise found

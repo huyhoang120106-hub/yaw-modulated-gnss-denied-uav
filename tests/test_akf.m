@@ -24,6 +24,9 @@ P = 1e-2*eye(o.n);
 gy = [0.01; -0.02; 0.05];
 ac = [-0.3; 0.1];
 zg = [0.5; -0.3];
+sa = 0.85;                          % [m/s^2] per-sample white noise, the 0.85 vibration level
+xs = zeros(o.n, 1);                 % level hover, still air (shared by the sections: MATLAB runs each section
+xs(22:23) = 1;                      % with only the code before the first section)
 s = struct('mode', 'iaer', 'N_am', 20, 'N_g', 20, 'N_q', 40, 'rho_am', 1, 'rho_g', 1, 'n_iter', 2, ...
     'alpha0', 1);
 
@@ -49,11 +52,8 @@ assert(max(abs(x1 - x2)) < 1e-9 && max(abs(P1(:) - P2(:))) < 1e-9, 'vb: heavy pr
 
 %% IAE (R only) and VB-AKF recover a larger accelerometer white-noise variance (hover, still air)
 rs = rand_stream(92104);
-sa = 0.85;                          % [m/s^2] per-sample white noise, the 0.85 vibration level
 nk = 6000;
 Z = stream_randn(rs, 2, nk);
-xs = zeros(o.n, 1);
-xs(22:23) = 1;
 for md = {'iaer', 'vb'}
     s.mode = md{1};
     s.alpha0 = 1;
@@ -76,6 +76,7 @@ for md = {'iaer', 'vb'}
 end
 
 %% IAE (Q only): once the window is full the adapted Q is diagonal, non-negative, and in use
+Z = stream_randn(rand_stream(92104), 2, 100);
 s.mode = 'iaeq';
 s.N_q = 40;
 A = akf_init(s, o.Ram, em.R_gnss, o.n);
