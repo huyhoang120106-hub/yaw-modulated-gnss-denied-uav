@@ -300,3 +300,13 @@ optimistic.** B1 first repeats A1e with the linear filter given E0's drag coeffi
 - **O4 is to be fixed at the root, realistically.**
   - The PX4 forwards / backwards manoeuvre is withdrawn. PX4's manual does it once per vehicle ("Fly once"), not in every mission, so adding it to each flight was not realistic.
   - O4 instead keeps the flight unchanged, models the wind as time-varying in the calibration (filter-error method) and takes the uncertainty from the likelihood.
+
+## 2026-11-16: O4 withdrawn; next an oracle headroom stage, and the whiteness check (user)
+
+- The O4 pilot showed the filter-error calibration biased low. The tail is an information limit of the mission data.
+- The user rejected a separate tuning flight as impractical: a flight, a return, then the tuning.
+- E1h's calibration stays; the honesty of its uncertainty goes to G4.
+- **Next:**
+  - (1) an oracle headroom stage: E1h with the truth drag, the truth wind at the loss, or the truth noise level, given for measurement only, to find where gain is left;
+  - (2) a check on the real logs already held (RV1b / RV1c healthy vehicles) of whether the vibration is white (rule: lag-1 autocorrelation ≤ 0.1 keeps the (Δacc)²/2 estimate; otherwise a multi-scale, Allan-type estimate and a coloured-vibration simulation).
+- Block B is unused and stays free.
