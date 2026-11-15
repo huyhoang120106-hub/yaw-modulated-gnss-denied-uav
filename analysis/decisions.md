@@ -310,3 +310,9 @@ optimistic.** B1 first repeats A1e with the linear filter given E0's drag coeffi
   - (1) an oracle headroom stage: E1h with the truth drag, the truth wind at the loss, or the truth noise level, given for measurement only, to find where gain is left;
   - (2) a check on the real logs already held (RV1b / RV1c healthy vehicles) of whether the vibration is white (rule: lag-1 autocorrelation ≤ 0.1 keeps the (Δacc)²/2 estimate; otherwise a multi-scale, Allan-type estimate and a coloured-vibration simulation).
 - Block B is unused and stays free.
+
+## 2026-11-16: RV2 COLOURED (by the fixed rule)
+
+- Real post-filter vibration is coloured: mostly high-frequency (aliased motor vibration). Its long-run variance at the 0.2 s block is a median 0.25× E1h's (Δa)²/2 (range 0.02–2.26).
+- The simulator's white vibration is harsher than real, and E1h's estimate measures the wrong quantity. The root fix (V1 realistic coloured vibration in the simulator, V2 the long-run noise estimate in E1h) goes to the user.
+- The OH large run waits: headroom measured under an unrealistic noise would be wasted.
