@@ -24,6 +24,15 @@ e.wfit = false;                     % CHECK: stage O2, E1h (bank member 'e1h' se
 e.sf_lag_s = [0.2 0.4 1 2 5 10 20 40];   % [s] CHECK: structure-function lags of E1h (the O1 offline check: 0.2-40 s, plus 0.4 s)
 e.sf_nwin = 5;                      % [-] NUMERIC: a lag is used once the window holds 5 x the lag
 e.sf_T = logspace(log10(0.5), log10(300), 200);   % [s] NUMERIC: grid of the gust time constant fit
+e.cal_method = 'batch';             % CHECK: stage O4, E1i (bank member 'e1i' sets 'fem'): drag calibration E1G_DRAGFIT_FEM
+e.fem_forms = 'LQM';                % CHECK: stage O4 forms of the filter-error fit (L, Q and PX4's mixed M), AIC choice
+e.fem_dt = 1/p.gnss.rate;           % [s] SOURCE: computed, GNSS fix interval (the fit's time step)
+e.gv_sig = 0.05/0.6745;            % [m/s] SOURCE: [UBX] velocity accuracy 0.05 m/s at 50 %, per-axis reading (the conservative end of WPN_PARAMS n.gnss_vel.sigma_range)
+e.fem_q0 = 0.05;                    % [m^2/s^3] NUMERIC: start of the wind random-walk intensity (estimated)
+e.fem_b_sig0 = 0.5;                 % [m/s^2] NUMERIC: broad prior std of the accelerometer bias in the fit
+e.fem_tolx = 1e-4;                  % [-] NUMERIC: FMINSEARCH tolerance (log parameters)
+e.fem_maxfev = 800;                 % [-] NUMERIC: FMINSEARCH evaluations per form
+e.fem_h = 1e-3;                     % [-] NUMERIC: Hessian step (log parameters)
 e.crc_sig0 = 0.10;                  % [-] SOURCE: Crocoll, diss. KIT 2015, Sec. 6.5: initial parameters from earlier flights, +/-30 % (3 sigma) (stage G3e)
 e.acc_nd = p.imu.acc.noise_density; % [m/s^2/sqrt(Hz)] SOURCE: platform accelerometer noise density (datasheet; estimator's nominal)
 end

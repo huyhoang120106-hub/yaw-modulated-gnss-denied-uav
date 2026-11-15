@@ -642,7 +642,7 @@ if isfield(opt, 'env') && ~isempty(opt.env)
                                     % phase) flies the vehicle; the main filter E0 is passive
                 assert(any([C.bank.mix]), 'wpn_simulate:env', 'main khgm: khgm and its khg* components in the bank');
                 C.main_mix = true;
-            case {'e1g', 'e1h', 'e0c', 'kdc', 'e0p', 'kdv', 'linc', 'crc', 'iaer', 'iaert', 'iaeq', 'iaeqt', 'vb', 'vbt'}
+            case {'e1g', 'e1h', 'e1i', 'e0c', 'kdc', 'e0p', 'kdv', 'linc', 'crc', 'iaer', 'iaert', 'iaeq', 'iaeqt', 'vb', 'vbt'}
                                     % stage G3 / G3b / G3c / G3d / G3e: that bank member (flown from take-off) flies the
                                     % vehicle; the main filter E0 is passive
                 C.main_bank = find(strcmp({C.bank.name}, opt.env.main), 1);
@@ -672,7 +672,7 @@ if isfield(opt, 'env') && ~isempty(opt.env)
         'nis', zeros(numel(C.bank), 0), 'Pp', zeros(3*(numel(C.bank) + 1), 0), ...
         'ev', zeros(2*(numel(C.bank) + 1), 0), 'wgm', [], 'llgm', [], ...
         'ep0', [NaN; NaN], 'ew0', [NaN; NaN], 'wt0', [NaN; NaN], 'Ia', [0; 0], 'Iw', [0; 0], 'Iwt', [0; 0], ...
-        'sw', zeros(10, 0), 'e1cal', [], 'akf', [], 'akf60', [], 'e1w', []);   % e1w: stage O2, the flying E1g / E1h
+        'sw', zeros(10, 0), 'e1cal', [], 'akf', [], 'akf60', [], 'e1w', [], 'vt0', []);   % e1w: stage O2, the flying E1g / E1h
                                     % member's gust model at the loss [sigma; tau]   % e1cal: stage DR, E1g's drag calibration;
                                     % akf / akf60: stage G3e, the flying member's adapted noise at the loss / 60 s after
     if isfield(opt.env, 'train_log') && ~isempty(opt.env.train_log)
@@ -1028,6 +1028,8 @@ for k = S.k + 1:k_end
                 C.bank(ib).em.gust_tau);
             if ib == C.main_bank && k == C.k_loss
                 S.env.e1w = [S.bank(ib).e1.s; S.bank(ib).e1.em.gust_tau];   % stage O2: gust model at the loss
+                S.env.vt0 = rot2d(S.xt(7)).'*(S.xt(3:4) - C.wbar - S.wg);   % stage O4: truth air velocity (body)
+                                    % at the loss, for the calibration error (logging only; no filter reads it)
             end
             if S.bank(ib).e1.cal_new
                 % stage DR: apply the drag calibration once (E1G_DRAGFIT): E1g's drag model becomes the
@@ -2043,7 +2045,7 @@ switch name
         post = 'mix';               % GNSS-phase likelihood, frozen at detection (ENV_MIX)
     case 'kdgm'                     % ENV1c (ours, A): mixture of the gust-model components, weights
         post = 'mix';               % from the GNSS-phase likelihood, frozen at detection (ENV_MIX)
-    case {'e1g', 'e1h'}             % stage E1a (E1_gates.md, ours): E0-std (drag scale from calibration, held as
+    case {'e1g', 'e1h', 'e1i'}      % stage E1a (E1_gates.md, ours): E0-std (drag scale from calibration, held as
                                     % a consider state, as PX4 EKF2_BCOEF; user 2026-11-13) + gust intensity
                                     % measured online with the GNSS velocity and its own air velocity (block 2,
                                     % E1G_POST) + its own accelerometer white-noise estimate in the measurement
@@ -2053,8 +2055,11 @@ switch name
         ob.e1 = opt.env.e1;
         ob.e1.a_n = exp(-em.dt/ob.e1.tau_n);
         ob.e1.s_nom2 = ob.e1.acc_nd^2/em.dt;   % nominal per-sample white variance (datasheet)
-        if strcmp(name, 'e1h')
+        if any(strcmp(name, {'e1h', 'e1i'}))
             ob.e1.wfit = true;      % stage O2: E1h = E1g with the gust sigma AND tau measured (E1H_WIND)
+        end
+        if strcmp(name, 'e1i')
+            ob.e1.cal_method = 'fem';   % stage O4: E1i = E1h with the filter-error drag calibration
         end
     case {'e0c', 'kdc', 'khc025', 'khc05', 'khc1', 'khc2', 'khc4', 'e0p', 'kdv', 'linc', 'crc', 'iaer', 'iaert', ...
             'iaeq', 'iaeqt', 'vb', 'vbt'}

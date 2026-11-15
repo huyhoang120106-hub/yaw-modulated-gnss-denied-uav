@@ -20,7 +20,13 @@ R = rot2d(x(7));
 ing = t >= g.t0;                    % gust window (else: calibration window)
 if ing
     if docal && isempty(E.cal)
-        E.cal = e1g_dragfit(E.Uc, E.Pc, E.Ac, g);
+        if isfield(g, 'cal_method') && strcmp(g.cal_method, 'fem')
+            % stage O4, E1i: filter-error method (time-varying wind; E1G_DRAGFIT_FEM); the block-mean white
+            % variance from the filter's own accelerometer white-noise estimate (E1G_PRE), floored at nominal
+            E.cal = e1g_dragfit_fem(E.Uc, E.Pc, E.Ac, max(E.dn, g.s_nom2)/ge, g);
+        else
+            E.cal = e1g_dragfit(E.Uc, E.Pc, E.Ac, g);
+        end
         E.cal_new = true;
     end
     E.sv = E.sv + R.'*(x(3:4) - x(13:14) - x(15:16));

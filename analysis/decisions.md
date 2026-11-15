@@ -286,3 +286,17 @@ optimistic.** B1 first repeats A1e with the linear filter given E0's drag coeffi
 
 - E1h (gust σ and τ from the structure function of the non-detrended wind series) replaces E1g. O2 ACCEPT: +14–40 % at 0.15, not worse anywhere, 0 losses of control (`staged/env/O2.md`).
 - Block A (92201–92250) is used. The final competitor comparison takes a fresh block.
+
+## 2026-11-16: scope after O2 (user)
+
+- **The yaw excitation part is dropped.** It is no longer relevant to the method.
+- **Order:**
+  1. optimise the user's estimator completely;
+  2. then the competitor comparison (G3e);
+  3. then 3D.
+
+  The competitors are strong (VB-AKF and IAE recover the vibration noise), so the comparison waits until E1h is final.
+- **Lowest vibration (0.15 m/s²):** real but rare. 2 of 14 healthy vehicles are near it (RV1c: 0.01, 0.18; median 1.17). A tie or a small win there is acceptable.
+- **O4 is to be fixed at the root, realistically.**
+  - The PX4 forwards / backwards manoeuvre is withdrawn. PX4's manual does it once per vehicle ("Fly once"), not in every mission, so adding it to each flight was not realistic.
+  - O4 instead keeps the flight unchanged, models the wind as time-varying in the calibration (filter-error method) and takes the uncertainty from the likelihood.
