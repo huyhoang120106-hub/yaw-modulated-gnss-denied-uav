@@ -80,7 +80,7 @@ for j = part:nparts:size(J, 1)
     if isfield(c, 'bank') && ~isempty(c.bank)
         opt.env.bank = c.bank;      % stage ENV-D: per-cell bank (no member copied from a kdall main filter)
     end
-    if any(~cellfun(@isempty, regexp(opt.env.bank, '^(e1g|e1h|e1i|e0c|e0p|kdc|kdv|linc|khc|crc|iae|vb)', 'once')))   % E1g and the G3b-G3e competitors
+    if any(~cellfun(@isempty, regexp(opt.env.bank, '^(e1g|e1h|e1i|e1j|e0c|e0p|kdc|kdv|linc|khc|crc|iae|vb)', 'once')))   % E1g and the G3b-G3e competitors
         opt.env.e1 = e1g_params(p, w);   % stage E1a: settings of the E1g bank member
         opt.env.akf = akf_params();      % stage G3e: settings of the IAE / VB-AKF competitors
         if isfield(c, 'e1est') && ~isempty(c.e1est)
@@ -130,6 +130,22 @@ for j = part:nparts:size(J, 1)
                                             % (entry 2, 15 m/s^2); TI-2's 'vib1' flights used entry 1 = off (bug)
             case 'vib2'
                 opt.vib = 3;                % stage TI-2V: second non-zero level (entry 3, 30 m/s^2, peak limit)
+            case {'vrlo', 'vrmid', 'vrhi', 'vrall'}
+                % stage V1: real coloured vibration (data/vib_real.csv, RV2 healthy vehicles), the vehicle drawn
+                % per seed within the group of its per-sample sigma (README_vib.md)
+                [lib, sg] = vib_lib(root);
+                lim = [0.6 1.3];            % [m/s^2] CHECK: group bounds of the per-sample sigma (low < 0.6 <= mid < 1.3 <= high)
+                switch mp
+                    case 'vrlo'
+                        gr = find(sg < lim(1));
+                    case 'vrmid'
+                        gr = find(sg >= lim(1) & sg < lim(2));
+                    case 'vrhi'
+                        gr = find(sg >= lim(2));
+                    otherwise
+                        gr = 1:numel(sg);
+                end
+                opt.vib_real = struct('lib', {lib}, 'group', gr);
             case {'vp015', 'vp085', 'vp280', 'vp220'}
                 opt.vib = find(strcmp(mp, {'vp015', 'vp085', 'vp280', 'vp220'})) + 3;   % vp220: entry 7 (RV1b)   % stage TI-2V: post-filter
                                             % vibration from real PX4 logs (B2a), n.vib entries 4-6: 0.15 / 0.85 / 2.8 m/s^2
@@ -195,6 +211,26 @@ for j = part:nparts:size(J, 1)
     save(f, 'r', '-v7');
     fprintf('env %s %s seed %d: %.0f s\n', set, tag, sd, r.wall);
 end
+end
+
+function [lib, sg] = vib_lib(root)
+% Stage V1: the real-vibration library (data/vib_real.csv: vehicle, ax, ay), one 2 x n block per vehicle, and
+% each vehicle's per-sample sigma sqrt(mean((a_k - a_k-1)^2) / 2) over the two axes (as RV1). Loaded once.
+persistent L S
+if isempty(L)
+    T = textscan(fileread(fullfile(root, 'data', 'vib_real.csv')), '%f %f %f', 'Delimiter', ',', 'HeaderLines', 1);
+    iv = T{1};
+    nv = max(iv);
+    L = cell(1, nv);
+    S = zeros(1, nv);
+    for i = 1:nv
+        k = iv == i;
+        L{i} = [T{2}(k).'; T{3}(k).'];
+        S(i) = sqrt(mean(mean(diff(L{i}, 1, 2).^2, 2)/2));
+    end
+end
+lib = L;
+sg = S;
 end
 
 function t = platform_tag(root)

@@ -216,6 +216,18 @@ if C.td
     % at V_ref (B2a), drawn after every other draw (other runs unchanged)
     u_td = stream_rand(rs, 2, 1);
 end
+C.vr = isfield(opt, 'vib_real') && ~isempty(opt.vib_real);
+if C.vr
+    % stage V1: real coloured vibration (RV2 healthy vehicles, high-passed accelerometer series, replayed one
+    % sample per step), the vehicle drawn per seed from opt.vib_real.group and a start offset; drawn after
+    % every other draw (other runs unchanged)
+    assert(~(isfield(opt, 'vib') && opt.vib > 0), 'wpn_simulate:vib', 'opt.vib and opt.vib_real are exclusive');
+    u_vr = stream_rand(rs, 2, 1);
+    gvr = opt.vib_real.group;
+    C.vr_iv = gvr(1 + min(floor(u_vr(1)*numel(gvr)), numel(gvr) - 1));
+    C.vrH = opt.vib_real.lib{C.vr_iv};
+    C.vr_off = floor(u_vr(2)*size(C.vrH, 2));
+end
 if isfinite(opt.drag_u)
     u_drag = opt.drag_u*[1; 1];
 end
@@ -615,7 +627,8 @@ if isfield(opt, 'env') && ~isempty(opt.env)
                 'sb', [0; 0], 'ns', 0, 'as', [0; 0], 'nb', 0, 'kf', NaN, 'uf', [NaN; NaN], 'T', zeros(1, 0), ...
                 'U', zeros(2, 0), 'A', zeros(2, 0), 's', NaN, 'abst', false, 'tu', -Inf, 'em', emb, ...
                 'cal', [], 'cal_new', false, 'Uc', zeros(2, 0), 'Pc', zeros(1, 0), 'Ac', zeros(2, 0), ...
-                'un', [NaN; NaN], 'pf', NaN, 'Tg', NaN);   % stage DR: em (its drag model) and the calibration data;
+                'un', [NaN; NaN], 'pf', NaN, 'Tg', NaN, 'bs', [0; 0], 'bn', 0, 'bm', NaN(2, 2));   % bs, bn, bm:
+                                    % stage V2 (E1j) block sums, count and the last two block means   % stage DR: em (its drag model) and the calibration data;
                                     % Tg: stage O2 (E1h), the measured gust time constant
         end
     end
@@ -642,7 +655,7 @@ if isfield(opt, 'env') && ~isempty(opt.env)
                                     % phase) flies the vehicle; the main filter E0 is passive
                 assert(any([C.bank.mix]), 'wpn_simulate:env', 'main khgm: khgm and its khg* components in the bank');
                 C.main_mix = true;
-            case {'e1g', 'e1h', 'e1i', 'e1ho_d', 'e1ho_w', 'e1ho_n', 'e1ho_a', 'e0c', 'kdc', 'e0p', 'kdv', 'linc', 'crc', 'iaer', 'iaert', 'iaeq', 'iaeqt', 'vb', 'vbt'}
+            case {'e1g', 'e1h', 'e1i', 'e1j', 'e1ho_d', 'e1ho_w', 'e1ho_n', 'e1ho_a', 'e0c', 'kdc', 'e0p', 'kdv', 'linc', 'crc', 'iaer', 'iaert', 'iaeq', 'iaeqt', 'vb', 'vbt'}
                                     % stage G3 / G3b / G3c / G3d / G3e: that bank member (flown from take-off) flies the
                                     % vehicle; the main filter E0 is passive
                 C.main_bank = find(strcmp({C.bank.name}, opt.env.main), 1);
@@ -672,7 +685,7 @@ if isfield(opt, 'env') && ~isempty(opt.env)
         'nis', zeros(numel(C.bank), 0), 'Pp', zeros(3*(numel(C.bank) + 1), 0), ...
         'ev', zeros(2*(numel(C.bank) + 1), 0), 'wgm', [], 'llgm', [], ...
         'ep0', [NaN; NaN], 'ew0', [NaN; NaN], 'wt0', [NaN; NaN], 'Ia', [0; 0], 'Iw', [0; 0], 'Iwt', [0; 0], ...
-        'sw', zeros(10, 0), 'e1cal', [], 'akf', [], 'akf60', [], 'e1w', [], 'vt0', []);   % e1w: stage O2, the flying E1g / E1h
+        'sw', zeros(10, 0), 'e1cal', [], 'akf', [], 'akf60', [], 'e1w', [], 'vt0', [], 'em0', [], 'dn0', []);   % e1w: stage O2, the flying E1g / E1h
                                     % member's gust model at the loss [sigma; tau]   % e1cal: stage DR, E1g's drag calibration;
                                     % akf / akf60: stage G3e, the flying member's adapted noise at the loss / 60 s after
     if isfield(opt.env, 'train_log') && ~isempty(opt.env.train_log)
@@ -752,6 +765,9 @@ else
         out.params = struct('u_drag', u_drag, 'wbar', C.wbar, 'w_mean', wm, 'sigma_u', C.sig, 'psi0', C.psi0, ...
             'kd_true', C.env.kd_true, 'gust_sigma', em.gust_sigma, 'gust_tau', em.gust_tau, ...
             'truth_D1', tm.drag.D1, 'truth_D2', tm.drag.D2, 'm_truth', tm.m);   % ENV-F / DR: logged
+        if C.vr
+            out.params.vr_vehicle = C.vr_iv;   % stage V1: the real vehicle whose vibration is replayed
+        end
         if isfield(C, 'wsrc')
             out.params.wind_source = C.wsrc;
         end
@@ -930,7 +946,11 @@ for k = S.k + 1:k_end
     end
     dT = C.dT_end*min(max((t1 - C.t_loss)/C.duration, 0), 1);
     [sg, sa] = imu_sigma(f_body, C);
-    [gyro, acc] = p2d_imu(w_cmd, f_body, ie, dT, sg*C.Ngyro(:, k), sa*C.Nacc(:, k));
+    na = sa*C.Nacc(:, k);
+    if C.vr
+        na = na + C.vrH(:, 1 + mod(C.vr_off + k - 1, size(C.vrH, 2)));   % stage V1: replayed real vibration
+    end
+    [gyro, acc] = p2d_imu(w_cmd, f_body, ie, dT, sg*C.Ngyro(:, k), na);
     if isempty(C.bser)
         bdr = S.bgm;
         gyro = gyro + S.bgm;
@@ -1033,6 +1053,9 @@ for k = S.k + 1:k_end
                 C.bank(ib).em.gust_tau);
             if ib == C.main_bank && k == C.k_loss
                 S.env.e1w = [S.bank(ib).e1.s; S.bank(ib).e1.em.gust_tau];   % stage O2: gust model at the loss
+                S.env.dn0 = S.bank(ib).e1.dn;   % stage V12: the member's accelerometer noise estimate at the loss
+                S.env.em0 = [diag(S.bank(ib).e1.em.drag.D1); diag(S.bank(ib).e1.em.drag.D2)]/S.bank(ib).e1.em.m;   % stage OH:
+                                    % the member's drag model per unit mass at the loss (check of the drag oracle)
                 S.env.vt0 = rot2d(S.xt(7)).'*(S.xt(3:4) - C.wbar - S.wg);   % stage O4: truth air velocity (body)
                                     % at the loss, for the calibration error (logging only; no filter reads it)
             end
@@ -2072,7 +2095,7 @@ switch name
         post = 'mix';               % GNSS-phase likelihood, frozen at detection (ENV_MIX)
     case 'kdgm'                     % ENV1c (ours, A): mixture of the gust-model components, weights
         post = 'mix';               % from the GNSS-phase likelihood, frozen at detection (ENV_MIX)
-    case {'e1g', 'e1h', 'e1i', 'e1ho_d', 'e1ho_w', 'e1ho_n', 'e1ho_a'}   % stage E1a (E1_gates.md, ours): E0-std (drag scale from calibration, held as
+    case {'e1g', 'e1h', 'e1i', 'e1j', 'e1ho_d', 'e1ho_w', 'e1ho_n', 'e1ho_a'}   % stage E1a (E1_gates.md, ours): E0-std (drag scale from calibration, held as
                                     % a consider state, as PX4 EKF2_BCOEF; user 2026-11-13) + gust intensity
                                     % measured online with the GNSS velocity and its own air velocity (block 2,
                                     % E1G_POST) + its own accelerometer white-noise estimate in the measurement
@@ -2084,6 +2107,12 @@ switch name
         ob.e1.s_nom2 = ob.e1.acc_nd^2/em.dt;   % nominal per-sample white variance (datasheet)
         if any(strcmp(name, {'e1h', 'e1i'}))
             ob.e1.wfit = true;      % stage O2: E1h = E1g with the gust sigma AND tau measured (E1H_WIND)
+        end
+        if strcmp(name, 'e1j')
+            ob.e1.wfit = true;      % stage V2: E1j = E1h with the block second-difference noise estimate
+            ob.e1.noise_est = 'blk2';
+            ob.e1.n_blk = em.gnss_every;
+            ob.e1.a_blk = exp(-ob.e1.n_blk*em.dt/ob.e1.tau_n);
         end
         if strcmp(name, 'e1i')
             ob.e1.cal_method = 'fem';   % stage O4: E1i = E1h with the filter-error drag calibration
