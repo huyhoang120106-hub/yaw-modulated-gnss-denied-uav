@@ -268,3 +268,18 @@ When it has finished (`numel(dir('results/env/v3_*.mat'))` is 1200):
 diary('V3_summary_output.txt'); env_matlab_run('summaryv3'); diary off
 ```
 Send back what it prints.
+
+## 16. Stage OHR (headroom under the real vibration; `OHR_criteria.md`)
+
+900 flights (6 cells x 3 flyers x 50 seeds 92351-92400), about 5 h. Resumable.
+
+Inside MATLAB, from the repository root (`E:\Q1`):
+```
+!git pull
+delete(gcp('nocreate')); parpool('Processes', 8); env_matlab_run('ohr')
+```
+When it has finished (`numel(dir('results/env/ohr_*.mat'))` is 900):
+```
+diary('OHR_summary_output.txt'); env_matlab_run('summaryohr'); diary off
+```
+Send back what it prints.
