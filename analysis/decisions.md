@@ -281,3 +281,8 @@ optimistic.** B1 first repeats A1e with the linear filter given E0's drag coeffi
   - the dev range is extended from 92201 on, in blocks of 50, up to 93200 (93201+ stay test, 94001+ calibration);
   - each block's purpose is written before use;
   - the block for the final comparison is never used for tuning.
+
+## 2026-11-16: O2 result: E1h accepted (by the fixed rule)
+
+- E1h (gust σ and τ from the structure function of the non-detrended wind series) replaces E1g. O2 ACCEPT: +14–40 % at 0.15, not worse anywhere, 0 losses of control (`staged/env/O2.md`).
+- Block A (92201–92250) is used. The final competitor comparison takes a fresh block.
