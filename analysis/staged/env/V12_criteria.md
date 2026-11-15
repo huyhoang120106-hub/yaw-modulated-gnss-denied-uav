@@ -1,5 +1,7 @@
 # V12 criteria: realistic coloured vibration (V1) and E1j's block noise estimate (V2)
 
+**Superseded by `V3_criteria.md` before any large run.** The V12 pilot showed E1j (the right noise, fused per sample) flying shorter than E1h. V3 flies E1j alongside, reported, with E1k as the candidate. V1 and V2 as described here stay valid.
+
 Committed as final with the code before any V12 flight beyond the pilot. It fixes RV2's finding at its root (user 2026-11-16: "phần 5 … định xử lý như nào"; RV2 COLOURED).
 
 ## V1: the simulator's vibration made realistic
