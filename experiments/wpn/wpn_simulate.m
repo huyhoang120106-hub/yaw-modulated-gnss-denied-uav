@@ -642,7 +642,7 @@ if isfield(opt, 'env') && ~isempty(opt.env)
                                     % phase) flies the vehicle; the main filter E0 is passive
                 assert(any([C.bank.mix]), 'wpn_simulate:env', 'main khgm: khgm and its khg* components in the bank');
                 C.main_mix = true;
-            case {'e1g', 'e1h', 'e1i', 'e0c', 'kdc', 'e0p', 'kdv', 'linc', 'crc', 'iaer', 'iaert', 'iaeq', 'iaeqt', 'vb', 'vbt'}
+            case {'e1g', 'e1h', 'e1i', 'e1ho_d', 'e1ho_w', 'e1ho_n', 'e1ho_a', 'e0c', 'kdc', 'e0p', 'kdv', 'linc', 'crc', 'iaer', 'iaert', 'iaeq', 'iaeqt', 'vb', 'vbt'}
                                     % stage G3 / G3b / G3c / G3d / G3e: that bank member (flown from take-off) flies the
                                     % vehicle; the main filter E0 is passive
                 C.main_bank = find(strcmp({C.bank.name}, opt.env.main), 1);
@@ -1004,6 +1004,11 @@ for k = S.k + 1:k_end
         if C.bank(ib).e1
             % stage E1a: E1g (requirement 5 before the step, block 2 after it; drag scale as kdall)
             [S.bank(ib).e1, obR] = e1g_pre(S.bank(ib).e1, acc);
+            if isfield(S.bank(ib).e1.g, 'oracle') && S.bank(ib).e1.g.oracle.noise
+                % stage OH, ORACLE (headroom measurement only): the accelerometer noise excess from the truth
+                % per-sample std of this step instead of the filter's own estimate
+                obR.Ram(1:2, 1:2) = S.bank(ib).e1.oc.Ram(1:2, 1:2) + max(sa^2 - S.bank(ib).e1.g.s_nom2, 0)*eye(2);
+            end
             if C.bank(ib).gm
                 % stage G3b: khgm+ component, its log-likelihood summed up to detection (as khgm)
                 [S.bank(ib).x, S.bank(ib).P, ~, ~, ll] = env_ekf_step_nis(S.bank(ib).x, S.bank(ib).P, gyro, ...
@@ -1065,6 +1070,28 @@ for k = S.k + 1:k_end
                         S.bank(ib).e1.oc.keep(ix) = 1;
                     end
                 end
+                if isfield(S.bank(ib).e1.g, 'oracle') && S.bank(ib).e1.g.oracle.drag
+                    % stage OH, ORACLE (headroom measurement only): the truth drag law per unit mass, at the
+                    % estimator's mass, replaces the calibration; drag scale 1 with the floor uncertainty
+                    me = S.bank(ib).e1.em;
+                    me.drag.d0 = C.tm.drag.d0(1:2)*me.m/C.tm.m;
+                    me.drag.D1 = C.tm.drag.D1(1:2, 1:2)*me.m/C.tm.m;
+                    me.drag.D2 = C.tm.drag.D2(1:2, 1:2)*me.m/C.tm.m;
+                    S.bank(ib).e1.em = me;
+                    S.bank(ib).e1.g.D1 = me.drag.D1;
+                    S.bank(ib).e1.g.D2 = me.drag.D2;
+                    ix = C.kd_ix_env;
+                    S.bank(ib).x(ix) = 1;
+                    S.bank(ib).P(ix, :) = 0;
+                    S.bank(ib).P(:, ix) = 0;
+                    S.bank(ib).P(ix, ix) = S.bank(ib).e1.g.sig_floor_rel^2*eye(numel(ix));
+                end
+            end
+            if k == C.k_loss && isfield(S.bank(ib).e1.g, 'oracle') && S.bank(ib).e1.g.oracle.wind
+                % stage OH, ORACLE (headroom measurement only): the member's wind at the loss set to the truth,
+                % split as LOSS_RESET 'wind' (static = 10 s low-pass of the truth wind, gust state = the rest)
+                Tw = loss_reset(struct('x', S.bank(ib).x, 'wg', S.wg, 'k', k), C, 'wind');
+                S.bank(ib).x(13:16) = Tw.x(13:16);
             end
             continue;
         end
@@ -2045,7 +2072,7 @@ switch name
         post = 'mix';               % GNSS-phase likelihood, frozen at detection (ENV_MIX)
     case 'kdgm'                     % ENV1c (ours, A): mixture of the gust-model components, weights
         post = 'mix';               % from the GNSS-phase likelihood, frozen at detection (ENV_MIX)
-    case {'e1g', 'e1h', 'e1i'}      % stage E1a (E1_gates.md, ours): E0-std (drag scale from calibration, held as
+    case {'e1g', 'e1h', 'e1i', 'e1ho_d', 'e1ho_w', 'e1ho_n', 'e1ho_a'}   % stage E1a (E1_gates.md, ours): E0-std (drag scale from calibration, held as
                                     % a consider state, as PX4 EKF2_BCOEF; user 2026-11-13) + gust intensity
                                     % measured online with the GNSS velocity and its own air velocity (block 2,
                                     % E1G_POST) + its own accelerometer white-noise estimate in the measurement
@@ -2060,6 +2087,13 @@ switch name
         end
         if strcmp(name, 'e1i')
             ob.e1.cal_method = 'fem';   % stage O4: E1i = E1h with the filter-error drag calibration
+        end
+        if strncmp(name, 'e1ho_', 5)
+            % stage OH: E1h with an ORACLE for the headroom measurement only (never an estimator): d = truth
+            % drag law, w = truth wind at the loss, n = truth accelerometer noise level, a = all three
+            ob.e1.wfit = true;
+            t = name(6);
+            ob.e1.oracle = struct('drag', any(t == 'da'), 'wind', any(t == 'wa'), 'noise', any(t == 'na'));
         end
     case {'e0c', 'kdc', 'khc025', 'khc05', 'khc1', 'khc2', 'khc4', 'e0p', 'kdv', 'linc', 'crc', 'iaer', 'iaert', ...
             'iaeq', 'iaeqt', 'vb', 'vbt'}
