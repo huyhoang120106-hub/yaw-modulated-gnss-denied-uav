@@ -93,3 +93,69 @@ How far each source was checked is marked: **read** (full text read), **abstract
   - k_f per axis instead of the direction interpolation of eq. 6.58 (identical for flow along an axis);
   - the Unified Model is replaced by E0's drag fusion. That is the same information, but not the same algebra.
 - "Adapting the wind process noise to the conditions" is named by Crocoll as possible future work. E1g's measured gust model is exactly that.
+
+## Two more competitors: classic adaptive (noise-learning) Kalman filters (read, 2026-11-15)
+
+**Why these two.** G3d's ablation shows that most of E1g's gain comes from noise awareness: the filter measures its own accelerometer white noise and raises the drag-fusion R (×1.1–6.9), whereas the gust model adds little. A reviewer's first question will therefore be whether this is just a standard adaptive Kalman filter. The two standard families are:
+- covariance matching / maximum likelihood on the innovations, the navigation classic;
+- Bayesian (variational) noise estimation, the modern standard.
+
+Both are add-on blocks on a conventional EKF, which is exactly how their sources present them. Each therefore runs on E0-std, with E0's drag and wind model and nothing of E1g's (no calibration fit, no gust statistic, no Δacc noise measure). The key difference to test is this:
+- E1g measures the noise from the raw sensor, (Δacc)²/2, which is blind to model error.
+- IAE and VB learn it from the innovations, which also contain the wind and drag model error.
+
+### C1: innovation-based adaptive estimation (IAE)
+
+**Sources.**
+- Mohamed & Schwarz, "Adaptive Kalman filtering for INS/GPS", J. Geodesy 73(4) (1999) 193–203, doi 10.1007/s001900050236 (abstract).
+- **Full development read** in Mohamed's dissertation, Univ. Calgary 1999, UCGE 20127 (ucalgary.ca/engo_webdocs/KPS/99.20127.AMohamed.pdf), ch. 4–5 and 9.
+
+**Algorithm (thesis §4.2).** The innovation covariance is the window mean Ĉ_ν = (1/N) Σ_{j=k−N+1..k} ν_j ν_jᵀ (eq. 4.15).
+- R-only: R̂ = Ĉ_ν − H P⁻ Hᵀ (4.16). The numerically stable residual form is R̂ = Ĉ_r + H P⁺ Hᵀ, with r_k = z − H x̂⁺ (4.24).
+- Q-only: Q̂ = Ĉ_Δx + P⁺ − Φ P⁺_{k−1} Φᵀ (4.34), with Δx = x̂⁺ − x̂⁻. The simplified form is Q̂ ≈ Ĉ_Δx (4.35).
+- The thesis investigates diagonal and full matrices.
+
+**Author's settings and conclusions (§5.2.3, ch. 9).**
+- N must exceed the number of adapted variances, otherwise the filter diverges. A much larger N turns the filter back into a conventional KF.
+- N = 20 epochs suited their 15-state filter.
+- "It is safe to always use Q-only adaptation." R + Q together is numerically unstable with the full Q formula.
+- R-only and Q-only perform alike in benign dynamics; Q-only is better in high dynamics.
+- IAE is preferred over MMAE because it adds about 5 % of the computing time.
+
+**Faithful 2D implementation (proposal).**
+- Two variants, both from the source: R-only on the accelerometer drag-fusion R (residual form 4.24, diagonal), and Q-only (4.35, diagonal).
+- The competitor's score is the **better of the two** on the same flights. This favours the competitor, so it is conservative for us.
+- N follows the author's rule: just above the number of adapted variances, scaled as 20/15. Sensitivity at the author's other tested values (1 and 100 epochs) is reported, not chosen after seeing.
+
+### C2: variational Bayesian adaptive Kalman filter (VB-AKF)
+
+**Sources (read).**
+- Särkkä & Nummenmaa, "Recursive noise adaptive Kalman filtering by variational Bayesian approximations", IEEE TAC 54(3) (2009) 596–600, doi 10.1109/TAC.2008.2008348; preprint users.aalto.fi/~ssarkka/pub/vb-akf-ieee.pdf.
+- Särkkä & Hartikainen, "Variational Bayesian adaptation of noise covariances in non-linear Kalman filtering", arXiv 1302.0681 (2013), the EKF / Gaussian-filter version.
+
+**Algorithm (2009, Algorithm 1).**
+- The diagonal measurement noise variances are inverse-gamma (α_i, β_i).
+- Predict: the standard KF prediction, plus α⁻ = ρα and β⁻ = ρβ, where ρ ∈ (0, 1] is the forgetting factor (ρ = 1 means stationary).
+- Update: α = ½ + α⁻. Then a fixed-point iteration: Σ̂ = diag(β/α), followed by a KF update with Σ̂, then β = β⁻ + ½[(y − H m)_i² + (H P Hᵀ)_ii].
+- For the EKF, H is the Jacobian and y − Hm becomes y − h(m) (2013, VB-AEKF).
+
+**Author's settings.**
+- 2009 example: ρ = 1 − exp(−4), N = 2 fixed-point iterations ("2 or 3 iterations are enough in practice").
+- 2013 example: ρ = 1 − exp(−3), with a full covariance (inverse-Wishart).
+- In the 2009 comparison, IMM (a bank of 111 models) tracked slightly better but cost at least 100× the CPU. VB-AKF therefore also stands in for the multiple-model (MMAE / IMM) family.
+
+**Faithful 2D implementation (proposal).**
+- Diagonal VB-AKF (2009) on the accelerometer drag-fusion measurement, with the EKF form of 2013.
+- ρ = 1 − exp(−4) and N = 2, as in the source; ρ = 1 − exp(−3) is reported as sensitivity.
+- The prior mean is the datasheet noise E0 uses.
+
+### Checked and not taken
+
+| candidate | reason |
+|---|---|
+| Abeywardena et al., IROS 2014, model-aided state estimation amidst wind (read) | Wind states, but the filter is MA-VIF with a **monocular camera** + IMU. Our setting has lost the camera. Its IMU-only predecessor (RAM 2013) is already A2. |
+| Lyu et al., Sensors 2019 | Needs LiDAR. |
+| Airflow-inertial odometry | Needs an airflow sensor. |
+| DIDO 2022; Cioffi et al., RA-L 2023 (learned) | Need rotor speeds and/or training on real flights; cannot be reproduced faithfully in 2D. Revisit in 3D only if reproducible. |
+| MMAE / IMM noise banks (Maybeck 1982) | Covered by C2: in Särkkä & Nummenmaa 2009 the IMM matched VB-AKF at ≥ 100× the cost. Mohamed also prefers IAE over MMAE. |
+| Sage–Husa (1969) | The same covariance-matching family as C1, with known divergence; C1 is the navigation-specific, better-documented member. |
