@@ -1041,6 +1041,9 @@ for k = S.k + 1:k_end
                     if cl.form == 'Q'
                         me.drag.D1 = zeros(2);
                         me.drag.D2 = diag(cl.c*me.m);
+                    elseif cl.form == 'M'
+                        me.drag.D1 = diag(cl.c(:, 1)*me.m);   % stage O4: mixed form (PX4 MCOEF + BCOEF)
+                        me.drag.D2 = diag(cl.c(:, 2)*me.m);
                     else
                         me.drag.D1 = diag(cl.c*me.m);
                         me.drag.D2 = zeros(2);

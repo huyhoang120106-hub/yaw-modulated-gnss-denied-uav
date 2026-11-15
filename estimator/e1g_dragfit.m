@@ -4,7 +4,9 @@ function cal = e1g_dragfit(U, PSI, A, g)
 %   filter. Per GNSS fix j: U(:, j) GNSS velocity (NED), PSI(j) heading, A(:, j) accelerometer block mean
 %   (body x, y). Model, per body axis i, with a constant mean wind w (NED) and accelerometer bias b:
 %     A_i = -c_i h_i(v) + b_i,  v = R(psi)' (u - w),  h = v (form 'L', linear) or |v| v (form 'Q')
-%   c = drag per unit mass. For a given w the (c_i, b_i) are linear least squares; w is found by a grid
+%   c = drag per unit mass. Form 'M' (stage O4, the mixed law of PX4 EKF2: momentum drag EKF2_MCOEF,
+%   linear, plus ballistic drag EKF2_BCOEF_X / Y, quadratic): A_i = -(c_i1 v_i + c_i2 |v| v_i) + b_i,
+%   c (2 x 2) = [linear, quadratic]; offered only when g.forms contains 'M' (default 'LQ'). For a given w the (c_i, b_i) are linear least squares; w is found by a grid
 %   over |w_N|, |w_E| <= g.wmax (step g.wstep) then FMINSEARCH. Form choice (one identifiable effective
 %   form, B2a): the data are cut into alternating chunks of g.chunk fixes (sets a / b); each form is fitted
 %   on one set and its RMSE taken on the other (both ways); the form with the lower mean holdout RMSE is
@@ -23,26 +25,37 @@ if isfield(g, 'forms') && ~isempty(g.forms)
     forms = g.forms;                % stage G3d: A2 calibrates the linear form only
 end
 rh = NaN(1, numel(forms));
-cs = NaN(2, 2, numel(forms));
+cs = cell(2, numel(forms));
 for q = 1:numel(forms)
     [ca, ba, wa] = fitw(U(:, ia), PSI(ia), A(:, ia), forms(q), g);
     [cb, bb, wb] = fitw(U(:, ib), PSI(ib), A(:, ib), forms(q), g);
     ra = resid(U(:, ib), PSI(ib), A(:, ib), forms(q), wa, ca, ba);
     rb = resid(U(:, ia), PSI(ia), A(:, ia), forms(q), wb, cb, bb);
     rh(q) = sqrt((sum(ra(:).^2) + sum(rb(:).^2))/numel([ra(:); rb(:)]));
-    cs(:, :, q) = [ca, cb];
+    if forms(q) == 'M' && (any(ca(:) < 0) || any(cb(:) < 0))
+        rh(q) = Inf;                % stage O4: a mixed fit with a negative part is not physical (not chosen)
+    end
+    cs{1, q} = ca;
+    cs{2, q} = cb;
 end
 cal.rmse_hold = rh;
 [~, q] = min(rh);
 cal.form = forms(q);
 [c, b, w] = fitw(U, PSI, A, cal.form, g);
-if any(~isfinite(c)) || any(c <= 0)
+if any(~isfinite(c(:))) || any(sum(c, 2) <= 0) || any(c(:) < 0)
     return;
 end
 cal.c = c;
 cal.b = b;
 cal.w = w;
-cal.sig_rel = max(abs(cs(:, 1, q) - cs(:, 2, q))./(2*c), g.sig_floor_rel);
+if cal.form == 'M'
+    % stage O4: halves compared through the drag at the data's rms air speed (per axis)
+    Vr = sqrt(mean(sum(hfun(U, PSI, w, 'L').^2, 1)));
+    dd = @(cc) cc(:, 1)*Vr + cc(:, 2)*Vr^2;
+    cal.sig_rel = max(abs(dd(cs{1, q}) - dd(cs{2, q}))./(2*dd(c)), g.sig_floor_rel);
+else
+    cal.sig_rel = max(abs(cs{1, q} - cs{2, q})./(2*c), g.sig_floor_rel);
+end
 cal.ok = true;
 end
 
@@ -66,16 +79,27 @@ w = fminsearch(@(x) cost(x, U, PSI, A, form), w0, o);
 end
 
 function [J, c, b] = cost(w, U, PSI, A, form)
-% Sum of squared residuals for a wind w, with the per-axis (c, b) least squares.
+% Sum of squared residuals for a wind w, with the per-axis (c, b) least squares (form 'M': c 2 x 2).
 H = hfun(U, PSI, w, form);
-c = zeros(2, 1);
+if form == 'M'
+    H2 = hfun2(U, PSI, w);
+    c = zeros(2, 2);
+else
+    c = zeros(2, 1);
+end
 b = zeros(2, 1);
 J = 0;
 for i = 1:2
-    X = [-H(i, :).', ones(size(H, 2), 1)];
-    p = X\A(i, :).';
-    c(i) = p(1);
-    b(i) = p(2);
+    if form == 'M'
+        X = [-H(i, :).', -H2(i, :).', ones(size(H, 2), 1)];
+        p = X\A(i, :).';
+        c(i, :) = p(1:2).';
+    else
+        X = [-H(i, :).', ones(size(H, 2), 1)];
+        p = X\A(i, :).';
+        c(i) = p(1);
+    end
+    b(i) = p(end);
     r = A(i, :).' - X*p;
     J = J + sum(r.^2);
 end
@@ -84,7 +108,11 @@ end
 function r = resid(U, PSI, A, form, w, c, b)
 % Holdout residuals: wind, drag coefficients and bias all from the other set.
 H = hfun(U, PSI, w, form);
-r = A - (-c.*H + b);
+if form == 'M'
+    r = A - (-c(:, 1).*H - c(:, 2).*hfun2(U, PSI, w) + b);
+else
+    r = A - (-c.*H + b);
+end
 end
 
 function H = hfun(U, PSI, w, form)
@@ -96,8 +124,15 @@ for j = 1:n
     v = [cp, sp; -sp, cp]*(U(:, j) - w);
     if form == 'Q'
         H(:, j) = norm(v)*v;
+    elseif form == 'M'
+        H(:, j) = v;                % linear part; the quadratic part from HFUN2
     else
         H(:, j) = v;
     end
 end
+end
+
+function H2 = hfun2(U, PSI, w)
+% Quadratic regressor |v| v (form 'M').
+H2 = hfun(U, PSI, w, 'Q');
 end
