@@ -331,3 +331,9 @@ optimistic.** B1 first repeats A1e with the linear filter given E0's drag coeffi
 - The headroom left is at the low vibration (about 1.6–1.8×), which is rare.
 - E1h's wind error at the loss (0.75–1.5 m/s) is compensated by the bias on the straight leg; this matters for the return manoeuvre.
 - Block D is used.
+
+## 2026-11-17: G4 FAIL (by the fixed rule)
+
+- With one covariance scale per W (fitted on V3, judged on OHR) the misses are ≤ 5 % pooled, but the prediction is too cautious: median L̂/L* 0.39 / 0.34 against ≥ 0.7.
+- By vibration: over-confident at low vibration (16–18 % misses), very cautious at mid / high (0.28–0.36).
+- Next step to the user: (a) group-conditional calibration on the vehicle's own measured vibration, or (b) fixing the covariance at its root.
