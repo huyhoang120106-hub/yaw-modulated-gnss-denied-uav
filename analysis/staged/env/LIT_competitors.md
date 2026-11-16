@@ -159,3 +159,25 @@ Both are add-on blocks on a conventional EKF, which is exactly how their sources
 | DIDO 2022; Cioffi et al., RA-L 2023 (learned) | Need rotor speeds and/or training on real flights; cannot be reproduced faithfully in 2D. Revisit in 3D only if reproducible. |
 | MMAE / IMM noise banks (Maybeck 1982) | Covered by C2: in Särkkä & Nummenmaa 2009 the IMM matched VB-AKF at ≥ 100× the cost. Mohamed also prefers IAE over MMAE. |
 | Sage–Husa (1969) | The same covariance-matching family as C1, with known divergence; C1 is the navigation-specific, better-documented member. |
+
+## Novelty check of the combination (2026-11-17; web searches, snippet level: to be read before citing)
+
+The question checked is whether anyone combines, in one GNSS-denied multirotor navigator, the parts of E1h:
+1. the filter's own vibration-noise estimate setting the drag-fusion noise in flight;
+2. the gust model (intensity **and** time constant) identified in flight and used as the filter's wind process;
+3. an honest, calibrated safe-distance prediction after the loss.
+
+| part | closest found | gap |
+|---|---|---|
+| 1. vibration-noise awareness in drag fusion | **PX4 EKF2:** EKF2_DRAG_NOISE is a fixed parameter, and an experimental script suggests a value from logs. The PX4 manual's remedy for high vibration is raising the accelerometer noise parameter **by hand** (docs.px4.io, "Using PX4's Navigation Filter (EKF2)"). Adaptive KFs (IAE, VB-AKF) learn R from innovations | none found that sets the drag-fusion noise in flight from the vibration itself, or that treats the vibration as coloured. IAE / VB-AKF are flown as competitors (G3e) |
+| 2. gust model identified online | adaptive KF with a mean + turbulence wind state (IEEE, doi 10.1109/…8832809, 2019); a learned covariance scale (GRU) for fixed-wing wind (Drones 10 (2026) 712); Dryden-tested UKF wind estimators (arXiv 2604.00343, 2604.20290); GP drag-model UKF wind estimation for quadcopters (2025) | none found that identifies the Gauss–Markov intensity **and** time constant in flight and uses them as the filter's wind process |
+| 3. calibrated safe distance after the loss | conformal regression for GNSS positioning-error intervals in the RAIM literature (Frontiers in Physics 2025 survey); conformal prediction for aerial perception (ION GNSS+ 2026 abstract) | none found that turns a calibrated error bound into a safe distance after a GNSS loss for a drone |
+
+**Reading.**
+- No single work combining the three was found. Each part has neighbours, and part 1's idea (more noise when it vibrates) is PX4 practice done by hand.
+- The contribution is therefore at the level of the system, plus the measured findings:
+  - real vibration is coloured, and per-sample fusion with the right R fails (V3);
+  - PX4-style fixed noise collapses under real vibration (×5–11);
+  - the honest safe distance has a physical limit (G4b, `g4_spread`);
+  - the wind error is hidden by the bias on a straight leg (OHR).
+- **To be read in full before any claim:** the 2019 IEEE adaptive wind KF, the 2026 Drones GRU paper, and the PX4 drag-fusion source and tuning script.

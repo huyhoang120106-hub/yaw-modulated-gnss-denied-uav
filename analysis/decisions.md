@@ -347,3 +347,10 @@ optimistic.** B1 first repeats A1e with the linear filter given E0's drag coeffi
 
 - Misses are balanced (≤ 5 % pooled, 2–6 % per group), but the median L̂/L* is 0.37–0.44 against 0.7.
 - The diagnosis `g4_spread` (P1: unpredictable flight-to-flight spread) is proposed. The threshold stays.
+
+## 2026-11-17: after G4b; on to G3e (user)
+
+- **G4 stays FAIL as written.** The user agreed to go on to the comparison with the honest safe distance as an added measure.
+- The "no lie" part (misses ≤ 5 %) is kept. The median ≥ 0.7 is shown unreachable at a 5 % miss rate (`g4_spread`: the best ratio 0.18–0.50 in all cells). It is replaced, for the comparison, by the guaranteed safe distance L̂ at ≤ 5 % misses, each method calibrated the same way.
+- This is a change of the gate's definition **after its result**, recorded here and to be stated in the paper.
+- **User on novelty:** what matters is that the combination is complete, done by no one before, and better than every competitor. A web check of the combination found no prior work combining the three parts (`LIT_competitors.md`, snippet level, to be read before citing).
