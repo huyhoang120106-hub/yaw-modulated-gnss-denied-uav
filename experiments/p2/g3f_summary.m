@@ -1,6 +1,9 @@
 function S = g3f_summary(od, set, seeds)
 %G3F_SUMMARY Stage G3f (analysis/staged/env/G3f_criteria.md): E1h against the nine competitor flyers under the
 %   real coloured vibration. Optional set (default 'g3f') and seeds (default G3F_CELLS seeds).
+%   A flight whose true ground speed (median over the first 30 s after the loss) is more than 50 % off the
+%   commanded speed does not fly the mission (a speed fault, seen in the pilot): it counts as a loss of control
+%   at the loss (L* = 0, L^ = 0), as G3d's loss of control before the loss.
 %   A. Safe distance L*_W (W = 20, 50 m) as G3d: per core cell and W the best competitor is the one of the nine
 %      with the largest median L*; the paired Hodges-Lehmann ratio L*(E1h) / L*(best) with a 95 % CI.
 %      DECISION G3f: PASS if in every decision cell (mid and high vibration) the CI is above 1 at both W, in the
@@ -27,6 +30,8 @@ H = conds(1).horizon;
 Wv = [20 50];                       % [m] CHECK: stage P2 corridor widths (as G3d)
 epsm = Wv/2;                        % [m] CHECK: violation = position error > W / 2 (P2)
 Lfloor = 1;                         % [m] CHECK: L* floor for the log ratio (as G3d)
+sp_tol = 0.5;                       % [-] CHECK: speed fault: the true ground speed (median over the first sp_T s after
+sp_T = 30;                          % [s] CHECK:   the loss) off the commanded speed by more than 50 % (G3f_criteria.md)
 c95 = 5.991;                        % [-] SOURCE: chi-square, 2 dof, 95 % quantile
 miss_max = 0.05;                    % [-] CHECK: G4 (honest at 95 %)
 g_bounds = [0.6 1.3];               % [m/s^2] CHECK: measured-vibration groups (as G4b)
@@ -42,6 +47,7 @@ T = NaN(nc, ns, nm, 2);
 DV = zeros(nc, ns, nm, 2);
 Mi = zeros(nc, nm);
 In = zeros(nc, nm);
+SF = zeros(nc, nm);                 % speed faults per cell and method
 FL = cell(nc, ns, nm);              % per flight: t, d, lam (P_pos largest eigenvalue), true L*, censoring, group
 tags = cell(1, nc);
 for ic = 1:nc
@@ -63,6 +69,14 @@ for ic = 1:nc
             S0 = Z.r.mis.S0(1);
             e = S0.env;
             td = S0.diverged - Z.r.t_loss;
+            if ~isempty(e.t) && ~(isfinite(td) && td < 0)
+                ks = e.t <= sp_T;
+                vg = median(diff([0, e.d(ks)])./diff([0, e.t(ks)]));
+                if abs(vg/c.speed - 1) > sp_tol
+                    td = -1;                % speed fault: the mission is not flown; counted as a loss of control
+                    SF(ic, im) = SF(ic, im) + 1;   % at the loss (L* = 0, L^ = 0)
+                end
+            end
             if isfinite(td)
                 DV(ic, is, im, 1 + (td >= 0)) = 1;
             end
@@ -89,7 +103,8 @@ fprintf('G3f [%s]: E1h against the competitors (each as its source), real colour
     set, seeds(1), seeds(end), H);
 fprintf('missing files: %d; infeasible flights: %d\n', miss, sum(In(:)));
 for m = 1:nm
-    fprintf('  %-9s lost control before / after the loss: %d / %d\n', names{m}, sum(sum(DV(:, :, m, 1))), sum(sum(DV(:, :, m, 2))));
+    fprintf('  %-9s lost control before / after the loss: %d / %d (of which speed faults: %d)\n', names{m}, ...
+        sum(sum(DV(:, :, m, 1))), sum(sum(DV(:, :, m, 2))), sum(SF(:, m)));
 end
 % ---------------- A. safe distance ----------------
 fprintf('\nA. SAFE DISTANCE L*\n');
@@ -171,8 +186,8 @@ end
 
 function K = kfit(F, use_odd, kgrid, c95, Wv, miss_max, gb)
 % kappa per measured-vibration group and W: the smallest kappa on kgrid with <= miss_max misses over the
-% method's flights of the given seed parity (all cells pooled); a group without flights takes the pooled fit.
-% Fast: per flight the smallest scale that avoids its miss, k_i = (W/2)^2 / (c95 max lambda up to its L*), gives
+% method's flights of the given seed parity (all cells pooled); a group with fewer than 10 usable flights
+% (not censored, no loss of control) takes the pooled fit. Fast: per flight the smallest scale that avoids its miss, k_i = (W/2)^2 / (c95 max lambda up to its L*), gives
 % the start (the (1 - miss_max) quantile); the miss rate is then checked with LHAT, stepping up the grid.
 ng = numel(gb) + 1;
 K = NaN(ng, 2);
@@ -202,6 +217,12 @@ for gi = 0:ng
             kk = find([0, x.d] <= x.Lt(q));
             lamt = [0, x.lam];
             ki(i) = (Wv(q)/2)^2/(c95*max(max(lamt(kk)), eps));
+        end
+        if gi > 0 && sum(ki > 0) < 10   % CHECK: a group with fewer than 10 usable fit flights takes the pooled kappa
+            continue;
+        end
+        if gi == 0 && ~any(ki > 0)
+            continue;               % no usable flight at all: the most cautious kappa (the grid's end) stays
         end
         ks = sort(ki);
         k0 = ks(max(1, ceil((1 - miss_max)*numel(ks))));

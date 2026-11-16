@@ -283,3 +283,19 @@ When it has finished (`numel(dir('results/env/ohr_*.mat'))` is 900):
 diary('OHR_summary_output.txt'); env_matlab_run('summaryohr'); diary off
 ```
 Send back what it prints.
+
+## 17. Stage G3f (E1h against the competitors, real vibration; `G3f_criteria.md`)
+
+3000 flights (6 cells x 10 flyers x 50 seeds 92401-92450), about 17 h. Plan for an overnight run. Resumable (it can be stopped with Ctrl+C and restarted with the same command).
+
+Inside MATLAB, from the repository root (`E:\Q1`):
+```
+!git pull
+addpath('checks'); add_project_paths; results = runtests({'tests/test_akf.m', 'tests/test_e1h.m'})
+delete(gcp('nocreate')); parpool('Processes', 8); env_matlab_run('g3f')
+```
+When it has finished (`numel(dir('results/env/g3f_*.mat'))` is 3000):
+```
+diary('G3f_summary_output.txt'); env_matlab_run('summaryg3f'); diary off
+```
+Send back what it prints.

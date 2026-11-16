@@ -21,6 +21,15 @@ The competitors' sources, implementations and disclosed deviations are in `G3e_c
 - **Seeds: dev block E, 92401–92450.** New, never used for any tuning; their purpose (this comparison) is written here before use.
 - 10 × 6 × 50 = **3000 flights** on the user's MATLAB (set `g3f`).
 
+## Revisions after the pilot, before the large run (`G3f_pilot.txt`)
+
+1. **Speed fault.**
+   - In the pilot, IAE-Q(s) flew at about 14 m/s from the loss on (commanded 5 m/s), with its error below 7 m. The true-distance L* would reward a vehicle that does not fly the mission.
+   - A flight whose true ground speed (median over the first 30 s after the loss) is more than 50 % off the commanded speed counts as a **loss of control at the loss**: L* = 0 and L̂ = 0, as G3d's loss of control before the loss. These are counted and printed per method.
+2. **Part B fit size.**
+   - A measured-vibration group with fewer than 10 usable fit flights (not censored, no loss of control) takes the method's pooled κ.
+   - With no usable flight at all, the most cautious κ (the grid's end) is kept.
+
 ## A. Safe distance L* (`g3f_summary`; fixed now)
 
 - L*_W as G3d (W = 20, 50 m). A loss of control before the loss gives L* = 0, floored at 1 m.
