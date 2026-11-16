@@ -276,6 +276,7 @@ Send back what it prints.
 Inside MATLAB, from the repository root (`E:\Q1`):
 ```
 !git pull
+addpath('checks'); add_project_paths; addpath('experiments/p2');
 delete(gcp('nocreate')); parpool('Processes', 8); env_matlab_run('ohr')
 ```
 When it has finished (`numel(dir('results/env/ohr_*.mat'))` is 900):
@@ -307,6 +308,7 @@ Send back what it prints.
 Inside MATLAB, from the repository root (`E:\Q1`):
 ```
 !git pull
+addpath('checks'); add_project_paths; addpath('experiments/p2');
 delete(gcp('nocreate')); parpool('Processes', 8); env_matlab_run('sc')
 ```
 When it has finished (`numel(dir('results/env/sc_*.mat'))` is 400):
