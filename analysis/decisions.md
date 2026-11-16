@@ -323,3 +323,11 @@ optimistic.** B1 first repeats A1e with the linear filter given E0's drag coeffi
 - Under the real vibration, E1h is ×5–11 over E0 at the mid / high levels.
 - Per-sample fusion with the right noise level (E1j) is far worse (×0.22–0.67).
 - Block C is used.
+
+## 2026-11-17: OHR result: little headroom at the typical vibration
+
+- Drag oracle and state oracle are both SMALL / UNCERTAIN (1 of 6 cells each).
+- At the mid / high vibration E1h is near its ceiling: a perfect drag gives +1–7 %; a perfect state at the loss gives about +3–26 %.
+- The headroom left is at the low vibration (about 1.6–1.8×), which is rare.
+- E1h's wind error at the loss (0.75–1.5 m/s) is compensated by the bias on the straight leg; this matters for the return manoeuvre.
+- Block D is used.
