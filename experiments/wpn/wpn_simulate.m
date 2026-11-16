@@ -689,7 +689,7 @@ if isfield(opt, 'env') && ~isempty(opt.env)
         'nis', zeros(numel(C.bank), 0), 'Pp', zeros(3*(numel(C.bank) + 1), 0), ...
         'ev', zeros(2*(numel(C.bank) + 1), 0), 'wgm', [], 'llgm', [], ...
         'ep0', [NaN; NaN], 'ew0', [NaN; NaN], 'wt0', [NaN; NaN], 'Ia', [0; 0], 'Iw', [0; 0], 'Iwt', [0; 0], ...
-        'sw', zeros(10, 0), 'e1cal', [], 'akf', [], 'akf60', [], 'e1w', [], 'vt0', [], 'em0', [], 'dn0', [], 'ewl', [], 'ewl_or', []);   % e1w: stage O2, the flying E1g / E1h
+        'sw', zeros(10, 0), 'e1cal', [], 'akf', [], 'akf60', [], 'e1w', [], 'vt0', [], 'em0', [], 'dn0', [], 'ewl', [], 'ewl_or', [], 'ram0', [], 'gust0', []);   % e1w: stage O2, the flying E1g / E1h
                                     % member's gust model at the loss [sigma; tau]   % e1cal: stage DR, E1g's drag calibration;
                                     % akf / akf60: stage G3e, the flying member's adapted noise at the loss / 60 s after
     if isfield(opt.env, 'train_log') && ~isempty(opt.env.train_log)
@@ -1062,6 +1062,10 @@ for k = S.k + 1:k_end
             if ib == C.main_bank && k == C.k_loss
                 S.env.e1w = [S.bank(ib).e1.s; S.bank(ib).e1.em.gust_tau];   % stage O2: gust model at the loss
                 S.env.dn0 = S.bank(ib).e1.dn;   % stage V12: the member's accelerometer noise estimate at the loss
+                S.env.ram0 = diag(obR.Ram(1:2, 1:2));   % stage SC: the accelerometer R the member used at the loss
+                                    % (E1h: nominal + its noise excess; IAE / VB: their nominal, adapted values in env.akf)
+                S.env.gust0 = [S.bank(ib).e1.oc.Qd(15, 15); S.bank(ib).e1.em.gust_tau];   % stage SC: its gust model at
+                                    % the loss (process-noise variance per step, time constant)
                 S.env.ewl = S.bank(ib).x(13:14) + S.bank(ib).x(15:16) - (C.wbar + S.wg);   % stage OH: the member's
                                     % wind error at the loss (truth for logging only), before any oracle
                 S.env.em0 = [diag(S.bank(ib).e1.em.drag.D1); diag(S.bank(ib).e1.em.drag.D2)]/S.bank(ib).e1.em.m;   % stage OH:

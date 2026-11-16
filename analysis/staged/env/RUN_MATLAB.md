@@ -299,3 +299,18 @@ When it has finished (`numel(dir('results/env/g3f_*.mat'))` is 3000):
 diary('G3f_summary_output.txt'); env_matlab_run('summaryg3f'); diary off
 ```
 Send back what it prints.
+
+## 18. Stage SC (scouting before G3f; `SC_criteria.md`)
+
+400 flights (4 cells x 5 flyers x 20 seeds 92451-92470), about 2-3 h. Resumable. Do NOT start G3f (section 17) yet.
+
+Inside MATLAB, from the repository root (`E:\Q1`):
+```
+!git pull
+delete(gcp('nocreate')); parpool('Processes', 8); env_matlab_run('sc')
+```
+When it has finished (`numel(dir('results/env/sc_*.mat'))` is 400):
+```
+diary('SC_summary_output.txt'); env_matlab_run('summarysc'); diary off
+```
+Send back what it prints.
