@@ -342,3 +342,8 @@ optimistic.** B1 first repeats A1e with the linear filter given E0's drag coeffi
 
 - Calibrate E1h's prediction per group of its own measured vibration (option a).
 - The covariance model is not fixed at the root (user: "thôi ko phải làm tận gốc vấn đề").
+
+## 2026-11-17: G4b FAIL (by the fixed rule)
+
+- Misses are balanced (≤ 5 % pooled, 2–6 % per group), but the median L̂/L* is 0.37–0.44 against 0.7.
+- The diagnosis `g4_spread` (P1: unpredictable flight-to-flight spread) is proposed. The threshold stays.
