@@ -354,3 +354,9 @@ optimistic.** B1 first repeats A1e with the linear filter given E0's drag coeffi
 - The "no lie" part (misses ≤ 5 %) is kept. The median ≥ 0.7 is shown unreachable at a 5 % miss rate (`g4_spread`: the best ratio 0.18–0.50 in all cells). It is replaced, for the comparison, by the guaranteed safe distance L̂ at ≤ 5 % misses, each method calibrated the same way.
 - This is a change of the gate's definition **after its result**, recorded here and to be stated in the paper.
 - **User on novelty:** what matters is that the combination is complete, done by no one before, and better than every competitor. A web check of the combination found no prior work combining the three parts (`LIT_competitors.md`, snippet level, to be read before citing).
+
+## 2026-11-17: SC result: E1h not behind IAE-R / VB-AKF; G3f as committed
+
+- E1h is ahead or level in every scouted cell: clearly ahead in light wind at W 50, never behind.
+- The adaptive filters learn the same R as E1h's noise awareness, so E1h's lead comes from its gust model and calibration.
+- G3f (block E) runs as committed.
