@@ -35,3 +35,16 @@
 ## The next decision is the user's
 
 The threshold 0.7 is not changed here; CLAUDE.md forbids loosening a threshold after a result. If P1 holds, the gate as written cannot be met by calibration. What to do then (accept an honest but cautious bound, or redefine what is predicted) is a design decision for the user.
+
+## Diagnosis `g4_spread` (run on the user's MATLAB; `G4_spread_output.txt`)
+
+**Reading by the rule fixed with the script: P1 supported.**
+
+- The best ratio of any prediction constant within a cell, q05(L*)/median(L*), is **0.18–0.50 in all 24 cell × W × set rows** (median about 0.38). It is below 0.7 everywhere.
+- The flight-to-flight spread of the true safe distance alone makes G4's median L̂/L* ≥ 0.7 unreachable at a 5 % miss rate, unless a prediction can tell the flights apart very well.
+- E1h's own covariance does tell them apart in part. The rank correlation of its radius at 60 s with L* is −0.03 to −0.68, strongest in light wind at mid / high vibration.
+- G4b's calibrated prediction (0.39 / 0.42) already sits at about this ceiling.
+
+**Consequence.**
+- The gate as written cannot be met by calibration of this estimator. Given the unknowable wind after the loss, it is probably out of reach for any estimator that predicts at the loss.
+- The threshold is not changed here. The decision goes to the user.
