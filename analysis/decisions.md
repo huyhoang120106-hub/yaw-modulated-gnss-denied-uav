@@ -337,3 +337,8 @@ optimistic.** B1 first repeats A1e with the linear filter given E0's drag coeffi
 - With one covariance scale per W (fitted on V3, judged on OHR) the misses are ≤ 5 % pooled, but the prediction is too cautious: median L̂/L* 0.39 / 0.34 against ≥ 0.7.
 - By vibration: over-confident at low vibration (16–18 % misses), very cautious at mid / high (0.28–0.36).
 - Next step to the user: (a) group-conditional calibration on the vehicle's own measured vibration, or (b) fixing the covariance at its root.
+
+## 2026-11-17: G4b chosen (user)
+
+- Calibrate E1h's prediction per group of its own measured vibration (option a).
+- The covariance model is not fixed at the root (user: "thôi ko phải làm tận gốc vấn đề").
