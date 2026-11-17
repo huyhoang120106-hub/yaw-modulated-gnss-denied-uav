@@ -34,5 +34,11 @@ e.fem_tolx = 1e-4;                  % [-] NUMERIC: FMINSEARCH tolerance (log par
 e.fem_maxfev = 800;                 % [-] NUMERIC: FMINSEARCH evaluations per form
 e.fem_h = 1e-3;                     % [-] NUMERIC: Hessian step (log parameters)
 e.crc_sig0 = 0.10;                  % [-] SOURCE: Crocoll, diss. KIT 2015, Sec. 6.5: initial parameters from earlier flights, +/-30 % (3 sigma) (stage G3e)
+e.reh_on = false;                   % CHECK: stage RH, E1hr (bank member 'e1hr' sets it): rehearsed outages
+e.reh_t0 = e.t0;                    % [s] CHECK: stage RH, first rehearsal (start of the straight-leg gust window)
+e.reh_every = 30;                   % [s] CHECK: stage RH, one rehearsal every 30 s (back to back)
+e.reh_chk = [10 20 30];             % [s] CHECK: stage RH, checkpoints after a rehearsal's start (its length: 30 s)
+e.reh_efloor = 1;                   % [m] CHECK: stage RH, floor of the scored error (GNSS position noise level)
+e.reh_big = 2;                      % [-] CHECK: stage RH, candidate 4 = nominal gust intensity x 2
 e.acc_nd = p.imu.acc.noise_density; % [m/s^2/sqrt(Hz)] SOURCE: platform accelerometer noise density (datasheet; estimator's nominal)
 end

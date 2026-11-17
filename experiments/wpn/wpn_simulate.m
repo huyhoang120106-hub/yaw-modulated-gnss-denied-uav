@@ -631,7 +631,8 @@ if isfield(opt, 'env') && ~isempty(opt.env)
                 'sb', [0; 0], 'ns', 0, 'as', [0; 0], 'nb', 0, 'kf', NaN, 'uf', [NaN; NaN], 'T', zeros(1, 0), ...
                 'U', zeros(2, 0), 'A', zeros(2, 0), 's', NaN, 'abst', false, 'tu', -Inf, 'em', emb, ...
                 'cal', [], 'cal_new', false, 'Uc', zeros(2, 0), 'Pc', zeros(1, 0), 'Ac', zeros(2, 0), ...
-                'un', [NaN; NaN], 'pf', NaN, 'Tg', NaN, 'bs', [0; 0], 'bn', 0, 'bm', NaN(2, 2), 'dnb', [0; 0]);   % bs, bn, bm:
+                'un', [NaN; NaN], 'pf', NaN, 'Tg', NaN, 'bs', [0; 0], 'bn', 0, 'bm', NaN(2, 2), 'dnb', [0; 0], ...
+                'rh', [], 'rs', [], 'rn', 0, 'rnext', NaN);   % rh, rs, rn, rnext: stage RH rehearsals (REH_STEP)   % bs, bn, bm:
                                     % stage V2 (E1j) block sums, count and the last two block means   % stage DR: em (its drag model) and the calibration data;
                                     % Tg: stage O2 (E1h), the measured gust time constant
         end
@@ -659,7 +660,7 @@ if isfield(opt, 'env') && ~isempty(opt.env)
                                     % phase) flies the vehicle; the main filter E0 is passive
                 assert(any([C.bank.mix]), 'wpn_simulate:env', 'main khgm: khgm and its khg* components in the bank');
                 C.main_mix = true;
-            case {'e1g', 'e1h', 'e1hg', 'e1hn', 'e1i', 'e1j', 'e1k', 'e1ho_d', 'e1ho_w', 'e1ho_n', 'e1ho_a', 'e1ho_dw', 'e1ho_dwb', 'e0c', 'kdc', 'e0p', 'kdv', 'linc', 'crc', 'iaer', 'iaert', 'iaeq', 'iaeqt', 'vb', 'vbt'}
+            case {'e1g', 'e1h', 'e1hg', 'e1hn', 'e1hr', 'e1i', 'e1j', 'e1k', 'e1ho_d', 'e1ho_w', 'e1ho_n', 'e1ho_a', 'e1ho_dw', 'e1ho_dwb', 'e0c', 'kdc', 'e0p', 'kdv', 'linc', 'crc', 'iaer', 'iaert', 'iaeq', 'iaeqt', 'vb', 'vbt'}
                                     % stage G3 / G3b / G3c / G3d / G3e: that bank member (flown from take-off) flies the
                                     % vehicle; the main filter E0 is passive
                 C.main_bank = find(strcmp({C.bank.name}, opt.env.main), 1);
@@ -689,7 +690,7 @@ if isfield(opt, 'env') && ~isempty(opt.env)
         'nis', zeros(numel(C.bank), 0), 'Pp', zeros(3*(numel(C.bank) + 1), 0), ...
         'ev', zeros(2*(numel(C.bank) + 1), 0), 'wgm', [], 'llgm', [], ...
         'ep0', [NaN; NaN], 'ew0', [NaN; NaN], 'wt0', [NaN; NaN], 'Ia', [0; 0], 'Iw', [0; 0], 'Iwt', [0; 0], ...
-        'sw', zeros(10, 0), 'e1cal', [], 'akf', [], 'akf60', [], 'e1w', [], 'vt0', [], 'em0', [], 'dn0', [], 'ewl', [], 'ewl_or', [], 'ram0', [], 'gust0', []);   % e1w: stage O2, the flying E1g / E1h
+        'sw', zeros(10, 0), 'e1cal', [], 'akf', [], 'akf60', [], 'e1w', [], 'vt0', [], 'em0', [], 'dn0', [], 'ewl', [], 'ewl_or', [], 'ram0', [], 'gust0', [], 'reh', []);   % e1w: stage O2, the flying E1g / E1h
                                     % member's gust model at the loss [sigma; tau]   % e1cal: stage DR, E1g's drag calibration;
                                     % akf / akf60: stage G3e, the flying member's adapted noise at the loss / 60 s after
     if isfield(opt.env, 'train_log') && ~isempty(opt.env.train_log)
@@ -1122,6 +1123,18 @@ for k = S.k + 1:k_end
                     S.bank(ib).P(ix, :) = 0;
                     S.bank(ib).P(:, ix) = 0;
                     S.bank(ib).P(ix, ix) = S.bank(ib).e1.g.sig_floor_rel^2*eye(numel(ix));
+                end
+            end
+            if isfield(S.bank(ib).e1.g, 'reh_on') && S.bank(ib).e1.g.reh_on
+                % stage RH: rehearsed outages (clones without GNSS) up to the loss; at the loss the gust model of
+                % the best-scoring candidate (completed rehearsals only) is applied from then on
+                S.bank(ib).e1 = reh_step(S.bank(ib).e1, S.bank(ib).x, S.bank(ib).P, C.bank(ib).em, gyro, acc, ...
+                    mag, zg, k, C.k_loss, dt, ge);
+                if k == C.k_loss
+                    [S.bank(ib).e1, rlog] = reh_choose(S.bank(ib).e1, C.bank(ib).em, dt);
+                    if ib == C.main_bank
+                        S.env.reh = rlog;
+                    end
                 end
             end
             if k == C.k_loss && isfield(S.bank(ib).e1.g, 'oracle') && S.bank(ib).e1.g.oracle.wind
@@ -2177,7 +2190,7 @@ switch name
         post = 'mix';               % GNSS-phase likelihood, frozen at detection (ENV_MIX)
     case 'kdgm'                     % ENV1c (ours, A): mixture of the gust-model components, weights
         post = 'mix';               % from the GNSS-phase likelihood, frozen at detection (ENV_MIX)
-    case {'e1g', 'e1h', 'e1hg', 'e1hn', 'e1i', 'e1j', 'e1k', 'e1ho_d', 'e1ho_w', 'e1ho_n', 'e1ho_a', 'e1ho_dw', 'e1ho_dwb'}   % stage E1a (E1_gates.md, ours): E0-std (drag scale from calibration, held as
+    case {'e1g', 'e1h', 'e1hg', 'e1hn', 'e1hr', 'e1i', 'e1j', 'e1k', 'e1ho_d', 'e1ho_w', 'e1ho_n', 'e1ho_a', 'e1ho_dw', 'e1ho_dwb'}   % stage E1a (E1_gates.md, ours): E0-std (drag scale from calibration, held as
                                     % a consider state, as PX4 EKF2_BCOEF; user 2026-11-13) + gust intensity
                                     % measured online with the GNSS velocity and its own air velocity (block 2,
                                     % E1G_POST) + its own accelerometer white-noise estimate in the measurement
@@ -2209,6 +2222,12 @@ switch name
             % stay nominal, as the competitors'); everything else E1h's
             ob.e1.wfit = true;
             ob.e1.gust_update = false;
+        end
+        if strcmp(name, 'e1hr')
+            % stage RH (analysis/staged/env/RH_criteria.md): E1h + rehearsed outages in the GNSS phase that choose
+            % the gust model it flies on after the loss (REH_STEP); up to the loss it is E1h exactly
+            ob.e1.wfit = true;
+            ob.e1.reh_on = true;
         end
         if strcmp(name, 'e1hn')
             % stage AB: E1h WITHOUT its noise awareness (the accelerometer R stays nominal); everything else E1h's
@@ -2343,6 +2362,120 @@ switch name
     otherwise
         error('wpn_simulate:env', 'Unknown bank member %s.', name);
 end
+end
+
+function E = reh_step(E, x, P, emn, gyro, acc, mag, zg, k, k_loss, dt, ge)
+% Stage RH (analysis/staged/env/RH_criteria.md): rehearsed GNSS outages of an E1h member in the GNSS phase.
+%   Every g.reh_every s from g.reh_t0 on (at a GNSS fix step), the member's state (x, P after this step) and its
+%   filter state E are copied once per candidate gust model (REH_CANDS): every clone starts from the SAME state;
+%   only its gust model differs. A clone is then stepped exactly as the member would be after a loss, with its
+%   own accelerometer-noise estimate (E1G_PRE) and NO GNSS (the step never receives zg; no gust measurement, no
+%   calibration). At the checkpoints g.reh_chk s after its start (GNSS fix steps), its position is compared with
+%   the GNSS fix (the measurement, never the truth): score log(max(|p_clone - z_gnss|, g.reh_efloor)). Only a
+%   rehearsal whose last checkpoint is reached before the loss is counted (rs: per candidate, the sum of its
+%   mean checkpoint score; rn: the number of rehearsals); one still running at the loss is discarded. Nothing
+%   here changes x, P or the member's own filter state.
+g = E.g;
+if k >= k_loss
+    return;
+end
+keep = true(1, numel(E.rh));
+for r = 1:numel(E.rh)
+    R = E.rh(r);
+    for c = 1:numel(R.x)
+        [R.e{c}, obR] = e1g_pre(R.e{c}, acc);
+        [R.x{c}, R.P{c}] = wps_ekf_step_aug(R.x{c}, R.P{c}, gyro, acc, mag, [], R.e{c}.em, obR);   % no GNSS
+    end
+    j = find(R.kc == k, 1);
+    if ~isempty(j) && ~isempty(zg)
+        for c = 1:numel(R.x)
+            R.sc(c, j) = log(max(norm(R.x{c}(1:2) - zg), g.reh_efloor));   % GNSS for the score only
+        end
+    end
+    if k >= R.kc(end)
+        if all(isfinite(R.sc(:)))
+            if isempty(E.rs)
+                E.rs = zeros(1, size(R.sc, 1));
+            end
+            E.rs = E.rs + mean(R.sc, 2).';
+            E.rn = E.rn + 1;
+        end
+        keep(r) = false;
+    end
+    E.rh(r) = R;
+end
+E.rh = E.rh(keep);
+if isnan(E.rnext)
+    E.rnext = ge*ceil(g.reh_t0/dt/ge);   % first start: the first fix step at or after reh_t0
+end
+if k >= E.rnext && mod(k, ge) == 0
+    E.rnext = k + round(g.reh_every/dt);
+    L = reh_cands(E, emn);
+    Eb = E;
+    Eb.rh = [];
+    Eb.T = zeros(1, 0);             % buffers of the gust measurement and calibration: not used by a clone
+    Eb.U = zeros(2, 0);
+    Eb.A = zeros(2, 0);
+    Eb.Uc = zeros(2, 0);
+    Eb.Pc = zeros(1, 0);
+    Eb.Ac = zeros(2, 0);
+    R = struct('x', {cell(1, size(L, 1))}, 'P', {cell(1, size(L, 1))}, 'e', {cell(1, size(L, 1))}, ...
+        'kc', k + round(g.reh_chk/dt), 'sc', NaN(size(L, 1), numel(g.reh_chk)));
+    for c = 1:size(L, 1)
+        R.x{c} = x;
+        R.P{c} = P;
+        if c == 1
+            R.e{c} = Eb;            % the member's own (measured) gust model, unchanged
+        else
+            R.e{c} = reh_gust(Eb, L(c, 1), L(c, 2), dt);
+        end
+    end
+    if isempty(E.rh)
+        E.rh = R;
+    else
+        E.rh(end + 1) = R;
+    end
+end
+end
+
+function L = reh_cands(E, emn)
+% Stage RH candidate gust models [sigma, tau], fixed in RH_criteria.md: 1 the member's measured model (E1h's),
+% 2 the geometric middle of measured and nominal, 3 the nominal (the competitors'), 4 the nominal intensity x
+% g.reh_big. Before the first measurement the measured model is the nominal.
+g = E.g;
+s0 = emn.gust_sigma;
+t0 = emn.gust_tau;
+if isfinite(E.s)
+    sh = max(E.s, g.sig_floor);
+else
+    sh = s0;
+end
+th = E.em.gust_tau;
+L = [sh, th; sqrt(sh*s0), sqrt(th*t0); s0, t0; g.reh_big*s0, t0];
+end
+
+function E = reh_gust(E, sig, tau, dt)
+% Gust model (sigma, tau) applied to an E1h filter state exactly as E1G_POST applies a measurement.
+[E.em.gust_a, s_g] = gauss_markov_coeffs(dt, tau, sig);
+E.em.gust_tau = tau;
+E.oc.Qd(15:16, 15:16) = s_g^2*eye(2);
+E.oc.Phi0(15:16, 15:16) = (1 - dt/tau)*eye(2);
+end
+
+function [E, lg] = reh_choose(E, emn, dt)
+% Stage RH, at the loss: the candidate with the lowest mean score over the completed rehearsals (candidate 1,
+% E1h's own model, if none was completed or on a tie); its gust model is applied from the loss on. Clones
+% still running are discarded.
+L = reh_cands(E, emn);
+c = 1;
+if E.rn >= 1
+    [~, c] = min(E.rs/E.rn);
+end
+if c > 1
+    E = reh_gust(E, L(c, 1), L(c, 2), dt);
+end
+lg = struct('choice', c, 'rn', E.rn, 'score', E.rs/max(E.rn, 1), 'cands', L);
+E.rh = [];
 end
 
 function a = akf_snap(A)
