@@ -328,3 +328,15 @@ addpath('checks'); add_project_paths; addpath('experiments/p2');
 diary('CS_output.txt'); cs_eval; diary off
 ```
 Send back what it prints.
+
+## 20. Stage CS2 (cluster-map class + E1h's own covariance per flight; `CS2_criteria.md`)
+
+No flight. It reads the same E1h flights as CS (V3, OHR, G3f, SC). A few minutes.
+
+Inside MATLAB, from the repository root (`E:\Q1`):
+```
+!git pull
+addpath('checks'); add_project_paths; addpath('experiments/p2');
+diary('CS2_output.txt'); cs2_eval; diary off
+```
+Send back what it prints.
