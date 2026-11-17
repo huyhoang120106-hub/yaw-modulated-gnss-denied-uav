@@ -48,3 +48,29 @@ Questions:
 - (b) The coloured vibration's slow part leaks into the wind series and biases τ short at low vibration.
 
 **Prior art in our own history.** ENV-G's khgm chose the gust intensity by the likelihood of the filter's innovations, and lost to kdall (`ENVG.md`). It was white vibration, with no noise awareness and τ fixed, so it is not this design. A likelihood-based gust identification is one candidate fix, to be weighed against that record.
+
+## ab_diag result (`AB_diag_output.txt`)
+
+**1. The gust measurement HURTS when the vibration is very small, and helps everywhere else.**
+- At the lowest quintile of the measured vibration (s_meas < 0.17 m/s², nearly all low-vibration flights), E1h / no-gust is 0.72 [0.62, 0.86] at W 20 and 0.71 [0.59, 0.86] at W 50.
+- Above it, 1.13–1.39, rising with the vibration.
+
+**2. The measured gust model is almost the same at every vibration level.**
+- σ is 0.62 / 0.63 / 0.65 m/s in light wind (low / mid / high), and 1.01 / 1.09 / 1.01 in moderate wind.
+- τ is a little shorter at low vibration: 5.5 against 7.0–7.4 s in light wind.
+- So hypothesis (b), a measurement biased by the vibration, is **weak**. The same model helps at high noise and hurts at low noise.
+
+**3. It does not act through the state at the loss.**
+- The wind error at the loss is the same with and without it.
+- The velocity error at the loss is slightly worse with it in every cell, also where it helps (0.35–0.53 without, 0.37–0.61 with).
+- Its benefit comes after the loss.
+
+**4. Small σ and long τ are where it helps most.** By quintile, the lowest σ gives 1.71 / 1.51 and the longest τ gives 1.41 / 1.50.
+
+## Reading
+
+The useful gust model depends on the **noise level**, not only on the wind.
+- With a large (coloured) accelerometer noise, a gust model **smaller** than the nominal lets the filter reject the vibration it would otherwise read as wind. That is E1h's gain.
+- With a small noise, the drag channel sees the true gusts, and the same small model makes the filter too slow to follow them.
+
+The structure function of the wind estimate measures the wind. It does not measure **which model makes the dead reckoning drift least**, and that is what the safe distance depends on.
