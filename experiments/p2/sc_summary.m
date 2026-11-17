@@ -1,10 +1,12 @@
-function S = sc_summary(od, set, seeds)
+function S = sc_summary(od, set, seeds, cellsfn)
 %SC_SUMMARY Stage SC (analysis/staged/env/SC_criteria.md): scouting E1h against IAE-R and VB-AKF. Per cell and W:
 %   medians of L* (as G3d), E1h / each competitor (paired HL, 95 % CI). Diagnostics per cell and flyer (medians):
 %   the wind error at the loss |w_hat - w_true| (env.ewl, truth for logging), the O1 velocity error at the loss
 %   |v0| (fit t = 1-10 s), the accelerometer noise std the filter used at the loss (E1h: sqrt of env.ram0; IAE /
 %   VB: sqrt of their adapted R, env.akf.R_am), the gust-state std per step and time constant (env.gust0), the
 %   position std at 60 s after the loss (env.Pp), the speed faults (as G3f).
+%   cellsfn (optional): take the cells from that cells function instead of SC_CELLS (stage CE diagnosis:
+%   @g3f_cells, G3f's six cells with the low vibration; the flyers stay SC's five, all flown in G3f).
 if nargin < 1 || isempty(od)
     od = fullfile('results', 'env');
 end
@@ -14,6 +16,9 @@ end
 root = add_project_paths();
 addpath(fullfile(root, 'checks'));
 [conds, s0, ~, cells, mains] = sc_cells();
+if nargin >= 4 && ~isempty(cellsfn)
+    [~, ~, ~, cells] = cellsfn();
+end
 if nargin < 3 || isempty(seeds)
     seeds = s0;
 end
@@ -87,7 +92,7 @@ for ic = 1:nc
         end
     end
 end
-fprintf('SC [%s]: scouting E1h against IAE-R and VB-AKF, real vibration (mid, high), seeds %d-%d; missing %d\n', set, ...
+fprintf('SC [%s]: E1h against IAE-R and VB-AKF, real vibration, %d cells, seeds %d-%d; missing %d\n', set, nc, ...
     seeds(1), seeds(end), Mi);
 fprintf('speed faults per flyer: %s\n', mat2str(sum(SF, 1)));
 for ic = 1:nc

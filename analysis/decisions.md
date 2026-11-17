@@ -379,3 +379,10 @@ optimistic.** B1 first repeats A1e with the linear filter given E0's drag coeffi
 - The cluster-map class plus E1h's own covariance per flight (split-conformal corrected) is honest at both W (miss 2.2 / 3.6 %). It buys +11 / +24 % over the CS map and +15 / +34 % over one fixed distance.
 - The code self-check showed 14 / 4536 mismatches. The cause was found on pilot data: `env.d` is the straight-line distance and can decrease.
 - A re-run confirmed it: all 14 are on 7 training flights whose distance goes back, and the numbers are identical. Details in `CS2.md`.
+
+## 2026-11-17: CE (diagnosis)
+
+- There is room above the best competitor in every cell (ceiling / best 1.28–1.83).
+- E1h is at or near its ceiling at mid and high vibration, which is why it wins there.
+- At low vibration it is far below its ceiling (1.8–2.4): mainly the state at the loss (×1.44–1.83), then the drag (×1.14–1.30).
+- Hypothesis: E1h's R lacks the model error, which dominates when the vibration is small. Next: an R check on G3f's files (no flight).

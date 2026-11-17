@@ -383,3 +383,13 @@ addpath('checks'); add_project_paths; addpath('experiments/p2');
 diary('CE_output.txt'); env_matlab_run('summaryce'); diary off
 ```
 Send back what it prints.
+
+## 23. CE check: the noise each filter used at the loss, on G3f's files (no flight, a few minutes)
+
+Inside MATLAB, from the repository root (`E:\Q1`):
+```
+!git pull
+addpath('checks'); add_project_paths; addpath('experiments/p2');
+diary('CE_R_output.txt'); sc_summary([], 'g3f', [], @g3f_cells); diary off
+```
+Send back what it prints.
