@@ -424,3 +424,24 @@ addpath('checks'); add_project_paths; addpath('experiments/p2');
 diary('AB_diag_output.txt'); ab_diag; diary off
 ```
 Send back what it prints.
+
+## 26. Stage RH, development (E1hr on G3f's seeds; `RH_criteria.md`)
+
+**What it flies:** 300 flights, E1hr × G3f's 6 cells × seeds 92401–92450.
+- About **2–3 h**.
+- Resumable.
+- It reads G3f's files for the comparison.
+
+Inside MATLAB, from the repository root (`E:\Q1`):
+```
+!git pull
+addpath('checks'); add_project_paths; addpath('experiments/p2');
+delete(gcp('nocreate')); parpool('Processes', 8); env_matlab_run('rh')
+```
+
+When it has finished, `(Get-ChildItem E:\Q1\results\env\rh_*.mat).Count` in PowerShell is 300. Then run:
+```
+addpath('checks'); add_project_paths; addpath('experiments/p2');
+diary('RH_dev_output.txt'); env_matlab_run('summaryrh'); diary off
+```
+Send back what it prints. **Do not start the decision run (`rhg`) yet.**

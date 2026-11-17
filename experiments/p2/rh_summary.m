@@ -1,4 +1,4 @@
-function S = rh_summary(mode, od, seeds)
+function S = rh_summary(mode, od, seeds, sets)
 %RH_SUMMARY Stage RH (analysis/staged/env/RH_criteria.md): E1hr (E1h + rehearsed outages choosing its post-loss gust
 %   model) against E1h and the four strongest competitors (IAE-R, IAE-R(s), VB, VB(s)).
 %   mode 'dev' (default): E1hr from set 'rh', the others from G3f's files (set 'g3f'), G3f's seeds; development
@@ -22,15 +22,18 @@ names = {'IAE-R', 'IAE-R(s)', 'VB', 'VB(s)', 'E1h', 'E1hr'};
 switch mode
     case 'dev'
         [conds, s0, ~, cells] = rh_cells();
-        sets = {'g3f', 'g3f', 'g3f', 'g3f', 'g3f', 'rh'};
+        sets0 = {'g3f', 'g3f', 'g3f', 'g3f', 'g3f', 'rh'};
     case 'decide'
         [conds, s0, ~, cells] = rh_cells_g();
-        sets = repmat({'rhg'}, 1, 6);
+        sets0 = repmat({'rhg'}, 1, 6);
     otherwise
         error('rh_summary:mode', 'unknown mode %s', mode);
 end
 if nargin < 3 || isempty(seeds)
     seeds = s0;
+end
+if nargin < 4 || isempty(sets)
+    sets = sets0;                   % sets (optional, pilot only): other set names per flyer
 end
 H = conds(1).horizon;
 Wv = [20 50];                       % [m] CHECK: corridor widths (as G3d)
