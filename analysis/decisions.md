@@ -367,3 +367,9 @@ optimistic.** B1 first repeats A1e with the linear filter given E0's drag coeffi
 - It ties IAE-R / VB-AKF in moderate wind, and is behind them at the low vibration (−13 to −20 %; significant in moderate wind).
 - E0, A2, Crocoll and IAE-Q collapse under the real vibration.
 - The next step goes to the user. Block E is used.
+
+## 2026-11-17: CS FAIL (by the fixed rule)
+
+- The cluster map recognises the condition (73 % accuracy against 14 %).
+- The class-quantile safety map is honest at W 20 but 5.3 % at W 50, and buys only +10–18 % over one fixed distance. The class oracle is no better, so the 95 % tail is set by the unknowable wind after the loss.
+- Next step to the user: (a) class + own covariance per flight, or (b) on to the return rule.
