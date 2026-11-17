@@ -632,7 +632,7 @@ if isfield(opt, 'env') && ~isempty(opt.env)
                 'U', zeros(2, 0), 'A', zeros(2, 0), 's', NaN, 'abst', false, 'tu', -Inf, 'em', emb, ...
                 'cal', [], 'cal_new', false, 'Uc', zeros(2, 0), 'Pc', zeros(1, 0), 'Ac', zeros(2, 0), ...
                 'un', [NaN; NaN], 'pf', NaN, 'Tg', NaN, 'bs', [0; 0], 'bn', 0, 'bm', NaN(2, 2), 'dnb', [0; 0], ...
-                'rh', [], 'rs', [], 'rn', 0, 'rnext', NaN);   % rh, rs, rn, rnext: stage RH rehearsals (REH_STEP)   % bs, bn, bm:
+                'rh', [], 'rs', [], 'rn', 0, 'rnext', NaN, 'rlog', []);   % rh, rs, rn, rnext, rlog: stage RH rehearsals (REH_STEP)   % bs, bn, bm:
                                     % stage V2 (E1j) block sums, count and the last two block means   % stage DR: em (its drag model) and the calibration data;
                                     % Tg: stage O2 (E1h), the measured gust time constant
         end
@@ -2390,6 +2390,7 @@ for r = 1:numel(E.rh)
     if ~isempty(j) && ~isempty(zg)
         for c = 1:numel(R.x)
             R.sc(c, j) = log(max(norm(R.x{c}(1:2) - zg), g.reh_efloor));   % GNSS for the score only
+            R.ev(c, :, j) = (R.x{c}(1:2) - zg).';   % its error vector (logged; never fed back)
         end
     end
     if k >= R.kc(end)
@@ -2399,6 +2400,12 @@ for r = 1:numel(E.rh)
             end
             E.rs = E.rs + mean(R.sc, 2).';
             E.rn = E.rn + 1;
+            lg = struct('t0', R.t0, 'psi0', R.psi0, 'ev', R.ev);   % log: start time, heading, error vectors
+            if isempty(E.rlog)
+                E.rlog = lg;
+            else
+                E.rlog(end + 1) = lg;
+            end
         end
         keep(r) = false;
     end
@@ -2419,8 +2426,10 @@ if k >= E.rnext && mod(k, ge) == 0
     Eb.Uc = zeros(2, 0);
     Eb.Pc = zeros(1, 0);
     Eb.Ac = zeros(2, 0);
+    Eb.rlog = [];
     R = struct('x', {cell(1, size(L, 1))}, 'P', {cell(1, size(L, 1))}, 'e', {cell(1, size(L, 1))}, ...
-        'kc', k + round(g.reh_chk/dt), 'sc', NaN(size(L, 1), numel(g.reh_chk)));
+        'kc', k + round(g.reh_chk/dt), 'sc', NaN(size(L, 1), numel(g.reh_chk)), ...
+        'ev', NaN(size(L, 1), 2, numel(g.reh_chk)), 't0', k*dt, 'psi0', x(7));
     for c = 1:size(L, 1)
         R.x{c} = x;
         R.P{c} = P;
@@ -2474,7 +2483,7 @@ end
 if c > 1
     E = reh_gust(E, L(c, 1), L(c, 2), dt);
 end
-lg = struct('choice', c, 'rn', E.rn, 'score', E.rs/max(E.rn, 1), 'cands', L);
+lg = struct('choice', c, 'rn', E.rn, 'score', E.rs/max(E.rn, 1), 'cands', L, 'rlog', E.rlog);
 E.rh = [];
 end
 
