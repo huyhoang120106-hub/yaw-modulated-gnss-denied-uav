@@ -23,12 +23,27 @@ Coming home means the true position is back in the GNSS zone, and the flying fil
 
 **Return trials per flight** (`wpn_simulate` return mode `tgrid`):
 - From the state at the loss, for each W ∈ {20, 50} m, the vehicle turns at time τ after the loss.
-- τ is on the grid 2, 4, 5, 6, 8, 10, 12, 15, 18, 22, 26, 30, 35, 40, 50, 60, 70, 80, 100, 120, 140 s, in order. The trials stop at the first failure.
+- τ is on the grid 0 (at once), 2, 4, 5, 6, 8, 10, 12, 15, 18, 22, 26, 30, 35, 40, 50, 60, 70, 80, 100, 120, 140 s, in order. The trials stop at the first failure.
 - **The turn:** the reference speed goes from +5 to −5 m/s along the path in 10 s (minimum jerk, the mission turn of P2), and the heading is held. The vehicle flies back on its own estimate.
 - **Success (ok):** the true along-track position is back before the entry edge, with no 1 Hz check in the denied zone where |p_true − p_hat| > W/2. Here p_hat is the flying filter's own estimate.
 - **Not back** within 2τ + 20 s + 60 s: a failure.
 - Up to the turn, each trial equals the straight branch: the noise is drawn per step before the flight.
 - **The flight's first failing turn time:** τ_f (∞ if no grid trial fails).
+
+## Revision after the pilot, before the large run (`RT_pilot.txt`)
+
+**The problem.** In the pilot, one flight (92101, W 20) failed even at the earliest turn: its straight error passed 10 m at 14 s. Such a flight cannot come home by any rule. Counting it against a rule would:
+- make the ≤ 5 % gate depend on the estimator's worst flights, not on the rule;
+- push the calibrated rule to "always turn at once".
+
+**The revision.**
+- The grid starts at **0: turn at once**, the most cautious action possible.
+- A flight whose earliest turn fails is **lost**. Lost flights are:
+  - excluded from the calibration (scores and quantiles), from the rules' failure rates and from the depth ratios;
+  - **counted and printed separately**, per W and per set.
+- The rules' guarantee is therefore **conditional**: not home ≤ 5 % among the flights that can come home at all.
+- The lost share is the estimator's limit. It is part of the later comparison with the competitors (Level 2).
+- In GO, a lost flight that returns is not counted as the method's failure. A method that goes on with L* ≤ Z still fails.
 
 ## Rules compared on the test flights
 

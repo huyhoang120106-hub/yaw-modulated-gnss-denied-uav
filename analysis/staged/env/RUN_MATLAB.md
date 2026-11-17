@@ -340,3 +340,23 @@ addpath('checks'); add_project_paths; addpath('experiments/p2');
 diary('CS2_output.txt'); cs2_eval; diary off
 ```
 Send back what it prints.
+
+## 21. Stage RT (the return rule and go-or-return, 2D; `RT_criteria.md`)
+
+**What it flies:** 1020 E1h flights (6 cells × 170 seeds, 92301–92470), each with its out-and-back return trials.
+- About **6–7 h**; plan for an overnight run.
+- Resumable: it can be stopped with Ctrl+C and restarted with the same command.
+
+Inside MATLAB, from the repository root (`E:\Q1`):
+```
+!git pull
+addpath('checks'); add_project_paths; addpath('experiments/p2');
+delete(gcp('nocreate')); parpool('Processes', 8); env_matlab_run('rt')
+```
+
+When it has finished, `numel(dir('results/env/rt_*.mat'))` is 1020. Then run:
+```
+addpath('checks'); add_project_paths; addpath('experiments/p2');
+diary('RT_output.txt'); env_matlab_run('summaryrt'); diary off
+```
+Send back what it prints.

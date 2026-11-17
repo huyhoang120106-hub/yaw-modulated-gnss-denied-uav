@@ -7,7 +7,7 @@ function [conds, seeds, e_stop, cells, train, test] = rt_cells()
 [c3, ~, e_stop] = g3f_cells();
 c3 = c3(strcmp({c3.main}, 'e1h'));
 cells = struct('wind', {c3.wind}, 'speed', {c3.speed}, 'model', {c3.model});
-ret = struct('grid', [2 4 5 6 8 10 12 15 18 22 26 30 35 40 50 60 70 80 100 120 140], ...   % [s] CHECK: turn times
+ret = struct('grid', [0 2 4 5 6 8 10 12 15 18 22 26 30 35 40 50 60 70 80 100 120 140], ...   % [s] CHECK: turn times (0: at once)
     'W', [20 50], 'slack', 60);     % [m] CHECK: corridor widths (as G3d); [s] CHECK: trial horizon slack
 conds = c3;
 for i = 1:numel(conds)

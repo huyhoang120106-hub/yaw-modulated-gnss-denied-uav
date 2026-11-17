@@ -3,7 +3,9 @@ function S = rt_eval(od, set, train, test)
 %   (default 'rt', RT_CELLS) with out-and-back trials (r.mis.S0(1).trials rows [W, tau, ok, censored], the turn
 %   at time tau after the loss, stopped at the first failure). Per flight and W: tau_f = the first failing turn
 %   time (Inf if none). A rule's turn time is rounded down to the grid (at least its first value); it fails
-%   iff that time >= tau_f.
+%   iff that time >= tau_f. A flight whose earliest turn (the grid's first value, 0: at once) fails cannot come
+%   home by any rule ('lost'); it is excluded from the calibration and from the rules' failure rates, and
+%   counted separately (revision after the pilot, RT_criteria.md).
 %   Rules: R1 class + own covariance (the first 1 Hz time with sqrt(kappa c95 lambda_max(P_pos)) > W/2; kappa
 %   the smallest with sum_c P(c|x) (#{i in c: kappa_i >= kappa} + 1)/(n_c + 1) <= alpha, kappa_i =
 %   (W/2)^2 / (c95 max_{t < tau_f} lambda_max), -1 if no failure); R2 the same with one class; R3 class map
@@ -65,6 +67,9 @@ fprintf('cluster map on the test flights: accuracy %.2f\n', mean(yh(:) == B.y(:)
 bad = 0;
 for i = 1:numel(A.y)
     for q = 1:2
+        if A.tf(i, q) <= grid(1)
+            continue;               % lost flights: outside the score
+        end
         for kq = [0.3 0.9 1.1 3]*max(A.kap(i, q), 1e-3)
             if isfinite(kq)
                 fl = quant(turnt(A.F{i}, kq, Wv(q)), grid) >= A.tf(i, q);
@@ -79,24 +84,26 @@ okall = true;
 okgo = true;
 FAILR = cell(1, 2);
 for q = 1:2
-    ka = A.kap(:, q);
-    tfa = A.tf(:, q);
+    pa = A.tf(:, q) > grid(1);      % training flights that can come home at all
+    ya = A.y(pa);
+    ka = A.kap(pa, q);
+    tfa = A.tf(pa, q);
     tfb = B.tf(:, q);
+    pb = tfb > grid(1);
     k1 = mixK(ka, ones(size(ka)), 1, alpha);
     tfix = mixT(tfa, ones(size(tfa)), 1, alpha, grid);
     T = zeros(n, 6);                % turn times: R1, R2, R3, R4, PX4, oracle
     for i = 1:n
-        T(i, 1) = quant(turnt(B.F{i}, mixK(ka, A.y, PB(i, :), alpha), Wv(q)), grid);
+        T(i, 1) = quant(turnt(B.F{i}, mixK(ka, ya, PB(i, :), alpha), Wv(q)), grid);
         T(i, 2) = quant(turnt(B.F{i}, k1, Wv(q)), grid);
-        T(i, 3) = mixT(tfa, A.y, PB(i, :), alpha, grid);
+        T(i, 3) = mixT(tfa, ya, PB(i, :), alpha, grid);
         T(i, 4) = tfix;
         T(i, 5) = quant(t_px4, grid);
         T(i, 6) = B.ts(i, q);
     end
     fail = T >= repmat(tfb, 1, 6);
+    fail(:, 6) = false;             % the oracle turns at its last success
     FAILR{q} = fail(:, 1:4);
-    fail(:, 6) = false;             % the oracle turns at its last success (0: none, never home)
-    fail(B.ts(:, q) == 0, 6) = true;
     D = zeros(n, 6);
     for i = 1:n
         for r = 1:6
@@ -105,22 +112,24 @@ for q = 1:2
     end
     names = {'R1 class + own covariance', 'R2 own covariance only', 'R3 class map', 'R4 fixed', ...
         'PX4 timeout (5 s)', 'oracle'};
-    fprintf('W %d m:\n', Wv(q));
+    np = sum(pb);
+    fprintf('W %d m: lost (even the earliest turn fails): %d of %d test flights (%.3f), %d of %d training flights\n', ...
+        Wv(q), n - np, n, 1 - np/n, sum(~pa), numel(pa));
     for r = 1:6
-        fprintf('  %-26s not home %.3f %s, median turn %4.0f s, median depth %4.0f m\n', names{r}, mean(fail(:, r)), ...
-            wilson(mean(fail(:, r)), n), median(T(:, r)), median(D(:, r)));
+        fprintf('  %-26s not home %.3f %s, median turn %4.0f s, median depth %4.0f m\n', names{r}, mean(fail(pb, r)), ...
+            wilson(mean(fail(pb, r)), np), median(T(pb, r)), median(D(pb, r)));
     end
-    [h3, c3] = hlr(D(:, 1), D(:, 3), Lfloor);
-    [h4, c4] = hlr(D(:, 1), D(:, 4), Lfloor);
-    ok = mean(fail(:, 1)) <= alpha && c3(1) > 1 && c4(1) > 1;
+    [h3, c3] = hlr(D(pb, 1), D(pb, 3), Lfloor);
+    [h4, c4] = hlr(D(pb, 1), D(pb, 4), Lfloor);
+    ok = mean(fail(pb, 1)) <= alpha && c3(1) > 1 && c4(1) > 1;
     okall = okall && ok;
-    u = D(:, 6) > 0;
+    u = pb & D(:, 6) > 0;
     fprintf('  R1 depth / oracle depth: median %.2f; oracle turn / straight safe time T*: median %.2f (n %d)\n', ...
         median(max(D(u, 1), Lfloor)./D(u, 6)), median(B.ts(u, q)./B.Tstar(u, q)), sum(u));
     fprintf('  HL depth R1 / R3 %.2f [%.2f, %.2f]; R1 / R4 %.2f [%.2f, %.2f] -> %s\n', h3, c3, h4, c4, ...
         ifelse(ok, 'met', 'NOT met'));
     for c = 1:nc
-        k = B.y == c;
+        k = B.y == c & pb;
         if ~any(k)
             continue;
         end
@@ -135,6 +144,7 @@ rs = rand_stream(bseed);
 IX = 1 + floor(stream_rand(rs, n, B_boot)*n);
 pn = {'P', 'Cov', 'C', 'F'};
 for q = 1:2
+    pb = B.tf(:, q) > grid(1);
     ka = A.kapL(:, q);
     k1 = mixK(ka, ones(size(ka)), 1, alpha);
     Lfix = mixL(A.L(:, q), A.c(:, q), ones(size(A.y)), 1, alpha);
@@ -151,11 +161,11 @@ for q = 1:2
     for iz = 1:numel(Zv)
         Z = Zv(iz);
         good = B.c(:, q) | B.L(:, q) > Z;      % going on reaches the destination
-        ln = sprintf('  Z %3d m (straight reach possible %.2f):', Z, mean(good));
+        ln = sprintf('  Z %3d m (straight reach possible %.2f; lost on return %.2f):', Z, mean(good), mean(~pb));
         for m = 1:4
             go = Lh(:, m) >= Z;
             rch = go & good;
-            nh = (go & ~good) | (~go & fr(:, m));
+            nh = (go & ~good) | (~go & fr(:, m) & pb);   % a return of a lost flight: not the method's failure
             REACH(:, m, iz) = rch;
             ln = [ln, sprintf(' %s go %.2f reached %.2f not home %.3f |', pn{m}, mean(go), mean(rch), mean(nh))]; %#ok<AGROW>
             if m == 1 && mean(nh) > alpha

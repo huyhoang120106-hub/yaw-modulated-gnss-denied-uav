@@ -1,0 +1,11 @@
+RT pilot (Octave 8.4, pilot seeds 92101-92102, light wind, mid vibration; E1h flying)
+
+1. Straight branch reproduced: rtpilot vs g3fpilot (same seed, cell): max |e diff| 0, max |Pp diff| 0 (both seeds).
+2. Trials [W, tau, ok, censored], stopped at the first failure:
+   92101 (straight error > 10 m at 14 s, > 25 m at 17 s): W 20: tau 2 fails; W 50: ok up to 8 s, 10 s fails.
+   92102: W 20: ok up to 6 s, 8 s fails; W 50: ok up to 18 s, 22 s fails.
+3. After the revision (grid from 0 = turn at once), 92101 again: W 20: 0 ok, 2 fails; W 50: 0-8 ok, 10 fails
+   (the rest identical to item 2).
+4. Run time per flight (Octave): 444 / 471 s, against 395 s for the G3f pilot flight without trials (+12-19 %).
+5. rt_eval runs on the pilot files (2 flights as both training and test; numbers meaningless at that size):
+   score self-check mismatches 0; both decisions printed.
