@@ -718,7 +718,7 @@ S.n_skip = 0;
 if C.mis.on
     S.mis = struct('s_e', Inf, 't_sw', Inf, 'seg', zeros(0, 5), 'sweep', [], 'stop', '', 'W', NaN, ...
         'k_entry', NaN, 'k_hor', Inf, 'turn_d', Inf, 'turned', false, 'out_seen', false, 'result', '', ...
-        'L', NaN, 't_viol', NaN, 'L_lin', NaN);
+        'L', NaN, 't_viol', NaN, 'L_lin', NaN, 'turn_t', Inf);   % turn_t: stage RT, turn at this time [s]
 end
 if C.lin.on
     S.lin = struct('on', false);
@@ -1656,8 +1656,37 @@ switch M.return_mode
             d = d + M.grid;
         end
 end
+if strcmp(M.return_mode, 'tgrid')
+    % stage RT (analysis/staged/env/RT_criteria.md): out-and-back trials, the turn at a time tau after the
+    % loss on the grid M.ret_grid, per corridor width M.ret_W, stopped at the first failure; rows
+    % [W, tau, ok, censored]
+    tr = zeros(0, 4);
+    for W2 = M.ret_W
+        for tau = M.ret_grid
+            [ok, ce] = ttrial(E, C, W2, tau, M);
+            tr(end + 1, :) = [W2, tau, ok, ce]; %#ok<AGROW>
+            if ~ok
+                break;
+            end
+        end
+    end
+end
 o.trials = tr;
-o.Lr_cens = any(tr(:, 3) == 1);
+o.Lr_cens = any(tr(:, end) == 1);
+end
+
+function [ok, ce] = ttrial(E, C, W, tau, M)
+% Stage RT: out-and-back from the entry E, the turn at time tau after E (the flying filter's own decision
+% time; the branch equals the straight branch up to the turn); ok if the true position is back in the GNSS
+% zone before the flying filter's error exceeds W/2 in the denied zone (1 Hz) and within the trial horizon
+% 2 tau + 2 T_rev + M.ret_slack (not back by then: a failure, 'censored').
+B = mis_branch(E, C, W, Inf);
+B.mis.turn_t = E.k*C.dt + tau;
+B.mis.stop = 'trial';
+B.mis.k_hor = E.k + round((2*tau + 2*C.mis.T_rev + M.ret_slack)/C.dt);
+B = advance(B, B.mis.k_hor, 'N2', C);
+ok = strcmp(B.mis.result, 'regained');
+ce = strcmp(B.mis.result, 'censored');
 end
 
 function o = lstar_none()
@@ -1680,6 +1709,7 @@ B.mis.W = W;
 B.mis.k_entry = E.k;
 B.mis.k_hor = E.k + C.mis.k_hor;
 B.mis.turn_d = d;
+B.mis.turn_t = Inf;
 B.mis.turned = false;
 B.mis.result = '';
 B.mis.L = NaN;
@@ -1716,7 +1746,7 @@ switch M.stop
             done = true;
         end
     case {'cross', 'trial'}
-        if isfinite(M.turn_d) && ~M.turned && S.xt(1) - M.s_e >= M.turn_d
+        if ~M.turned && ((isfinite(M.turn_d) && S.xt(1) - M.s_e >= M.turn_d) || t1 >= M.turn_t)
             r = cur_ref(t1, S, C);
             M.seg(end + 1, :) = [t1, r(1), r(3), -C.mis.v, C.mis.T_rev];
             M.t_sw = min(M.t_sw, t1);
@@ -1747,7 +1777,7 @@ switch M.stop
                 end
                 done = true;
             end
-        elseif inz && k > M.k_entry && mod(k - M.k_entry, C.n_log) == 0 && norm(S.xt(1:2) - S.x(1:2)) > M.W/2
+        elseif inz && k > M.k_entry && mod(k - M.k_entry, C.n_log) == 0 && norm(S.xt(1:2) - nav_xy(S, C)) > M.W/2
             M.result = 'violation';
             M.L = S.xt(1) - M.s_e;
             M.t_viol = t1;
@@ -1762,6 +1792,15 @@ switch M.stop
         end
 end
 S.mis = M;
+end
+
+function p = nav_xy(S, C)
+% Horizontal position estimate of the filter that flies the vehicle (stage RT: the bank member when one flies).
+if C.main_bank > 0
+    p = S.bank(C.main_bank).x(1:2);
+else
+    p = S.x(1:2);
+end
 end
 
 function ref = cur_ref(t, S, C)

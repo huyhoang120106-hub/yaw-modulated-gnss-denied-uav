@@ -13,6 +13,8 @@ function env_run(part, nparts, set, conds, seeds, bank, e_stop, train_log, kdvar
 %            calibration) | 'dT5' (5 degC thermal ramp after the loss) | 'lintruth' (truth = CB
 %            linear fit; check K3 only)
 %     gv     (optional) true: stage G1, GNSS velocity logged (WPN_SIMULATE opt.gnss_vel)
+%     ret    (optional) stage RT: struct(grid [s], W [m], slack [s]): out-and-back trials of the flying filter,
+%            the turn at each grid time after the loss, per W, stopped at the first failure (r.mis.S0.trials)
 %     yaw    'Y0' held | 'Y1' one 90 deg turn after detection | 'Y2' one +/-180 deg period
 %            | 'Y012' all three as branches of one flight at t_loss (r.mis.yaw names r.mis.S0)
 %   bank (optional) cell list of ENV_MEMBER names, default {std, ins, hold, kd, cons15, lin}; 'e1g' (stage
@@ -106,6 +108,12 @@ for j = part:nparts:size(J, 1)
     M.v = c.speed;
     if isfield(c, 'horizon') && ~isempty(c.horizon)
         M.horizon = c.horizon;      % smoke runs only (shorter branch after the loss)
+    end
+    if isfield(c, 'ret') && ~isempty(c.ret)
+        M.return_mode = 'tgrid';    % stage RT: out-and-back trials of the flying filter (WPN_SIMULATE)
+        M.ret_grid = c.ret.grid;
+        M.ret_W = c.ret.W;
+        M.ret_slack = c.ret.slack;
     end
     for mpart = regexp(c.model, '\+', 'split')   % stage G1c: '+' combines models (e.g. 'sh08+vp085')
         mp = mpart{1};
