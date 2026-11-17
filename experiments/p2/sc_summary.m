@@ -6,7 +6,8 @@ function S = sc_summary(od, set, seeds, cellsfn)
 %   VB: sqrt of their adapted R, env.akf.R_am), the gust-state std per step and time constant (env.gust0), the
 %   position std at 60 s after the loss (env.Pp), the speed faults (as G3f).
 %   cellsfn (optional): take the cells from that cells function instead of SC_CELLS (stage CE diagnosis:
-%   @g3f_cells, G3f's six cells with the low vibration; the flyers stay SC's five, all flown in G3f).
+%   @g3f_cells, G3f's six cells with the low vibration, and G3f's seeds unless seeds is given; the flyers stay
+%   SC's five, all flown in G3f).
 if nargin < 1 || isempty(od)
     od = fullfile('results', 'env');
 end
@@ -17,7 +18,7 @@ root = add_project_paths();
 addpath(fullfile(root, 'checks'));
 [conds, s0, ~, cells, mains] = sc_cells();
 if nargin >= 4 && ~isempty(cellsfn)
-    [~, ~, ~, cells] = cellsfn();
+    [~, s0, ~, cells] = cellsfn();  % its cells and, unless given, its seeds
 end
 if nargin < 3 || isempty(seeds)
     seeds = s0;
