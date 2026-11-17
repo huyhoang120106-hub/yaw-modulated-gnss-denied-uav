@@ -53,8 +53,15 @@ for i = 1:numel(A.y)
     for q = 1:2
         for kq = [0.3 0.9 1.1 3]*max(A.kap(i, q), 1e-3)
             if isfinite(kq)
-                ms = ~A.c(i, q) && predL(A.F{i}, kq, Wv(q)) > A.L(i, q) + 1e-6;
-                bad = bad + (ms ~= (kq <= A.kap(i, q)));
+                Lh = predL(A.F{i}, kq, Wv(q));
+                ms = ~A.c(i, q) && Lh > A.L(i, q) + 1e-6;
+                if ms ~= (kq <= A.kap(i, q))
+                    bad = bad + 1;
+                    Fi = A.F{i};
+                    fprintf('  mismatch %s W %d: kappa/kappa_i %.1f, kappa_i %.4g, L* %.2f m, L^ %.4g m, branch %.2f m, NaN radius %d, d decreasing %d, numel d / radius %d / %d\n', ...
+                        A.fn{i}, Wv(q), kq/A.kap(i, q), A.kap(i, q), A.L(i, q), Lh, Fi.dmax, sum(~isfinite(Fi.rho)), ...
+                        sum(diff(Fi.d) < 0), numel(Fi.d), numel(Fi.rho));
+                end
             end
         end
     end
@@ -90,6 +97,8 @@ for q = 1:2
         eg(B.g(i)) = 1;
         Lg4b(i) = predL(B.F{i}, mixK(ka, A.g, eg, alpha), Wv(q));
     end
+    fprintf('  non-finite L^ on the test flights (CS2, CS map, G4b groups, one kappa): %d %d %d %d\n', ...
+        sum(~isfinite(Lcs2)), sum(~isfinite(Lmap)), sum(~isfinite(Lg4b)), sum(~isfinite(Lone)));
     mr = @(L) mean(~cb & L > Lb);
     m2 = mr(Lcs2);
     [h1, c1] = hlr(Lcs2, Lmap, Lfloor);
@@ -128,7 +137,7 @@ function D = collect(od, sets, classes, Wv, c95)
 % E1h's flights: CS's features X, class y, L* and censoring per W, plus the 1 Hz covariance radius, the score
 % kappa_i per W and the measured vibration level.
 D = struct('X', zeros(0, 4), 'y', zeros(0, 1), 'L', zeros(0, 2), 'c', false(0, 2), 'kap', zeros(0, 2), ...
-    'sm', zeros(0, 1), 'F', {{}});
+    'sm', zeros(0, 1), 'F', {{}}, 'fn', {{}});
 for k = 1:numel(sets)
     s = sets{k};
     [~, s0] = s.fn();
@@ -197,6 +206,7 @@ for k = 1:numel(sets)
             D.kap(end + 1, :) = kap;
             D.sm(end + 1, 1) = sqrt(mean(e.dn0));
             D.F{end + 1} = Fi;
+            [~, D.fn{end + 1}] = fileparts(f);
         end
     end
 end

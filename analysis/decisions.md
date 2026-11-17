@@ -373,3 +373,9 @@ optimistic.** B1 first repeats A1e with the linear filter given E0's drag coeffi
 - The cluster map recognises the condition (73 % accuracy against 14 %).
 - The class-quantile safety map is honest at W 20 but 5.3 % at W 50, and buys only +10–18 % over one fixed distance. The class oracle is no better, so the 95 % tail is set by the unknowable wind after the loss.
 - Next step to the user: (a) class + own covariance per flight, or (b) on to the return rule.
+
+## 2026-11-17: CS2 PASS (by the fixed rule); self-check confirmation pending
+
+- The cluster-map class plus E1h's own covariance per flight (split-conformal corrected) is honest at both W (miss 2.2 / 3.6 %). It buys +11 / +24 % over the CS map and +15 / +34 % over one fixed distance.
+- The code self-check showed 14 / 4536 mismatches. The cause was found on pilot data: `env.d` is the straight-line distance and can decrease.
+- `cs2_eval` now prints the mismatches; one re-run confirms. Details in `CS2.md`.
