@@ -4,7 +4,7 @@
 - Run on the user's MATLAB on existing flights: train 567 (V3, OHR), test 357 (G3f, SC).
 - Output: `CS2_output.txt`.
 
-## Decision: **PASS** by the fixed rule; the code self-check is still open (below)
+## Decision: **PASS** by the fixed rule; the code self-check's 14 mismatches are explained (below)
 
 | W | test miss (≤ 5 %) | HL CS2 / CS map (CI above 1) | HL CS2 / fixed (CI above 1) |
 |---|---|---|---|
@@ -18,7 +18,7 @@
 - CS map: 0.37 / 0.33.
 - The physical limit of `g4_spread` stays: the 95 % promise is well below the typical safe distance.
 
-## Self-check: 14 mismatches (expected 0); cause found on the pilot data
+## Self-check: 14 mismatches (expected 0); cause confirmed on the full data
 
 **The check.** On the training flights, it compares two ways of saying "miss": by the prediction (L̂(κ) > L*), and by the score (κ ≤ κ_i). It tests 4 scales × 2 W × 567 flights = 4536 checks. 14 disagree.
 
@@ -32,7 +32,11 @@
 - No guaranteed distance on the test flights is non-finite: every median printed is finite.
 - The margins are wide (miss 2.2 / 3.6 % against 5 %; CI lower bounds 1.08–1.29).
 
-**To confirm.** `cs2_eval` now also prints each mismatch: file, distance shape, and NaN counts. It does not change any number. One re-run on the user's MATLAB confirms that all 14 come from a decreasing distance. If not, the PASS is withdrawn until explained.
+**Confirmed** (re-run on the user's MATLAB, 2026-11-17; `CS2_output.txt`).
+- All the numbers are identical to the first run.
+- All 14 mismatches are on 7 training flights (V3: 3, OHR: 4) whose distance from the loss point decreases 5–129 times. They are not on the test flights.
+- Five of the 7 are in light wind, four of them with low vibration. Three barely leave the loss point (branch 74–241 m over 215–300 s), so the straight-line distance goes back and forth.
+- No radius is NaN, and no guaranteed distance on the test flights is non-finite.
 
 ## Reported, not part of the decision
 
