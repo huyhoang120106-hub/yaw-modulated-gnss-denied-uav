@@ -1,0 +1,8 @@
+AB pilot (Octave 8.4, pilot seeds 92101-92102, light wind, mid vibration)
+
+1. Both ablations fly with no error: e1hg 428 / 395 s, e1hn 507 / 380 s per flight (Octave).
+2. The ablations are what they claim (seed 92101, at the loss):
+   e1hg: gust model std/step 0.0375, tau 15.9 s (nominal; E1h measures 0.020-0.032, 5.5-11 s), R std 0.759 (E1h's noise awareness kept);
+   e1hn: R std 0.054 m/s^2 (nominal; E1h's 0.17-1.6), gust model 0.0289 / 8.5 s (E1h's measurement kept).
+3. ab_summary([], 'g3fpilot', 'abpilot', [92101 92102]) runs on real files (HL ratios need >= 5 pairs: NaN here).
+   Medians in the pilot cell (2 seeds, not a reading): W 20: E1h 99, no-gust 106, no-noise 26 m; W 50: E1h 168, no-gust 232, no-noise 100 m.
