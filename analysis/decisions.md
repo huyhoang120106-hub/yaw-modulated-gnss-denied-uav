@@ -360,3 +360,10 @@ optimistic.** B1 first repeats A1e with the linear filter given E0's drag coeffi
 - E1h is ahead or level in every scouted cell: clearly ahead in light wind at W 50, never behind.
 - The adaptive filters learn the same R as E1h's noise awareness, so E1h's lead comes from its gust model and calibration.
 - G3f (block E) runs as committed.
+
+## 2026-11-17: G3f FAIL, both decisions (by the fixed rules)
+
+- E1h is clearly best in light wind at the mid / high vibration: +26–46 % safe distance, +28–78 % guaranteed.
+- It ties IAE-R / VB-AKF in moderate wind, and is behind them at the low vibration (−13 to −20 %; significant in moderate wind).
+- E0, A2, Crocoll and IAE-Q collapse under the real vibration.
+- The next step goes to the user. Block E is used.
