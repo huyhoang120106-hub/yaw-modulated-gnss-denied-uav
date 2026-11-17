@@ -316,3 +316,15 @@ When it has finished (`numel(dir('results/env/sc_*.mat'))` is 400):
 diary('SC_summary_output.txt'); env_matlab_run('summarysc'); diary off
 ```
 Send back what it prints.
+
+## 19. Stage CS (cluster map + safety map from existing flights; `CS_criteria.md`)
+
+No flight. It reads the E1h flights of V3, OHR, G3f and SC. A few minutes.
+
+Inside MATLAB, from the repository root (`E:\Q1`):
+```
+!git pull
+addpath('checks'); add_project_paths; addpath('experiments/p2');
+diary('CS_output.txt'); cs_eval; diary off
+```
+Send back what it prints.
