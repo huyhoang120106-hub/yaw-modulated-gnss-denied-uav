@@ -386,3 +386,10 @@ optimistic.** B1 first repeats A1e with the linear filter given E0's drag coeffi
 - E1h is at or near its ceiling at mid and high vibration, which is why it wins there.
 - At low vibration it is far below its ceiling (1.8–2.4): mainly the state at the loss (×1.44–1.83), then the drag (×1.14–1.30).
 - Hypothesis: E1h's R lacks the model error, which dominates when the vibration is small. Next: an R check on G3f's files (no flight).
+
+## 2026-11-17: AB (diagnosis)
+
+- Without its gust measurement, E1h equals the best competitor in every cell (0.91–1.03). The noise awareness matches IAE-R / VB's learned R and is essential (×0.11–0.19 without it).
+- The gust measurement is all of E1h's lead at mid and high vibration (10–31 %).
+- At low vibration it does not help and points to hurting (+9–24 % without it, CIs touching 1). This is the root of the low-vibration deficit.
+- Next: `ab_diag` (no flight) to find why.

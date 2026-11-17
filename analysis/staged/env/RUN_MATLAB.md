@@ -414,3 +414,13 @@ addpath('checks'); add_project_paths; addpath('experiments/p2');
 diary('AB_output.txt'); env_matlab_run('summaryab'); diary off
 ```
 Send back what it prints.
+
+## 25. AB diagnosis: where the gust measurement helps or hurts (no flight, a few minutes)
+
+Inside MATLAB, from the repository root (`E:\Q1`):
+```
+!git pull
+addpath('checks'); add_project_paths; addpath('experiments/p2');
+diary('AB_diag_output.txt'); ab_diag; diary off
+```
+Send back what it prints.
