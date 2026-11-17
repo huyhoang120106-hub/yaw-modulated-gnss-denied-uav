@@ -63,6 +63,42 @@ Otherwise **FAIL**; hypotheses only.
 - **the cost of the turn:** the median ratio of the oracle's turn time to the straight-line safe time T*_W (CS2's L* in time). Without the exposure the ratio would be about 0.5;
 - the score self-check of CS2 (in time, so the decreasing straight-line distance does not affect it).
 
+## Go on or return (second decision; added before any large run, user 2026-11-17)
+
+User 2026-11-17: the ideal system decides correctly whether to **return or go on to the destination** ("phán đoán quay về hay đi tiếp đến mục đích chuẩn"). It needs no extra flight: the straight branch (S0) tells whether going on reaches a destination at distance Z.
+
+**The setting.**
+- At the loss, the destination (GNSS again) lies Z ahead.
+- Z ∈ {50, 100, 200, 400} m is a RANGE: a reported sensitivity range, with no single assumed value. The vehicle knows Z from its mission.
+
+**The decision at the loss.**
+- **Go on** if the method's guaranteed straight distance L̂ ≥ Z.
+- **Otherwise return** by the method's return rule.
+
+**Outcome.**
+- **reached:** it went on and the true straight safe distance L* > Z (or the flight is censored beyond its branch);
+- **not home:** it went on with L* ≤ Z, or it returned and the return failed;
+- **home:** it returned safely.
+
+**Methods, each a pair (straight guarantee, return rule), corrected as CS2:**
+
+| | straight guarantee | return rule |
+|---|---|---|
+| **P (proposed)** | CS2's L̂ (class + own covariance) | R1 |
+| Cov | E1h's covariance with one κ | R2 |
+| C | CS's class-quantile map | R3 |
+| F | one fixed distance | R4 |
+
+**DECISION GO: PASS** if at both W:
+- P's not-home rate is ≤ 5 % at every Z;
+- the reached rate pooled over the four Z values, P − C and P − F, each has its paired bootstrap 95 % CI **above 0**. The bootstrap is over the test flights: 2000 resamples, stream seed 92401.
+
+Otherwise **FAIL**.
+
+**Also printed per Z:** each method's go, reached and not-home rates, and the share of flights for which going on was possible.
+
+Both decisions (RT, GO) are reported. Neither replaces the other.
+
 ## Pilot (pilot seeds 92101–92102, light wind, mid vibration; `RT_pilot.txt`)
 
 Purpose:

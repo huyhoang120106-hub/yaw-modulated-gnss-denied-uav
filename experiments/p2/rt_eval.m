@@ -12,6 +12,12 @@ function S = rt_eval(od, set, train, test)
 %   map: CS's LDA on CS's features. Depth reached: the true distance from the loss at the turn (straight
 %   branch). PASS (RT) if at both W: R1's test failure rate <= alpha, HL depth R1 / R3 and R1 / R4 with 95 %
 %   CI above 1.
+%   Go or return (second decision): the destination at distance Z ahead (Zv, a reported range). At the loss the
+%   vehicle goes on if its guaranteed straight distance L^ >= Z, else returns by its return rule. Pairs:
+%   P (CS2's L^ + R1), Cov (one-kappa covariance L^ + R2), C (CS's class-quantile map + R3), F (fixed + R4);
+%   corrected as CS2. Reached: went and the true straight safe distance L* > Z (or censored); not home:
+%   went and L* <= Z, or returned and the return failed. PASS (GO) if at both W: P's failure rate <= alpha at
+%   every Z, and the reached rate pooled over Z, P - C and P - F, has its paired bootstrap 95 % CI above 0.
 if nargin < 1 || isempty(od)
     od = fullfile('results', 'env');
 end
@@ -31,6 +37,9 @@ alpha = 0.05;                       % [-] CHECK: the safety level (as G4, CS, CS
 Wv = [20 50];                       % [m] CHECK: corridor widths (as G3d)
 Lfloor = 1;                         % [m] CHECK: floor of the log ratio (as G3d)
 c95 = 5.991;                        % [-] SOURCE: chi-square, 2 dof, 95 % quantile
+Zv = [50 100 200 400];              % [m] RANGE: distance to the destination at the loss (reported per value)
+B_boot = 2000;                      % [-] CHECK: bootstrap resamples
+bseed = 92401;                      % [-] CHECK: bootstrap stream (the test block's first seed)
 t_px4 = 5;                          % [s] SOURCE: PX4 EKF2_NOAID_TOUT default 5e6 us (LIT_competitors.md)
 classes = {'light_v5_tdb2a+vrlo', 'moderate_v5_tdb2a+vrlo', 'light_v5_tdb2a+vrmid', 'moderate_v5_tdb2a+vrmid', ...
     'light_v5_tdb2a+vrhi', 'moderate_v5_tdb2a+vrhi'};
@@ -67,6 +76,8 @@ end
 fprintf('score self-check (failure by the rule = failure by the score), mismatches: %d\n', bad);
 n = numel(B.y);
 okall = true;
+okgo = true;
+FAILR = cell(1, 2);
 for q = 1:2
     ka = A.kap(:, q);
     tfa = A.tf(:, q);
@@ -83,6 +94,7 @@ for q = 1:2
         T(i, 6) = B.ts(i, q);
     end
     fail = T >= repmat(tfb, 1, 6);
+    FAILR{q} = fail(:, 1:4);
     fail(:, 6) = false;             % the oracle turns at its last success (0: none, never home)
     fail(B.ts(:, q) == 0, 6) = true;
     D = zeros(n, 6);
@@ -117,7 +129,113 @@ for q = 1:2
     end
 end
 fprintf('DECISION RT: %s\n', ifelse(okall, 'PASS', 'FAIL'));
-S = struct('decision', ifelse(okall, 'PASS', 'FAIL'));
+% ---- go or return ----
+fprintf('\nGo or return (destination at Z ahead; P = CS2 L^ + R1, Cov = one kappa + R2, C = class map + R3, F = fixed + R4):\n');
+rs = rand_stream(bseed);
+IX = 1 + floor(stream_rand(rs, n, B_boot)*n);
+pn = {'P', 'Cov', 'C', 'F'};
+for q = 1:2
+    ka = A.kapL(:, q);
+    k1 = mixK(ka, ones(size(ka)), 1, alpha);
+    Lfix = mixL(A.L(:, q), A.c(:, q), ones(size(A.y)), 1, alpha);
+    Lh = zeros(n, 4);
+    for i = 1:n
+        Lh(i, 1) = predL(B.F{i}, mixK(ka, A.y, PB(i, :), alpha), Wv(q));
+        Lh(i, 2) = predL(B.F{i}, k1, Wv(q));
+        Lh(i, 3) = mixL(A.L(:, q), A.c(:, q), A.y, PB(i, :), alpha);
+        Lh(i, 4) = Lfix;
+    end
+    fr = FAILR{q};
+    REACH = zeros(n, 4, numel(Zv));
+    fprintf('W %d m:\n', Wv(q));
+    for iz = 1:numel(Zv)
+        Z = Zv(iz);
+        good = B.c(:, q) | B.L(:, q) > Z;      % going on reaches the destination
+        ln = sprintf('  Z %3d m (straight reach possible %.2f):', Z, mean(good));
+        for m = 1:4
+            go = Lh(:, m) >= Z;
+            rch = go & good;
+            nh = (go & ~good) | (~go & fr(:, m));
+            REACH(:, m, iz) = rch;
+            ln = [ln, sprintf(' %s go %.2f reached %.2f not home %.3f |', pn{m}, mean(go), mean(rch), mean(nh))]; %#ok<AGROW>
+            if m == 1 && mean(nh) > alpha
+                okgo = false;
+            end
+        end
+        fprintf('%s\n', ln);
+    end
+    rp = mean(REACH, 3);            % per flight, the reached rate over Z
+    for m = 3:4
+        dlt = rp(:, 1) - rp(:, m);
+        bt = mean(dlt(IX), 1);
+        ci = [qtl(bt(:), 0.025), qtl(bt(:), 0.975)];
+        okgo = okgo && ci(1) > 0;
+        fprintf('  reached rate pooled over Z, P - %s: %+.3f [%+.3f, %+.3f]\n', pn{m}, mean(dlt), ci);
+    end
+end
+fprintf('DECISION GO: %s\n', ifelse(okgo, 'PASS', 'FAIL'));
+S = struct('decision', ifelse(okall, 'PASS', 'FAIL'), 'decision_go', ifelse(okgo, 'PASS', 'FAIL'));
+end
+
+function L = predL(F, kap, W)
+% CS2's L^_W(kappa): the first distance where sqrt(kappa) rho exceeds W/2 (linear interpolation on the 1 Hz log
+% with 0 prepended); the branch if never; 0 for kappa = Inf.
+if ~isfinite(kap)
+    L = 0;
+    return;
+end
+r = sqrt(kap)*F.rho0;
+j = find(r > W/2, 1);
+if isempty(j)
+    L = F.dmax;
+    return;
+end
+a = (W/2 - r(j - 1))/(r(j) - r(j - 1));
+L = F.d0(j - 1) + a*(F.d0(j) - F.d0(j - 1));
+end
+
+function L = mixL(Lt, ct, y, p, alpha)
+% CS2's corrected class-quantile map: the largest L with sum_c p_c (#{uncensored L_i < L in c} + 1)/(n_c + 1)
+% <= alpha.
+cand = unique([0; Lt]);
+L = 0;
+for m = 1:numel(cand)
+    v = 0;
+    for c = 1:numel(p)
+        kk = y == c;
+        if p(c) == 0 || ~any(kk)
+            continue;
+        end
+        v = v + p(c)*(sum(~ct(kk) & Lt(kk) < cand(m)) + 1)/(sum(kk) + 1);
+    end
+    if v <= alpha
+        L = cand(m);
+    else
+        break;
+    end
+end
+end
+
+function r = maxrho(F, L)
+% CS2: the largest radius (per unit sqrt(kappa)) over distances <= L, and the interpolated value at L.
+d = F.d0;
+rho = F.rho0;
+r = max(rho(d <= L));
+j = find(d > L, 1);
+if ~isempty(j) && j > 1 && d(j) > d(j - 1)
+    a = (L - d(j - 1))/(d(j) - d(j - 1));
+    r = max(r, rho(j - 1) + a*(rho(j) - rho(j - 1)));
+end
+end
+
+function v = qtl(x, p)
+% Empirical quantile (linear interpolation between order statistics).
+x = sort(x(:));
+n = numel(x);
+h = (n - 1)*p + 1;
+lo = floor(h);
+hi = min(lo + 1, n);
+v = x(lo) + (h - lo)*(x(hi) - x(lo));
 end
 
 function [conds, seeds, e_stop, cells, train, test, grid] = cells_info()
@@ -130,7 +248,7 @@ function D = collect(od, set, seeds, classes, Wv, c95, grid)
 % before it ts (0: none), the straight-line safe time Tstar (first 1 Hz error > W/2; the branch end if none),
 % the score kap; the 1 Hz times, distances and covariance radius F.
 D = struct('X', zeros(0, 4), 'y', zeros(0, 1), 'tf', zeros(0, 2), 'ts', zeros(0, 2), 'Tstar', zeros(0, 2), ...
-    'kap', zeros(0, 2), 'F', {{}});
+    'kap', zeros(0, 2), 'F', {{}}, 'L', zeros(0, 2), 'c', false(0, 2), 'kapL', zeros(0, 2));
 for ic = 1:numel(classes)
     for is = 1:numel(seeds)
         f = fullfile(od, sprintf('%s_%s_Y0_cle1h_%d.mat', set, classes{ic}, seeds(is)));
@@ -155,7 +273,37 @@ for ic = 1:numel(classes)
         end
         Pp = e.Pp(3*j + (1:3), :);
         lam = (Pp(1, :) + Pp(3, :))/2 + sqrt(((Pp(1, :) - Pp(3, :))/2).^2 + Pp(2, :).^2);
-        Fi = struct('t', e.t, 'd', e.d, 'rho', sqrt(c95*max(lam, 0)));
+        Fi = struct('t', e.t, 'd', e.d, 'rho', sqrt(c95*max(lam, 0)), 'd0', [0, e.d], ...
+            'rho0', [0, sqrt(c95*max(lam, 0))], 'dmax', e.d(end));
+        td = S0.diverged - Z.r.t_loss;
+        L = NaN(1, 2);
+        cen = false(1, 2);
+        kapL = NaN(1, 2);
+        for q = 1:2                     % CS2's straight safe distance L* and its score
+            kk = find(e.e(j + 1, :) > Wv(q)/2, 1);
+            if isfinite(td) && td < 0
+                L(q) = 0;
+            elseif isempty(kk)
+                L(q) = e.d(end);
+                cen(q) = true;
+            else
+                d = [0, e.d];
+                v = [0, e.e(j + 1, :)];
+                jj = kk + 1;
+                a = (Wv(q)/2 - v(jj - 1))/(v(jj) - v(jj - 1));
+                L(q) = d(jj - 1) + a*(d(jj) - d(jj - 1));
+            end
+            if cen(q)
+                kapL(q) = -1;
+            else
+                rm = maxrho(Fi, L(q));
+                if rm <= 0
+                    kapL(q) = Inf;
+                else
+                    kapL(q) = (Wv(q)/2/rm)^2;
+                end
+            end
+        end
         tr = S0.trials;
         tf = Inf(1, 2);
         ts = zeros(1, 2);
@@ -197,6 +345,9 @@ for ic = 1:numel(classes)
         D.Tstar(end + 1, :) = Ts;
         D.kap(end + 1, :) = kap;
         D.F{end + 1} = Fi;
+        D.L(end + 1, :) = L;
+        D.c(end + 1, :) = cen;
+        D.kapL(end + 1, :) = kapL;
     end
 end
 end
