@@ -343,6 +343,8 @@ Send back what it prints.
 
 ## 21. Stage RT (the return rule and go-or-return, 2D; `RT_criteria.md`)
 
+**ON HOLD (2026-11-17): do not run.** CE (section 22) comes first.
+
 **What it flies:** 1020 E1h flights (6 cells × 170 seeds, 92301–92470), each with its out-and-back return trials.
 - About **6–7 h**; plan for an overnight run.
 - Resumable: it can be stopped with Ctrl+C and restarted with the same command.
@@ -358,5 +360,26 @@ When it has finished, `numel(dir('results/env/rt_*.mat'))` is 1020. Then run:
 ```
 addpath('checks'); add_project_paths; addpath('experiments/p2');
 diary('RT_output.txt'); env_matlab_run('summaryrt'); diary off
+```
+Send back what it prints.
+
+## 22. Stage CE (the ceiling on G3f's own flights; `CE_criteria.md`)
+
+**What it flies:** 600 flights, the two OHR oracles × G3f's 6 cells × seeds 92401–92450.
+- About **3–4 h**.
+- Resumable.
+- It needs G3f's files (`results/env/g3f_*.mat`), already on your machine.
+
+Inside MATLAB, from the repository root (`E:\Q1`):
+```
+!git pull
+addpath('checks'); add_project_paths; addpath('experiments/p2');
+delete(gcp('nocreate')); parpool('Processes', 8); env_matlab_run('ce')
+```
+
+When it has finished, `numel(dir('results/env/ce_*.mat'))` is 600. Then run:
+```
+addpath('checks'); add_project_paths; addpath('experiments/p2');
+diary('CE_output.txt'); env_matlab_run('summaryce'); diary off
 ```
 Send back what it prints.
