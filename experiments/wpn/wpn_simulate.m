@@ -659,7 +659,7 @@ if isfield(opt, 'env') && ~isempty(opt.env)
                                     % phase) flies the vehicle; the main filter E0 is passive
                 assert(any([C.bank.mix]), 'wpn_simulate:env', 'main khgm: khgm and its khg* components in the bank');
                 C.main_mix = true;
-            case {'e1g', 'e1h', 'e1i', 'e1j', 'e1k', 'e1ho_d', 'e1ho_w', 'e1ho_n', 'e1ho_a', 'e1ho_dw', 'e1ho_dwb', 'e0c', 'kdc', 'e0p', 'kdv', 'linc', 'crc', 'iaer', 'iaert', 'iaeq', 'iaeqt', 'vb', 'vbt'}
+            case {'e1g', 'e1h', 'e1hg', 'e1hn', 'e1i', 'e1j', 'e1k', 'e1ho_d', 'e1ho_w', 'e1ho_n', 'e1ho_a', 'e1ho_dw', 'e1ho_dwb', 'e0c', 'kdc', 'e0p', 'kdv', 'linc', 'crc', 'iaer', 'iaert', 'iaeq', 'iaeqt', 'vb', 'vbt'}
                                     % stage G3 / G3b / G3c / G3d / G3e: that bank member (flown from take-off) flies the
                                     % vehicle; the main filter E0 is passive
                 C.main_bank = find(strcmp({C.bank.name}, opt.env.main), 1);
@@ -2177,7 +2177,7 @@ switch name
         post = 'mix';               % GNSS-phase likelihood, frozen at detection (ENV_MIX)
     case 'kdgm'                     % ENV1c (ours, A): mixture of the gust-model components, weights
         post = 'mix';               % from the GNSS-phase likelihood, frozen at detection (ENV_MIX)
-    case {'e1g', 'e1h', 'e1i', 'e1j', 'e1k', 'e1ho_d', 'e1ho_w', 'e1ho_n', 'e1ho_a', 'e1ho_dw', 'e1ho_dwb'}   % stage E1a (E1_gates.md, ours): E0-std (drag scale from calibration, held as
+    case {'e1g', 'e1h', 'e1hg', 'e1hn', 'e1i', 'e1j', 'e1k', 'e1ho_d', 'e1ho_w', 'e1ho_n', 'e1ho_a', 'e1ho_dw', 'e1ho_dwb'}   % stage E1a (E1_gates.md, ours): E0-std (drag scale from calibration, held as
                                     % a consider state, as PX4 EKF2_BCOEF; user 2026-11-13) + gust intensity
                                     % measured online with the GNSS velocity and its own air velocity (block 2,
                                     % E1G_POST) + its own accelerometer white-noise estimate in the measurement
@@ -2203,6 +2203,17 @@ switch name
             ob.e1.noise_est = 'blk2';
             ob.e1.n_blk = em.gnss_every;
             ob.e1.a_blk = exp(-ob.e1.n_blk*em.dt/ob.e1.tau_n);
+        end
+        if strcmp(name, 'e1hg')
+            % stage AB (ablation, analysis/staged/env/AB_criteria.md): E1h WITHOUT its gust measurement (sigma, tau
+            % stay nominal, as the competitors'); everything else E1h's
+            ob.e1.wfit = true;
+            ob.e1.gust_update = false;
+        end
+        if strcmp(name, 'e1hn')
+            % stage AB: E1h WITHOUT its noise awareness (the accelerometer R stays nominal); everything else E1h's
+            ob.e1.wfit = true;
+            ob.e1.noise_adapt = false;
         end
         if strcmp(name, 'e1i')
             ob.e1.cal_method = 'fem';   % stage O4: E1i = E1h with the filter-error drag calibration

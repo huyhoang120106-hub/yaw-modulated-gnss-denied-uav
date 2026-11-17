@@ -44,3 +44,18 @@ Run `sc_summary` over G3f's files with G3f's six cells (`sc_summary([], 'g3f', [
 **The hypothesis is supported** if, at low vibration only, E1h's R is clearly below IAE-R's and VB's while at mid and high vibration they agree.
 
 Then a change is designed against it, with its own criteria.
+
+## R check result (`CE_R_output.txt`): the hypothesis is not supported
+
+**At low vibration, E1h's R at the loss is close to the competitors'.**
+- E1h: std 0.170–0.171 m/s².
+- IAE-R and VB: 0.180–0.195 m/s².
+- At mid and high vibration E1h's R is slightly larger than theirs.
+
+**The wind error at the loss is similar**, and E1h's velocity error at the loss is slightly larger.
+
+**The clearest difference is the gust model, in every cell.**
+- E1h measures smaller and faster gusts: per-step std 0.020–0.032, τ 5.5–11 s.
+- The competitors keep the nominal values: 0.037, 16.5 s.
+
+Next: ablation (`AB_criteria.md`).

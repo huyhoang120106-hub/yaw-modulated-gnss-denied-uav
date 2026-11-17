@@ -393,3 +393,24 @@ addpath('checks'); add_project_paths; addpath('experiments/p2');
 diary('CE_R_output.txt'); sc_summary([], 'g3f', [], @g3f_cells); diary off
 ```
 Send back what it prints.
+
+## 24. Stage AB (ablation of E1h on G3f's own flights; `AB_criteria.md`)
+
+**What it flies:** 600 flights, 2 ablations × G3f's 6 cells × seeds 92401–92450.
+- About **3–3.5 h**.
+- Resumable.
+- It needs G3f's files.
+
+Inside MATLAB, from the repository root (`E:\Q1`):
+```
+!git pull
+addpath('checks'); add_project_paths; addpath('experiments/p2');
+delete(gcp('nocreate')); parpool('Processes', 8); env_matlab_run('ab')
+```
+
+When it has finished (`(Get-ChildItem E:\Q1\results\env\ab_*.mat).Count` in PowerShell is 600), run:
+```
+addpath('checks'); add_project_paths; addpath('experiments/p2');
+diary('AB_output.txt'); env_matlab_run('summaryab'); diary off
+```
+Send back what it prints.
