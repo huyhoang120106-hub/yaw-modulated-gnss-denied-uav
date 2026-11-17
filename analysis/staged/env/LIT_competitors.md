@@ -181,3 +181,77 @@ The question checked is whether anyone combines, in one GNSS-denied multirotor n
   - the honest safe distance has a physical limit (G4b, `g4_spread`);
   - the wind error is hidden by the bias on a straight leg (OHR).
 - **To be read in full before any claim:** the 2019 IEEE adaptive wind KF, the 2026 Drones GRU paper, and the PX4 drag-fusion source and tuning script.
+
+## Full reads of the three flagged sources (2026-11-17)
+
+### 1. Qu, Wang & Wu, "Wind Estimation with UAVs Using Improved Adaptive Kalman Filter", CCDC 2019, doi 10.1109/CCDC.2019.8832809
+
+- **Read: abstract only.** The full text is behind IEEE's paywall; the IEEE page returned an empty body to the fetch.
+- **Abstract:** the wind state is mean wind plus turbulence, with a 3D wind measurement equation from the UAV's measurements. An "improved" adaptive KF "can reduce the influence of large continuous outliers" against the KF and AKF.
+- **Reading:**
+  - The adaptation targets outliers. The abstract does not say whether the turbulence intensity or time constant is identified in flight.
+  - It mentions no GNSS outage, no drag calibration, no vibration and no safety bound.
+  - **Status for part 2: not excluded until the full text is read.** It must be cited as related, and not claimed against, without the full text.
+
+### 2. Tian, Song, Fu, Zhu & Zhang, "Local Three-Dimensional Wind Estimation for Fixed-Wing UAVs via a Physics-Informed GRU with Measurement-Noise-Adaptive Kalman Smoothing", Drones 10 (2026) 712, doi 10.3390/drones10090712
+
+**Read: full text** (PDF via mdpi-res.com, extracted with pdftotext; www.mdpi.com refuses automated fetches).
+
+**What it is:**
+- A **fixed-wing** platform (JSBSim Rascal-110, PX4 SITL/HITL), with **GPS, pitot tube and IMU**: "GPS observes V_g,t, whereas a single-axis pitot tube provides only the scalar V_TAS,t".
+- The wind is estimated **with GNSS available**, from the wind triangle. A GRU predicts the wind and "covariance scales q_scale, r_scale ∈ R³". A causal AKF uses that dynamic R, with a Mahalanobis gate of 9.
+- Dryden turbulence is only the simulator's truth. **No gust intensity or time constant is identified.**
+- The appendix finds that a dynamic Q "still coincides with the fixed covariance" under their stratification.
+- Results are in simulation and HITL only: "real-flight accuracy and closed-loop control benefits remain untested".
+
+**Not in it:** multirotor drag, GNSS-denied navigation, vibration, drag calibration, a safety bound, a safe distance, and a return decision.
+
+**Status:** not prior art for parts 1–3. It can be cited as a learned measurement-noise adaptation, with GNSS and a pitot.
+
+### 3. PX4 EKF2 drag fusion (PX4-Autopilot `main`, read 2026-11-17)
+
+Files read:
+- `src/modules/ekf2/EKF/aid_sources/drag/drag_fusion.cpp` (full);
+- `params_drag.yaml`, `params_wind.yaml`, `module.yaml`;
+- `EKF/python/tuning_tools/mc_wind_estimator/mc_wind_estimator_tuning.py` (full) and its readme;
+- docs "Tuning the ECL EKF" and "GNSS-degraded or denied flight".
+
+**Model.**
+- Body x, y only.
+- `pred_acc = -0.5 * bcoef_inv * rho * v_rel * |v_rel| - v_rel * mcoef_corrected`, with the air velocity = the ground velocity − the wind state.
+- Measurement: the accelerometer minus the bias state.
+
+**Noise.**
+- `R_ACC = fmaxf(_params.ekf2_drag_noise, 0.5f)`: a fixed parameter (default 2.5 (m/s²)²), floored at 0.5.
+- Nothing depends on vibration, air speed or innovation statistics.
+- Gate: 5σ, hard reject.
+
+**Wind.**
+- EKF2_WIND_NSD is a fixed random-walk density (default 0.05): "When unaided, the wind estimate uncertainty … increases by this amount every second".
+- No gust model and no time constant.
+
+**Drag coefficients.**
+- Fixed parameters in flight.
+- The offline tuning script fits them from one ULog: "NOTE: this script currently assumes no wind".
+- Its "EXPERIMENTAL" EKF2_DRAG_NOISE is the fit's mean squared residual, `J(res.x)/(len(v_body[0]) + len(v_body[1]))`. That is one value per log, offline.
+
+**Dead reckoning.**
+- EKF2_NOAID_TOUT (default 5 s): "Maximum inertial dead-reckoning time … before the EKF will report the horizontal nav solution as invalid". A fixed timeout.
+- The position-accuracy failsafe parameters (COM_POS_FS_EPH, EKF2_REQ_EPH) were not found at the fetched paths. **Not verified.**
+
+**Status:**
+- Part 1: PX4 sets the drag-fusion noise by a fixed parameter, optionally from an offline per-log residual (with zero wind assumed). It is not estimated in flight from the vibration. **Confirmed.**
+- Part 2: no gust model in PX4. **Confirmed.**
+- Part 3: PX4 limits dead reckoning by a fixed timeout. No calibrated safe-distance prediction was found. The eph failsafe is unverified.
+
+### 4. Return rule (④): search, snippet level
+
+No work was found that turns a calibrated position-error bound into a turn-back decision for a drone after a GNSS loss. The nearest are:
+- aviation protection levels and GPS/INS coasting time (MITRE, "lee_analysis");
+- Time-to-Caution in UAS integrity (ICUAS 2015);
+- a Univ. of Minnesota air-data dead-reckoning navigator that returns a small UAV home using cell-phone signals.
+
+**Reading after the full reads.**
+- Parts 1 and 2 hold against PX4 and the Drones paper.
+- The CCDC 2019 paper stays the one unread neighbour of part 2.
+- Parts 3 and 4 (calibrated safe distance, return rule) have no direct prior art found. The safety-map + return chain is the contribution to defend.
