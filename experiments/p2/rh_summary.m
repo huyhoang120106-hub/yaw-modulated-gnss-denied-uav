@@ -17,20 +17,29 @@ if nargin < 2 || isempty(od)
 end
 root = add_project_paths();
 addpath(fullfile(root, 'checks'));
-fl = {'iaer', 'iaert', 'vb', 'vbt', 'e1h', 'e1hr', 'e1hd'};
-names = {'IAE-R', 'IAE-R(s)', 'VB', 'VB(s)', 'E1h', 'E1hr', 'E1hd'};
+fl = {'iaer', 'iaert', 'vb', 'vbt', 'e1h', 'e1hr', 'e1hd', 'e1he'};
+names = {'IAE-R', 'IAE-R(s)', 'VB', 'VB(s)', 'E1h', 'E1hr', 'E1hd', 'E1he'};
+rp = [65 30 30];                    % [s] CHECK: first rehearsal, period, length (E1G_PARAMS reh_t0, reh_every, reh_chk(end))
+iref = 6;                           % the design compared against (E1hr)
 switch mode
     case 'dev'
         [conds, s0, ~, cells] = rh_cells();
-        sets0 = {'g3f', 'g3f', 'g3f', 'g3f', 'g3f', 'rh', ''};
+        sets0 = {'g3f', 'g3f', 'g3f', 'g3f', 'g3f', 'rh', '', ''};
         idec = 6;                   % the flyer compared (E1hr)
+        iref = 5;
     case 'rd'
         [conds, s0, ~, cells] = rd_cells();
-        sets0 = {'g3f', 'g3f', 'g3f', 'g3f', 'g3f', 'rh', 'rd'};
+        sets0 = {'g3f', 'g3f', 'g3f', 'g3f', 'g3f', 'rh', 'rd', ''};
         idec = 7;                   % E1hd (RD development)
+    case 're'
+        [conds, s0, ~, cells] = re_cells();
+        sets0 = {'g3f', 'g3f', 'g3f', 'g3f', 'g3f', 'rh', 'rd', 're'};
+        idec = 8;                   % E1he (RE development), against E1hd
+        iref = 7;
+        rp = [65 10 60];            % [s] CHECK: E1G_PARAMS reh_t0, reh_every_e, reh_chk_e(end)
     case 'decide'
         [conds, s0, ~, cells] = rh_cells_g();
-        sets0 = repmat({'rhg'}, 1, 7);
+        sets0 = [repmat({'rhg'}, 1, 7), {''}];
         idec = 7;                   % E1hd: the decision flyer (RD_criteria.md)
     otherwise
         error('rh_summary:mode', 'unknown mode %s', mode);
@@ -44,8 +53,6 @@ end
 H = conds(1).horizon;
 Wv = [20 50];                       % [m] CHECK: corridor widths (as G3d)
 Lfloor = 1;                         % [m] CHECK: L* floor of the log ratio (as G3d)
-reh_t0 = 65;                        % [s] CHECK: first rehearsal (E1G_PARAMS reh_t0 = t0)
-reh_every = 30;                     % [s] CHECK: rehearsal period (E1G_PARAMS reh_every)
 nc = numel(cells);
 ns = numel(seeds);
 nm = numel(fl);
@@ -107,12 +114,12 @@ for ic = 1:nc
                 continue;
             end
             CH(ic, is) = rl.choice;
-            n_exp = floor((E{ir}.t_loss - reh_t0)/reh_every);
+            n_exp = max(floor((E{ir}.t_loss - rp(1) - rp(3))/rp(2)) + 1, 0);   % completed before the loss
             cnt = cnt + [any(rl.rn == [n_exp, n_exp - 1]), 1];
             if ir == ih && rl.choice == 1 && ~isempty(E{ie})
                 same = isequal(size(E{ie}.e), size(E{ir}.e)) && isequal(E{ie}.e, E{ir}.e) && isequal(E{ie}.Pp, E{ir}.Pp);
                 idn = idn + [same, 1];  % E1hr kept E1h's model: equals E1h
-            elseif ir ~= ih && isfield(rl, 'vd') && all(rl.vd(:) == 0) && ~isempty(E{ih})
+            elseif ir == 7 && isfield(rl, 'vd') && all(rl.vd(:) == 0) && ~isempty(E{ih})
                 same = isequal(size(E{ih}.e), size(E{ir}.e)) && isequal(E{ih}.e, E{ir}.e) && isequal(E{ih}.Pp, E{ir}.Pp);
                 idn = idn + [same, 1];  % E1hd without a correction: equals E1hr
             end
@@ -188,10 +195,10 @@ for ic = 1:nc
         R = hlr(Dq(:, ir), Dq(:, ie), Tq(:, ir), Tq(:, ie), H, Lfloor);
         fprintf('    %s / E1h        HL %.2f [%.2f, %.2f] (%d)\n', names{ir}, R.hl, R.lo, R.hi, R.n);
         if ir ~= ih
-            R = hlr(Dq(:, ir), Dq(:, ih), Tq(:, ir), Tq(:, ih), H, Lfloor);
-            fprintf('    %s / E1hr       HL %.2f [%.2f, %.2f] (%d)\n', names{ir}, R.hl, R.lo, R.hi, R.n);
-            R = hlr(Dq(:, ih), Dq(:, ib), Tq(:, ih), Tq(:, ib), H, Lfloor);
-            fprintf('    E1hr / best       HL %.2f [%.2f, %.2f] (%d)\n', R.hl, R.lo, R.hi, R.n);
+            R = hlr(Dq(:, ir), Dq(:, iref), Tq(:, ir), Tq(:, iref), H, Lfloor);
+            fprintf('    %s / %s       HL %.2f [%.2f, %.2f] (%d)\n', names{ir}, names{iref}, R.hl, R.lo, R.hi, R.n);
+            R = hlr(Dq(:, iref), Dq(:, ib), Tq(:, iref), Tq(:, ib), H, Lfloor);
+            fprintf('    %s / best       HL %.2f [%.2f, %.2f] (%d)\n', names{iref}, R.hl, R.lo, R.hi, R.n);
         end
         R = hlr(Dq(:, ie), Dq(:, ib), Tq(:, ie), Tq(:, ib), H, Lfloor);
         fprintf('    E1h / best        HL %.2f [%.2f, %.2f] (%d)\n', R.hl, R.lo, R.hi, R.n);

@@ -42,5 +42,8 @@ e.reh_efloor = 1;                   % [m] CHECK: stage RH, floor of the scored e
 e.reh_big = 2;                      % [-] CHECK: stage RH, candidate 4 = nominal gust intensity x 2
 e.reh_drift = false;                % CHECK: stage RD, E1hd (bank member 'e1hd' sets it): learned drift removed after the loss
 e.reh_nd = 5;                       % [-] CHECK: stage RD, the last 5 completed rehearsals form the drift estimate
+e.reh_every_e = 10;                 % [s] CHECK: stage RE, E1he: a rehearsal every 10 s (overlapping)
+e.reh_chk_e = 10:10:60;             % [s] CHECK: stage RE, E1he: checkpoints every 10 s, 60 s long (the W 50 distances)
+e.reh_nd_e = 15;                    % [-] CHECK: stage RE, E1he: the last 15 rehearsals (the same 150 s span as E1hd's 5 x 30 s)
 e.acc_nd = p.imu.acc.noise_density; % [m/s^2/sqrt(Hz)] SOURCE: platform accelerometer noise density (datasheet; estimator's nominal)
 end

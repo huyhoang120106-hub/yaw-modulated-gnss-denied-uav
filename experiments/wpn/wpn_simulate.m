@@ -632,7 +632,7 @@ if isfield(opt, 'env') && ~isempty(opt.env)
                 'U', zeros(2, 0), 'A', zeros(2, 0), 's', NaN, 'abst', false, 'tu', -Inf, 'em', emb, ...
                 'cal', [], 'cal_new', false, 'Uc', zeros(2, 0), 'Pc', zeros(1, 0), 'Ac', zeros(2, 0), ...
                 'un', [NaN; NaN], 'pf', NaN, 'Tg', NaN, 'bs', [0; 0], 'bn', 0, 'bm', NaN(2, 2), 'dnb', [0; 0], ...
-                'rh', [], 'rs', [], 'rn', 0, 'rnext', NaN, 'rlog', [], 'vd', zeros(2, 3));   % rh, rs, rn, rnext, rlog: stage RH rehearsals (REH_STEP)   % bs, bn, bm:
+                'rh', [], 'rs', [], 'rn', 0, 'rnext', NaN, 'rlog', [], 'vd', zeros(2, numel(ob.e1.reh_chk)));   % rh, rs, rn, rnext, rlog: stage RH rehearsals (REH_STEP)   % bs, bn, bm:
                                     % stage V2 (E1j) block sums, count and the last two block means   % stage DR: em (its drag model) and the calibration data;
                                     % Tg: stage O2 (E1h), the measured gust time constant
         end
@@ -660,7 +660,7 @@ if isfield(opt, 'env') && ~isempty(opt.env)
                                     % phase) flies the vehicle; the main filter E0 is passive
                 assert(any([C.bank.mix]), 'wpn_simulate:env', 'main khgm: khgm and its khg* components in the bank');
                 C.main_mix = true;
-            case {'e1g', 'e1h', 'e1hg', 'e1hn', 'e1hr', 'e1hd', 'e1i', 'e1j', 'e1k', 'e1ho_d', 'e1ho_w', 'e1ho_n', 'e1ho_a', 'e1ho_dw', 'e1ho_dwb', 'e0c', 'kdc', 'e0p', 'kdv', 'linc', 'crc', 'iaer', 'iaert', 'iaeq', 'iaeqt', 'vb', 'vbt'}
+            case {'e1g', 'e1h', 'e1hg', 'e1hn', 'e1hr', 'e1hd', 'e1he', 'e1i', 'e1j', 'e1k', 'e1ho_d', 'e1ho_w', 'e1ho_n', 'e1ho_a', 'e1ho_dw', 'e1ho_dwb', 'e0c', 'kdc', 'e0p', 'kdv', 'linc', 'crc', 'iaer', 'iaert', 'iaeq', 'iaeqt', 'vb', 'vbt'}
                                     % stage G3 / G3b / G3c / G3d / G3e: that bank member (flown from take-off) flies the
                                     % vehicle; the main filter E0 is passive
                 C.main_bank = find(strcmp({C.bank.name}, opt.env.main), 1);
@@ -2201,7 +2201,7 @@ switch name
         post = 'mix';               % GNSS-phase likelihood, frozen at detection (ENV_MIX)
     case 'kdgm'                     % ENV1c (ours, A): mixture of the gust-model components, weights
         post = 'mix';               % from the GNSS-phase likelihood, frozen at detection (ENV_MIX)
-    case {'e1g', 'e1h', 'e1hg', 'e1hn', 'e1hr', 'e1hd', 'e1i', 'e1j', 'e1k', 'e1ho_d', 'e1ho_w', 'e1ho_n', 'e1ho_a', 'e1ho_dw', 'e1ho_dwb'}   % stage E1a (E1_gates.md, ours): E0-std (drag scale from calibration, held as
+    case {'e1g', 'e1h', 'e1hg', 'e1hn', 'e1hr', 'e1hd', 'e1he', 'e1i', 'e1j', 'e1k', 'e1ho_d', 'e1ho_w', 'e1ho_n', 'e1ho_a', 'e1ho_dw', 'e1ho_dwb'}   % stage E1a (E1_gates.md, ours): E0-std (drag scale from calibration, held as
                                     % a consider state, as PX4 EKF2_BCOEF; user 2026-11-13) + gust intensity
                                     % measured online with the GNSS velocity and its own air velocity (block 2,
                                     % E1G_POST) + its own accelerometer white-noise estimate in the measurement
@@ -2246,6 +2246,17 @@ switch name
             ob.e1.wfit = true;
             ob.e1.reh_on = true;
             ob.e1.reh_drift = true;
+        end
+        if strcmp(name, 'e1he')
+            % stage RE (analysis/staged/env/RE_criteria.md): E1hd with more rehearsal data from the same flight:
+            % rehearsals every reh_every_e s (overlapping), each reh_chk_e long, the drift curve over the last
+            % reh_nd_e; the predictive factor uses only rehearsals ended before the one predicted started
+            ob.e1.wfit = true;
+            ob.e1.reh_on = true;
+            ob.e1.reh_drift = true;
+            ob.e1.reh_every = ob.e1.reh_every_e;
+            ob.e1.reh_chk = ob.e1.reh_chk_e;
+            ob.e1.reh_nd = ob.e1.reh_nd_e;
         end
         if strcmp(name, 'e1hn')
             % stage AB: E1h WITHOUT its noise awareness (the accelerometer R stays nominal); everything else E1h's
@@ -2515,7 +2526,8 @@ function [vd, D, f, n] = reh_drift(rl, c, g)
 %   rehearsals, as a CURVE. Each completed rehearsal gives the chosen candidate c's error vectors (clone - GNSS fix,
 %   NED) at the checkpoints g.reh_chk (0 at its start). The mean curve D over the last g.reh_nd rehearsals is
 %   scaled by a PREDICTIVE factor f: every rehearsal i >= 2 is predicted by the mean curve m_i of up to g.reh_nd
-%   earlier ones (no GNSS in any of them), f = sum_i <v_i, m_i> / sum_i |m_i|^2 over all points, clipped to [0, 1]
+%   earlier ones that ENDED before it started (no shared data; with back-to-back rehearsals that is every earlier
+%   one; no GNSS in any of them), f = sum_i <v_i, m_i> / sum_i |m_i|^2 over all points, clipped to [0, 1]
 %   (the least-squares weight with which earlier rehearsals predicted the next one); f = 0 with fewer than 3
 %   rehearsals. Output: D (2 x (1 + checkpoints), f-scaled, from 0) and vd, its rate on each checkpoint segment.
 nk = numel(g.reh_chk);
@@ -2530,10 +2542,17 @@ V = zeros(2, nk + 1, n);
 for i = 1:n
     V(:, 2:end, i) = squeeze(rl(i).ev(c, :, :));
 end
+T = g.reh_chk(end);
+t0 = [rl.t0];
 num = 0;
 den = 0;
 for i = 2:n
-    m = mean(V(:, :, max(1, i - g.reh_nd):i - 1), 3);
+    J = find(t0(1:i - 1) + T <= t0(i) + 1e-9);   % ended before rehearsal i started: no shared data
+    if isempty(J)
+        continue;
+    end
+    J = J(max(1, numel(J) - g.reh_nd + 1):end);
+    m = mean(V(:, :, J), 3);
     num = num + sum(sum(V(:, :, i).*m));
     den = den + sum(sum(m.^2));
 end
