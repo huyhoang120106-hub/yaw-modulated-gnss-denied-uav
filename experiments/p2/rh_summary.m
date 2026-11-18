@@ -59,6 +59,7 @@ Mi = zeros(1, nm);
 In = zeros(1, nm);
 CH = NaN(nc, ns);
 SH = NaN(nc, ns);                   % E1hd: the shrinkage factor of its drift correction
+OLD = 0;                            % E1hd files of the first design (RD_criteria.md revision)
 PV = cell(1, nc);                   % check (v) per corrected flight: |e30| corrected, uncorrected; factor f;
                                     % L* (W 20, 50) uncorrected, corrected (open-loop approximation)
 idn = [0 0];                        % check (i): [identical, kept candidate 1]
@@ -101,6 +102,10 @@ for ic = 1:nc
         end
         if ~isempty(E{ir}) && ~isempty(E{ir}.reh)
             rl = E{ir}.reh;
+            if ir ~= ih && ~isfield(rl, 'dcurve')
+                OLD = OLD + 1;          % E1hd flown with the first (constant-rate) design: must be re-flown
+                continue;
+            end
             CH(ic, is) = rl.choice;
             n_exp = floor((E{ir}.t_loss - reh_t0)/reh_every);
             cnt = cnt + [any(rl.rn == [n_exp, n_exp - 1]), 1];
@@ -131,6 +136,10 @@ for ic = 1:nc
     end
 end
 fprintf('RH [%s]: %s against E1h and IAE-R / IAE-R(s) / VB / VB(s); seeds %d-%d\n', mode, names{ir}, seeds(1), seeds(end));
+if OLD > 0
+    error('rh_summary:old', ['%d E1hd files were flown with the first (constant-rate) design; delete them and ' ...
+        're-fly (RUN_MATLAB.md section 27)'], OLD);
+end
 fprintf('per flyer %s: missing files %s, infeasible flights %s\n', strjoin(names, ' '), mat2str(Mi), mat2str(In));
 fprintf('check (i) %s: %d of %d flights identical\n', ifelse(ir == ih, 'E1hr = E1h when candidate 1 is kept', ...
     'E1hd = E1hr when no correction (v_d = 0)'), idn(1), idn(2));

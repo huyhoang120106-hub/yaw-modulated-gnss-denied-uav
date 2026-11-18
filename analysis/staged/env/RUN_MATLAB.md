@@ -460,6 +460,11 @@ addpath('checks'); add_project_paths; addpath('experiments/p2');
 delete(gcp('nocreate')); parpool('Processes', 8); env_matlab_run('rd')
 ```
 
+**If `rd_*.mat` files from the first E1hd design exist** (flown before a96e6c6; `summaryrd` then stops with "flown with the first design"), delete them first. This keeps the new ones and the infeasible ones:
+```
+f = dir('results/env/rd_*.mat'); n = 0;
+for i = 1:numel(f), Z = load(fullfile(f(i).folder, f(i).name)); if isfield(Z.r, 'mis') && ~(isfield(Z.r.mis.S0(1).env, 'reh') && isfield(Z.r.mis.S0(1).env.reh, 'dcurve')), delete(fullfile(f(i).folder, f(i).name)); n = n + 1; end, end; n
+```
 When it has finished, `(Get-ChildItem E:\Q1\results\env\rd_*.mat).Count` is 300. Then run:
 ```
 addpath('checks'); add_project_paths; addpath('experiments/p2');
