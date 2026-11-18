@@ -4,7 +4,7 @@ function env_matlab_run(stage, part, nparts)
 %   -> ENV1 (dev envelope, 2350 flights) -> ENV1 summary. A stage starts only after the previous
 %   gate PASSED (CHECK_ENV0A / CHECK_ENV0B error on FAIL and stop the run).
 %   stage  'env0a' | 'env0b' | 'env1' | 'summary' | 'all' (all four in order) | 'env1b' | 'summary1b'
-%          | 'env1c' | 'summary1c' | 'env1d' | 'summary1d' | 'g1' | 'summaryg1' | 'e1a' | 'summarye1a' | 'g3' | 'summaryg3' | 'g1c' | 'summaryg1c' | 'dr' | 'summarydr' | 'g3b' | 'summaryg3b' | 'g3c' | 'summaryg3c' | 'g3d' | 'summaryg3d' | 'o2' | 'summaryo2' | 'o4' | 'summaryo4' | 'oh' | 'summaryoh' | 'v3' | 'summaryv3' | 'ohr' | 'summaryohr' | 'g3f' | 'summaryg3f' | 'sc' | 'summarysc' | 'g3e' | 'summaryg3e' | 'rt' | 'summaryrt' | 'ce' | 'summaryce' | 'ab' | 'summaryab' | 'rh' | 'summaryrh' | 'rhg' | 'summaryrhg'
+%          | 'env1c' | 'summary1c' | 'env1d' | 'summary1d' | 'g1' | 'summaryg1' | 'e1a' | 'summarye1a' | 'g3' | 'summaryg3' | 'g1c' | 'summaryg1c' | 'dr' | 'summarydr' | 'g3b' | 'summaryg3b' | 'g3c' | 'summaryg3c' | 'g3d' | 'summaryg3d' | 'o2' | 'summaryo2' | 'o4' | 'summaryo4' | 'oh' | 'summaryoh' | 'v3' | 'summaryv3' | 'ohr' | 'summaryohr' | 'g3f' | 'summaryg3f' | 'sc' | 'summarysc' | 'g3e' | 'summaryg3e' | 'rt' | 'summaryrt' | 'ce' | 'summaryce' | 'ab' | 'summaryab' | 'rh' | 'summaryrh' | 'rhg' | 'summaryrhg' | 'rd' | 'summaryrd'
 %   part, nparts (optional): run only worker part of nparts of each flight stage, for several MATLAB
 %     sessions side by side (start one per core: env_matlab_run('env1', p, N), p = 1..N; then
 %     env_matlab_run('summary') in one session). Without them: parfor over the local pool when the
@@ -125,6 +125,10 @@ switch stage
         flights(@rh_jobs, manual, part, nparts);      % stage RH development (analysis/staged/env/RH_criteria.md); summary: 'summaryrh'
     case 'summaryrh'
         rh_summary('dev');
+    case 'rd'
+        flights(@rd_jobs, manual, part, nparts);      % stage RD development (analysis/staged/env/RD_criteria.md); summary: 'summaryrd'
+    case 'summaryrd'
+        rh_summary('rd');
     case 'rhg'
         flights(@rhg_jobs, manual, part, nparts);     % stage RH decision, new seeds; summary: 'summaryrhg'
     case 'summaryrhg'

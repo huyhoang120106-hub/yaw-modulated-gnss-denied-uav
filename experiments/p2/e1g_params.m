@@ -40,5 +40,7 @@ e.reh_every = 30;                   % [s] CHECK: stage RH, one rehearsal every 3
 e.reh_chk = [10 20 30];             % [s] CHECK: stage RH, checkpoints after a rehearsal's start (its length: 30 s)
 e.reh_efloor = 1;                   % [m] CHECK: stage RH, floor of the scored error (GNSS position noise level)
 e.reh_big = 2;                      % [-] CHECK: stage RH, candidate 4 = nominal gust intensity x 2
+e.reh_drift = false;                % CHECK: stage RD, E1hd (bank member 'e1hd' sets it): learned drift removed after the loss
+e.reh_nd = 5;                       % [-] CHECK: stage RD, the last 5 completed rehearsals form the drift estimate
 e.acc_nd = p.imu.acc.noise_density; % [m/s^2/sqrt(Hz)] SOURCE: platform accelerometer noise density (datasheet; estimator's nominal)
 end

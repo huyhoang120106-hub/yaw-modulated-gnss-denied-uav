@@ -632,7 +632,7 @@ if isfield(opt, 'env') && ~isempty(opt.env)
                 'U', zeros(2, 0), 'A', zeros(2, 0), 's', NaN, 'abst', false, 'tu', -Inf, 'em', emb, ...
                 'cal', [], 'cal_new', false, 'Uc', zeros(2, 0), 'Pc', zeros(1, 0), 'Ac', zeros(2, 0), ...
                 'un', [NaN; NaN], 'pf', NaN, 'Tg', NaN, 'bs', [0; 0], 'bn', 0, 'bm', NaN(2, 2), 'dnb', [0; 0], ...
-                'rh', [], 'rs', [], 'rn', 0, 'rnext', NaN, 'rlog', []);   % rh, rs, rn, rnext, rlog: stage RH rehearsals (REH_STEP)   % bs, bn, bm:
+                'rh', [], 'rs', [], 'rn', 0, 'rnext', NaN, 'rlog', [], 'vd', [0; 0]);   % rh, rs, rn, rnext, rlog: stage RH rehearsals (REH_STEP)   % bs, bn, bm:
                                     % stage V2 (E1j) block sums, count and the last two block means   % stage DR: em (its drag model) and the calibration data;
                                     % Tg: stage O2 (E1h), the measured gust time constant
         end
@@ -660,7 +660,7 @@ if isfield(opt, 'env') && ~isempty(opt.env)
                                     % phase) flies the vehicle; the main filter E0 is passive
                 assert(any([C.bank.mix]), 'wpn_simulate:env', 'main khgm: khgm and its khg* components in the bank');
                 C.main_mix = true;
-            case {'e1g', 'e1h', 'e1hg', 'e1hn', 'e1hr', 'e1i', 'e1j', 'e1k', 'e1ho_d', 'e1ho_w', 'e1ho_n', 'e1ho_a', 'e1ho_dw', 'e1ho_dwb', 'e0c', 'kdc', 'e0p', 'kdv', 'linc', 'crc', 'iaer', 'iaert', 'iaeq', 'iaeqt', 'vb', 'vbt'}
+            case {'e1g', 'e1h', 'e1hg', 'e1hn', 'e1hr', 'e1hd', 'e1i', 'e1j', 'e1k', 'e1ho_d', 'e1ho_w', 'e1ho_n', 'e1ho_a', 'e1ho_dw', 'e1ho_dwb', 'e0c', 'kdc', 'e0p', 'kdv', 'linc', 'crc', 'iaer', 'iaert', 'iaeq', 'iaeqt', 'vb', 'vbt'}
                                     % stage G3 / G3b / G3c / G3d / G3e: that bank member (flown from take-off) flies the
                                     % vehicle; the main filter E0 is passive
                 C.main_bank = find(strcmp({C.bank.name}, opt.env.main), 1);
@@ -1135,6 +1135,10 @@ for k = S.k + 1:k_end
                     if ib == C.main_bank
                         S.env.reh = rlog;
                     end
+                end
+                if k > C.k_loss
+                    % stage RD: the learned drift rate removed from the position estimate (zero unless E1hd)
+                    S.bank(ib).x(1:2) = S.bank(ib).x(1:2) - S.bank(ib).e1.vd*dt;
                 end
             end
             if k == C.k_loss && isfield(S.bank(ib).e1.g, 'oracle') && S.bank(ib).e1.g.oracle.wind
@@ -2190,7 +2194,7 @@ switch name
         post = 'mix';               % GNSS-phase likelihood, frozen at detection (ENV_MIX)
     case 'kdgm'                     % ENV1c (ours, A): mixture of the gust-model components, weights
         post = 'mix';               % from the GNSS-phase likelihood, frozen at detection (ENV_MIX)
-    case {'e1g', 'e1h', 'e1hg', 'e1hn', 'e1hr', 'e1i', 'e1j', 'e1k', 'e1ho_d', 'e1ho_w', 'e1ho_n', 'e1ho_a', 'e1ho_dw', 'e1ho_dwb'}   % stage E1a (E1_gates.md, ours): E0-std (drag scale from calibration, held as
+    case {'e1g', 'e1h', 'e1hg', 'e1hn', 'e1hr', 'e1hd', 'e1i', 'e1j', 'e1k', 'e1ho_d', 'e1ho_w', 'e1ho_n', 'e1ho_a', 'e1ho_dw', 'e1ho_dwb'}   % stage E1a (E1_gates.md, ours): E0-std (drag scale from calibration, held as
                                     % a consider state, as PX4 EKF2_BCOEF; user 2026-11-13) + gust intensity
                                     % measured online with the GNSS velocity and its own air velocity (block 2,
                                     % E1G_POST) + its own accelerometer white-noise estimate in the measurement
@@ -2228,6 +2232,13 @@ switch name
             % the gust model it flies on after the loss (REH_STEP); up to the loss it is E1h exactly
             ob.e1.wfit = true;
             ob.e1.reh_on = true;
+        end
+        if strcmp(name, 'e1hd')
+            % stage RD (analysis/staged/env/RD_criteria.md): E1hr + the drift learned in its rehearsals removed from
+            % its position estimate after the loss (REH_CHOOSE, REH_DRIFT)
+            ob.e1.wfit = true;
+            ob.e1.reh_on = true;
+            ob.e1.reh_drift = true;
         end
         if strcmp(name, 'e1hn')
             % stage AB: E1h WITHOUT its noise awareness (the accelerometer R stays nominal); everything else E1h's
@@ -2483,8 +2494,42 @@ end
 if c > 1
     E = reh_gust(E, L(c, 1), L(c, 2), dt);
 end
-lg = struct('choice', c, 'rn', E.rn, 'score', E.rs/max(E.rn, 1), 'cands', L, 'rlog', E.rlog);
+lg = struct('choice', c, 'rn', E.rn, 'score', E.rs/max(E.rn, 1), 'cands', L, 'rlog', E.rlog, 'vd', [0; 0], ...
+    'vbar', [NaN; NaN], 'shrink', NaN, 'nd', 0);
+if isfield(E.g, 'reh_drift') && E.g.reh_drift
+    [E.vd, lg.vbar, lg.shrink, lg.nd] = reh_drift(E.rlog, c, E.g);
+    lg.vd = E.vd;
+end
 E.rh = [];
+end
+
+function [vd, vb, f, n] = reh_drift(rl, c, g)
+% Stage RD (analysis/staged/env/RD_criteria.md): the systematic drift rate learned in the rehearsals. From the last
+%   g.reh_nd completed rehearsals, the 30 s drift-rate samples of the chosen candidate c (its error vector at the last
+%   checkpoint / that time; clone - GNSS fix, NED); their mean vb and sample covariance S; the Wiener (positive-part
+%   empirical-Bayes) factor f = max(0, 1 - tr(S)/n / |vb|^2), i.e. the estimated share of |vb|^2 that is signal and
+%   not sampling noise; vd = f vb. Fewer than 2 rehearsals: no correction.
+vd = [0; 0];
+vb = [NaN; NaN];
+f = NaN;
+n = numel(rl);
+if n < 2
+    return;
+end
+u = max(1, n - g.reh_nd + 1):n;
+n = numel(u);
+if n < 2
+    return;
+end
+T = g.reh_chk(end);
+v = zeros(2, n);
+for i = 1:n
+    v(:, i) = squeeze(rl(u(i)).ev(c, :, end)).'/T;
+end
+vb = mean(v, 2);
+S = cov(v.');
+f = max(0, 1 - trace(S)/n/max(vb.'*vb, eps));
+vd = f*vb;
 end
 
 function a = akf_snap(A)
