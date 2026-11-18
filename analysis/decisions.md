@@ -393,3 +393,13 @@ optimistic.** B1 first repeats A1e with the linear filter given E0's drag coeffi
 - The gust measurement is all of E1h's lead at mid and high vibration (10–31 %).
 - At low vibration it does not help and points to hurting (+9–24 % without it, CIs touching 1). This is the root of the low-vibration deficit.
 - Next: `ab_diag` (no flight) to find why.
+
+## 2026-11-18: RH / RD development (G3f seeds; no decision)
+
+- E1hr (rehearsals choose the gust model): the low-vibration deficit repaired to a tie.
+- E1hd (E1hr + the rehearsal drift curve removed after the loss, predictive factor):
+  - wins against the best competitor in 4 of 6 cells at both W, including light wind at low vibration;
+  - ahead but not significant in moderate wind at low and mid vibration (1.03–1.11);
+  - below nowhere.
+- The correction was right after the loss in most corrected flights (shorter in about 10–30 %).
+- The decision (block G) waits for the user.
