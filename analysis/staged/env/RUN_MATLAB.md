@@ -471,3 +471,24 @@ addpath('checks'); add_project_paths; addpath('experiments/p2');
 diary('RD_dev_output.txt'); env_matlab_run('summaryrd'); diary off
 ```
 Send back what it prints. **Do not start the decision run (`rhg`) yet.**
+
+## 28. Stage RE, development (E1he on G3f's seeds; `RE_criteria.md`)
+
+**What it flies:** 300 flights, E1he × G3f's 6 cells × seeds 92401–92450.
+- About **2 × the RD run** (each flight carries up to 24 rehearsal clones): **about 5 h**.
+- Resumable.
+- It needs the RD and RH development files and G3f's files.
+
+Inside MATLAB, from the repository root (`E:\Q1`):
+```
+!git pull
+addpath('checks'); add_project_paths; addpath('experiments/p2');
+delete(gcp('nocreate')); parpool('Processes', 8); env_matlab_run('re')
+```
+
+When it has finished, `(Get-ChildItem E:\Q1\results\env\re_*.mat).Count` is 300. Then run:
+```
+addpath('checks'); add_project_paths; addpath('experiments/p2');
+diary('RE_dev_output.txt'); env_matlab_run('summaryre'); diary off
+```
+Send back what it prints. **Do not start the decision run (`rhg`) yet.**
