@@ -180,8 +180,8 @@ nb = true(nc, 2);
 for ic = 1:nc
     fprintf('%s\n', tags{ic});
     for q = 1:2
-        Dq = squeeze(D(ic, :, :, q));
-        Tq = squeeze(T(ic, :, :, q));
+        Dq = reshape(D(ic, :, :, q), ns, nm);
+        Tq = reshape(T(ic, :, :, q), ns, nm);
         md = arrayfun(@(m) nmedian(Dq(:, m)), 1:nm);
         [~, ib] = max(md(1:ncmp));
         nmd = [names; num2cell(md)];
