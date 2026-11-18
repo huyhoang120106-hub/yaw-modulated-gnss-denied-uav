@@ -513,3 +513,24 @@ addpath('checks'); add_project_paths; addpath('experiments/p2');
 diary('RD_decision_output.txt'); env_matlab_run('summaryrhg'); diary off
 ```
 Send back what it prints.
+
+## 30. Stage CE2 (E1hd's ceiling on G3f's seeds; `CE2_criteria.md`)
+
+**What it flies:** 600 flights, 2 oracles × G3f's 6 cells × seeds 92401–92450.
+- About **4–5 h**.
+- Resumable.
+- It needs the RD development files (`rd_*.mat`) and G3f's files.
+
+Inside MATLAB, from the repository root (`E:\Q1`):
+```
+!git pull
+addpath('checks'); add_project_paths; addpath('experiments/p2');
+delete(gcp('nocreate')); parpool('Processes', 8); env_matlab_run('ce2')
+```
+
+When it has finished, `(Get-ChildItem E:\Q1\results\env\ce2_*.mat).Count` is 600. Then run:
+```
+addpath('checks'); add_project_paths; addpath('experiments/p2');
+diary('CE2_output.txt'); env_matlab_run('summaryce2'); diary off
+```
+Send back what it prints. The decision run (`rhg`) still waits.
