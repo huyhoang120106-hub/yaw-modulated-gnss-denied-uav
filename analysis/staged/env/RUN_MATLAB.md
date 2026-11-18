@@ -492,3 +492,24 @@ addpath('checks'); add_project_paths; addpath('experiments/p2');
 diary('RE_dev_output.txt'); env_matlab_run('summaryre'); diary off
 ```
 Send back what it prints. **Do not start the decision run (`rhg`) yet.**
+
+## 29. Stage RD, DECISION on new seeds (block G 92501–92550; `RD_criteria.md`)
+
+**What it flies:** 2100 flights, 7 flyers (E1hd, E1hr, E1h, IAE-R, IAE-R(s), VB, VB(s)) × 6 cells × 50 new seeds.
+- About **12–15 h**.
+- Resumable.
+- **Fixed decision:** E1hd must win against the best competitor in all six cells at both W.
+
+Inside MATLAB, from the repository root (`E:\Q1`):
+```
+!git pull
+addpath('checks'); add_project_paths; addpath('experiments/p2');
+delete(gcp('nocreate')); parpool('Processes', 8); env_matlab_run('rhg')
+```
+
+When it has finished, `(Get-ChildItem E:\Q1\results\env\rhg_*.mat).Count` is 2100. Then run:
+```
+addpath('checks'); add_project_paths; addpath('experiments/p2');
+diary('RD_decision_output.txt'); env_matlab_run('summaryrhg'); diary off
+```
+Send back what it prints.

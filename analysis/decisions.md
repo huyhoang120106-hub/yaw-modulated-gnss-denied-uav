@@ -403,3 +403,8 @@ optimistic.** B1 first repeats A1e with the linear filter given E0's drag coeffi
   - below nowhere.
 - The correction was right after the loss in most corrected flights (shorter in about 10–30 %).
 - The decision (block G) waits for the user.
+
+## 2026-11-18: RE (development)
+
+- E1he (more rehearsal data) is level with E1hd everywhere (0.96–1.02) and adds nothing in moderate wind.
+- By RE's fixed rule, the block-G decision flyer stays E1hd.
