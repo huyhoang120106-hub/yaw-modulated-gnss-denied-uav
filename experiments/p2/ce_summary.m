@@ -1,4 +1,4 @@
-function S = ce_summary(od, set_g, set_c, seeds)
+function S = ce_summary(od, set_g, set_c, seeds, cfg)
 %CE_SUMMARY Stage CE (analysis/staged/env/CE_criteria.md): the ceiling on G3f's own flights (diagnosis, no gate).
 %   Reads the ten G3f flyers (set set_g, default 'g3f') and the two oracles (set set_c, default 'ce'; e1ho_d the
 %   truth drag law, e1ho_dwb drag + the state at the loss) on the same cells and seeds. L*_W exactly as
@@ -7,6 +7,8 @@ function S = ce_summary(od, set_g, set_c, seeds)
 %   both W), AT CEILING (CI upper < 1.15 at both W), BEYOND E1h's CEILING (CI upper < 1 at either W), else
 %   UNCERTAIN; where E1h is behind (E1h / best CI upper < 1): DRAG (drag / E1h CI lower > 1.15), STATE (ceiling
 %   / drag CI lower > 1.15), AFTER THE LOSS (neither, cell BEYOND), else UNRESOLVED.
+%   cfg (optional; stage CE2): struct(test_set, test_name, test_label, oracle_cells): the flyer under test (in place
+%   of G3f's E1h) and the oracle pair (in place of CE's), e.g. E1hd (set 'rd') with E1hd's oracles (CE2_CELLS).
 if nargin < 1 || isempty(od)
     od = fullfile('results', 'env');
 end
@@ -30,8 +32,16 @@ sp_tol = 0.5;                       % [-] CHECK: speed fault as G3f
 sp_T = 30;                          % [s] CHECK: speed fault window as G3f
 thr = 1.15;                         % [-] CHECK: the headroom threshold (as OHR)
 names = {'E0', 'A2', 'Crocoll', 'IAE-R', 'IAE-R(s)', 'IAE-Q', 'IAE-Q(s)', 'VB', 'VB(s)', 'E1h', 'drag oracle', 'ceiling'};
+if nargin >= 5 && ~isempty(cfg)
+    [~, ~, ~, ~, mc] = cfg.oracle_cells();
+end
 fly = [repmat({set_g}, 1, numel(mg)), repmat({set_c}, 1, numel(mc))];
 mn = [{mg.name}, {mc.name}];
+if nargin >= 5 && ~isempty(cfg)
+    fly{10} = cfg.test_set;         % the flyer under test replaces G3f's E1h
+    mn{10} = cfg.test_name;
+    names{10} = cfg.test_label;
+end
 nm = numel(mn);
 ncmp = 9;
 ie = 10;
@@ -108,10 +118,10 @@ for ic = 1:nc
         Rde = hlr(Dq(:, id), Dq(:, ie), Tq(:, id), Tq(:, ie), H, Lfloor);
         Rcd = hlr(Dq(:, ic_), Dq(:, id), Tq(:, ic_), Tq(:, id), H, Lfloor);
         pr = @(s, R) fprintf('    %-26s HL %.2f [%.2f, %.2f] (%d)\n', s, R.hl, R.lo, R.hi, R.n);
-        pr(sprintf('E1h / best (%s)', names{ib}), Reb);
+        pr(sprintf('%s / best (%s)', names{10}, names{ib}), Reb);
         pr('ceiling / best', Rcb{q});
-        pr('ceiling / E1h', Rce);
-        pr('drag / E1h', Rde);
+        pr(['ceiling / ' names{10}], Rce);
+        pr(['drag / ' names{10}], Rde);
         pr('ceiling / drag', Rcd);
         blk{ic, q} = '';
         if Reb.hi < 1
@@ -129,7 +139,7 @@ for ic = 1:nc
     lo = [Rcb{1}.lo, Rcb{2}.lo];
     hi = [Rcb{1}.hi, Rcb{2}.hi];
     if any(hi < 1)
-        lab{ic} = 'BEYOND E1h''s CEILING';
+        lab{ic} = ['BEYOND ' names{10} '''s CEILING'];
     elseif all(lo > thr)
         lab{ic} = 'ROOM';
     elseif all(hi < thr)
@@ -143,7 +153,7 @@ for ic = 1:nc
         end
     end
 end
-fprintf('\nSUMMARY (cell: label; where E1h is behind at W 20 / 50, the blocking part)\n');
+fprintf('\nSUMMARY (cell: label; where %s is behind at W 20 / 50, the blocking part)\n', names{10});
 for ic = 1:nc
     fprintf('  %-26s %-22s %s / %s\n', tags{ic}, lab{ic}, ifelse(isempty(blk{ic, 1}), '-', blk{ic, 1}), ...
         ifelse(isempty(blk{ic, 2}), '-', blk{ic, 2}));

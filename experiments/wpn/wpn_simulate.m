@@ -660,7 +660,7 @@ if isfield(opt, 'env') && ~isempty(opt.env)
                                     % phase) flies the vehicle; the main filter E0 is passive
                 assert(any([C.bank.mix]), 'wpn_simulate:env', 'main khgm: khgm and its khg* components in the bank');
                 C.main_mix = true;
-            case {'e1g', 'e1h', 'e1hg', 'e1hn', 'e1hr', 'e1hd', 'e1he', 'e1i', 'e1j', 'e1k', 'e1ho_d', 'e1ho_w', 'e1ho_n', 'e1ho_a', 'e1ho_dw', 'e1ho_dwb', 'e0c', 'kdc', 'e0p', 'kdv', 'linc', 'crc', 'iaer', 'iaert', 'iaeq', 'iaeqt', 'vb', 'vbt'}
+            case {'e1g', 'e1h', 'e1hg', 'e1hn', 'e1hr', 'e1hd', 'e1he', 'e1hdo_d', 'e1hdo_dwb', 'e1i', 'e1j', 'e1k', 'e1ho_d', 'e1ho_w', 'e1ho_n', 'e1ho_a', 'e1ho_dw', 'e1ho_dwb', 'e0c', 'kdc', 'e0p', 'kdv', 'linc', 'crc', 'iaer', 'iaert', 'iaeq', 'iaeqt', 'vb', 'vbt'}
                                     % stage G3 / G3b / G3c / G3d / G3e: that bank member (flown from take-off) flies the
                                     % vehicle; the main filter E0 is passive
                 C.main_bank = find(strcmp({C.bank.name}, opt.env.main), 1);
@@ -2201,7 +2201,7 @@ switch name
         post = 'mix';               % GNSS-phase likelihood, frozen at detection (ENV_MIX)
     case 'kdgm'                     % ENV1c (ours, A): mixture of the gust-model components, weights
         post = 'mix';               % from the GNSS-phase likelihood, frozen at detection (ENV_MIX)
-    case {'e1g', 'e1h', 'e1hg', 'e1hn', 'e1hr', 'e1hd', 'e1he', 'e1i', 'e1j', 'e1k', 'e1ho_d', 'e1ho_w', 'e1ho_n', 'e1ho_a', 'e1ho_dw', 'e1ho_dwb'}   % stage E1a (E1_gates.md, ours): E0-std (drag scale from calibration, held as
+    case {'e1g', 'e1h', 'e1hg', 'e1hn', 'e1hr', 'e1hd', 'e1he', 'e1hdo_d', 'e1hdo_dwb', 'e1i', 'e1j', 'e1k', 'e1ho_d', 'e1ho_w', 'e1ho_n', 'e1ho_a', 'e1ho_dw', 'e1ho_dwb'}   % stage E1a (E1_gates.md, ours): E0-std (drag scale from calibration, held as
                                     % a consider state, as PX4 EKF2_BCOEF; user 2026-11-13) + gust intensity
                                     % measured online with the GNSS velocity and its own air velocity (block 2,
                                     % E1G_POST) + its own accelerometer white-noise estimate in the measurement
@@ -2265,6 +2265,21 @@ switch name
         end
         if strcmp(name, 'e1i')
             ob.e1.cal_method = 'fem';   % stage O4: E1i = E1h with the filter-error drag calibration
+        end
+        if strncmp(name, 'e1hdo_', 6)
+            % stage CE2 (analysis/staged/env/CE2_criteria.md): E1hd with an ORACLE (headroom measurement only, never an
+            % estimator). 'e1hdo_d': the truth drag law at the calibration time (rehearsals and drift learned with it).
+            % 'e1hdo_dwb': drag, and at the loss the wind (10 s low-pass, gust 0), accelerometer bias and tilt set to
+            % the truth with the covariance they imply (as OHR's e1ho_dwb); its learned drift correction is OFF (the
+            % state it corrects is then known), its rehearsal choice of the gust model is kept
+            ob.e1.wfit = true;
+            ob.e1.reh_on = true;
+            t = name(7:end);
+            ob.e1.reh_drift = ~any(ismember('wb', t));
+            ob.e1.oracle = struct('drag', any(t == 'd'), 'wind', any(t == 'w'), 'noise', false, 'bias', any(t == 'b'));
+            ob.e1.oracle_p0 = 1e-4;     % [m^2/s^2] NUMERIC: as e1ho_ (OHR)
+            ob.e1.oracle_pt = 1e-8;     % [rad^2] NUMERIC: as e1ho_ (OHR)
+            ob.e1.oracle_pb = 1e-6;     % [m^2/s^4] NUMERIC: as e1ho_ (OHR)
         end
         if strncmp(name, 'e1ho_', 5)
             % stage OH: E1h with an ORACLE for the headroom measurement only (never an estimator): letters after
