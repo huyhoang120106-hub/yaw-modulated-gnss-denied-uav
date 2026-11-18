@@ -24,30 +24,41 @@ Written before any RD flight beyond the pilot. It follows the RH development (`R
 
 **Up to the loss, E1hd is E1hr exactly** (rehearsals, scores and choice included).
 
-**At the loss.**
-- From the last 5 completed rehearsals, take the chosen candidate's drift-rate samples: its error vector at 30 s divided by 30 s (clone minus GNSS fix, NED).
-- Compute their mean v̄ and sample covariance S.
-- **Correction** v_d = f · v̄, with f = max(0, 1 − tr(S)/n / |v̄|²).
-  - f is the Wiener (positive-part empirical-Bayes) factor: the estimated share of |v̄|² that is signal and not sampling noise. It has no tuned threshold.
-  - With fewer than 2 rehearsals, no correction.
+**The correction (revised after the first pilot, before any RD run beyond it; see below).**
+- **The curve.** Each completed rehearsal gives the chosen candidate's error vectors (clone minus GNSS fix, NED) at 10, 20 and 30 s, and 0 at its start. The mean curve D is taken over the last 5 rehearsals.
+- **The factor.** D is scaled by a **predictive** factor f. Every rehearsal i ≥ 2 is predicted by the mean curve m_i of up to 5 earlier rehearsals, and f = Σ⟨v_i, m_i⟩ / Σ|m_i|² over all points, clipped to [0, 1].
+  - f is the least-squares weight with which **earlier rehearsals predicted a later one**. Each rehearsal is a real period without GNSS that the earlier ones did not see.
+  - f = 0 with fewer than 3 rehearsals.
+- **After the loss.** The position estimate is moved by the rate of f·D on the checkpoint segment the time since the loss falls in (0–10, 10–20, 20–30 s), and at the last segment's rate after 30 s. The controller flies on the corrected estimate (closed loop). No other state is changed.
 
-**After the loss.**
-- The position estimate is moved by −v_d per second (x(1:2) −= v_d dt each step). The controller flies on the corrected estimate (closed loop).
-- No other state is changed.
+**Why revised.** The user, 2026-11-18: the correction must be right after the loss, not in the rehearsal ("khi mất mà nó đúng mới là cái cần làm").
+
+The first design (a constant rate f·v̄ with the Wiener factor f = max(0, 1 − tr(S)/n/|v̄|²)) had two faults:
+- **Pilot 92101 (mid vibration).** It reduced the error at 30 s by 37 % but crossed 10 m sooner (70 → 47 m). The drift grows slowly at first, so a constant rate over-corrects in the first seconds.
+- **The Wiener factor measures consistency within the rehearsals, not prediction.** On the 11 exploration flights it hurt 2 of 7 low-vibration flights (144 → 85, 71 → 43 m at W 20).
+
+The curve with the predictive factor, checked offline on the same 11 flights:
+- shortened no flight by more than 9 % against no correction (80 → 73, 144 → 133 m at W 20);
+- kept gains at low vibration: 48→123, 71→97, 32→42 m at W 20.
+
+These flights were already seen, so this only motivates the design.
 
 **Disclosed limits.**
 - The position covariance is not widened for the correction (it matters for the safety map, not for L*).
 - The drift is learned on the straight leg. For a turn (the return rule) the body-fixed part of the drift would rotate. That is not handled here.
 
 **Checks.**
-- **(i)** A flight with v_d = 0 must equal E1hr's flight on the same seed exactly.
+- **(i)** A flight with no correction (f = 0) must equal E1hr's flight on the same seed exactly.
 - **(ii)** The counts, as RH.
+- **(v) Was it right after the loss?** Per corrected flight (open-loop approximation: the error without the correction is the logged error plus the correction applied up to then):
+  - the error at 30 s with and without it;
+  - L* with and without it: how many flights got shorter and how many longer.
 
 ## Development on the G3f seeds (block E 92401–92450; set `rd`; no decision)
 
 - 300 flights of E1hd, paired with E1h, E1hr (set `rh`) and the competitors' G3f flights.
 - `rh_summary('rd')` prints:
-  - checks (i)–(ii);
+  - checks (i), (ii) and (v);
   - the share of flights corrected and the shrinkage per cell;
   - E1hd / E1hr, E1hd / E1h and E1hd / best per cell and W.
 

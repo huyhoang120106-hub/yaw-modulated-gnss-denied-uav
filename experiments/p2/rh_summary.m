@@ -59,6 +59,8 @@ Mi = zeros(1, nm);
 In = zeros(1, nm);
 CH = NaN(nc, ns);
 SH = NaN(nc, ns);                   % E1hd: the shrinkage factor of its drift correction
+PV = cell(1, nc);                   % check (v) per corrected flight: |e30| corrected, uncorrected; factor f;
+                                    % L* (W 20, 50) uncorrected, corrected (open-loop approximation)
 idn = [0 0];                        % check (i): [identical, kept candidate 1]
 cnt = [0 0];                        % check (ii): [as expected, rehearsal flights]
 tags = cell(1, nc);
@@ -91,7 +93,8 @@ for ic = 1:nc
             end
             j = find(strcmp(Z.r.bank, fl{im}), 1);
             [T(ic, is, im, :), D(ic, is, im, :)] = t_eps(e.t, e.d, e.e(j + 1, :), Wv/2, H, td);
-            E{im} = struct('e', e.e(j + 1, :), 'Pp', e.Pp(3*j + (1:3), :), 'reh', [], 't_loss', Z.r.t_loss);
+            E{im} = struct('e', e.e(j + 1, :), 'Pp', e.Pp(3*j + (1:3), :), 'reh', [], 't_loss', Z.r.t_loss, ...
+                'ev', e.ev(2*j + (1:2), :), 't', e.t, 'd', e.d);
             if isfield(e, 'reh')
                 E{im}.reh = e.reh;
             end
@@ -104,12 +107,25 @@ for ic = 1:nc
             if ir == ih && rl.choice == 1 && ~isempty(E{ie})
                 same = isequal(size(E{ie}.e), size(E{ir}.e)) && isequal(E{ie}.e, E{ir}.e) && isequal(E{ie}.Pp, E{ir}.Pp);
                 idn = idn + [same, 1];  % E1hr kept E1h's model: equals E1h
-            elseif ir ~= ih && isfield(rl, 'vd') && all(rl.vd == 0) && ~isempty(E{ih})
+            elseif ir ~= ih && isfield(rl, 'vd') && all(rl.vd(:) == 0) && ~isempty(E{ih})
                 same = isequal(size(E{ih}.e), size(E{ir}.e)) && isequal(E{ih}.e, E{ir}.e) && isequal(E{ih}.Pp, E{ir}.Pp);
                 idn = idn + [same, 1];  % E1hd without a correction: equals E1hr
             end
             if isfield(rl, 'shrink')
                 SH(ic, is) = rl.shrink;
+            end
+            if ir ~= ih && isfield(rl, 'vd') && any(rl.vd(:) ~= 0)
+                % check (v): was the learned drift right AFTER the loss? (open-loop approximation: the error without
+                % the correction is the logged error + the correction applied up to t)
+                ev = E{ir}.ev;
+                t = E{ir}.t;
+                eu = ev + applied(rl.dcurve, rl.vd, t);
+                k30 = find(t >= 30, 1);
+                if ~isempty(k30)
+                    nk = size(PV{ic}, 1) + 1;
+                    PV{ic}(nk, :) = [norm(ev(:, k30)), norm(eu(:, k30)), rl.shrink, ...
+                        dcross(sqrt(sum(eu.^2, 1)), E{ir}.d, Wv), dcross(sqrt(sum(ev.^2, 1)), E{ir}.d, Wv)];
+                end
             end
         end
     end
@@ -128,6 +144,20 @@ for ic = 1:nc
         fprintf('; drift corrected in %d of %d flights, shrinkage median %.2f', sum(sh > 0), numel(sh), nmedian(sh(:)));
     end
     fprintf('\n');
+end
+if ir ~= ih
+    fprintf('check (v) was the learned drift right AFTER the loss? (corrected flights; open-loop approximation)\n');
+    fprintf('  cell: n | error at 30 s smaller with it | median |e30| corr / uncorr | median f | L*20 shorter / longer with it, median uncorr / corr | L*50 the same\n');
+    for ic = 1:nc
+        A = PV{ic};
+        if isempty(A)
+            continue;
+        end
+        fprintf('  %-26s %2d | %2d of %2d | %.2f | %.2f | %2d / %2d, %4.0f / %4.0f | %2d / %2d, %4.0f / %4.0f\n', tags{ic}, ...
+            size(A, 1), sum(A(:, 1) < A(:, 2)), size(A, 1), median(A(:, 1)./A(:, 2)), median(A(:, 3)), ...
+            sum(A(:, 6) < A(:, 4)), sum(A(:, 6) > A(:, 4)), median(A(:, 4)), median(A(:, 6)), ...
+            sum(A(:, 7) < A(:, 5)), sum(A(:, 7) > A(:, 5)), median(A(:, 5)), median(A(:, 7)));
+    end
 end
 pass = false(nc, 2);
 nb = true(nc, 2);
@@ -167,6 +197,32 @@ if strcmp(mode, 'decide')
     fprintf('DECISION RD: %s\n', dec);
 end
 S = struct('tags', {tags}, 'names', {names}, 'D', D, 'T', T, 'choice', CH, 'shrink', SH, 'pass', pass, 'decision', dec);
+end
+
+function A = applied(D, vd, t)
+% The correction applied up to each logged time t: the f-scaled mean rehearsal curve D (at 0 and the checkpoints),
+% interpolated, continued at its last segment's rate after the last checkpoint (as WPN_SIMULATE stage RD).
+nk = size(vd, 2);
+tc = [0, 10*(1:nk)];                % CHECK: E1G_PARAMS reh_chk = [10 20 30]
+A = zeros(2, numel(t));
+for a = 1:2
+    A(a, :) = interp1(tc, D(a, :), min(t, tc(end)));
+    k = t > tc(end);
+    A(a, k) = D(a, end) + vd(a, end)*(t(k) - tc(end));
+end
+end
+
+function L = dcross(e, d, Wv)
+% Distance at the first 1 Hz error above W/2 (the branch end if none), per W.
+L = zeros(1, numel(Wv));
+for q = 1:numel(Wv)
+    k = find(e > Wv(q)/2, 1);
+    if isempty(k)
+        L(q) = d(end);
+    else
+        L(q) = d(k);
+    end
+end
 end
 
 function R = hlr(a, b, ta, tb, H, Lf)

@@ -10,3 +10,13 @@ seed / cell                 choice  n  shrink  |v_bar|  v_d [m/s]        L* W20 
 - 92101 (mid vibration) had a consistent rehearsal drift (shrink 0.97) that did not persist after the loss: W 20 70 -> 47 m.
   One flight; the development run measures how often this happens.
 - Run time 617-733 s per flight (as E1hr).
+
+Pilot of the REVISED design (drift curve + predictive factor; RD_criteria.md), same seeds:
+seed / cell                 choice  f     D at 30 s [m]      L* W20 E1hd / E1hr   L* W50 E1hd / E1hr
+92101 light, mid vib         2      0.82  [-18.3 -9.7]        58 / 70              153 / 144
+92102 light, mid vib         1      0.00  [0 0]              137 / 137             251 / 251
+92401 light, low vib         2      1.00  [15.4 -2.8]        136 / 48              222 / 123
+- Check (i): 92102 (f = 0) equals E1hr exactly. Check (v) runs (92101: error at 30 s 0.70 x without the correction).
+- 92101 is still shorter at W 20 (70 -> 58; the first design gave 47) and now longer at W 50 (144 -> 153).
+  Its earlier rehearsals predicted the later ones well (f 0.82), yet after the loss the drift partly differed:
+  in the real outage the controller follows the drifting estimate (closed loop), in a rehearsal it does not.

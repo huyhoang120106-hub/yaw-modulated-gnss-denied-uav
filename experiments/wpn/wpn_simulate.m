@@ -632,7 +632,7 @@ if isfield(opt, 'env') && ~isempty(opt.env)
                 'U', zeros(2, 0), 'A', zeros(2, 0), 's', NaN, 'abst', false, 'tu', -Inf, 'em', emb, ...
                 'cal', [], 'cal_new', false, 'Uc', zeros(2, 0), 'Pc', zeros(1, 0), 'Ac', zeros(2, 0), ...
                 'un', [NaN; NaN], 'pf', NaN, 'Tg', NaN, 'bs', [0; 0], 'bn', 0, 'bm', NaN(2, 2), 'dnb', [0; 0], ...
-                'rh', [], 'rs', [], 'rn', 0, 'rnext', NaN, 'rlog', [], 'vd', [0; 0]);   % rh, rs, rn, rnext, rlog: stage RH rehearsals (REH_STEP)   % bs, bn, bm:
+                'rh', [], 'rs', [], 'rn', 0, 'rnext', NaN, 'rlog', [], 'vd', zeros(2, 3));   % rh, rs, rn, rnext, rlog: stage RH rehearsals (REH_STEP)   % bs, bn, bm:
                                     % stage V2 (E1j) block sums, count and the last two block means   % stage DR: em (its drag model) and the calibration data;
                                     % Tg: stage O2 (E1h), the measured gust time constant
         end
@@ -1137,8 +1137,15 @@ for k = S.k + 1:k_end
                     end
                 end
                 if k > C.k_loss
-                    % stage RD: the learned drift rate removed from the position estimate (zero unless E1hd)
-                    S.bank(ib).x(1:2) = S.bank(ib).x(1:2) - S.bank(ib).e1.vd*dt;
+                    % stage RD: the learned drift curve removed from the position estimate (zero unless E1hd): its
+                    % rate on the segment of the rehearsal checkpoints the time since the loss falls in (the last
+                    % segment's rate after the last checkpoint)
+                    ch = S.bank(ib).e1.g.reh_chk;
+                    sg = min(find((k - C.k_loss)*dt <= ch, 1), numel(ch));
+                    if isempty(sg)
+                        sg = numel(ch);
+                    end
+                    S.bank(ib).x(1:2) = S.bank(ib).x(1:2) - S.bank(ib).e1.vd(:, sg)*dt;
                 end
             end
             if k == C.k_loss && isfield(S.bank(ib).e1.g, 'oracle') && S.bank(ib).e1.g.oracle.wind
@@ -2494,42 +2501,49 @@ end
 if c > 1
     E = reh_gust(E, L(c, 1), L(c, 2), dt);
 end
-lg = struct('choice', c, 'rn', E.rn, 'score', E.rs/max(E.rn, 1), 'cands', L, 'rlog', E.rlog, 'vd', [0; 0], ...
-    'vbar', [NaN; NaN], 'shrink', NaN, 'nd', 0);
+lg = struct('choice', c, 'rn', E.rn, 'score', E.rs/max(E.rn, 1), 'cands', L, 'rlog', E.rlog, 'vd', zeros(2, 3), ...
+    'dcurve', zeros(2, 4), 'shrink', NaN, 'nd', 0);
 if isfield(E.g, 'reh_drift') && E.g.reh_drift
-    [E.vd, lg.vbar, lg.shrink, lg.nd] = reh_drift(E.rlog, c, E.g);
+    [E.vd, lg.dcurve, lg.shrink, lg.nd] = reh_drift(E.rlog, c, E.g);
     lg.vd = E.vd;
 end
 E.rh = [];
 end
 
-function [vd, vb, f, n] = reh_drift(rl, c, g)
-% Stage RD (analysis/staged/env/RD_criteria.md): the systematic drift rate learned in the rehearsals. From the last
-%   g.reh_nd completed rehearsals, the 30 s drift-rate samples of the chosen candidate c (its error vector at the last
-%   checkpoint / that time; clone - GNSS fix, NED); their mean vb and sample covariance S; the Wiener (positive-part
-%   empirical-Bayes) factor f = max(0, 1 - tr(S)/n / |vb|^2), i.e. the estimated share of |vb|^2 that is signal and
-%   not sampling noise; vd = f vb. Fewer than 2 rehearsals: no correction.
-vd = [0; 0];
-vb = [NaN; NaN];
-f = NaN;
+function [vd, D, f, n] = reh_drift(rl, c, g)
+% Stage RD (analysis/staged/env/RD_criteria.md, revised after the pilot): the systematic drift learned in the
+%   rehearsals, as a CURVE. Each completed rehearsal gives the chosen candidate c's error vectors (clone - GNSS fix,
+%   NED) at the checkpoints g.reh_chk (0 at its start). The mean curve D over the last g.reh_nd rehearsals is
+%   scaled by a PREDICTIVE factor f: every rehearsal i >= 2 is predicted by the mean curve m_i of up to g.reh_nd
+%   earlier ones (no GNSS in any of them), f = sum_i <v_i, m_i> / sum_i |m_i|^2 over all points, clipped to [0, 1]
+%   (the least-squares weight with which earlier rehearsals predicted the next one); f = 0 with fewer than 3
+%   rehearsals. Output: D (2 x (1 + checkpoints), f-scaled, from 0) and vd, its rate on each checkpoint segment.
+nk = numel(g.reh_chk);
+vd = zeros(2, nk);
+D = zeros(2, nk + 1);
+f = 0;
 n = numel(rl);
-if n < 2
+if n < 3
     return;
+end
+V = zeros(2, nk + 1, n);
+for i = 1:n
+    V(:, 2:end, i) = squeeze(rl(i).ev(c, :, :));
+end
+num = 0;
+den = 0;
+for i = 2:n
+    m = mean(V(:, :, max(1, i - g.reh_nd):i - 1), 3);
+    num = num + sum(sum(V(:, :, i).*m));
+    den = den + sum(sum(m.^2));
+end
+if den > 0
+    f = min(max(num/den, 0), 1);
 end
 u = max(1, n - g.reh_nd + 1):n;
-n = numel(u);
-if n < 2
-    return;
-end
-T = g.reh_chk(end);
-v = zeros(2, n);
-for i = 1:n
-    v(:, i) = squeeze(rl(u(i)).ev(c, :, end)).'/T;
-end
-vb = mean(v, 2);
-S = cov(v.');
-f = max(0, 1 - trace(S)/n/max(vb.'*vb, eps));
-vd = f*vb;
+D = f*mean(V(:, :, u), 3);
+tc = [0, g.reh_chk];
+vd = diff(D, 1, 2)./repmat(diff(tc), 2, 1);
 end
 
 function a = akf_snap(A)
