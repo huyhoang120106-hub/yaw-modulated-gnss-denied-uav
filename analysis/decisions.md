@@ -415,3 +415,9 @@ optimistic.** B1 first repeats A1e with the linear filter given E0's drag coeffi
 - The drag is no longer a limit (the drift correction absorbed it), except light wind at low vibration (8–13 %).
 - What is left is the state at the loss in moderate wind (×1.13–1.36).
 - Next: split it (true gust model / wind only / bias and tilt only) to see what an estimator can reach.
+
+## 2026-11-19: CE3 (diagnosis)
+
+- In moderate wind the gust model is not the problem (true gust model / drag oracle 1.00–1.03). Perfect models would add 0–10 % to E1hd.
+- The rest of the gap is the state at the loss, which a passive estimator cannot separate on a straight leg.
+- E1hd is at its practical ceiling. Next: the block-G decision run with E1hd.
