@@ -632,7 +632,8 @@ if isfield(opt, 'env') && ~isempty(opt.env)
                 'U', zeros(2, 0), 'A', zeros(2, 0), 's', NaN, 'abst', false, 'tu', -Inf, 'em', emb, ...
                 'cal', [], 'cal_new', false, 'Uc', zeros(2, 0), 'Pc', zeros(1, 0), 'Ac', zeros(2, 0), ...
                 'un', [NaN; NaN], 'pf', NaN, 'Tg', NaN, 'bs', [0; 0], 'bn', 0, 'bm', NaN(2, 2), 'dnb', [0; 0], ...
-                'rh', [], 'rs', [], 'rn', 0, 'rnext', NaN, 'rlog', [], 'vd', zeros(2, numel(ob.e1.reh_chk)));   % rh, rs, rn, rnext, rlog: stage RH rehearsals (REH_STEP)   % bs, bn, bm:
+                'rh', [], 'rs', [], 'rn', 0, 'rnext', NaN, 'rlog', [], 'vd', zeros(2, numel(ob.e1.reh_chk)), ...
+                'Wt', zeros(2, 0), 'Wtt', zeros(1, 0));   % Wt, Wtt: stage CE3 oracle, truth wind series (never read by a filter)   % rh, rs, rn, rnext, rlog: stage RH rehearsals (REH_STEP)   % bs, bn, bm:
                                     % stage V2 (E1j) block sums, count and the last two block means   % stage DR: em (its drag model) and the calibration data;
                                     % Tg: stage O2 (E1h), the measured gust time constant
         end
@@ -660,7 +661,7 @@ if isfield(opt, 'env') && ~isempty(opt.env)
                                     % phase) flies the vehicle; the main filter E0 is passive
                 assert(any([C.bank.mix]), 'wpn_simulate:env', 'main khgm: khgm and its khg* components in the bank');
                 C.main_mix = true;
-            case {'e1g', 'e1h', 'e1hg', 'e1hn', 'e1hr', 'e1hd', 'e1he', 'e1hdo_d', 'e1hdo_dwb', 'e1i', 'e1j', 'e1k', 'e1ho_d', 'e1ho_w', 'e1ho_n', 'e1ho_a', 'e1ho_dw', 'e1ho_dwb', 'e0c', 'kdc', 'e0p', 'kdv', 'linc', 'crc', 'iaer', 'iaert', 'iaeq', 'iaeqt', 'vb', 'vbt'}
+            case {'e1g', 'e1h', 'e1hg', 'e1hn', 'e1hr', 'e1hd', 'e1he', 'e1hdo_d', 'e1hdo_dwb', 'e1hdo_dg', 'e1i', 'e1j', 'e1k', 'e1ho_d', 'e1ho_w', 'e1ho_n', 'e1ho_a', 'e1ho_dw', 'e1ho_dwb', 'e0c', 'kdc', 'e0p', 'kdv', 'linc', 'crc', 'iaer', 'iaert', 'iaeq', 'iaeqt', 'vb', 'vbt'}
                                     % stage G3 / G3b / G3c / G3d / G3e: that bank member (flown from take-off) flies the
                                     % vehicle; the main filter E0 is passive
                 C.main_bank = find(strcmp({C.bank.name}, opt.env.main), 1);
@@ -1060,6 +1061,25 @@ for k = S.k + 1:k_end
             end
             S.bank(ib).e1 = e1g_post(S.bank(ib).e1, S.bank(ib).x, acc, S.zv, k, C.k_loss, ge, dt, ...
                 C.bank(ib).em.gust_tau);
+            if k < C.k_loss && isfield(S.bank(ib).e1.g, 'oracle') && isfield(S.bank(ib).e1.g.oracle, 'gust') && ...
+                    S.bank(ib).e1.g.oracle.gust
+                % stage CE3, ORACLE (headroom measurement only): the truth wind series at the fixes of the gust window,
+                % and at each of E1h's gust-model updates the model fitted to it instead
+                Eo = S.bank(ib).e1;
+                if mod(k, ge) == 0 && k*dt >= Eo.g.t0
+                    Eo.Wt(:, end + 1) = C.wbar + S.wg;
+                    Eo.Wtt(end + 1) = k*dt;
+                end
+                if Eo.tu == k*dt
+                    [sgo, Tgo] = oracle_gust_fit(Eo.Wtt, Eo.Wt, Eo.g);
+                    if isfinite(sgo) && isfinite(Tgo)
+                        Eo.s = sgo;
+                        Eo.Tg = Tgo;
+                        Eo = reh_gust(Eo, max(sgo, Eo.g.sig_floor), Tgo, dt);
+                    end
+                end
+                S.bank(ib).e1 = Eo;
+            end
             if ib == C.main_bank && k == C.k_loss
                 S.env.e1w = [S.bank(ib).e1.s; S.bank(ib).e1.em.gust_tau];   % stage O2: gust model at the loss
                 S.env.dn0 = S.bank(ib).e1.dn;   % stage V12: the member's accelerometer noise estimate at the loss
@@ -2201,7 +2221,7 @@ switch name
         post = 'mix';               % GNSS-phase likelihood, frozen at detection (ENV_MIX)
     case 'kdgm'                     % ENV1c (ours, A): mixture of the gust-model components, weights
         post = 'mix';               % from the GNSS-phase likelihood, frozen at detection (ENV_MIX)
-    case {'e1g', 'e1h', 'e1hg', 'e1hn', 'e1hr', 'e1hd', 'e1he', 'e1hdo_d', 'e1hdo_dwb', 'e1i', 'e1j', 'e1k', 'e1ho_d', 'e1ho_w', 'e1ho_n', 'e1ho_a', 'e1ho_dw', 'e1ho_dwb'}   % stage E1a (E1_gates.md, ours): E0-std (drag scale from calibration, held as
+    case {'e1g', 'e1h', 'e1hg', 'e1hn', 'e1hr', 'e1hd', 'e1he', 'e1hdo_d', 'e1hdo_dwb', 'e1hdo_dg', 'e1i', 'e1j', 'e1k', 'e1ho_d', 'e1ho_w', 'e1ho_n', 'e1ho_a', 'e1ho_dw', 'e1ho_dwb'}   % stage E1a (E1_gates.md, ours): E0-std (drag scale from calibration, held as
                                     % a consider state, as PX4 EKF2_BCOEF; user 2026-11-13) + gust intensity
                                     % measured online with the GNSS velocity and its own air velocity (block 2,
                                     % E1G_POST) + its own accelerometer white-noise estimate in the measurement
@@ -2276,7 +2296,12 @@ switch name
             ob.e1.reh_on = true;
             t = name(7:end);
             ob.e1.reh_drift = ~any(ismember('wb', t));
-            ob.e1.oracle = struct('drag', any(t == 'd'), 'wind', any(t == 'w'), 'noise', false, 'bias', any(t == 'b'));
+            ob.e1.oracle = struct('drag', any(t == 'd'), 'wind', any(t == 'w'), 'noise', false, 'bias', any(t == 'b'), ...
+                'gust', any(t == 'g'));
+            % stage CE3: 'g' = the gust model (sigma, tau) fitted to the TRUTH wind series (same structure-function
+            % fit and window as E1h's measurement, ORACLE_GUST_FIT) replaces E1h's at each of its updates; the
+            % rehearsal choice is then fixed to that model (REH_CHOOSE candidate 1)
+            ob.e1.reh_fixed = any(t == 'g');
             ob.e1.oracle_p0 = 1e-4;     % [m^2/s^2] NUMERIC: as e1ho_ (OHR)
             ob.e1.oracle_pt = 1e-8;     % [rad^2] NUMERIC: as e1ho_ (OHR)
             ob.e1.oracle_pb = 1e-6;     % [m^2/s^4] NUMERIC: as e1ho_ (OHR)
@@ -2471,6 +2496,8 @@ if k >= E.rnext && mod(k, ge) == 0
     Eb.Pc = zeros(1, 0);
     Eb.Ac = zeros(2, 0);
     Eb.rlog = [];
+    Eb.Wt = zeros(2, 0);
+    Eb.Wtt = zeros(1, 0);
     R = struct('x', {cell(1, size(L, 1))}, 'P', {cell(1, size(L, 1))}, 'e', {cell(1, size(L, 1))}, ...
         'kc', k + round(g.reh_chk/dt), 'sc', NaN(size(L, 1), numel(g.reh_chk)), ...
         'ev', NaN(size(L, 1), 2, numel(g.reh_chk)), 't0', k*dt, 'psi0', x(7));
@@ -2489,6 +2516,57 @@ if k >= E.rnext && mod(k, ge) == 0
         E.rh(end + 1) = R;
     end
 end
+end
+
+function [sig, T] = oracle_gust_fit(tj, W, g)
+% Stage CE3 ORACLE (never an estimator): the Gauss-Markov gust model fitted to the TRUTH wind series W (2 x n, NED,
+% at the fix times tj of E1h's gust window) by E1H_WIND's structure-function fit (lags g.sf_lag_s up to the window /
+% g.sf_nwin, D = sig^2 (1 - exp(-tau / T)) + s_n^2, T on g.sf_T, least squares relative to D).
+sig = NaN;
+T = NaN;
+n = numel(tj);
+if n < g.n_min
+    return;
+end
+h = median(diff(tj));
+L = unique(round(g.sf_lag_s/h));
+L = L(L >= 1 & L*h <= (tj(end) - tj(1))/g.sf_nwin);
+if numel(L) < 3
+    return;
+end
+D = zeros(numel(L), 1);
+tau = zeros(numel(L), 1);
+for i = 1:numel(L)
+    l = L(i);
+    dt_l = tj(1 + l:end) - tj(1:end - l);
+    k = abs(dt_l - l*h) < h/2;
+    d = W(:, 1 + l:end) - W(:, 1:end - l);
+    d = d(:, k);
+    D(i) = mean(d(:).^2)/2;
+    tau(i) = l*h;
+end
+best = Inf;
+cb = [NaN; NaN];
+for Tg = g.sf_T
+    A = [1 - exp(-tau/Tg), ones(numel(tau), 1)]./D;
+    c = A\ones(numel(tau), 1);
+    if any(c < 0)
+        c1 = [max((A(:, 1).'*ones(numel(tau), 1))/(A(:, 1).'*A(:, 1)), 0); 0];
+        c2 = [0; max((A(:, 2).'*ones(numel(tau), 1))/(A(:, 2).'*A(:, 2)), 0)];
+        if norm(A*c1 - 1) <= norm(A*c2 - 1)
+            c = c1;
+        else
+            c = c2;
+        end
+    end
+    r = norm(A*c - 1);
+    if r < best
+        best = r;
+        cb = c;
+        T = Tg;
+    end
+end
+sig = sqrt(cb(1));
 end
 
 function L = reh_cands(E, emn)
@@ -2521,7 +2599,7 @@ function [E, lg] = reh_choose(E, emn, dt)
 % still running are discarded.
 L = reh_cands(E, emn);
 c = 1;
-if E.rn >= 1
+if E.rn >= 1 && ~(isfield(E.g, 'reh_fixed') && E.g.reh_fixed)
     [~, c] = min(E.rs/E.rn);
 end
 if c > 1
