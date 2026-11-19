@@ -534,3 +534,24 @@ addpath('checks'); add_project_paths; addpath('experiments/p2');
 diary('CE2_output.txt'); env_matlab_run('summaryce2'); diary off
 ```
 Send back what it prints. The decision run (`rhg`) still waits.
+
+## 31. Stage CE3 (is E1hd's moderate-wind gap the gust model?; `CE3_criteria.md`)
+
+**What it flies:** 150 flights, the oracle `e1hdo_dg` × G3f's 3 moderate-wind cells × seeds 92401–92450.
+- About **1.5 h**.
+- Resumable.
+- It needs the RD (`rd_*`) and CE2 (`ce2_*`) files.
+
+Inside MATLAB, from the repository root (`E:\Q1`):
+```
+!git pull
+addpath('checks'); add_project_paths; addpath('experiments/p2');
+delete(gcp('nocreate')); parpool('Processes', 8); env_matlab_run('ce3')
+```
+
+When it has finished, `(Get-ChildItem E:\Q1\results\env\ce3_*.mat).Count` is 150. Then run:
+```
+addpath('checks'); add_project_paths; addpath('experiments/p2');
+diary('CE3_output.txt'); env_matlab_run('summaryce3'); diary off
+```
+Send back what it prints.
