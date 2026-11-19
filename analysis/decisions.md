@@ -421,3 +421,9 @@ optimistic.** B1 first repeats A1e with the linear filter given E0's drag coeffi
 - In moderate wind the gust model is not the problem (true gust model / drag oracle 1.00–1.03). Perfect models would add 0–10 % to E1hd.
 - The rest of the gap is the state at the loss, which a passive estimator cannot separate on a straight leg.
 - E1hd is at its practical ceiling. Next: the block-G decision run with E1hd.
+
+## 2026-11-19: RD decision (new seeds, block G): FAIL by the fixed rule
+
+- E1hd is above the best competitor in 2 of 6 cells at W 20 and 5 of 6 at W 50, and not below anywhere.
+- Moderate wind at mid vibration is level (1.04 / 1.06).
+- Hypotheses only (`RD_decision.md`). The next step goes to the user.
