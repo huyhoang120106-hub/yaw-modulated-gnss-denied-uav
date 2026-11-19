@@ -408,3 +408,10 @@ optimistic.** B1 first repeats A1e with the linear filter given E0's drag coeffi
 
 - E1he (more rehearsal data) is level with E1hd everywhere (0.96–1.02) and adds nothing in moderate wind.
 - By RE's fixed rule, the block-G decision flyer stays E1hd.
+
+## 2026-11-19: CE2 (E1hd's ceiling; diagnosis)
+
+- In light wind E1hd is at or near its ceiling.
+- The drag is no longer a limit (the drift correction absorbed it), except light wind at low vibration (8–13 %).
+- What is left is the state at the loss in moderate wind (×1.13–1.36).
+- Next: split it (true gust model / wind only / bias and tilt only) to see what an estimator can reach.
