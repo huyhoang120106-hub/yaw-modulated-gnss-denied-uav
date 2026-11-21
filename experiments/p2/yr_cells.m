@@ -13,7 +13,8 @@ end
 ret = struct('grid', [0 2 4 5 6 8 10 12 15 18 22 26 30 35 40 50 60 70 80 100 120 140], ...   % [s] CHECK: as RT
     'W', [20 50], 'slack', 60, 'yaw', [0 1]);   % [m] CHECK: as G3d; [s] CHECK: as RT; manoeuvres 0 / 1
 t = c3(1);
-conds = c3([]);
+t.ret = ret;
+conds = t([]);
 for ic = 1:numel(cells)
     for im = 1:numel(mains)
         c = t;
@@ -22,7 +23,6 @@ for ic = 1:numel(cells)
         c.model = cells(ic).model;
         c.main = mains(im).name;
         c.bank = mains(im).bank;
-        c.ret = ret;
         conds(end + 1) = c; %#ok<AGROW>
     end
 end
