@@ -531,6 +531,7 @@ if C.mis.on
         end
     end
     C.mis.k_hor = round(opt.mission.horizon/dt);
+    C.mis.relearn = isfield(opt.mission, 'relearn') && ~isempty(opt.mission.relearn) && opt.mission.relearn;
 end
 C.lin.on = C.mis.on && isfield(opt.mission, 'shadow') && isstruct(opt.mission.shadow);
 if C.lin.on
@@ -716,6 +717,8 @@ S.wg = wg;
 S.am = acc0;
 S.av = zeros(2, 1);
 S.diverged = NaN;
+S.kl = C.k_loss;                    % stage MR: the step the current GNSS outage began (Inf while GNSS is back); fixed
+                                    % at k_loss unless the mission re-learns and re-enters (opt.mission.relearn)
 S.n_skip = 0;
 if C.mis.on
     S.mis = struct('s_e', Inf, 't_sw', Inf, 'seg', zeros(0, 5), 'sweep', [], 'stop', '', 'W', NaN, ...
@@ -982,6 +985,14 @@ for k = S.k + 1:k_end
             S.zv = S.xt(3:4) + C.s_gv*C.Ngv(:, k);   % stage G1: GNSS velocity, NED (no filter uses it)
         end
     end
+    if C.mis.on && C.mis.relearn && mod(k, ge) == 0 && k > C.k_loss
+        % stage MR: the vehicle sees its GNSS come back (a fix after the outage) or go again (a fix missing)
+        if ~isempty(zg) && isfinite(S.kl)
+            S.kl = Inf;
+        elseif isempty(zg) && ~isfinite(S.kl)
+            S.kl = k;
+        end
+    end
     if C.adapt_R
         % accelerometer noise + its own short-window variance (unmodelled turbulence drag)
         S.am = C.a_R*S.am + (1 - C.a_R)*acc;
@@ -1060,7 +1071,7 @@ for k = S.k + 1:k_end
                 [S.bank(ib).x, S.bank(ib).P] = wps_ekf_step_aug(S.bank(ib).x, S.bank(ib).P, gyro, acc, mag, zg, ...
                     S.bank(ib).e1.em, obR);
             end
-            S.bank(ib).e1 = e1g_post(S.bank(ib).e1, S.bank(ib).x, acc, S.zv, k, C.k_loss, ge, dt, ...
+            S.bank(ib).e1 = e1g_post(S.bank(ib).e1, S.bank(ib).x, acc, S.zv, k, S.kl, ge, dt, ...
                 C.bank(ib).em.gust_tau);
             if k < C.k_loss && isfield(S.bank(ib).e1.g, 'oracle') && isfield(S.bank(ib).e1.g.oracle, 'gust') && ...
                     S.bank(ib).e1.g.oracle.gust
@@ -1150,19 +1161,19 @@ for k = S.k + 1:k_end
                 % stage RH: rehearsed outages (clones without GNSS) up to the loss; at the loss the gust model of
                 % the best-scoring candidate (completed rehearsals only) is applied from then on
                 S.bank(ib).e1 = reh_step(S.bank(ib).e1, S.bank(ib).x, S.bank(ib).P, C.bank(ib).em, gyro, acc, ...
-                    mag, zg, k, C.k_loss, dt, ge);
-                if k == C.k_loss
+                    mag, zg, k, S.kl, dt, ge);
+                if k == S.kl
                     [S.bank(ib).e1, rlog] = reh_choose(S.bank(ib).e1, C.bank(ib).em, dt);
                     if ib == C.main_bank
                         S.env.reh = rlog;
                     end
                 end
-                if k > C.k_loss
+                if k > S.kl
                     % stage RD: the learned drift curve removed from the position estimate (zero unless E1hd): its
                     % rate on the segment of the rehearsal checkpoints the time since the loss falls in (the last
                     % segment's rate after the last checkpoint)
                     ch = S.bank(ib).e1.g.reh_chk;
-                    sg = min(find((k - C.k_loss)*dt <= ch, 1), numel(ch));
+                    sg = min(find((k - S.kl)*dt <= ch, 1), numel(ch));
                     if isempty(sg)
                         sg = numel(ch);
                     end
@@ -1564,6 +1575,10 @@ for iW = 1:numel(M.W)
         R.S0(iW) = lstar(T0, C, M, M.W(iW));
     end
 end
+if isfield(M, 'relearn') && ~isempty(M.relearn) && M.relearn
+    R.mr = relearn_mission(T0, C, M);   % stage MR: return at once, re-learn in the GNSS zone, re-enter
+    return;
+end
 if isfield(M, 'shadow_only') && M.shadow_only
     return;
 end
@@ -1640,6 +1655,76 @@ for iW = 1:numel(M.W)
             end
         end
     end
+end
+end
+
+function R = relearn_mission(T0, C, M)
+% Stage MR (analysis/staged/env/MR_criteria.md): GNSS lost at an unforeseen point; at its detection the vehicle
+% turns back at once (P2's return: speed reversal over T_rev, minimum jerk; manoeuvre 0 nose held, 1 nose turned by
+% 180 deg) and decelerates to a stop M.relearn_back before the edge it learned (its own estimate at the detection);
+% GNSS regained on crossing the edge (true). For manoeuvre M.cal_man it then re-learns in the GNSS zone with P2's
+% cruise leg (stage C2 S3: back along the course at v for about T_cal / 2, reversed, forward through the stop point
+% at v; the flyer's own blocks run again while GNSS is there, WPN_SIMULATE S.kl) and re-enters; from the entry a
+% straight branch to the horizon (no stop: errors logged, L* per W offline). Per manoeuvre: regained, the regain
+% time, the flyer's largest error before it (1 Hz log), entered, the entry time, the branch (LSTAR output).
+dt = C.dt;
+v = C.mis.v;
+Tr = C.mis.T_ramp;
+Tv = C.mis.T_rev;
+jb = C.main_bank + 1;               % the flyer's row of env.e (row 1: E0)
+Td = advance(T0, C.k_det, 'N2', C);
+t_det = C.k_det*dt;
+r0 = cur_ref(t_det, Td, C);
+pe = nav_xy(Td, C);
+s_h = pe(1) - (v*Tr/2 + M.relearn_back);   % stop point before the edge the vehicle learned (its estimate)
+s_rev = r0(1) + r0(3)*Tv + (-v - r0(3))*Tv/2;
+t_dec = t_det + Tv + (s_rev - (s_h + v*Tr/2))/v;
+t_h0 = t_dec + Tr;
+k_h0 = round(t_h0/dt);
+R = struct('man', {}, 't_det', {}, 'regained', {}, 't_regain', {}, 'emax_ret', {}, 'entered', {}, ...
+    't_entry', {}, 'S', {});
+for y = M.ret_man
+    B = Td;
+    B.mis.seg = [t_det, r0(1), r0(3), -v, Tv];
+    B.mis.t_sw = t_det;
+    if y
+        B.mis.yaw_turn = t_det;     % manoeuvre 1: the nose turns by 180 deg with the reversal
+    end
+    B.mis.seg(end + 1, :) = [t_dec, s_h + v*Tr/2, -v, 0, Tr];
+    B.mis.W = Inf;                  % no violation stop: the errors are logged (env, 1 Hz)
+    B.mis.k_entry = Td.k;
+    B.mis.turned = true;
+    B.mis.stop = 'trial';           % ends at the regain (true position back over the edge) or at k_h0
+    B.mis.result = '';
+    B.mis.k_hor = k_h0;
+    B = advance(B, k_h0, 'N2', C);
+    o = struct('man', y, 't_det', t_det, 'regained', strcmp(B.mis.result, 'regained'), 't_regain', B.k*dt, ...
+        'emax_ret', NaN, 'entered', false, 't_entry', NaN, 'S', []);
+    if ~isempty(B.env.t)
+        e = B.env.e(jb, :);
+        o.emax_ret = max([0, e(B.env.t <= o.t_regain - C.t_loss)]);
+    end
+    if y == M.cal_man && o.regained
+        B.mis.stop = '';
+        B.mis.result = '';
+        B = advance(B, k_h0, 'N2', C);   % to the stop point, in the GNSS zone
+        Tc = M.T_cal;
+        t_B = t_h0 + Tc/2 - Tr;
+        s_B = s_h - v*Tr/2 - v*(t_B - t_h0 - Tr);
+        B.mis.seg(end + 1, :) = [t_h0, s_h, 0, -v, Tr];
+        B.mis.seg(end + 1, :) = [t_B, s_B, -v, v, Tv];
+        B.mis.stop = 'reenter';
+        B.mis.out_seen = false;
+        B = advance(B, k_h0 + round((Tc + Tr + M.reenter_max)/dt), 'N2', C);
+        o.entered = strcmp(B.mis.result, 'entered');
+        B.mis.stop = '';
+        B.mis.result = '';
+        if o.entered
+            o.t_entry = B.k*dt;
+            o.S = lstar(B, C, M, 1e9);   % straight from the entry, every error logged to the horizon
+        end
+    end
+    R(end + 1) = o; %#ok<AGROW>
 end
 end
 

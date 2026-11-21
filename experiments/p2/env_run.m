@@ -109,6 +109,13 @@ for j = part:nparts:size(J, 1)
     if isfield(c, 'horizon') && ~isempty(c.horizon)
         M.horizon = c.horizon;      % smoke runs only (shorter branch after the loss)
     end
+    if isfield(c, 'relearn') && ~isempty(c.relearn)
+        M.relearn = true;           % stage MR: return at once, re-learn in the GNSS zone, re-enter (WPN_SIMULATE)
+        M.T_cal = c.relearn.T_cal;
+        M.ret_man = c.relearn.man;
+        M.cal_man = c.relearn.cal_man;
+        M.relearn_back = c.relearn.back;
+    end
     if isfield(c, 'ret') && ~isempty(c.ret)
         M.return_mode = 'tgrid';    % stage RT: out-and-back trials of the flying filter (WPN_SIMULATE)
         M.ret_grid = c.ret.grid;
