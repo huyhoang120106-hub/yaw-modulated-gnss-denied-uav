@@ -1,0 +1,15 @@
+# Median L* [m] per flyer, cell and W on the new seeds (block G 92501-92550), as printed by rh_summary('decide')
+# (user's MATLAB, 2026-11-19; full print in the RD decision run). Columns: wind, vibration, W, then the flyers.
+wind,vib,W,IAE-R,IAE-R(s),VB,VB(s),E1h,E1hr,E1hd
+light,low,20,93,96,95,96,64,77,98
+light,low,50,178,189,186,183,144,154,274
+moderate,low,20,72,72,73,72,62,72,81
+moderate,low,50,129,129,128,132,103,120,159
+light,mid,20,106,105,108,107,121,118,129
+light,mid,50,201,206,206,206,302,283,300
+moderate,mid,20,70,78,71,77,77,83,80
+moderate,mid,50,128,171,136,140,148,148,173
+light,high,20,98,113,104,106,121,132,137
+light,high,50,194,207,214,211,305,323,339
+moderate,high,20,70,78,71,76,88,84,81
+moderate,high,50,125,151,131,132,175,157,174
