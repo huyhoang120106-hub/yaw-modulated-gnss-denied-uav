@@ -1,0 +1,15 @@
+MR pilot (Octave 8.4, dev seed 92401, light wind, low vibration; t_loss 314.4 s)
+
+E1hd:
+  return, nose held:   back in GNSS 9.4 s after the loss, largest error before it 5.99 m; re-learning leg; re-entered
+                       115.2 s after the loss; at the second loss its rehearsal choice was made again (11 rehearsals, f 0.73)
+  return, nose turned: back 9.1 s after the loss, largest error 7.02 m (return only)
+  first pass L*1 (straight on):  136 / 222 m (W 20 / 50)
+  second pass L*2 (after re-learning): 195 / 384 m
+IAE-R(s):
+  return, nose held: back 9.6 s, largest error 4.54 m; nose turned: back 9.4 s, 4.65 m
+  first pass L*1: 131 / 191 m; second pass L*2: 43 / 250 m
+- The mission runs end to end for both flyers; E1hd's blocks resume in the GNSS zone and choose again at the second loss.
+- Error at the entry about 4.6-4.8 m (the GNSS position error itself: the receiver's slow bias, as in every flight).
+- Run time 851 s (E1hd) / 651 s (IAE-R(s)) per flight on this platform, about x1.3 the straight-only flight.
+- One flight: no reading.

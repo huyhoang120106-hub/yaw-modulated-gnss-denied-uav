@@ -555,3 +555,23 @@ addpath('checks'); add_project_paths; addpath('experiments/p2');
 diary('CE3_output.txt'); env_matlab_run('summaryce3'); diary off
 ```
 Send back what it prints.
+
+## 32. Stage MR (lose GNSS, return at once, re-learn, re-enter; `MR_criteria.md`)
+
+**What it flies:** 1800 flights. Six flyers (E1hd, IAE-R, IAE-R(s), VB, VB(s), E0) × 6 cells × 50 new seeds (92551–92600).
+- About **15–18 h**; plan an overnight run.
+- Resumable.
+
+Inside MATLAB, from the repository root (`E:\Q1`):
+```
+!git pull
+addpath('checks'); add_project_paths; addpath('experiments/p2');
+delete(gcp('nocreate')); parpool('Processes', 8); env_matlab_run('mr')
+```
+
+When it has finished, `(Get-ChildItem E:\Q1\results\env\mr_*.mat).Count` is 1800. Then run:
+```
+addpath('checks'); add_project_paths; addpath('experiments/p2');
+diary('MR_output.txt'); env_matlab_run('summarymr'); diary off
+```
+Send back what it prints.
