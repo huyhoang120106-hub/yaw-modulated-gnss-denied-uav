@@ -111,7 +111,10 @@ for j = part:nparts:size(J, 1)
     end
     if isfield(c, 'relearn') && ~isempty(c.relearn)
         M.relearn = true;           % stage MR: return at once, re-learn in the GNSS zone, re-enter (WPN_SIMULATE)
-        M.T_cal = c.relearn.T_cal;
+        M.relearn_Tmin = c.relearn.Tmin;   % re-learning leg: minimum / maximum time, wind-estimate settling test
+        M.relearn_Tmax = c.relearn.Tmax;
+        M.relearn_lag = c.relearn.lag;
+        M.relearn_tol = c.relearn.tol;
         M.ret_man = c.relearn.man;
         M.cal_man = c.relearn.cal_man;
         M.relearn_back = c.relearn.back;

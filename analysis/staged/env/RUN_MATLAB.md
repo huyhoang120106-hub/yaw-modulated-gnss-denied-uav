@@ -556,7 +556,7 @@ diary('CE3_output.txt'); env_matlab_run('summaryce3'); diary off
 ```
 Send back what it prints.
 
-## 32. Stage MR (lose GNSS, return at once, re-learn, re-enter; `MR_criteria.md`)
+## 32. Stage MR (lose GNSS, return at once, re-learn until enough, re-enter; `MR_criteria.md`, revised version)
 
 **What it flies:** 1800 flights. Six flyers (E1hd, IAE-R, IAE-R(s), VB, VB(s), E0) × 6 cells × 50 new seeds (92551–92600).
 - About **15–18 h**; plan an overnight run.

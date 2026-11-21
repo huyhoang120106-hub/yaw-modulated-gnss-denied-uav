@@ -45,5 +45,6 @@ e.reh_nd = 5;                       % [-] CHECK: stage RD, the last 5 completed 
 e.reh_every_e = 10;                 % [s] CHECK: stage RE, E1he: a rehearsal every 10 s (overlapping)
 e.reh_chk_e = 10:10:60;             % [s] CHECK: stage RE, E1he: checkpoints every 10 s, 60 s long (the W 50 distances)
 e.reh_nd_e = 15;                    % [-] CHECK: stage RE, E1he: the last 15 rehearsals (the same 150 s span as E1hd's 5 x 30 s)
+e.reh_psi_tol = 30*pi/180;          % [rad] CHECK: stage MR, the learned drift correction stops once the heading moved more
 e.acc_nd = p.imu.acc.noise_density; % [m/s^2/sqrt(Hz)] SOURCE: platform accelerometer noise density (datasheet; estimator's nominal)
 end

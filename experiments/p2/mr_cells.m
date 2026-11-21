@@ -9,8 +9,10 @@ mains = struct('name', {'iaer', 'iaert', 'vb', 'vbt', 'e0p', 'e1hd'});
 for i = 1:numel(mains)
     mains(i).bank = {mains(i).name};
 end
-rl = struct('T_cal', 90, 'man', [0 1], 'cal_man', 0, 'back', 25);   % [s] CHECK: re-learning leg; manoeuvres
-                                    % 0 nose held / 1 nose turned (return only); [m] CHECK: stop before the edge
+rl = struct('Tmin', 60, 'Tmax', 180, 'lag', 20, 'tol', 0.3, 'man', [0 1], 'cal_man', 0, 'back', 25);
+                                    % re-learning leg: [s] CHECK minimum / maximum, [s] CHECK settling lag, [m/s] CHECK
+                                    % settling tolerance of the flyer's own wind estimate; manoeuvres 0 nose held /
+                                    % 1 nose turned (return only); [m] CHECK: stop before the edge
 t = c3(1);
 t.relearn = rl;
 conds = t([]);

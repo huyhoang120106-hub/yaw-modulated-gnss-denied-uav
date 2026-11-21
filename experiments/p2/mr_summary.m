@@ -32,6 +32,7 @@ L1 = NaN(nc, ns, nm, 2);
 L2 = NaN(nc, ns, nm, 2);
 SR = NaN(nc, ns, nm, 2, 2);         % safe return: cell, seed, flyer, W, manoeuvre
 EN = NaN(nc, ns, nm);               % entered
+TR = NaN(nc, ns, nm);               % re-learning leg time [s]
 Mi = zeros(1, nm);
 for ic = 1:nc
     c = cells(ic);
@@ -64,6 +65,9 @@ for ic = 1:nc
                 end
                 if mr(y).man == 0
                     EN(ic, is, im) = mr(y).entered;
+                    if isfield(mr(y), 'T_relearn')
+                        TR(ic, is, im) = mr(y).T_relearn;
+                    end
                     if mr(y).entered && ~isempty(mr(y).S)
                         e2 = mr(y).S.env;
                         te = mr(y).t_entry - Z.r.t_loss;
@@ -92,15 +96,16 @@ for ic = 1:nc
     fprintf('\n%s_%s\n', c.wind, c.model);
     for q = 1:2
         fprintf('  W %d m\n', Wv(q));
-        fprintf('    flyer      safe return held / turned | entered | median L*1 | median L*2 | L*2 / L*1 HL [95 %% CI]\n');
+        fprintf('    flyer      safe return held / turned | entered | median T_relearn [s] | median L*1 | median L*2 | L*2 / L*1 HL [95 %% CI]\n');
         md2 = NaN(1, nm);
         for im = 1:nm
             a = L2(ic, :, im, q).';
             b = L1(ic, :, im, q).';
             md2(im) = nmedian(a);
             R = hlr(a, b, Lfloor);
-            fprintf('    %-9s  %.2f / %.2f | %.2f | %5.0f | %5.0f | %.2f [%.2f, %.2f] (%d)\n', names{im}, ...
-                nmean(SR(ic, :, im, q, 1)), nmean(SR(ic, :, im, q, 2)), nmean(EN(ic, :, im)), nmedian(b), md2(im), ...
+            fprintf('    %-9s  %.2f / %.2f | %.2f | %4.0f | %5.0f | %5.0f | %.2f [%.2f, %.2f] (%d)\n', names{im}, ...
+                nmean(SR(ic, :, im, q, 1)), nmean(SR(ic, :, im, q, 2)), nmean(EN(ic, :, im)), nmedian(TR(ic, :, im).'), ...
+                nmedian(b), md2(im), ...
                 R.hl, R.lo, R.hi, R.n);
         end
         [~, ib] = max(md2(1:ncmp));

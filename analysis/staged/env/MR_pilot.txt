@@ -13,3 +13,13 @@ IAE-R(s):
 - Error at the entry about 4.6-4.8 m (the GNSS position error itself: the receiver's slow bias, as in every flight).
 - Run time 851 s (E1hd) / 651 s (IAE-R(s)) per flight on this platform, about x1.3 the straight-only flight.
 - One flight: no reading.
+
+Pilot of the REVISED mission and E1hd (fixes 1-4, MR_criteria.md), same seed:
+E1hd:     return held: back 9.4 s, largest error 5.99 m; turned: back 8.9 s, 8.80 m (correction off after the turn)
+          re-learning leg stopped by the settling test at 61 s; re-entered 156.7 s after the loss
+          at the second loss: 12 rehearsals + 1 real outage in the factor, f 0.77, covariance growth rates vq 0.37/0.54/1.4
+          second pass L*2: 107 / 224 m (W 20 / 50)
+IAE-R(s): return held 9.6 s, 4.54 m; turned 9.4 s, 4.65 m; leg 61 s; second pass L*2: 182 / 371 m
+- The revised mechanics run (real outage kept and used, settling test, heading gate, covariance growth).
+- The re-entry now comes at a different time (leg 61 s instead of 90 s), so the second-pass wind differs from the first
+  pilot; one flight gives no reading (E1hd 195 -> 107 m, IAE-R(s) 43 -> 182 m at W 20 between the two pilots).

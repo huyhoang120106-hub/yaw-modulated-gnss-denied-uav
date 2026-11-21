@@ -634,6 +634,7 @@ if isfield(opt, 'env') && ~isempty(opt.env)
                 'cal', [], 'cal_new', false, 'Uc', zeros(2, 0), 'Pc', zeros(1, 0), 'Ac', zeros(2, 0), ...
                 'un', [NaN; NaN], 'pf', NaN, 'Tg', NaN, 'bs', [0; 0], 'bn', 0, 'bm', NaN(2, 2), 'dnb', [0; 0], ...
                 'rh', [], 'rs', [], 'rn', 0, 'rnext', NaN, 'rlog', [], 'vd', zeros(2, numel(ob.e1.reh_chk)), ...
+                'vq', zeros(1, numel(ob.e1.reh_chk)), 'cum', [0; 0], 'real', [], 'rc', 1, 'psi_loss', NaN, ...
                 'Wt', zeros(2, 0), 'Wtt', zeros(1, 0));   % Wt, Wtt: stage CE3 oracle, truth wind series (never read by a filter)   % rh, rs, rn, rnext, rlog: stage RH rehearsals (REH_STEP)   % bs, bn, bm:
                                     % stage V2 (E1j) block sums, count and the last two block means   % stage DR: em (its drag model) and the calibration data;
                                     % Tg: stage O2 (E1h), the measured gust time constant
@@ -717,6 +718,8 @@ S.wg = wg;
 S.am = acc0;
 S.av = zeros(2, 1);
 S.diverged = NaN;
+S.klp = NaN;                        % stage MR: the step the previous outage began, and the step GNSS came back
+S.kreg = NaN;
 S.kl = C.k_loss;                    % stage MR: the step the current GNSS outage began (Inf while GNSS is back); fixed
                                     % at k_loss unless the mission re-learns and re-enters (opt.mission.relearn)
 S.n_skip = 0;
@@ -988,6 +991,8 @@ for k = S.k + 1:k_end
     if C.mis.on && C.mis.relearn && mod(k, ge) == 0 && k > C.k_loss
         % stage MR: the vehicle sees its GNSS come back (a fix after the outage) or go again (a fix missing)
         if ~isempty(zg) && isfinite(S.kl)
+            S.klp = S.kl;
+            S.kreg = k;
             S.kl = Inf;
         elseif isempty(zg) && ~isfinite(S.kl)
             S.kl = k;
@@ -1040,6 +1045,20 @@ for k = S.k + 1:k_end
         end
         ob = C.bank(ib).o;
         if C.bank(ib).e1
+            if C.mis.on && C.mis.relearn && k == S.kreg && ~isempty(zg) && isfield(S.bank(ib).e1.g, 'reh_on') && ...
+                    S.bank(ib).e1.g.reh_on
+                % stage MR: the real outage just ended; its drift (estimate before this fix minus the fix, plus the
+                % correction applied during it) is kept as a test of the learned drift (REH_DRIFT)
+                Er = S.bank(ib).e1;
+                rr = struct('tau', (k - S.klp)*dt, 't_start', S.klp*dt, 'v', S.bank(ib).x(1:2) - zg + Er.cum, 'c', Er.rc);
+                if isempty(Er.real)
+                    Er.real = rr;
+                else
+                    Er.real(end + 1) = rr;
+                end
+                Er.cum = [0; 0];
+                S.bank(ib).e1 = Er;
+            end
             % stage E1a: E1g (requirement 5 before the step, block 2 after it; drag scale as kdall)
             [S.bank(ib).e1, obR, blkR] = e1g_pre(S.bank(ib).e1, acc);
             if isfield(S.bank(ib).e1.g, 'oracle') && S.bank(ib).e1.g.oracle.noise
@@ -1163,6 +1182,7 @@ for k = S.k + 1:k_end
                 S.bank(ib).e1 = reh_step(S.bank(ib).e1, S.bank(ib).x, S.bank(ib).P, C.bank(ib).em, gyro, acc, ...
                     mag, zg, k, S.kl, dt, ge);
                 if k == S.kl
+                    S.bank(ib).e1.psi_loss = S.bank(ib).x(7);   % stage MR: the heading the learned drift belongs to
                     [S.bank(ib).e1, rlog] = reh_choose(S.bank(ib).e1, C.bank(ib).em, dt);
                     if ib == C.main_bank
                         S.env.reh = rlog;
@@ -1172,12 +1192,22 @@ for k = S.k + 1:k_end
                     % stage RD: the learned drift curve removed from the position estimate (zero unless E1hd): its
                     % rate on the segment of the rehearsal checkpoints the time since the loss falls in (the last
                     % segment's rate after the last checkpoint)
-                    ch = S.bank(ib).e1.g.reh_chk;
-                    sg = min(find((k - S.kl)*dt <= ch, 1), numel(ch));
-                    if isempty(sg)
-                        sg = numel(ch);
+                    % stage MR: off once the heading has moved more than reh_psi_tol from the loss (a turn or the nose-
+                    % turned return: the drift learned on the old heading no longer applies); the position covariance
+                    % grows with the rehearsals' spread about the learned curve (vq)
+                    Ec = S.bank(ib).e1;
+                    if isfinite(Ec.psi_loss) && abs(wrap_pi(S.bank(ib).x(7) - Ec.psi_loss)) <= Ec.g.reh_psi_tol
+                        ch = Ec.g.reh_chk;
+                        sg = min(find((k - S.kl)*dt <= ch, 1), numel(ch));
+                        if isempty(sg)
+                            sg = numel(ch);
+                        end
+                        dx = Ec.vd(:, sg)*dt;
+                        S.bank(ib).x(1:2) = S.bank(ib).x(1:2) - dx;
+                        S.bank(ib).P(1:2, 1:2) = S.bank(ib).P(1:2, 1:2) + max(Ec.vq(sg), 0)*dt*eye(2);
+                        Ec.cum = Ec.cum + dx;
+                        S.bank(ib).e1 = Ec;
                     end
-                    S.bank(ib).x(1:2) = S.bank(ib).x(1:2) - S.bank(ib).e1.vd(:, sg)*dt;
                 end
             end
             if k == C.k_loss && isfield(S.bank(ib).e1.g, 'oracle') && S.bank(ib).e1.g.oracle.wind
@@ -1682,7 +1712,7 @@ t_dec = t_det + Tv + (s_rev - (s_h + v*Tr/2))/v;
 t_h0 = t_dec + Tr;
 k_h0 = round(t_h0/dt);
 R = struct('man', {}, 't_det', {}, 'regained', {}, 't_regain', {}, 'emax_ret', {}, 'entered', {}, ...
-    't_entry', {}, 'S', {});
+    't_entry', {}, 'T_relearn', {}, 'S', {});
 for y = M.ret_man
     B = Td;
     B.mis.seg = [t_det, r0(1), r0(3), -v, Tv];
@@ -1699,7 +1729,7 @@ for y = M.ret_man
     B.mis.k_hor = k_h0;
     B = advance(B, k_h0, 'N2', C);
     o = struct('man', y, 't_det', t_det, 'regained', strcmp(B.mis.result, 'regained'), 't_regain', B.k*dt, ...
-        'emax_ret', NaN, 'entered', false, 't_entry', NaN, 'S', []);
+        'emax_ret', NaN, 'entered', false, 't_entry', NaN, 'T_relearn', NaN, 'S', []);
     if ~isempty(B.env.t)
         e = B.env.e(jb, :);
         o.emax_ret = max([0, e(B.env.t <= o.t_regain - C.t_loss)]);
@@ -1708,14 +1738,31 @@ for y = M.ret_man
         B.mis.stop = '';
         B.mis.result = '';
         B = advance(B, k_h0, 'N2', C);   % to the stop point, in the GNSS zone
-        Tc = M.T_cal;
-        t_B = t_h0 + Tc/2 - Tr;
-        s_B = s_h - v*Tr/2 - v*(t_B - t_h0 - Tr);
+        % re-learning leg (revised: "until it has estimated enough"): back along the course at v while the flyer's own
+        % wind estimate (static + gust) still moves by more than relearn_tol over relearn_lag s, between relearn_Tmin
+        % and relearn_Tmax; then reversed (T_rev) and forward through the stop point into the zone
         B.mis.seg(end + 1, :) = [t_h0, s_h, 0, -v, Tr];
-        B.mis.seg(end + 1, :) = [t_B, s_B, -v, v, Tv];
+        kk = k_h0;
+        wh = zeros(2, 0);
+        n1 = round(1/dt);
+        while true
+            kk = kk + n1;
+            B = advance(B, kk, 'N2', C);
+            xf = B.bank(C.main_bank).x;
+            wh(:, end + 1) = xf(13:14) + xf(15:16); %#ok<AGROW>
+            el = kk*dt - t_h0;
+            if el >= M.relearn_Tmax || (el >= M.relearn_Tmin && size(wh, 2) > M.relearn_lag && ...
+                    norm(wh(:, end) - wh(:, end - M.relearn_lag)) < M.relearn_tol)
+                break;
+            end
+        end
+        t_c = kk*dt;
+        o.T_relearn = t_c - t_h0;
+        rc = cur_ref(t_c, B, C);
+        B.mis.seg(end + 1, :) = [t_c, rc(1), rc(3), v, Tv];
         B.mis.stop = 'reenter';
         B.mis.out_seen = false;
-        B = advance(B, k_h0 + round((Tc + Tr + M.reenter_max)/dt), 'N2', C);
+        B = advance(B, kk + round((2*(t_c - t_h0) + Tv + M.reenter_max)/dt), 'N2', C);
         o.entered = strcmp(B.mis.result, 'entered');
         B.mis.stop = '';
         B.mis.result = '';
@@ -2726,13 +2773,17 @@ end
 lg = struct('choice', c, 'rn', E.rn, 'score', E.rs/max(E.rn, 1), 'cands', L, 'rlog', E.rlog, 'vd', zeros(2, 3), ...
     'dcurve', zeros(2, 4), 'shrink', NaN, 'nd', 0);
 if isfield(E.g, 'reh_drift') && E.g.reh_drift
-    [E.vd, lg.dcurve, lg.shrink, lg.nd] = reh_drift(E.rlog, c, E.g);
+    [E.vd, lg.dcurve, lg.shrink, lg.nd, E.vq] = reh_drift(E.rlog, c, E.g, E.real);
     lg.vd = E.vd;
+    lg.vq = E.vq;
+    lg.n_real = numel(E.real);
 end
 E.rh = [];
+E.rc = c;
+E.cum = [0; 0];
 end
 
-function [vd, D, f, n] = reh_drift(rl, c, g)
+function [vd, D, f, n, vq] = reh_drift(rl, c, g, real)
 % Stage RD (analysis/staged/env/RD_criteria.md, revised after the pilot): the systematic drift learned in the
 %   rehearsals, as a CURVE. Each completed rehearsal gives the chosen candidate c's error vectors (clone - GNSS fix,
 %   NED) at the checkpoints g.reh_chk (0 at its start). The mean curve D over the last g.reh_nd rehearsals is
@@ -2741,7 +2792,16 @@ function [vd, D, f, n] = reh_drift(rl, c, g)
 %   one; no GNSS in any of them), f = sum_i <v_i, m_i> / sum_i |m_i|^2 over all points, clipped to [0, 1]
 %   (the least-squares weight with which earlier rehearsals predicted the next one); f = 0 with fewer than 3
 %   rehearsals. Output: D (2 x (1 + checkpoints), f-scaled, from 0) and vd, its rate on each checkpoint segment.
+%   Stage MR: real (optional) = the real outages so far (time since its start tau, start time, drift without the
+%   correction v, the candidate flown c); each is one more predicted sample in f, by the mean curve (of its own
+%   candidate) of the rehearsals that ended before it began, at its tau (the curve continued at its last rate), with
+%   the weight of one rehearsal (numel(reh_chk) points). vq: the rate per segment of the growth of f^2 x the
+%   rehearsals' variance about D (per axis), for the position covariance.
+if nargin < 4
+    real = [];
+end
 nk = numel(g.reh_chk);
+vq = zeros(1, nk);
 vd = zeros(2, nk);
 D = zeros(2, nk + 1);
 f = 0;
@@ -2754,6 +2814,7 @@ for i = 1:n
     V(:, 2:end, i) = squeeze(rl(i).ev(c, :, :));
 end
 T = g.reh_chk(end);
+tc = [0, g.reh_chk];
 t0 = [rl.t0];
 num = 0;
 den = 0;
@@ -2767,13 +2828,38 @@ for i = 2:n
     num = num + sum(sum(V(:, :, i).*m));
     den = den + sum(sum(m.^2));
 end
+for r = 1:numel(real)
+    J = find(t0 + T <= real(r).t_start + 1e-9);
+    if isempty(J) || real(r).tau <= 0
+        continue;
+    end
+    J = J(max(1, numel(J) - g.reh_nd + 1):end);
+    Vr = zeros(2, nk + 1, numel(J));
+    for i = 1:numel(J)
+        Vr(:, 2:end, i) = squeeze(rl(J(i)).ev(real(r).c, :, :));
+    end
+    m = mean(Vr, 3);
+    if real(r).tau <= T
+        mt = [interp1(tc, m(1, :), real(r).tau); interp1(tc, m(2, :), real(r).tau)];
+    else
+        mt = m(:, end) + (m(:, end) - m(:, end - 1))/(tc(end) - tc(end - 1))*(real(r).tau - T);
+    end
+    num = num + nk*(real(r).v.'*mt);
+    den = den + nk*(mt.'*mt);
+end
 if den > 0
     f = min(max(num/den, 0), 1);
 end
 u = max(1, n - g.reh_nd + 1):n;
 D = f*mean(V(:, :, u), 3);
-tc = [0, g.reh_chk];
 vd = diff(D, 1, 2)./repmat(diff(tc), 2, 1);
+if numel(u) >= 2
+    s2 = zeros(1, nk + 1);
+    for j = 2:nk + 1
+        s2(j) = f^2*mean(var(squeeze(V(:, j, u)), 0, 2));   % per-axis variance about the mean curve
+    end
+    vq = diff(s2)./diff(tc);
+end
 end
 
 function a = akf_snap(A)
