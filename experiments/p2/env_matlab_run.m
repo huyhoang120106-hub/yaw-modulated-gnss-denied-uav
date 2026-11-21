@@ -4,7 +4,7 @@ function env_matlab_run(stage, part, nparts)
 %   -> ENV1 (dev envelope, 2350 flights) -> ENV1 summary. A stage starts only after the previous
 %   gate PASSED (CHECK_ENV0A / CHECK_ENV0B error on FAIL and stop the run).
 %   stage  'env0a' | 'env0b' | 'env1' | 'summary' | 'all' (all four in order) | 'env1b' | 'summary1b'
-%          | 'env1c' | 'summary1c' | 'env1d' | 'summary1d' | 'g1' | 'summaryg1' | 'e1a' | 'summarye1a' | 'g3' | 'summaryg3' | 'g1c' | 'summaryg1c' | 'dr' | 'summarydr' | 'g3b' | 'summaryg3b' | 'g3c' | 'summaryg3c' | 'g3d' | 'summaryg3d' | 'o2' | 'summaryo2' | 'o4' | 'summaryo4' | 'oh' | 'summaryoh' | 'v3' | 'summaryv3' | 'ohr' | 'summaryohr' | 'g3f' | 'summaryg3f' | 'sc' | 'summarysc' | 'g3e' | 'summaryg3e' | 'rt' | 'summaryrt' | 'ce' | 'summaryce' | 'ab' | 'summaryab' | 'rh' | 'summaryrh' | 'rhg' | 'summaryrhg' | 'rd' | 'summaryrd' | 're' | 'summaryre' | 'ce2' | 'summaryce2' | 'ce3' | 'summaryce3'
+%          | 'env1c' | 'summary1c' | 'env1d' | 'summary1d' | 'g1' | 'summaryg1' | 'e1a' | 'summarye1a' | 'g3' | 'summaryg3' | 'g1c' | 'summaryg1c' | 'dr' | 'summarydr' | 'g3b' | 'summaryg3b' | 'g3c' | 'summaryg3c' | 'g3d' | 'summaryg3d' | 'o2' | 'summaryo2' | 'o4' | 'summaryo4' | 'oh' | 'summaryoh' | 'v3' | 'summaryv3' | 'ohr' | 'summaryohr' | 'g3f' | 'summaryg3f' | 'sc' | 'summarysc' | 'g3e' | 'summaryg3e' | 'rt' | 'summaryrt' | 'ce' | 'summaryce' | 'ab' | 'summaryab' | 'rh' | 'summaryrh' | 'rhg' | 'summaryrhg' | 'rd' | 'summaryrd' | 're' | 'summaryre' | 'ce2' | 'summaryce2' | 'ce3' | 'summaryce3' | 'yr' | 'summaryyr'
 %   part, nparts (optional): run only worker part of nparts of each flight stage, for several MATLAB
 %     sessions side by side (start one per core: env_matlab_run('env1', p, N), p = 1..N; then
 %     env_matlab_run('summary') in one session). Without them: parfor over the local pool when the
@@ -142,6 +142,10 @@ switch stage
         flights(@ce3_jobs, manual, part, nparts);     % stage CE3 (analysis/staged/env/CE3_criteria.md); summary: 'summaryce3'
     case 'summaryce3'
         ce3_summary();
+    case 'yr'
+        flights(@yr_jobs, manual, part, nparts);      % stage YR (analysis/staged/env/YR_criteria.md); summary: 'summaryyr'
+    case 'summaryyr'
+        yr_summary();
     case 'rhg'
         flights(@rhg_jobs, manual, part, nparts);     % stage RH decision, new seeds; summary: 'summaryrhg'
     case 'summaryrhg'

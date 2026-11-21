@@ -114,6 +114,9 @@ for j = part:nparts:size(J, 1)
         M.ret_grid = c.ret.grid;
         M.ret_W = c.ret.W;
         M.ret_slack = c.ret.slack;
+        if isfield(c.ret, 'yaw')
+            M.ret_yaw = c.ret.yaw;  % stage YR: return manoeuvres (0 nose held, 1 nose turned by 180 deg)
+        end
     end
     for mpart = regexp(c.model, '\+', 'split')   % stage G1c: '+' combines models (e.g. 'sh08+vp085')
         mp = mpart{1};

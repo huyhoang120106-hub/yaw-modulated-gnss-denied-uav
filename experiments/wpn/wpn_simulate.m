@@ -720,7 +720,8 @@ S.n_skip = 0;
 if C.mis.on
     S.mis = struct('s_e', Inf, 't_sw', Inf, 'seg', zeros(0, 5), 'sweep', [], 'stop', '', 'W', NaN, ...
         'k_entry', NaN, 'k_hor', Inf, 'turn_d', Inf, 'turned', false, 'out_seen', false, 'result', '', ...
-        'L', NaN, 't_viol', NaN, 'L_lin', NaN, 'turn_t', Inf);   % turn_t: stage RT, turn at this time [s]
+        'L', NaN, 't_viol', NaN, 'L_lin', NaN, 'turn_t', Inf, 'turn_yaw', false, 'yaw_turn', []);   % turn_t: stage RT,
+                                    % turn at this time [s]; turn_yaw / yaw_turn: stage YR, the turn also yaws the nose by 180 deg
 end
 if C.lin.on
     S.lin = struct('on', false);
@@ -1704,33 +1705,54 @@ if strcmp(M.return_mode, 'tgrid')
     % stage RT (analysis/staged/env/RT_criteria.md): out-and-back trials, the turn at a time tau after the
     % loss on the grid M.ret_grid, per corridor width M.ret_W, stopped at the first failure; rows
     % [W, tau, ok, censored]
-    tr = zeros(0, 4);
-    for W2 = M.ret_W
-        for tau = M.ret_grid
-            [ok, ce] = ttrial(E, C, W2, tau, M);
-            tr(end + 1, :) = [W2, tau, ok, ce]; %#ok<AGROW>
-            if ~ok
-                break;
+    if isfield(M, 'ret_yaw') && ~isempty(M.ret_yaw)
+        % stage YR: per manoeuvre (0 nose held, flown backwards; 1 nose turned by 180 deg); rows
+        % [W, yaw, tau, ok, censored, |true heading change at the trial's end| rad]
+        tr = zeros(0, 6);
+        for yw = M.ret_yaw
+            for W2 = M.ret_W
+                for tau = M.ret_grid
+                    [ok, ce, dp] = ttrial(E, C, W2, tau, M, yw);
+                    tr(end + 1, :) = [W2, yw, tau, ok, ce, dp]; %#ok<AGROW>
+                    if ~ok
+                        break;
+                    end
+                end
+            end
+        end
+    else
+        tr = zeros(0, 4);
+        for W2 = M.ret_W
+            for tau = M.ret_grid
+                [ok, ce] = ttrial(E, C, W2, tau, M);
+                tr(end + 1, :) = [W2, tau, ok, ce]; %#ok<AGROW>
+                if ~ok
+                    break;
+                end
             end
         end
     end
 end
 o.trials = tr;
-o.Lr_cens = any(tr(:, end) == 1);
+o.Lr_cens = any(tr(:, min(size(tr, 2), 5)) == 1);
 end
 
-function [ok, ce] = ttrial(E, C, W, tau, M)
+function [ok, ce, dpsi] = ttrial(E, C, W, tau, M, yaw)
 % Stage RT: out-and-back from the entry E, the turn at time tau after E (the flying filter's own decision
 % time; the branch equals the straight branch up to the turn); ok if the true position is back in the GNSS
 % zone before the flying filter's error exceeds W/2 in the denied zone (1 Hz) and within the trial horizon
 % 2 tau + 2 T_rev + M.ret_slack (not back by then: a failure, 'censored').
 B = mis_branch(E, C, W, Inf);
 B.mis.turn_t = E.k*C.dt + tau;
+if nargin >= 6 && yaw
+    B.mis.turn_yaw = true;          % stage YR: the turn also yaws the nose by 180 deg
+end
 B.mis.stop = 'trial';
 B.mis.k_hor = E.k + round((2*tau + 2*C.mis.T_rev + M.ret_slack)/C.dt);
 B = advance(B, B.mis.k_hor, 'N2', C);
 ok = strcmp(B.mis.result, 'regained');
 ce = strcmp(B.mis.result, 'censored');
+dpsi = abs(wrap_pi(B.xt(7) - C.psi0));   % stage YR check: true heading change at the trial's end [rad]
 end
 
 function o = lstar_none()
@@ -1754,6 +1776,8 @@ B.mis.k_entry = E.k;
 B.mis.k_hor = E.k + C.mis.k_hor;
 B.mis.turn_d = d;
 B.mis.turn_t = Inf;
+B.mis.turn_yaw = false;
+B.mis.yaw_turn = [];
 B.mis.turned = false;
 B.mis.result = '';
 B.mis.L = NaN;
@@ -1793,6 +1817,9 @@ switch M.stop
         if ~M.turned && ((isfinite(M.turn_d) && S.xt(1) - M.s_e >= M.turn_d) || t1 >= M.turn_t)
             r = cur_ref(t1, S, C);
             M.seg(end + 1, :) = [t1, r(1), r(3), -C.mis.v, C.mis.T_rev];
+            if M.turn_yaw
+                M.yaw_turn = t1;    % stage YR: the heading reference turns by 180 deg over the same T_rev
+            end
             M.t_sw = min(M.t_sw, t1);
             M.turned = true;
         end
@@ -1878,6 +1905,12 @@ ref(1) = s;
 ref(3) = sd;
 ref(5) = sdd;
 ref(7) = C.psi0;
+if isfield(M, 'yaw_turn') && ~isempty(M.yaw_turn) && t >= M.yaw_turn
+    % stage YR: nose turned by 180 deg with the speed reversal (minimum jerk over T_rev), then held
+    x = min((t - M.yaw_turn)/C.mis.T_rev, 1);
+    ref(7) = wrap_pi(C.psi0 + pi*(10*x^3 - 15*x^4 + 6*x^5));
+    ref(8) = pi/C.mis.T_rev*(30*x^2 - 60*x^3 + 30*x^4)*(x < 1);
+end
 if ~isempty(M.sweep) && t >= M.sweep(1) && t < M.sweep(2)
     [ref(7), ref(8)] = yaw_ref(t - M.sweep(1), C);
 end
