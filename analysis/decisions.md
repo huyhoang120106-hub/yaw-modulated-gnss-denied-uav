@@ -427,3 +427,11 @@ optimistic.** B1 first repeats A1e with the linear filter given E0's drag coeffi
 - E1hd is above the best competitor in 2 of 6 cells at W 20 and 5 of 6 at W 50, and not below anywhere.
 - Moderate wind at mid vibration is level (1.04 / 1.06).
 - Hypotheses only (`RD_decision.md`). The next step goes to the user.
+
+## 2026-11-22: MR (lose GNSS, return, re-learn, re-enter; development)
+
+- Return: nose held is as good as or better than nose turned for every flyer. Turning hurts IAE-R(s) most.
+- Re-learning settles in 68–105 s for every adaptive flyer. E0 hits the 180 s cap at mid and high vibration.
+- The second pass is about as long as the first (L*₂ / L*₁ ≈ 1): the return restores safety, not range.
+- Second pass: E1hd has the largest median everywhere and is above the best competitor in 6 of 12 (cell, W), below nowhere. Moderate wind at mid vibration is level. E1hd / E0 ×1.6–7.4.
+- Next (waits for the user): nose held; the return rule and safety map for the second pass; then a decision on fresh seeds.
