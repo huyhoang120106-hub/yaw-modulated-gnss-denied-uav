@@ -726,8 +726,10 @@ S.n_skip = 0;
 if C.mis.on
     S.mis = struct('s_e', Inf, 't_sw', Inf, 'seg', zeros(0, 5), 'sweep', [], 'stop', '', 'W', NaN, ...
         'k_entry', NaN, 'k_hor', Inf, 'turn_d', Inf, 'turned', false, 'out_seen', false, 'result', '', ...
-        'L', NaN, 't_viol', NaN, 'L_lin', NaN, 'turn_t', Inf, 'turn_yaw', false, 'yaw_turn', []);   % turn_t: stage RT,
-                                    % turn at this time [s]; turn_yaw / yaw_turn: stage YR, the turn also yaws the nose by 180 deg
+        'L', NaN, 't_viol', NaN, 'L_lin', NaN, 'turn_t', Inf, 'turn_yaw', false, 'yaw_turn', [], 'f8', [], 'rh_hold', []);   % turn_t: stage RT,
+                                    % turn at this time [s]; turn_yaw / yaw_turn: stage YR, the turn also yaws the nose by 180 deg;
+                                    % f8 / rh_hold: stage M8, figure-eight re-learning [t8, T8, s_c, A, n] and the window
+                                    % [t_a, t_b] in which no rehearsal starts
 end
 if C.lin.on
     S.lin = struct('on', false);
@@ -1179,8 +1181,10 @@ for k = S.k + 1:k_end
             if isfield(S.bank(ib).e1.g, 'reh_on') && S.bank(ib).e1.g.reh_on
                 % stage RH: rehearsed outages (clones without GNSS) up to the loss; at the loss the gust model of
                 % the best-scoring candidate (completed rehearsals only) is applied from then on
+                hold = C.mis.on && ~isempty(S.mis.rh_hold) && k*dt >= S.mis.rh_hold(1) && k*dt < S.mis.rh_hold(2);
+                                    % stage M8: no rehearsal starts during the figure-eight re-learning (its plan)
                 S.bank(ib).e1 = reh_step(S.bank(ib).e1, S.bank(ib).x, S.bank(ib).P, C.bank(ib).em, gyro, acc, ...
-                    mag, zg, k, S.kl, dt, ge);
+                    mag, zg, k, S.kl, dt, ge, hold);
                 if k == S.kl
                     S.bank(ib).e1.psi_loss = S.bank(ib).x(7);   % stage MR: the heading the learned drift belongs to
                     [S.bank(ib).e1, rlog] = reh_choose(S.bank(ib).e1, C.bank(ib).em, dt);
@@ -1712,7 +1716,7 @@ t_dec = t_det + Tv + (s_rev - (s_h + v*Tr/2))/v;
 t_h0 = t_dec + Tr;
 k_h0 = round(t_h0/dt);
 R = struct('man', {}, 't_det', {}, 'regained', {}, 't_regain', {}, 'emax_ret', {}, 'entered', {}, ...
-    't_entry', {}, 'T_relearn', {}, 'S', {});
+    't_entry', {}, 'T_relearn', {}, 'S', {}, 'leg', {}, 'err', {});
 for y = M.ret_man
     B = Td;
     B.mis.seg = [t_det, r0(1), r0(3), -v, Tv];
@@ -1729,22 +1733,50 @@ for y = M.ret_man
     B.mis.k_hor = k_h0;
     B = advance(B, k_h0, 'N2', C);
     o = struct('man', y, 't_det', t_det, 'regained', strcmp(B.mis.result, 'regained'), 't_regain', B.k*dt, ...
-        'emax_ret', NaN, 'entered', false, 't_entry', NaN, 'T_relearn', NaN, 'S', []);
+        'emax_ret', NaN, 'entered', false, 't_entry', NaN, 'T_relearn', NaN, 'S', [], 'leg', '', 'err', []);
     if ~isempty(B.env.t)
         e = B.env.e(jb, :);
         o.emax_ret = max([0, e(B.env.t <= o.t_regain - C.t_loss)]);
+    end
+    legs = {'cruise'};
+    if isfield(M, 'relearn_legs') && ~isempty(M.relearn_legs)
+        legs = M.relearn_legs;      % stage M8: the re-learning legs flown from the same regain state
     end
     if y == M.cal_man && o.regained
         B.mis.stop = '';
         B.mis.result = '';
         B = advance(B, k_h0, 'N2', C);   % to the stop point, in the GNSS zone
-        % re-learning leg (revised: "until it has estimated enough"): back along the course at v while the flyer's own
-        % wind estimate (static + gust) still moves by more than relearn_tol over relearn_lag s, between relearn_Tmin
-        % and relearn_Tmax; then reversed (T_rev) and forward through the stop point into the zone
+        for il = 1:numel(legs)
+            q = o;
+            q.leg = legs{il};
+            [q.entered, q.t_entry, q.T_relearn, q.S, q.err] = relearn_leg(B, C, M, legs{il}, t_h0, k_h0, s_h);
+            R(end + 1) = q; %#ok<AGROW>
+        end
+        continue;
+    end
+    R(end + 1) = o; %#ok<AGROW>
+end
+end
+
+function [entered, t_entry, T_rl, Sb, err] = relearn_leg(B, C, M, leg, t_h0, k_h0, s_h)
+% One re-learning leg from the stop point (B at k_h0, at rest at s_h, GNSS back), then the re-entry and the second
+% pass. 'cruise' (stage MR): back along the course at v while the flyer's own wind estimate (static + gust) still
+% moves by more than relearn_tol over relearn_lag s, between relearn_Tmin and relearn_Tmax; then reversed (T_rev)
+% and forward through the stop point into the zone. 'f8' (stage M8): loops of the pre-loss figure-eight (C.qb.traj:
+% half width, loop time; heading held) on the stop point, mirrored away from the edge, until the loop-end wind
+% estimate moves by less than relearn_tol from the previous loop end (at least relearn_Tmin, at most relearn_Tmax);
+% then from rest at the stop point up to v (T_ramp) into the zone; no rehearsal starts from the figure-eight's
+% start to the end of that speed-up. err: the flyer's errors at the entry (truth for the log only, ENTRY_ERR).
+dt = C.dt;
+v = C.mis.v;
+Tr = C.mis.T_ramp;
+Tv = C.mis.T_rev;
+n1 = round(1/dt);
+switch leg
+    case 'cruise'
         B.mis.seg(end + 1, :) = [t_h0, s_h, 0, -v, Tr];
         kk = k_h0;
         wh = zeros(2, 0);
-        n1 = round(1/dt);
         while true
             kk = kk + n1;
             B = advance(B, kk, 'N2', C);
@@ -1757,21 +1789,53 @@ for y = M.ret_man
             end
         end
         t_c = kk*dt;
-        o.T_relearn = t_c - t_h0;
         rc = cur_ref(t_c, B, C);
         B.mis.seg(end + 1, :) = [t_c, rc(1), rc(3), v, Tv];
-        B.mis.stop = 'reenter';
-        B.mis.out_seen = false;
-        B = advance(B, kk + round((2*(t_c - t_h0) + Tv + M.reenter_max)/dt), 'N2', C);
-        o.entered = strcmp(B.mis.result, 'entered');
-        B.mis.stop = '';
-        B.mis.result = '';
-        if o.entered
-            o.t_entry = B.k*dt;
-            o.S = lstar(B, C, M, 1e9);   % straight from the entry, every error logged to the horizon
+        k_max = kk + round((2*(t_c - t_h0) + Tv + M.reenter_max)/dt);
+    case 'f8'
+        tr = C.qb.traj;
+        T8 = tr.t_stop - tr.t_start;
+        B.mis.f8 = [t_h0, T8, s_h, tr.amp, Inf];
+        B.mis.rh_hold = [t_h0, Inf];
+        kk = k_h0;
+        wl = zeros(2, 0);
+        nl = 0;
+        while true
+            nl = nl + 1;
+            kk = k_h0 + round(nl*T8/dt);
+            B = advance(B, kk, 'N2', C);
+            xf = B.bank(C.main_bank).x;
+            wl(:, end + 1) = xf(13:14) + xf(15:16); %#ok<AGROW>
+            el = nl*T8;
+            if el + T8 > M.relearn_Tmax || (el >= M.relearn_Tmin && nl >= 2 && ...
+                    norm(wl(:, end) - wl(:, end - 1)) < M.relearn_tol)
+                break;
+            end
         end
+        t_c = t_h0 + nl*T8;
+        B.mis.f8(5) = nl;
+        B.mis.rh_hold(2) = t_c + Tr;
+        B.mis.seg(end + 1, :) = [t_c, s_h, 0, v, Tr];
+        k_max = kk + round((Tr + M.relearn_back/v + M.reenter_max)/dt);
+end
+T_rl = t_c - t_h0;
+B.mis.stop = 'reenter';
+B.mis.out_seen = false;
+B = advance(B, k_max, 'N2', C);
+entered = strcmp(B.mis.result, 'entered');
+B.mis.stop = '';
+B.mis.result = '';
+t_entry = NaN;
+Sb = [];
+err = [];
+if entered
+    t_entry = B.k*dt;
+    Bf = B;
+    if C.main_bank > 0
+        Bf.x = B.bank(C.main_bank).x;   % the flyer's own state
     end
-    R(end + 1) = o; %#ok<AGROW>
+    err = entry_err(Bf, C);
+    Sb = lstar(B, C, M, 1e9);       % straight from the entry, every error logged to the horizon
 end
 end
 
@@ -2045,6 +2109,21 @@ if isfield(M, 'yaw_turn') && ~isempty(M.yaw_turn) && t >= M.yaw_turn
 end
 if ~isempty(M.sweep) && t >= M.sweep(1) && t < M.sweep(2)
     [ref(7), ref(8)] = yaw_ref(t - M.sweep(1), C);
+end
+if isfield(M, 'f8') && ~isempty(M.f8) && t >= M.f8(1) && t < M.f8(1) + M.f8(2)*M.f8(5)
+    % stage M8: n loops of the pre-loss figure-eight (P2D_REFERENCE's Gerono lemniscate, half width A, loop time T8,
+    % rest to rest), centred on the stop point s_c and mirrored to the side away from the edge; heading psi0 held
+    T8 = M.f8(2);
+    A = M.f8(4);
+    u = mod(t - M.f8(1), T8)/T8;
+    phi = 2*pi*u - sin(2*pi*u);
+    dphi = 2*pi*(1 - cos(2*pi*u))/T8;
+    ddphi = (2*pi)^2*sin(2*pi*u)/T8^2;
+    ref(1:2) = [M.f8(3); 0] + A*[-sin(phi); sin(2*phi)/2];
+    ref(3:4) = A*[-cos(phi); cos(2*phi)]*dphi;
+    ref(5:6) = A*([sin(phi); -2*sin(2*phi)]*dphi^2 + [-cos(phi); cos(2*phi)]*ddphi);
+    ref(7) = C.psi0;
+    ref(8) = 0;
 end
 end
 
@@ -2598,7 +2677,7 @@ switch name
 end
 end
 
-function E = reh_step(E, x, P, emn, gyro, acc, mag, zg, k, k_loss, dt, ge)
+function E = reh_step(E, x, P, emn, gyro, acc, mag, zg, k, k_loss, dt, ge, hold)
 % Stage RH (analysis/staged/env/RH_criteria.md): rehearsed GNSS outages of an E1h member in the GNSS phase.
 %   Every g.reh_every s from g.reh_t0 on (at a GNSS fix step), the member's state (x, P after this step) and its
 %   filter state E are copied once per candidate gust model (REH_CANDS): every clone starts from the SAME state;
@@ -2608,8 +2687,12 @@ function E = reh_step(E, x, P, emn, gyro, acc, mag, zg, k, k_loss, dt, ge)
 %   the GNSS fix (the measurement, never the truth): score log(max(|p_clone - z_gnss|, g.reh_efloor)). Only a
 %   rehearsal whose last checkpoint is reached before the loss is counted (rs: per candidate, the sum of its
 %   mean checkpoint score; rn: the number of rehearsals); one still running at the loss is discarded. Nothing
-%   here changes x, P or the member's own filter state.
+%   here changes x, P or the member's own filter state. hold (stage M8): no new rehearsal starts (the vehicle's own
+%   flight plan: rehearsals are of straight flight); one already running goes on; the next starts when hold ends.
 g = E.g;
+if nargin < 13
+    hold = false;
+end
 if k >= k_loss
     return;
 end
@@ -2649,7 +2732,7 @@ E.rh = E.rh(keep);
 if isnan(E.rnext)
     E.rnext = ge*ceil(g.reh_t0/dt/ge);   % first start: the first fix step at or after reh_t0
 end
-if k >= E.rnext && mod(k, ge) == 0
+if k >= E.rnext && mod(k, ge) == 0 && ~hold
     E.rnext = k + round(g.reh_every/dt);
     L = reh_cands(E, emn);
     Eb = E;

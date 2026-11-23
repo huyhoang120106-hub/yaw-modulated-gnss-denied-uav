@@ -118,6 +118,9 @@ for j = part:nparts:size(J, 1)
         M.ret_man = c.relearn.man;
         M.cal_man = c.relearn.cal_man;
         M.relearn_back = c.relearn.back;
+        if isfield(c.relearn, 'legs') && ~isempty(c.relearn.legs)
+            M.relearn_legs = c.relearn.legs;   % stage M8: re-learning legs from the same regain ('cruise', 'f8')
+        end
     end
     if isfield(c, 'ret') && ~isempty(c.ret)
         M.return_mode = 'tgrid';    % stage RT: out-and-back trials of the flying filter (WPN_SIMULATE)
