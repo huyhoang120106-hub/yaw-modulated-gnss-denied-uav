@@ -59,6 +59,7 @@ Per cell and W:
 1. **Calibration window = the last loop + speed-up + 10 s** (was: all loops + speed-up + 10 s). With 4 slow loops (≤ 2.8 m/s) and only 8 % of the data at 5 m/s, the fit was degenerate: the quadratic form mimicked a linear drag with a wind of −10 m/s and a bias of 1.8 m/s². DR validated the fit on one loop + speed-up + 10 s; the window is now that.
 2. **No rehearsal from the detection** (was: from the stop point). One had started at the regain, during the return.
 3. **No rehearsal starts later than its length before the planned crossing of the learned edge.** E1hdc was still flying on a clone at the entry, so its controller jumped back to the member's estimate at the start of the final pass.
+4. **The drag fit takes the filter's own wind estimate per fix** instead of a free constant wind (the user's choice, 2026-11-24; every flyer). With the heading held, the free wind let the quadratic form mimic a linear law with an unphysical wind (−10 to −17 m/s), and the filter, which applies the coefficient with its own wind, got a drag about 8× too small. The fit and the form choice now use the law as the filter will (E1G_DRAGFIT with W; test in `tests/test_e1g_dragfit.m`). The fit before the loss in the earlier design used the free wind; how often it was hit there is not yet known.
 
 ## Pilot (seed 92401, light wind, low vibration; E1h, E1hd, E1hdc; `NM_pilot.txt`)
 

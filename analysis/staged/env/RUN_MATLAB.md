@@ -600,7 +600,7 @@ Send back what it prints.
 
 ## 34. Stage NM, step 1 (the advisor's principle: normal mission before the loss, final pass only; `NM_criteria.md`)
 
-**Not yet (2026-11-24): the drag fit after the return has a fault to fix first (`NM_pilot.txt`). Wait for the go-ahead.**
+**Ready (2026-11-24): the drag-fit fault is fixed (`NM_pilot.txt`, run 3).**
 
 **What it flies:** 900 flights. E1h, E1hd, E1hdc × 6 cells × 50 new seeds (92601–92650).
 - About **8–10 h**; resumable.

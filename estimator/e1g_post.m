@@ -13,7 +13,10 @@ function E = e1g_post(E, x, acc, zv, k, k_loss, ge, dt, gust_tau)
 %   Stage NM: E.g.cal_pre false: no calibration before the loss (no window, no fit; the nominal drag stays);
 %   E.g.cal_post = [t_a, t_b] (set by the mission after the return): the blocks in that window go to the
 %   calibration (not to the gust measurement), and at the first step at or after t_b E1G_DRAGFIT runs once on
-%   them (E.cal_new true, as above).
+%   them (E.cal_new true, as above). E.g.cal_wind 'filter' (stage NM, the user 2026-11-24): the fit takes, at each
+%   fix, the filter's OWN wind estimate (static + gust state, x(13:14) + x(15:16) at that fix) instead of a free
+%   constant wind, i.e. the drag law is fitted and its form chosen as the filter will use it (E1G_DRAGFIT, wind W).
+%   Default 'free': the earlier fit (a free constant wind).
 t = k*dt;
 g = E.g;
 docal = isfield(g, 'cal') && g.cal;
@@ -29,8 +32,8 @@ R = rot2d(x(7));
 inw = t >= cw(1) && t < cw(2);
 ing = t >= g.t0 && ~inw;            % gust window (else: calibration window)
 if docal && t >= cw(2) && ~(isfield(E, 'cal_pd') && E.cal_pd)
-    E.cal = e1g_dragfit(E.Uc, E.Pc, E.Ac, g);   % stage NM: the calibration after the return
-    E.cal.dat = struct('U', E.Uc, 'P', E.Pc, 'A', E.Ac, 't', [cw(1), t]);   % its data (logged for diagnosis)
+    E.cal = e1g_dragfit(E.Uc, E.Pc, E.Ac, g, wfix(E, g));   % stage NM: the calibration after the return
+    E.cal.dat = struct('U', E.Uc, 'P', E.Pc, 'A', E.Ac, 'W', E.Wc, 't', [cw(1), t]);   % its data (logged for diagnosis)
     E.cal_new = true;
     E.cal_pd = true;
 end
@@ -41,7 +44,7 @@ if ing
             % variance from the filter's own accelerometer white-noise estimate (E1G_PRE), floored at nominal
             E.cal = e1g_dragfit_fem(E.Uc, E.Pc, E.Ac, max(E.dn, g.s_nom2)/ge, g);
         else
-            E.cal = e1g_dragfit(E.Uc, E.Pc, E.Ac, g);
+            E.cal = e1g_dragfit(E.Uc, E.Pc, E.Ac, g, wfix(E, g));
         end
         E.cal_new = true;
     end
@@ -56,6 +59,7 @@ if all(isfinite(zv))
     E.uf = R.'*zv;
     E.un = zv;
     E.pf = x(7);
+    E.wf = x(13:14) + x(15:16);     % the filter's own wind estimate at this fix (stage NM, cal_wind 'filter')
 end
 if mod(k - ge/2 + 1, ge) == 0
     if E.nb == ge && isfinite(E.kf)
@@ -68,6 +72,7 @@ if mod(k - ge/2 + 1, ge) == 0
             E.Uc(:, end + 1) = E.un;
             E.Pc(end + 1) = E.pf;
             E.Ac(:, end + 1) = E.as/E.nb;
+            E.Wc(:, end + 1) = E.wf;
         end
     end
     E.as = [0; 0];
@@ -98,5 +103,13 @@ if ing && (~isfield(g, 'gust_update') || g.gust_update) && t >= g.t0 + g.T_min &
         [~, s_g] = gauss_markov_coeffs(dt, gust_tau, max(s, g.sig_floor));
         E.oc.Qd(15:16, 15:16) = s_g^2*eye(2);
     end
+end
+end
+
+function W = wfix(E, g)
+% The wind for the drag fit: [] (free constant wind, the earlier fit) or the filter's own estimate per fix.
+W = [];
+if isfield(g, 'cal_wind') && strcmp(g.cal_wind, 'filter')
+    W = E.Wc;
 end
 end

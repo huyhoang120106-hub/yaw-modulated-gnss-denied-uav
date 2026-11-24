@@ -28,3 +28,20 @@ Diagnosis on the logged post-return data (299 fixes; the figure-eight, speed-up 
 - The fault is in E1G_DRAGFIT's form choice (the fit's free wind is unbounded in FMINSEARCH, and the choice ignores that
   the filter uses c without that wind). Every flyer uses this fit; in the earlier design it may also have occurred
   before the loss. The fix is a method change: it goes to the user.
+
+The user's choice (2026-11-24): fit and choose the form as the filter uses the law, with the filter's OWN wind per fix
+(E1G_DRAGFIT with W; cal_wind 'filter'; every flyer). Test: tests/test_e1g_dragfit.m, new section (heading held: the free
+wind gives form Q, a wind of 61.9 m/s and 6 % of the drag; the filter's wind gives form L, 98 / 96 % of the drag).
+
+Run 3 (the fit with the filter's own wind):
+                 L* final pass (W 20 / 50)   errors at the entry (wind, b_a, tilt, velocity)   rehearsals at 2nd loss
+  E1h            59 / 130 m                  0.92 m/s, 0.076 m/s^2, 8.1 mrad, 0.30 m/s         -
+  E1hd           104 / 193 m                 (as E1h)                                           4 (+1 real), f 0.67
+  E1hdc          154 / 280 m                 1.08 m/s, 0.080 m/s^2, 8.2 mrad, 0.17 m/s         4 (+1 real), f 0.16
+- The fit: form Q, c 0.049 / 0.050 per unit mass (nominal 0.044 / 0.036), wind (the filter's mean) -2.2 / 0.8 m/s,
+  bias 0.33 / 0.07 m/s^2. The wind error at the entry is back to MR's level (0.9 m/s).
+- Rehearsals start only after the calibration window and end before the planned crossing; E1hdc is not on a clone at
+  the entry (its entry error differs from E1hd's only through its own flight).
+- The figure-eight reached the cap (4 loops) in all three: the loop-end wind estimate did not settle below 0.3 m/s.
+- One flight: no reading.
+- Run time 909-1005 s per flight on this platform (about 0.7-0.8 x M8's pilot).

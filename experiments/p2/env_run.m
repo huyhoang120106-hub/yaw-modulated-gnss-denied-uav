@@ -94,6 +94,7 @@ for j = part:nparts:size(J, 1)
         if isfield(c, 'normal') && ~isempty(c.normal) && c.normal
             opt.env.e1.cal_pre = false;   % stage NM: no calibration and no rehearsal before the loss (normal mission);
             opt.env.e1.reh_post = true;   % the calibration comes after the return (WPN_SIMULATE RELEARN_LEG 'nm')
+            opt.env.e1.cal_wind = 'filter';   % the drag fit with the filter's own wind (E1G_DRAGFIT; user 2026-11-24)
         end
     end
     if isfield(c, 'normal') && ~isempty(c.normal) && c.normal

@@ -446,3 +446,4 @@ optimistic.** B1 first repeats A1e with the linear filter given E0's drag coeffi
   - the ablation E1h / E1hd / E1hdc on the final pass answers the review's question.
 - **Supersedes** the 2026-10-13 rule "quỹ đạo trước t_loss phải có cơ động".
 - Every earlier result (DR … RD, CE, MR) was obtained with the pre-loss figure-eight and rehearsals; it stays as reference only. M8 is not flown.
+- **Drag fit (user's choice, same day):** the calibration fits and chooses its form with the filter's own wind per fix, not a free constant wind (every flyer; `NM_criteria.md`, revision 4). The free wind gave degenerate fits with the heading held (`NM_pilot.txt`).

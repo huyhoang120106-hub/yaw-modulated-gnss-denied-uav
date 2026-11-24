@@ -1,4 +1,4 @@
-function cal = e1g_dragfit(U, PSI, A, g)
+function cal = e1g_dragfit(U, PSI, A, g, W)
 %E1G_DRAGFIT Drag calibration of estimator E1g (stage DR, analysis/staged/env/DR_criteria.md): a batch
 %   least-squares fit on GNSS-phase data with heading / speed changes (as on real logs, PLAN_v4 4c), not a
 %   filter. Per GNSS fix j: U(:, j) GNSS velocity (NED), PSI(j) heading, A(:, j) accelerometer block mean
@@ -12,6 +12,13 @@ function cal = e1g_dragfit(U, PSI, A, g)
 %   on one set and its RMSE taken on the other (both ways); the form with the lower mean holdout RMSE is
 %   kept and fitted on all data. Uncertainty: sig_rel_i = max(|c_ia - c_ib| / (2 c_i), g.sig_floor_rel).
 %   cal: ok, form, c (2 x 1), b, w, sig_rel, rmse_hold ([L, Q]), n.
+%   W (optional, stage NM, the user 2026-11-24): the wind per fix (2 x n, NED), the filter's own estimate. The
+%   fit, the holdout and the form choice then use it instead of a free constant wind (no wind search): the law is
+%   fitted and chosen as the filter will use it, with its own wind. cal.w is then the mean of W.
+%   A free constant wind lets the quadratic form mimic a linear law with an unphysical wind (NM_pilot.txt).
+if nargin < 5
+    W = [];
+end
 n = size(U, 2);
 cal = struct('ok', false, 'form', '', 'c', [NaN; NaN], 'b', [NaN; NaN], 'w', [NaN; NaN], ...
     'sig_rel', [NaN; NaN], 'rmse_hold', [NaN, NaN], 'n', n);
@@ -27,8 +34,15 @@ end
 rh = NaN(1, numel(forms));
 cs = cell(2, numel(forms));
 for q = 1:numel(forms)
-    [ca, ba, wa] = fitw(U(:, ia), PSI(ia), A(:, ia), forms(q), g);
-    [cb, bb, wb] = fitw(U(:, ib), PSI(ib), A(:, ib), forms(q), g);
+    if isempty(W)
+        [ca, ba, wa] = fitw(U(:, ia), PSI(ia), A(:, ia), forms(q), g);
+        [cb, bb, wb] = fitw(U(:, ib), PSI(ib), A(:, ib), forms(q), g);
+    else
+        wa = W(:, ib);              % the holdout set's own winds (the filter's, per fix)
+        wb = W(:, ia);
+        [~, ca, ba] = cost(W(:, ia), U(:, ia), PSI(ia), A(:, ia), forms(q));
+        [~, cb, bb] = cost(W(:, ib), U(:, ib), PSI(ib), A(:, ib), forms(q));
+    end
     ra = resid(U(:, ib), PSI(ib), A(:, ib), forms(q), wa, ca, ba);
     rb = resid(U(:, ia), PSI(ia), A(:, ia), forms(q), wb, cb, bb);
     rh(q) = sqrt((sum(ra(:).^2) + sum(rb(:).^2))/numel([ra(:); rb(:)]));
@@ -41,7 +55,12 @@ end
 cal.rmse_hold = rh;
 [~, q] = min(rh);
 cal.form = forms(q);
-[c, b, w] = fitw(U, PSI, A, cal.form, g);
+if isempty(W)
+    [c, b, w] = fitw(U, PSI, A, cal.form, g);
+else
+    [~, c, b] = cost(W, U, PSI, A, cal.form);
+    w = mean(W, 2);
+end
 if any(~isfinite(c(:))) || any(sum(c, 2) <= 0) || any(c(:) < 0)
     return;
 end
@@ -121,7 +140,7 @@ H = zeros(2, n);
 for j = 1:n
     cp = cos(PSI(j));
     sp = sin(PSI(j));
-    v = [cp, sp; -sp, cp]*(U(:, j) - w);
+    v = [cp, sp; -sp, cp]*(U(:, j) - w(:, min(j, size(w, 2))));   % w: one constant wind, or one per fix
     if form == 'Q'
         H(:, j) = norm(v)*v;
     elseif form == 'M'

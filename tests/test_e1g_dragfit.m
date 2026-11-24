@@ -51,3 +51,22 @@ assert(cq.ok && cq.form == 'Q' && all(abs(cq.c/0.02 - 1) < 0.05), sprintf('%s %s
 %% Too few fixes: not calibrated
 c0 = e1g_dragfit(U(:, 1:50), PSI(1:50), A(:, 1:50), g);
 assert(~c0.ok);
+
+%% Stage NM: heading held, the filter's own wind per fix (W): the drag at cruise is recovered within 20 %
+% (with a free constant wind the same data give form Q, a wind of about 60 m/s and 6 % of the drag: NM_pilot.txt)
+P0 = zeros(1, n);                   % heading held (the NM figure-eight)
+Ah = zeros(2, n);
+for j = 1:n
+    v = U(:, j) - w;
+    Ah(:, j) = -(c1.*v + c2.*(norm(v)*v)) + b + 0.03*z(:, j);
+end
+Wf = w + [0.5; -0.3] + 0.1*stream_randn(rs, 2, n);   % a filter's wind estimate: offset and noise
+cw = e1g_dragfit(U, P0, Ah, g, Wf);
+assert(cw.ok);
+if cw.form == 'Q'
+    dw = cw.c.*(norm(Vc)*Vc);
+else
+    dw = cw.c.*Vc;
+end
+assert(all(abs(dw./dtrue - 1) < 0.20), sprintf('form %s, ratio %s', cw.form, mat2str(dw./dtrue, 3)));
+assert(norm(cw.w - mean(Wf, 2)) < 1e-12);
