@@ -1912,6 +1912,9 @@ if entered
         Bf.x = B.bank(C.main_bank).x;   % the flyer's own state
     end
     err = entry_err(Bf, C);
+    assert(B.k + C.mis.k_hor <= size(C.Ngnss, 2), 'wpn_simulate:draws', ...
+        'the final pass (to step %d) outlasts the noise draws (%d steps): raise opt.mission.T_extra', ...
+        B.k + C.mis.k_hor, size(C.Ngnss, 2));
     Sb = lstar(B, C, M, 1e9);       % straight from the entry, every error logged to the horizon
 end
 end

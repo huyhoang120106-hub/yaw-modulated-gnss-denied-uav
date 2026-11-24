@@ -602,6 +602,8 @@ Send back what it prints.
 
 **Ready (2026-11-24): the drag-fit fault is fixed (`NM_pilot.txt`, run 3).**
 
+**Before restarting after the first start (index error): delete its files** (`delete('results/env/nm_*.mat')`): they used shorter noise draws.
+
 **What it flies:** 900 flights. E1h, E1hd, E1hdc × 6 cells × 50 new seeds (92601–92650).
 - About **8–10 h**; resumable.
 - M8 (section 33) is not run. Its files, if any were started, can be deleted.

@@ -117,6 +117,9 @@ for j = part:nparts:size(J, 1)
     if isfield(c, 'horizon') && ~isempty(c.horizon)
         M.horizon = c.horizon;      % smoke runs only (shorter branch after the loss)
     end
+    if isfield(c, 'T_extra') && ~isempty(c.T_extra)
+        M.T_extra = c.T_extra;      % stage NM: a longer mission after the loss (noise draws, WPN_SIMULATE)
+    end
     if isfield(c, 'relearn') && ~isempty(c.relearn)
         M.relearn = true;           % stage MR: return at once, re-learn in the GNSS zone, re-enter (WPN_SIMULATE)
         M.relearn_Tmin = c.relearn.Tmin;   % re-learning leg: minimum / maximum time, wind-estimate settling test

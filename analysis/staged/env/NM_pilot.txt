@@ -45,3 +45,9 @@ Run 3 (the fit with the filter's own wind):
 - The figure-eight reached the cap (4 loops) in all three: the loop-end wind estimate did not settle below 0.3 m/s.
 - One flight: no reading.
 - Run time 909-1005 s per flight on this platform (about 0.7-0.8 x M8's pilot).
+
+First MATLAB start (2026-11-24): stopped by "Index ... must not exceed 270000" in the final pass. The noise draws covered
+t_loss_max + 750 s (MR's T_extra); the NM mission needs up to about 815 s after the loss. Fix: T_extra 1000 s for NM
+(nm_cells) and an explicit check before the final pass. Checked on the block's latest loss (seed 92623, t_loss 590.8 s,
+4 loops, E1hdc): the final pass ends 815 s after the loss. The 4 files written before the fix used shorter draws (other
+noise for the same seed) and must be deleted.
