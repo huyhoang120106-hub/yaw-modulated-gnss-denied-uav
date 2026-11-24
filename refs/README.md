@@ -1,20 +1,146 @@
 # Tài liệu tham khảo
 
-Mã nguồn tham số (`config/params_default.m`) trích theo các tài liệu dưới đây.
-File PDF giữ ở máy (bản quyền của nhà xuất bản); ở đây chỉ ghi trích dẫn.
+Mọi nguồn mà repo đã dùng hoặc nhắc tới, gom về một chỗ (2026-11-24). Trước đây chúng nằm rải rác trong `config/`, `experiments/`, `analysis/` và `analysis/staged/env/LIT_competitors.md`.
 
-| Mã | Tài liệu | Dùng cho |
-|---|---|---|
-| CB | Hao Chen, He Bai, "Model-Based Invariant Filters for Quadcopter Wind Estimation", IEEE Trans. Aerospace and Electronic Systems 62 (2026) 528–537, doi:10.1109/TAES.2025.3623086 | baseline: SK8 (Table II), mô hình lực cản eq. (5) và Sec. IV-B, lực đẩy eq. (30), gió Table III, ma trận quan sát Sec. III.C |
-| ICM | TDK InvenSense, ICM-20689 datasheet, DS-000114 rev. 2.2, 2018-03-14 (file người dùng: `ICM-20689-v2_2-002.pdf`; bản công khai: https://cdn.sparkfun.com/assets/7/5/4/3/1/ICM-20689-v2.2-002.pdf) | IMU: Table 1 gyro, Table 2 gia tốc kế (nhiễu, dung sai bias, hệ số nhiệt, hệ số tỉ lệ, cross-axis) |
-| vB | Floris van Breugel, "A Nonlinear Observability Analysis of Ambient Wind Estimation with Uncalibrated Sensors, Inspired by Insect Neural Encoding", arXiv:2106.03974 (CDC 2021) | cách chọn điểm đánh giá trong phân tích quan sát |
-| MIL | MIL-F-8785C, mô hình nhiễu động Dryden độ cao thấp | gió (Phase 2) |
-| TM | T-Motor, MN505-S KV320 test data, https://store.tmotor.com/goods.php?id=698 (đọc 2026-10-27): 24 V, môi trường 9,5 °C, cánh P20*6 và P22*6.6; ga 40–100 %; lực đẩy, mô-men, dòng, RPM. Không có hàng MF2009 (cánh của CB, 20,4 in × 7,3 in) → dùng P20*6, cánh 20 inch gần nhất | Phase 3D: rotor SK8 (lực đẩy, mô-men yaw, dòng cho nhiễu từ kế, tốc độ) |
-| UBX | u-blox, NEO-M8 data sheet, UBX-15031086 R14, 30-Sep-2025, Table 1 (https://content.u-blox.com/sites/default/files/NEO-M8-FW3_DataSheet_UBX-15031086.pdf) | Phase 3D: GNSS ngang 2,5 m CEP (GPS & GLONASS), 2,0 m có SBAS; 5 Hz (NEO-M8N) |
-| MPU | InvenSense, MPU-6000/MPU-6050 Product Specification, PS-MPU-6000A-00 rev. 3.1 (https://cdn.sparkfun.com/datasheets/Components/General%20IC/PS-MPU-6000A.pdf) | IMU chính của Pixhawk 1 (Iris+); độ nhạy g của gyro 0,1 °/s/g (tuỳ chọn rung); `analysis/platform_params.md` |
-| RSi, RSc | ethz-asl/rotors_simulator (master, đọc 2026-10-29): `rotors_description/urdf/iris.xacro`, `component_snippets.xacro` | nền tảng tham chiếu đề xuất: khối lượng, J, rotor, IMU ADIS16448, GPS, từ kế |
-| X5 | PX4/PX4-gazebo-models (main, đọc 2026-10-29): `models/x500_base/model.sdf`, `models/x500/model.sdf` | so sánh nền tảng PX4 x500 |
-| IRIS | Adafruit product 2199, "3DR Iris+" specifications | khối lượng 1282 g, tải 400 g, pin 3S 5,1 Ah |
-| APv, APp | ArduPilot docs: "Measuring Vibration", "Pixhawk overview" | mức rung (VIBE) của IRIS; cảm biến Pixhawk 1 |
-| PAR | Parrot Drones SAS, US 10,191,080 B2 (2019-01-29), "Drone including advance means for compensating the bias of the inertial unit as a function of the temperature" (Google Patents, đọc 2026-10-30) | nhiệt độ IMU của quadricopter "between +30° C. and +60° C during a same use" (không có tốc độ) |
-| SM | M. Silic, K. Mohseni, "Correcting Current-Induced Magnetometer Errors on UAVs: An Online Model-Based Approach", IEEE Sensors J. (2019), doi:10.1109/JSEN.2019.2945201 | sai số yaw do dòng động cơ: 17,2–18,6° (chưa sửa), 1,3–3,7° (đã sửa), Table III; cánh bằng, đo trên bàn; lý do chọn heading 1° |
+- File PDF giữ ở máy (bản quyền của nhà xuất bản); ở đây chỉ ghi trích dẫn.
+- Mã trong cột đầu là mã mà code và tài liệu đang dùng, ví dụ `[CB]`, `[ICM]` trong `config/*.m`.
+- Bản BibTeX: `refs/references.bib`. Nó chỉ chứa thông tin đã có trong repo; mục nào thiếu tên bài, trang hay tác giả thì có ghi chú `note`. **Không trích một mục chưa kiểm** cho tới khi bổ sung và đọc nó.
+
+**Trạng thái đọc:**
+
+| ký hiệu | nghĩa |
+|---|---|
+| **Đọc** | đã đọc toàn văn, hoặc đọc đúng phần được dùng (bảng, chương) |
+| **Tóm tắt** | chỉ đọc abstract |
+| **Snippet** | chỉ thấy qua kết quả tìm kiếm; phải đọc trước khi trích |
+| **Nhắc tên** | chỉ nhắc tên trong kế hoạch; chưa đọc, thông tin chưa đủ |
+| **Người dùng** | giá trị do người dùng đưa, nguồn chưa đọc lại |
+
+**Số lượng:** 82 dòng (một số dòng gộp vài nguồn cùng loại, ví dụ nhiều file của cùng một repo). Đọc: 43; tóm tắt: 3; snippet: 21; nhắc tên: 13; người dùng: 1; đã bỏ: 1.
+
+## A. Nền tảng, cảm biến và tham số
+
+| Mã | Tài liệu | Trạng thái | Dùng cho |
+|---|---|---|---|
+| CB | Hao Chen, He Bai, "Model-Based Invariant Filters for Quadcopter Wind Estimation", IEEE Trans. Aerospace and Electronic Systems 62 (2026) 528–537, doi:10.1109/TAES.2025.3623086 | Đọc | baseline: SK8 (Table II), mô hình lực cản eq. (5) và Sec. IV-B, lực đẩy eq. (30), gió Table III, ma trận quan sát Sec. III.C |
+| ICM | TDK InvenSense, ICM-20689 datasheet, DS-000114 rev. 2.2, 2018-03-14 (file người dùng: `ICM-20689-v2_2-002.pdf`; bản công khai: https://cdn.sparkfun.com/assets/7/5/4/3/1/ICM-20689-v2.2-002.pdf) | Đọc | IMU: Table 1 gyro, Table 2 gia tốc kế (nhiễu, dung sai bias, hệ số nhiệt, hệ số tỉ lệ, cross-axis) |
+| MPU | InvenSense, MPU-6000/MPU-6050 Product Specification, PS-MPU-6000A-00 rev. 3.1 (https://cdn.sparkfun.com/datasheets/Components/General%20IC/PS-MPU-6000A.pdf) | Đọc | IMU chính của Pixhawk 1 (Iris+); độ nhạy g của gyro 0,1 °/s/g (tuỳ chọn rung); `analysis/platform_params.md` |
+| ADIS | ADIS16448 Rev. H, bảng thông số (bản sao trên radiolocman.com, datasheet di=449187) | Đọc | cấp IMU công nghiệp (`experiments/wpn/wpn_params.m`, `analysis/criterion_escape_v2.md`) |
+| IST | iSentek IST8310 datasheet v1.5, Sec. 4.4 | Đọc | từ kế Pixhawk 4 (`config/p3_params.m`, `config/sk8_px4_params.m`) |
+| MS | TE MS5611-01BA03 data sheet 06/2017 | Đọc | khí áp kế Pixhawk 4 |
+| UBX | u-blox, NEO-M8 data sheet, UBX-15031086 R14, 30-Sep-2025, Table 1 (https://content.u-blox.com/sites/default/files/NEO-M8-FW3_DataSheet_UBX-15031086.pdf) | Đọc | GNSS ngang 2,5 m CEP (GPS & GLONASS), 2,0 m có SBAS; 5 Hz (NEO-M8N) |
+| TM | T-Motor, MN505-S KV320 test data, https://store.tmotor.com/goods.php?id=698 (đọc 2026-10-27): 24 V, môi trường 9,5 °C, cánh P20\*6 và P22\*6.6; ga 40–100 %; lực đẩy, mô-men, dòng, RPM. Không có hàng MF2009 (cánh của CB, 20,4 in × 7,3 in) → dùng P20\*6, cánh 20 inch gần nhất | Đọc | Phase 3D: rotor SK8 (lực đẩy, mô-men yaw, dòng cho nhiễu từ kế, tốc độ) |
+| RU | Rudyk et al., Sensors 20(17) (2020) 4841, doi:10.3390/s20174841 | Đọc (Allan deviation của MPU-6050) | độ ổn định bias gyro cấp G1 (`config/p3_params.m`, `analysis/wp1bs_params.m`) |
+| HA18 | Hattenberger, "Precision Landing for Fixed-wing UAV using Ultra-Wide-Band Ranging", IMAV 2018, paper 30 | Đọc | UWB DW1000M: độ chính xác, tầm, tần số (`analysis/wp1bs_params.m`) |
+| HA22 | Hattenberger, Bronz, Condomines, "Evaluation of drag coefficient for a quadrotor model", IMAV 2022, paper 4; bản mở rộng IJMAV 15 (2023), doi:10.1177/17568293221148378 | Đọc | lực cản tuyến tính \|D\| = k Va, Fig. 6 |
+| SM | M. Silic, K. Mohseni, "Correcting Current-Induced Magnetometer Errors on UAVs: An Online Model-Based Approach", IEEE Sensors J. (2019), doi:10.1109/JSEN.2019.2945201 | Đọc | sai số yaw do dòng động cơ: 17,2–18,6° (chưa sửa), 1,3–3,7° (đã sửa), Table III; lý do chọn heading 1° |
+| PAR | Parrot Drones SAS, US 10,191,080 B2 (2019-01-29), "Drone including advance means for compensating the bias of the inertial unit as a function of the temperature" (Google Patents, đọc 2026-10-30) | Đọc | nhiệt độ IMU "between +30° C. and +60° C during a same use" (không có tốc độ) |
+| IRIS | Adafruit product 2199, "3DR Iris+" specifications | Đọc | khối lượng 1282 g, tải 400 g, pin 3S 5,1 Ah |
+| PX4p | PX4 docs, "Pixhawk 4" | Đọc | tên bộ cảm biến: ICM-20689 (+ BMI055), IST8310, MS5611, NEO-M8N |
+| APv, APp | ArduPilot Copter docs: "Measuring Vibration" (đọc 2026-10-29), "Pixhawk overview" | Đọc | mức rung (VIBE) của IRIS; cảm biến Pixhawk 1 |
+| APd, APc | ArduPilot docs "Advanced Compass Setup"; ArduPilot master: `ArduCopter/compassmot.cpp`, `AP_Compass/CompassCalibrator.cpp`, `AP_Compass/AP_Compass.cpp` (đọc 2026-10-26) | Đọc | hiệu chỉnh từ kế, ngưỡng chấp nhận |
+| RS, RSi, RSc | ethz-asl/rotors_simulator @ cd813b7a (`gazebo_imu_plugin.h`, `.cpp`); master, đọc 2026-10-29: `rotors_description/urdf/iris.xacro`, `component_snippets.xacro` | Đọc | mặc định IMU ADIS16448; nền tảng tham chiếu Iris: khối lượng, J, rotor, GPS, từ kế |
+| PXo, PXh, PXi, PXs | PX4/PX4-SITL_gazebo-classic: @ 75781141 (`include/gazebo_imu_plugin.h`); @ 807b67bb (head 2026-07-15) và main (đọc 2026-10-26): `models/iris/iris.sdf.jinja`, `src/gazebo_motor_model.cpp`, `src/gazebo_gps_plugin` | Đọc | nhiễu IMU mô phỏng của PX4; khối lượng, quán tính, hằng số động cơ, rotor drag; GPS |
+| X5 | PX4/PX4-gazebo-models (main, đọc 2026-10-29): `models/x500_base/model.sdf`, `models/x500/model.sdf` | Đọc | so sánh nền tảng PX4 x500 |
+| WMM | NOAA NCEI World Magnetic Model | Đọc | cường độ từ trường 25 000–65 000 nT |
+| ISA | ISO 2533, khí quyển tiêu chuẩn | Đọc | mật độ không khí, áp suất |
+| vB | Floris van Breugel, "A Nonlinear Observability Analysis of Ambient Wind Estimation with Uncalibrated Sensors, Inspired by Insect Neural Encoding", arXiv:2106.03974 (CDC 2021) | Đọc | cách chọn điểm đánh giá trong phân tích quan sát |
+
+## B. Gió: mô hình và dữ liệu đo
+
+| Mã | Tài liệu | Trạng thái | Dùng cho |
+|---|---|---|---|
+| MIL | MIL-F-8785C, mô hình nhiễu động Dryden độ cao thấp | Đọc (công thức thang độ dài, cường độ) | gió truth (Phase 2 trở đi), `wind/mil_low_altitude.m` |
+| IEC | IEC 61400-1 Ed. 3, Annex B (mô hình Kaimal), hệ số tương quan không gian | Người dùng (tiêu chuẩn không công khai) | `analysis/wp1bs_params.m` |
+| TAY | Taylor (1921), khuếch tán rối | Nhắc tên | phương sai của tích phân vận tốc dừng (`analysis/staged/A0.md`) |
+| KS | Wiener / Kolmogorov–Szegő, sai số dự báo tối ưu | Nhắc tên | sàn dự báo gió, claim C1 (`analysis/staged/A0.md`) |
+| MoTUS | MoTUS, EPFL, đo gió 20 Hz (Gill WindMaster), Zenodo, doi:10.5281/zenodo.1033386, CC BY 4.0 (https://zenodo.org/records/1033386) | Đọc (dùng làm gió nhẹ) | `experiments/wpn/wpn_wind_data.m`, `config/sk8_px4_params.m` |
+| WFIP2 | WFIP2, `wfip2/met.z21` (sonic R.M. Young 81000 ở 21 m; mức 00 20 Hz và b0 15 phút), https://a2e.energy.gov, https://wdh.energy.gov | Đọc (dùng làm gió vừa và mạnh) | `experiments/p1/wfip2_*.py`, `data/README_wind.md` |
+| M5 | NREL NWTC M5 tower | Đã bỏ (không tải được, thay bằng WFIP2) | `analysis/staged/P1.md` |
+
+## C. Bộ lọc thích nghi và thuật toán đối thủ
+
+| Mã | Tài liệu | Trạng thái | Dùng cho |
+|---|---|---|---|
+| MS99 | Mohamed, Schwarz, "Adaptive Kalman filtering for INS/GPS", J. Geodesy 73(4) (1999) 193–203, doi:10.1007/s001900050236 | Tóm tắt | đối thủ IAE-R |
+| MO99 | Mohamed, luận án tiến sĩ, Univ. Calgary 1999, UCGE 20127 (ucalgary.ca/engo_webdocs/KPS/99.20127.AMohamed.pdf) | Đọc (ch. 4–5, 9) | IAE-R: eq. 4.17, cửa sổ 20 epoch (`estimator/akf_ekf_step.m`, `experiments/p2/akf_params.m`) |
+| SN09 | Särkkä, Nummenmaa, "Recursive noise adaptive Kalman filtering by variational Bayesian approximations", IEEE TAC 54(3) (2009) 596–600, doi:10.1109/TAC.2008.2008348 | Đọc (Algorithm 1) | đối thủ VB-AKF |
+| SH13 | Särkkä, Hartikainen, "Variational Bayesian adaptation of noise covariances in non-linear Kalman filtering", arXiv:1302.0681 (2013) | Đọc | dạng EKF của VB-AKF |
+| SAG | Sage–Husa (1969), ước lượng hiệp phương sai thích nghi | Nhắc tên | xét và không chọn (`LIT_competitors.md`) |
+| MAG | Magill (1965), ước lượng thích nghi nhiều mô hình | Nhắc tên | trọng số MMAE (`ENV1c_criteria.md`) |
+| MAY | Maybeck (1982), MMAE / IMM | Nhắc tên | xét và không chọn |
+| PX4e | PX4-Autopilot `main`, EKF2 drag fusion: `src/modules/ekf2/EKF/aid_sources/drag/drag_fusion.cpp`, `params_drag.yaml`, `params_wind.yaml`, `module.yaml` (đọc 2026-11-17) | Đọc | E0 (cách cài của PX4): EKF2_BCOEF_X/Y, EKF2_MCOEF, EKF2_DRAG_NOISE |
+| PX4d | PX4 docs: "Using PX4's Navigation Filter (EKF2)"; tham số EKF2_ACC_NOISE, EKF2_WIND_NSD, EKF2_NOAID_TOUT, EKF2_REQ_EPH, COM_POS_FS_EPH, MPC_TILTMAX_AIR | Đọc | cài đặt E0p; nghiêng tối đa 45° |
+| AP3 | ArduPilot EKF3 drag fusion | Snippet | họ "drag fusion với trạng thái gió" |
+
+## D. Điều hướng nhờ mô hình động lực / lực cản (công trình gần nhất)
+
+| Mã | Tài liệu | Trạng thái | Dùng cho |
+|---|---|---|---|
+| KS18 | Khaghani, Skaloud, "Assessment of VDM-based autonomous navigation of a UAV under operational conditions", Robotics and Autonomous Systems 106 (2018) 152–164, doi:10.1016/j.robot.2018.05.007 | Đọc | đối thủ kdall (VDM) |
+| KS16a | Khaghani, Skaloud, ISPRS Archives XL-3/W4 (2016) | Đọc | VDM |
+| KS16b | Khaghani, Skaloud, NAVIGATION (2016), doi:10.1002/navi.140 | Snippet | VDM |
+| KS-EPFL | EPFL infoscience 221060, "Evaluation of wind effects on UAV autonomous navigation based on vehicle dynamic model" | Snippet | ảnh hưởng của gió lên VDM |
+| CR15 | Crocoll, *Robuste Navigation für Quadrokopter*, luận án KIT 2015, publikationen.bibliothek.kit.edu/1000047229 | Đọc (ch. 6) | VDM cho quadrotor (§6.3, eq. 6.56–6.58) |
+| CT14 | Crocoll, Trommer, "Quadrotor Inertial Navigation Aided by a Vehicle Dynamics Model with In-Flight Parameter Estimation" (2014), KIT 1000045391 | Snippet | VDM cho quadrotor |
+| AB13 | Abeywardena et al., IEEE RAM 20(4) (2013); arXiv:1509.03388 | Đọc | đối thủ A2: lực cản tuyến tính, không khí đứng yên |
+| AB14 | Abeywardena et al., IROS 2014, ước lượng trạng thái theo mô hình khi có gió | Đọc | xét và không chọn (cần camera) |
+| LE14 | Leishman et al., IEEE CSM (2014) | Snippet | A2: mô hình lực cản tuyến tính |
+| MU16 | Mueller et al. (2016), quadrotor có hệ số lực cản và gió trong trạng thái | Snippet | VDM |
+| SV19 | Svacha et al., IEEE RA-L (2019) | Nhắc tên | cần đọc trước khi trích |
+| BO21 | Böhm, Scheiber, Weiss, RSS 2021, nhận dạng hệ trực tuyến | Đọc | không phải điều hướng mất GNSS |
+| CI23 | Cioffi et al., IEEE RA-L (2023), odometry quán tính học máy | Tóm tắt | xét và không chọn |
+| DIDO, TLIO | DIDO (2022); TLIO | Nhắc tên | xét và không chọn |
+| LY19 | Lyu et al., Sensors (2019) | Snippet | không chọn (cần LiDAR) |
+| ALL | Allibert et al.; Paparazzi `dragspeed` | Snippet | vận tốc nhờ lực cản |
+| GA | Gallo, arXiv:2102.00883, arXiv:2205.13242, arXiv:2303.03804 | Snippet | cánh bằng mất GNSS, gió giữ ở giá trị cuối |
+| SAI | Semi-aerodynamic invariant EKF, arXiv:2310.01844 | Snippet | hỗ trợ bằng mô hình khí động |
+| ASF | Airspeed-aided fixed-wing navigation, Sensors 22(9) (2022) 3156 | Snippet | hỗ trợ bằng tốc độ khí |
+| TA21 | Tagliabue et al., airflow-inertial odometry, arXiv:2105.13506 | Snippet | cần cảm biến luồng khí |
+| MW21 | Mwenegoha et al., J. Navigation (2021) | Snippet | đặc tính sai số điều hướng theo mô hình |
+| US125 | Patent US 12625507, dead reckoning theo độ nghiêng | Snippet | lưu gió trước khi mất GNSS |
+| QU19 | Qu, Wang, Wu, "Wind Estimation with UAVs Using Improved Adaptive Kalman Filter", CCDC 2019, doi:10.1109/CCDC.2019.8832809 | Tóm tắt | gần với khối 2 (mô hình gió giật); phải đọc toàn văn trước khi trích |
+| TI26 | Tian, Song, Fu, Zhu, Zhang, "Local Three-Dimensional Wind Estimation for Fixed-Wing UAVs via a Physics-Informed GRU with Measurement-Noise-Adaptive Kalman Smoothing", Drones 10 (2026) 712, doi:10.3390/drones10090712 | Đọc | gần với khối 2; cánh bằng, cần GPS + pitot |
+| UKF26 | UKF ước lượng gió thử với Dryden, arXiv:2604.00343, arXiv:2604.20290 | Snippet | gần với khối 2 |
+| GP25 | UKF ước lượng gió với mô hình lực cản GP cho quadcopter (2025) | Snippet (chưa có định danh) | gần với khối 2 |
+
+## E. An toàn, conformal và luật quay về
+
+| Mã | Tài liệu | Trạng thái | Dùng cho |
+|---|---|---|---|
+| VGS05 | Vovk, Gammerman, Shafer, *Algorithmic Learning in a Random World*, Springer 2005 | Nhắc tên | conformal theo nhóm (Mondrian), hiệu chỉnh (+1)/(n+1) (`G4b_criteria.md`, `CS2_criteria.md`) |
+| AB23 | Angelopoulos, Bates (2023), conformal prediction | Nhắc tên | hiệu chỉnh split-conformal |
+| FP25 | Khảo sát conformal cho khoảng sai số định vị GNSS (RAIM), Frontiers in Physics 2025 | Snippet (chưa có định danh) | gần với khối an toàn |
+| ION26 | Conformal prediction cho nhận thức trên không, tóm tắt ION GNSS+ 2026 | Snippet | gần với khối an toàn |
+| MITRE | MITRE, protection level và thời gian coasting GPS/INS ("lee_analysis") | Snippet | luật quay về |
+| ICUAS15 | Time-to-Caution trong integrity của UAS, ICUAS 2015 | Snippet | luật quay về |
+| UMN | Univ. of Minnesota, dead reckoning bằng air data đưa UAV nhỏ về nhà | Snippet | luật quay về |
+
+## F. Log bay thật và bộ dữ liệu
+
+| Mã | Tài liệu | Trạng thái | Dùng cho |
+|---|---|---|---|
+| PX4FR | PX4 Flight Review, log công khai (https://review.px4.io; https://docs.px4.io/main/en/dev_log/flight_log_analysis_statistical) | Đọc (đã tải và phân tích) | rung thật RV1b/RV1c/RV2, log bay P5 |
+| PYU | pyulog (đọc log ULog của PX4) | Đọc | `experiments/rv1/*.py`, `experiments/p1/px4_survey.py` |
+| INS | INSANE dataset, Brommer et al., IJRR 43(8) (2024), arXiv:2210.09114 (https://sst.aau.at/cns/datasets/insane-dataset/) | Đọc (mô tả) | ứng viên log thật (`analysis/staged/P1.md`) |
+| SC23 | Scheiber et al., arXiv:2310.10597 | Đọc (phần dùng INSANE) | cách chọn đoạn ngoài trời |
+| VID | VID dataset, Zhang et al., arXiv:2103.11152 (GitHub ZJU-FAST-Lab/VID-Dataset) | Đọc (mô tả) | ứng viên log thật |
+
+## G. Nhắc tên trong kế hoạch gốc, thiếu thông tin
+
+| Mã | Tài liệu | Trạng thái | Ghi chú |
+|---|---|---|---|
+| YO19 | Yoon (2019) | Nhắc tên | `PLAN_v3.md`: "đã kiểm 21 bài trích dẫn Yoon 2019"; tên bài chưa ghi |
+| CE25 | Cellini et al. (2025) | Nhắc tên | `PLAN.md`: cần camera và cảm biến luồng khí |
+| WU26 | Wu et al., Ocean Engineering (2026) | Nhắc tên | `PLAN.md`: RTS ~0,03 ms mỗi bước |
+| BL26 | BLENDS (2026) | Nhắc tên | `PLAN.md`: sửa quá khứ khi có phép đo ngoài |
+
+## Còn thiếu cho bài báo
+
+Đây mới là những gì repo đã dùng. Bài báo còn cần các mảng sau, và mỗi bài phải được tìm, kiểm DOI và đọc trước khi trích:
+- ước lượng trạng thái quadrotor nhờ lực cản rotor (đọc toàn văn LE14, SV19, MU16, CT14);
+- đo gió bằng drone đa cánh;
+- Kalman thích nghi: các bài gốc và các biến thể VB gần đây;
+- định vị khi mất GNSS bằng học máy;
+- quan sát được của hệ phi tuyến;
+- giới hạn an toàn: protection level, conformal prediction, failsafe và luật quay về.
