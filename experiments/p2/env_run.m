@@ -91,6 +91,13 @@ for j = part:nparts:size(J, 1)
         if isfield(c, 'e1cal') && ~isempty(c.e1cal)
             opt.env.e1.cal = c.e1cal;     % stage DR: E1g calibrates its drag (E1G_DRAGFIT)
         end
+        if isfield(c, 'normal') && ~isempty(c.normal) && c.normal
+            opt.env.e1.cal_pre = false;   % stage NM: no calibration and no rehearsal before the loss (normal mission);
+            opt.env.e1.reh_post = true;   % the calibration comes after the return (WPN_SIMULATE RELEARN_LEG 'nm')
+        end
+    end
+    if isfield(c, 'normal') && ~isempty(c.normal) && c.normal
+        opt.no_fig8 = true;         % stage NM: no figure-eight before the loss
     end
     if cl
         opt.env.truth_ctrl = false;
@@ -120,6 +127,11 @@ for j = part:nparts:size(J, 1)
         M.relearn_back = c.relearn.back;
         if isfield(c.relearn, 'legs') && ~isempty(c.relearn.legs)
             M.relearn_legs = c.relearn.legs;   % stage M8: re-learning legs from the same regain ('cruise', 'f8')
+        end
+        if isfield(c.relearn, 'Tfwd')
+            M.nm_Tfwd = c.relearn.Tfwd;         % stage NM: back leg / forward run-up time, figure-eight loops [min max],
+            M.nm_loops = c.relearn.loops;       % calibration window tail after the speed-up
+            M.nm_cal_tail = c.relearn.cal_tail;
         end
     end
     if isfield(c, 'ret') && ~isempty(c.ret)

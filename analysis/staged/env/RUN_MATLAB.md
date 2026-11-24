@@ -578,6 +578,8 @@ Send back what it prints.
 
 ## 33. Stage M8 (return, then a figure-eight in the GNSS zone instead of the straight leg; `M8_criteria.md`)
 
+**Superseded before any run (2026-11-24): do not run it. The advisor's review changes the design; see section 34.**
+
 **What it flies:** 1800 flights. The same six flyers, 6 cells and seeds (92551–92600) as MR. Each flight flies both re-learning legs (straight and figure-eight) from the same return.
 - About **24–28 h** (×1.6 MR per flight); plan a long run.
 - Resumable. MR's files stay: the summary checks that the straight leg reproduces them.
@@ -595,3 +597,23 @@ addpath('checks'); add_project_paths; addpath('experiments/p2');
 diary('M8_output.txt'); env_matlab_run('summarym8'); diary off
 ```
 Send back what it prints.
+
+## 34. Stage NM, step 1 (the advisor's principle: normal mission before the loss, final pass only; `NM_criteria.md`)
+
+**What it flies:** 900 flights. E1h, E1hd, E1hdc × 6 cells × 50 new seeds (92601–92650).
+- About **8–10 h**; resumable.
+- M8 (section 33) is not run. Its files, if any were started, can be deleted.
+
+Inside MATLAB, from the repository root (`E:\Q1`):
+```
+!git pull
+addpath('checks'); add_project_paths; addpath('experiments/p2');
+delete(gcp('nocreate')); parpool('Processes', 8); env_matlab_run('nm')
+```
+
+Progress: `(Get-ChildItem E:\Q1\results\env\nm_*.mat).Count` (900 at the end of step 1). Then run:
+```
+addpath('checks'); add_project_paths; addpath('experiments/p2');
+diary('NM_output.txt'); env_matlab_run('summarynm'); diary off
+```
+Send back what it prints. Step 2 (`env_matlab_run('nm2')`, the competitors and E0, 1500 flights) only after step 1 is read and agreed.

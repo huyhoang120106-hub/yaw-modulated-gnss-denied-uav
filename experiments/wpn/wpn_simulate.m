@@ -492,6 +492,10 @@ qb = q;
 if ~(isfield(opt, 'fig8_heading') && opt.fig8_heading)
     qb.traj.yaw_amp = 0;            % heading held (WP-S, WP-N); opt.fig8_heading keeps the
 end                                 % Phase 2 / WP-R figure-eight heading manoeuvre
+C.qb0 = qb;                         % the figure-eight as designed (stages M8 / NM fly it after the return)
+if isfield(opt, 'no_fig8') && opt.no_fig8
+    qb.traj.amp = 0;                % stage NM: no figure-eight before the loss (normal mission: hover, then the
+end                                 % straight leg); the advisor's principle (NM_criteria.md)
 C.qb = qb;
 % take-off calibration sweeps (escape criterion): opt.cal_sweep = number of alternating
 % +/-p.yaw.amp cycles at p.yaw.rate from q.traj.t_start (whole cycles end at psi0)
@@ -663,7 +667,7 @@ if isfield(opt, 'env') && ~isempty(opt.env)
                                     % phase) flies the vehicle; the main filter E0 is passive
                 assert(any([C.bank.mix]), 'wpn_simulate:env', 'main khgm: khgm and its khg* components in the bank');
                 C.main_mix = true;
-            case {'e1g', 'e1h', 'e1hg', 'e1hn', 'e1hr', 'e1hd', 'e1he', 'e1hdo_d', 'e1hdo_dwb', 'e1hdo_dg', 'e1i', 'e1j', 'e1k', 'e1ho_d', 'e1ho_w', 'e1ho_n', 'e1ho_a', 'e1ho_dw', 'e1ho_dwb', 'e0c', 'kdc', 'e0p', 'kdv', 'linc', 'crc', 'iaer', 'iaert', 'iaeq', 'iaeqt', 'vb', 'vbt'}
+            case {'e1g', 'e1h', 'e1hg', 'e1hn', 'e1hr', 'e1hd', 'e1hdc', 'e1he', 'e1hdo_d', 'e1hdo_dwb', 'e1hdo_dg', 'e1i', 'e1j', 'e1k', 'e1ho_d', 'e1ho_w', 'e1ho_n', 'e1ho_a', 'e1ho_dw', 'e1ho_dwb', 'e0c', 'kdc', 'e0p', 'kdv', 'linc', 'crc', 'iaer', 'iaert', 'iaeq', 'iaeqt', 'vb', 'vbt'}
                                     % stage G3 / G3b / G3c / G3d / G3e: that bank member (flown from take-off) flies the
                                     % vehicle; the main filter E0 is passive
                 C.main_bank = find(strcmp({C.bank.name}, opt.env.main), 1);
@@ -726,10 +730,10 @@ S.n_skip = 0;
 if C.mis.on
     S.mis = struct('s_e', Inf, 't_sw', Inf, 'seg', zeros(0, 5), 'sweep', [], 'stop', '', 'W', NaN, ...
         'k_entry', NaN, 'k_hor', Inf, 'turn_d', Inf, 'turned', false, 'out_seen', false, 'result', '', ...
-        'L', NaN, 't_viol', NaN, 'L_lin', NaN, 'turn_t', Inf, 'turn_yaw', false, 'yaw_turn', [], 'f8', [], 'rh_hold', []);   % turn_t: stage RT,
+        'L', NaN, 't_viol', NaN, 'L_lin', NaN, 'turn_t', Inf, 'turn_yaw', false, 'yaw_turn', [], 'f8', [], 'rh_hold', [], 'rh_last', Inf);   % turn_t: stage RT,
                                     % turn at this time [s]; turn_yaw / yaw_turn: stage YR, the turn also yaws the nose by 180 deg;
                                     % f8 / rh_hold: stage M8, figure-eight re-learning [t8, T8, s_c, A, n] and the window
-                                    % [t_a, t_b] in which no rehearsal starts
+                                    % [t_a, t_b] in which no rehearsal starts; rh_last: stage NM, no rehearsal starts after it
 end
 if C.lin.on
     S.lin = struct('on', false);
@@ -900,6 +904,10 @@ for k = S.k + 1:k_end
     end
     if C.main_bank > 0
         xh = S.bank(C.main_bank).x;  % stage G3: E1g flies the vehicle
+        Em = S.bank(C.main_bank).e1;
+        if ~isempty(Em) && isfield(Em.g, 'reh_cl') && Em.g.reh_cl && ~isempty(Em.rh)
+            xh = Em.rh(1).x{1};     % stage NM, E1hdc: a rehearsal is flown closed loop on its first clone (no GNSS)
+        end
     end
     if C.lin.on && C.lin.ctrl && S.lin.on
         xh = lin_full(S, C, t0);    % stage A1e: the linear filter feeds the controller
@@ -1183,6 +1191,12 @@ for k = S.k + 1:k_end
                 % the best-scoring candidate (completed rehearsals only) is applied from then on
                 hold = C.mis.on && ~isempty(S.mis.rh_hold) && k*dt >= S.mis.rh_hold(1) && k*dt < S.mis.rh_hold(2);
                                     % stage M8: no rehearsal starts during the figure-eight re-learning (its plan)
+                if isfield(S.bank(ib).e1.g, 'reh_post') && S.bank(ib).e1.g.reh_post && k < C.k_loss
+                    hold = true;    % stage NM: no rehearsal before the first loss (normal mission)
+                end
+                if C.mis.on && k*dt > S.mis.rh_last
+                    hold = true;    % stage NM: a rehearsal must end before the planned crossing of the learned edge
+                end
                 S.bank(ib).e1 = reh_step(S.bank(ib).e1, S.bank(ib).x, S.bank(ib).P, C.bank(ib).em, gyro, acc, ...
                     mag, zg, k, S.kl, dt, ge, hold);
                 if k == S.kl
@@ -1731,6 +1745,9 @@ for y = M.ret_man
     B.mis.stop = 'trial';           % ends at the regain (true position back over the edge) or at k_h0
     B.mis.result = '';
     B.mis.k_hor = k_h0;
+    if isfield(M, 'relearn_legs') && any(strcmp(M.relearn_legs, 'nm'))
+        B.mis.rh_hold = [t_det, Inf];   % stage NM: no rehearsal from the detection until the calibration window ends
+    end
     B = advance(B, k_h0, 'N2', C);
     o = struct('man', y, 't_det', t_det, 'regained', strcmp(B.mis.result, 'regained'), 't_regain', B.k*dt, ...
         'emax_ret', NaN, 'entered', false, 't_entry', NaN, 'T_relearn', NaN, 'S', [], 'leg', '', 'err', []);
@@ -1793,7 +1810,7 @@ switch leg
         B.mis.seg(end + 1, :) = [t_c, rc(1), rc(3), v, Tv];
         k_max = kk + round((2*(t_c - t_h0) + Tv + M.reenter_max)/dt);
     case 'f8'
-        tr = C.qb.traj;
+        tr = C.qb0.traj;
         T8 = tr.t_stop - tr.t_start;
         B.mis.f8 = [t_h0, T8, s_h, tr.amp, Inf];
         B.mis.rh_hold = [t_h0, Inf];
@@ -1817,6 +1834,65 @@ switch leg
         B.mis.rh_hold(2) = t_c + Tr;
         B.mis.seg(end + 1, :) = [t_c, s_h, 0, v, Tr];
         k_max = kk + round((Tr + M.relearn_back/v + M.reenter_max)/dt);
+    case 'nm'
+        % stage NM (NM_criteria.md): back leg (nose held, backwards at v for T_fwd, then a stop at s_f), figure-eight
+        % loops on s_f (settling rule at the loop ends, 2-4 loops), then from rest up to v and forward through s_h into
+        % the zone. Every flyer calibrates its drag on the window LAST figure-eight loop + speed-up + cal_tail s
+        % (E1G_POST cal_post; as the validated pre-loss window of stage DR: one loop + speed-up + 10 s). No rehearsal
+        % starts from the detection to the end of that window, nor later than its own length before the planned
+        % crossing of the learned edge (rh_last)
+        Tf = M.nm_Tfwd;
+        s_f = s_h - v*Tf;
+        t_d = t_h0 + Tf;                % back: up to -v over Tr, cruise, down to 0 at s_f at t_d + Tr
+        B.mis.seg(end + 1, :) = [t_h0, s_h, 0, -v, Tr];
+        B.mis.seg(end + 1, :) = [t_d, s_f + v*Tr/2, -v, 0, Tr];
+        t8 = t_d + Tr;
+        k8 = round(t8/dt);
+        B.mis.rh_hold = [min([B.mis.rh_hold, t_h0]), Inf];
+        B = advance(B, k8, 'N2', C);
+        tr = C.qb0.traj;
+        T8 = tr.t_stop - tr.t_start;
+        B.mis.f8 = [t8, T8, s_f, tr.amp, Inf];
+        wl = zeros(2, 0);
+        nl = 0;
+        while true
+            nl = nl + 1;
+            t_l = t8 + (nl - 1)*T8;     % this loop's start: the calibration window opens here (it is the last loop
+            for ib = 1:numel(B.bank)    % unless the settling rule asks for another; then it reopens on that one)
+                if ~isempty(B.bank(ib).e1)
+                    B.bank(ib).e1.g.cal_post = [t_l, Inf];
+                    B.bank(ib).e1.Uc = zeros(2, 0);
+                    B.bank(ib).e1.Pc = zeros(1, 0);
+                    B.bank(ib).e1.Ac = zeros(2, 0);
+                    B.bank(ib).e1.cal_pd = false;
+                end
+            end
+            kk = k8 + round(nl*T8/dt);
+            B = advance(B, kk, 'N2', C);
+            xf = B.bank(C.main_bank).x;
+            wl(:, end + 1) = xf(13:14) + xf(15:16); %#ok<AGROW>
+            el = nl*T8;
+            if nl >= M.nm_loops(2) || (nl >= M.nm_loops(1) && norm(wl(:, end) - wl(:, end - 1)) < M.relearn_tol)
+                break;
+            end
+        end
+        t_c = t8 + nl*T8;
+        B.mis.f8(5) = nl;
+        t_w = t_c + Tr + M.nm_cal_tail;  % end of the calibration window
+        B.mis.rh_hold(2) = t_w;
+        for ib = 1:numel(B.bank)
+            if ~isempty(B.bank(ib).e1)
+                B.bank(ib).e1.g.cal_post(2) = t_w;
+            end
+        end
+        B.mis.seg(end + 1, :) = [t_c, s_f, 0, v, Tr];
+        t_x = t_c + Tr + (s_h + v*Tr/2 + M.relearn_back - s_f - v*Tr/2)/v;   % planned crossing of the learned edge
+        Em = B.bank(C.main_bank).e1;    % no rehearsal starts later than its own length before t_x
+        if ~isempty(Em) && isfield(Em.g, 'reh_chk')
+            B.mis.rh_last = t_x - Em.g.reh_chk(end);
+        end
+        t_h0 = t8;                      % T_relearn below: the figure-eight time (the back leg is fixed)
+        k_max = kk + round((Tr + (s_h - s_f + M.relearn_back + v*Tr)/v + M.reenter_max)/dt);
 end
 T_rl = t_c - t_h0;
 B.mis.stop = 'reenter';
@@ -2465,7 +2541,7 @@ switch name
         post = 'mix';               % GNSS-phase likelihood, frozen at detection (ENV_MIX)
     case 'kdgm'                     % ENV1c (ours, A): mixture of the gust-model components, weights
         post = 'mix';               % from the GNSS-phase likelihood, frozen at detection (ENV_MIX)
-    case {'e1g', 'e1h', 'e1hg', 'e1hn', 'e1hr', 'e1hd', 'e1he', 'e1hdo_d', 'e1hdo_dwb', 'e1hdo_dg', 'e1i', 'e1j', 'e1k', 'e1ho_d', 'e1ho_w', 'e1ho_n', 'e1ho_a', 'e1ho_dw', 'e1ho_dwb'}   % stage E1a (E1_gates.md, ours): E0-std (drag scale from calibration, held as
+    case {'e1g', 'e1h', 'e1hg', 'e1hn', 'e1hr', 'e1hd', 'e1hdc', 'e1he', 'e1hdo_d', 'e1hdo_dwb', 'e1hdo_dg', 'e1i', 'e1j', 'e1k', 'e1ho_d', 'e1ho_w', 'e1ho_n', 'e1ho_a', 'e1ho_dw', 'e1ho_dwb'}   % stage E1a (E1_gates.md, ours): E0-std (drag scale from calibration, held as
                                     % a consider state, as PX4 EKF2_BCOEF; user 2026-11-13) + gust intensity
                                     % measured online with the GNSS velocity and its own air velocity (block 2,
                                     % E1G_POST) + its own accelerometer white-noise estimate in the measurement
@@ -2510,6 +2586,15 @@ switch name
             ob.e1.wfit = true;
             ob.e1.reh_on = true;
             ob.e1.reh_drift = true;
+        end
+        if strcmp(name, 'e1hdc')
+            % stage NM (analysis/staged/env/NM_criteria.md): E1hd whose rehearsals are flown CLOSED LOOP: while a
+            % rehearsal runs, the vehicle is flown by its first clone (the member's own gust model, no GNSS); GNSS
+            % only scores it. Only when it flies the vehicle (main); otherwise as E1hd
+            ob.e1.wfit = true;
+            ob.e1.reh_on = true;
+            ob.e1.reh_drift = true;
+            ob.e1.reh_cl = true;
         end
         if strcmp(name, 'e1he')
             % stage RE (analysis/staged/env/RE_criteria.md): E1hd with more rehearsal data from the same flight:

@@ -435,3 +435,14 @@ optimistic.** B1 first repeats A1e with the linear filter given E0's drag coeffi
 - The second pass is about as long as the first (L*₂ / L*₁ ≈ 1): the return restores safety, not range.
 - Second pass: E1hd has the largest median everywhere and is above the best competitor in 6 of 12 (cell, W), below nowhere. Moderate wind at mid vibration is level. E1hd / E0 ×1.6–7.4.
 - Next (waits for the user): nose held; the return rule and safety map for the second pass; then a decision on fresh seeds.
+
+## 2026-11-24: the advisor's principle (review of PR #15, user: "theo hướng của comment đi")
+
+- **Before GNSS is lost the UAV flies its mission normally.** Every special information-gathering or calibration activity happens only after the loss, once the UAV is back in the GNSS zone.
+- **The only criterion is L\* of the final pass** into the denied zone, over many wind conditions. The return is not judged: one fixed return for every flyer (nose held); no "safe return" metric.
+- Consequences (`staged/env/NM_criteria.md`):
+  - no figure-eight before the loss; every flyer's drag calibration moves to a figure-eight after the return;
+  - E1hd's rehearsals run only after the return; a closed-loop variant E1hdc is added (the review: an open-loop clone does not drift as the closed-loop flight);
+  - the ablation E1h / E1hd / E1hdc on the final pass answers the review's question.
+- **Supersedes** the 2026-10-13 rule "quỹ đạo trước t_loss phải có cơ động".
+- Every earlier result (DR … RD, CE, MR) was obtained with the pre-loss figure-eight and rehearsals; it stays as reference only. M8 is not flown.

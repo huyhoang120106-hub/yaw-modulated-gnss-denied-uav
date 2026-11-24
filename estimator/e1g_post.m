@@ -10,16 +10,32 @@ function E = e1g_post(E, x, acc, zv, k, k_loss, ge, dt, gust_tau)
 %   accelerometer) are kept for the drag calibration; at the first step at or after t0, E1G_DRAGFIT
 %   runs once and E.cal is set (E.cal_new true: the caller applies it to E.em, the state and E.g).
 %   E.g.gust_update false (stage G3b competitors): no gust measurement; the gust model stays nominal.
+%   Stage NM: E.g.cal_pre false: no calibration before the loss (no window, no fit; the nominal drag stays);
+%   E.g.cal_post = [t_a, t_b] (set by the mission after the return): the blocks in that window go to the
+%   calibration (not to the gust measurement), and at the first step at or after t_b E1G_DRAGFIT runs once on
+%   them (E.cal_new true, as above).
 t = k*dt;
 g = E.g;
 docal = isfield(g, 'cal') && g.cal;
-if k >= k_loss || t < g.t0 && ~(docal && t >= g.tc0)
+docal_pre = docal && ~(isfield(g, 'cal_pre') && ~g.cal_pre);
+cw = [Inf, Inf];
+if docal && isfield(g, 'cal_post') && ~isempty(g.cal_post)
+    cw = g.cal_post;
+end
+if k >= k_loss || t < g.t0 && ~(docal_pre && t >= g.tc0)
     return;
 end
 R = rot2d(x(7));
-ing = t >= g.t0;                    % gust window (else: calibration window)
+inw = t >= cw(1) && t < cw(2);
+ing = t >= g.t0 && ~inw;            % gust window (else: calibration window)
+if docal && t >= cw(2) && ~(isfield(E, 'cal_pd') && E.cal_pd)
+    E.cal = e1g_dragfit(E.Uc, E.Pc, E.Ac, g);   % stage NM: the calibration after the return
+    E.cal.dat = struct('U', E.Uc, 'P', E.Pc, 'A', E.Ac, 't', [cw(1), t]);   % its data (logged for diagnosis)
+    E.cal_new = true;
+    E.cal_pd = true;
+end
 if ing
-    if docal && isempty(E.cal)
+    if docal_pre && isempty(E.cal)
         if isfield(g, 'cal_method') && strcmp(g.cal_method, 'fem')
             % stage O4, E1i: filter-error method (time-varying wind; E1G_DRAGFIT_FEM); the block-mean white
             % variance from the filter's own accelerometer white-noise estimate (E1G_PRE), floored at nominal
@@ -43,11 +59,12 @@ if all(isfinite(zv))
 end
 if mod(k - ge/2 + 1, ge) == 0
     if E.nb == ge && isfinite(E.kf)
-        if E.kf*dt >= g.t0
+        tf = E.kf*dt;
+        if tf >= g.t0 && ~(tf >= cw(1) && tf < cw(2))
             E.T(end + 1) = E.kf*dt;
             E.U(:, end + 1) = E.uf;
             E.A(:, end + 1) = E.as/E.nb;
-        elseif docal
+        elseif (docal_pre && tf < g.t0) || (tf >= cw(1) && tf < cw(2))
             E.Uc(:, end + 1) = E.un;
             E.Pc(end + 1) = E.pf;
             E.Ac(:, end + 1) = E.as/E.nb;
