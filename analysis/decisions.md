@@ -447,3 +447,9 @@ optimistic.** B1 first repeats A1e with the linear filter given E0's drag coeffi
 - **Supersedes** the 2026-10-13 rule "quỹ đạo trước t_loss phải có cơ động".
 - Every earlier result (DR … RD, CE, MR) was obtained with the pre-loss figure-eight and rehearsals; it stays as reference only. M8 is not flown.
 - **Drag fit (user's choice, same day):** the calibration fits and chooses its form with the filter's own wind per fix, not a free constant wind (every flyer; `NM_criteria.md`, revision 4). The free wind gave degenerate fits with the heading held (`NM_pilot.txt`).
+
+## 2026-11-25: NM step 1 (the advisor's mission; final pass only; development)
+
+- Rehearsals after the return lengthen the final pass by 12–25 % (E1hd / E1h, CI above 1 in 7 of 12, below nowhere; clearest in moderate wind).
+- Closed-loop rehearsals (E1hdc) add nothing over open-loop (0.92–1.02, all CIs contain 1).
+- By the fixed rule step 2 flies E1hd. Before it: why 16–22 % of light-wind flights do not reach the final pass (same for all three flyers).
