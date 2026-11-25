@@ -453,3 +453,4 @@ optimistic.** B1 first repeats A1e with the linear filter given E0's drag coeffi
 - Rehearsals after the return lengthen the final pass by 12–25 % (E1hd / E1h, CI above 1 in 7 of 12, below nowhere; clearest in moderate wind).
 - Closed-loop rehearsals (E1hdc) add nothing over open-loop (0.92–1.02, all CIs contain 1).
 - By the fixed rule step 2 flies E1hd. Before it: why 16–22 % of light-wind flights do not reach the final pass (same for all three flyers).
+- **Re-read after the return revision (all flights):** E1hd / E1h above in 7 of 12, below nowhere (+15–26 %); E1hdc / E1hd level. The variant rule is ambiguous (pair count: E1hd; median of medians: E1hdc by 0.5 m); the choice goes to the user.

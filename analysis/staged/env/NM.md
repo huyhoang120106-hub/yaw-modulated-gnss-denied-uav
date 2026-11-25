@@ -1,46 +1,44 @@
-# NM step 1 result (development, no gate; dev block I, 92601–92650; `NM_output.txt`)
+# NM step 1 result (development, no gate; dev block I, 92601–92650)
 
-Read as fixed in `NM_criteria.md`. E1h, E1hd, E1hdc × 6 cells × 50 seeds, no file missing. Only the final pass counts.
+Read as fixed in `NM_criteria.md`, on **all flights after the revision of the return** (`NM_output.txt`). The first reading, before the revision, is in `NM_output_first.txt` (16–22 % of the light-wind flights had no final pass).
+
+**Check of the revision:** the two cells where no flight needed it (moderate wind, low and high vibration) give exactly the numbers of the first reading.
+
+**Final pass reached:** 0.98–1.00, except moderate wind at mid vibration (0.93: 3 flights). The return went on back to GNSS in 0–22 % of the flights (light wind 16–22 %).
 
 ## 1. What the rehearsals add (E1hd / E1h): the review's question
 
 | cell | W 20 | W 50 |
 |---|---|---|
-| light, low vib. | **1.21 [1.05, 1.40]** | 1.12 [0.95, 1.32] |
+| light, low vib. | **1.23 [1.07, 1.41]** | 1.06 [0.89, 1.25] |
 | moderate, low vib. | **1.24 [1.09, 1.40]** | **1.20 [1.10, 1.35]** |
-| light, mid vib. | 1.12 [0.99, 1.25] | 1.04 [0.87, 1.22] |
-| moderate, mid vib. | **1.25 [1.08, 1.41]** | **1.16 [1.01, 1.33]** |
-| light, high vib. | 1.13 [1.00, 1.27] | 0.99 [0.84, 1.18] |
+| light, mid vib. | 1.09 [0.97, 1.22] | 0.99 [0.84, 1.13] |
+| moderate, mid vib. | **1.26 [1.09, 1.42]** | **1.15 [1.01, 1.31]** |
+| light, high vib. | **1.15 [1.03, 1.29]** | 1.05 [0.90, 1.23] |
 | moderate, high vib. | **1.24 [1.08, 1.43]** | **1.21 [1.07, 1.38]** |
 
-- **With the rehearsals the final pass goes 12–25 % farther**: CI above 1 in 7 of 12, below nowhere.
-- The gain is clearest in **moderate wind** (all 6 above), where the earlier design had no room left (CE3).
-- In light wind at mid and high vibration it is level or small.
-- So removing the rehearsals costs up to a quarter of the safe distance.
+- **The rehearsals lengthen the final pass by 15–26 %** where the CI is above 1: 7 of 12, below nowhere.
+- **Moderate wind:** all 6 above.
+- **Light wind:** above at W 20 at low and high vibration; level at W 50 (0.99–1.06), and at mid vibration.
+- Hypothesis for light wind at W 50: there L* is 150–210 m, i.e. 30–42 s, beyond the 30 s rehearsals; the correction there is the learned curve's last segment carried on.
 
 ## 2. Open against closed loop (E1hdc / E1hd)
 
-- 0.92–1.02, **every CI contains 1** (light wind, high vibration, W 20: upper bound 1.00).
-- Flying the rehearsals closed loop **does not help**. The open-loop drift curve was not the weakness the review feared, at least on this mission. Hypothesis: the drift comes from the estimator's error dynamics, which barely depend on the small deviation of the vehicle's own path; the closed loop adds the transients at each switch back.
+0.91–1.02, every CI contains 1. Flying the rehearsals closed loop does not help on this mission.
 
-## 3. The variant for step 2 (the fixed rule)
+## 3. The variant for step 2: the rule is ambiguous (disclosed)
 
-- Both rehearsal variants have the larger median than E1h in a majority of the 12 (cell, W) pairs (E1hd 10, E1hdc 11).
-- Between them, E1hd has the larger median in 7 pairs, E1hdc in 3, 2 ties (median of the medians 116 against 115.5 m).
-- **By the rule, step 2 flies E1hd.**
+The rule reads "the one with the larger median L* over the 12 (cell, W) pairs". Read two ways:
+- **pair by pair:** E1hd larger in 5, E1hdc in 4, 3 ties → E1hd;
+- **median of the 12 medians:** E1hd 118.0 m, E1hdc 118.5 m → E1hdc.
+They disagree by 0.5 m: the two variants are level. The paired ratio E1hdc / E1hd is below 1 in 9 of 12 points, every CI containing 1. **The choice goes to the user** (proposal: E1hd, the simpler one, which flies the mission plan unchanged).
 
-## 4. Logged, not judged; three things to check before step 2
+## 4. Logged
 
-1. **Entered:** 0.78–0.84 in light wind, 0.91 in moderate wind at mid vibration, 1.00 elsewhere. The share is the same for all three flyers, so it comes from the seed or the mission, not from the rehearsals. In MR every adaptive flyer entered in 98–100 %. Not yet explained; a diagnostic snippet goes to the user.
-2. **Loops:** the median is 4 everywhere, the cap. The settling rule (wind estimate change < 0.3 m/s between loop ends) almost never stops the figure-eight earlier.
-3. **|b_a error| at the entry: 0.26–0.69 m/s²**, larger at low vibration. The filter's bias state is an effective bias that also absorbs drag-model error on a straight leg (OHR), so this is not the sensor bias error alone. To be looked at with item 1.
-- Paired n: 39–46. In moderate wind 4 seeds have no final pass for any flyer, as in MR (5 seeds there).
-
-## Context (not a comparison: other seeds and another design)
-
-E1hd's medians here (W 20: 79–105 m; W 50: 127–202 m) are about 15–25 % below MR's (89–120 / 169–248 m). MR had the pre-loss figure-eight and rehearsals, and different seeds.
+- Loops: 4 (the cap) everywhere: the settling rule never stops the figure-eight earlier.
+- Drag fit ok in every flight.
+- |b_a error| at the entry 0.26–0.63 m/s² (an effective bias; it also absorbs drag-model error).
 
 ## What follows (to be confirmed by the user)
 
-1. The diagnostic of the flights that did not reach the final pass (item 1).
-2. Step 2: the four competitors and E0 (PX4) on the same seeds, against E1hd (1500 flights).
+Step 2 (the four competitors and E0, 1500 flights) against the chosen variant; then the ceiling of the final pass (oracle) and the safety map.

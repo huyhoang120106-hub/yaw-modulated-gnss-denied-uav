@@ -63,3 +63,8 @@ After step 1 (NM_criteria.md "Revised after step 1"): the return goes on back un
   final pass flown. The mechanics work.
 - Flights that regained before the stop point do not reach the new code; the edge and run-up times are computed as before
   (the same expressions in another order).
+
+Step 2 pilot (seed 92401, light wind, low vibration; IAE-R(s) and E0 (PX4); Octave): both run the NM mission: regained without
+the fallback, figure-eight 3 loops (the settling rule stopped it; the E1 flyers always reached the cap), the drag fit after the
+return applied (form Q), entered, final pass flown (L* 47 / 177 and 48 / 123 m; wind error at the entry 1.31 / 1.59 m/s).
+Run time 760-890 s per flight on this platform. One flight: no reading.
