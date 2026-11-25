@@ -137,6 +137,14 @@ for j = part:nparts:size(J, 1)
             M.nm_loops = c.relearn.loops;       % calibration window tail after the speed-up
             M.nm_cal_tail = c.relearn.cal_tail;
         end
+        if isfield(c.relearn, 'until_regain')
+            M.ret_until_regain = c.relearn.until_regain;   % stage NM: back on until GNSS returns (at most ret_max s),
+            M.ret_max = c.relearn.ret_max;                 % re-anchored ret_settle s after the regain
+            M.ret_settle = c.relearn.ret_settle;
+        end
+        if isfield(c.relearn, 'test_edge_shift')
+            M.test_edge_shift = c.relearn.test_edge_shift;   % TEST ONLY (NM fallback test): the true edge moved back
+        end
     end
     if isfield(c, 'ret') && ~isempty(c.ret)
         M.return_mode = 'tgrid';    % stage RT: out-and-back trials of the flying filter (WPN_SIMULATE)

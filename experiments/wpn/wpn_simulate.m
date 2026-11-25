@@ -1730,7 +1730,7 @@ t_dec = t_det + Tv + (s_rev - (s_h + v*Tr/2))/v;
 t_h0 = t_dec + Tr;
 k_h0 = round(t_h0/dt);
 R = struct('man', {}, 't_det', {}, 'regained', {}, 't_regain', {}, 'emax_ret', {}, 'entered', {}, ...
-    't_entry', {}, 'T_relearn', {}, 'S', {}, 'leg', {}, 'err', {});
+    't_entry', {}, 'T_relearn', {}, 'S', {}, 'leg', {}, 'err', {}, 'fallback', {});
 for y = M.ret_man
     B = Td;
     B.mis.seg = [t_det, r0(1), r0(3), -v, Tv];
@@ -1745,12 +1745,50 @@ for y = M.ret_man
     B.mis.stop = 'trial';           % ends at the regain (true position back over the edge) or at k_h0
     B.mis.result = '';
     B.mis.k_hor = k_h0;
+    if isfield(M, 'test_edge_shift') && ~isempty(M.test_edge_shift)
+        B.mis.s_e = B.mis.s_e - M.test_edge_shift;   % TEST ONLY (tests of the NM fallback): the true edge moved back
+    end
     if isfield(M, 'relearn_legs') && any(strcmp(M.relearn_legs, 'nm'))
         B.mis.rh_hold = [t_det, Inf];   % stage NM: no rehearsal from the detection until the calibration window ends
     end
     B = advance(B, k_h0, 'N2', C);
     o = struct('man', y, 't_det', t_det, 'regained', strcmp(B.mis.result, 'regained'), 't_regain', B.k*dt, ...
-        'emax_ret', NaN, 'entered', false, 't_entry', NaN, 'T_relearn', NaN, 'S', [], 'leg', '', 'err', []);
+        'emax_ret', NaN, 'entered', false, 't_entry', NaN, 'T_relearn', NaN, 'S', [], 'leg', '', 'err', [], 'fallback', false);
+    s_eh = pe(1);                   % the edge the vehicle learned (its estimate at the detection)
+    t_hy = t_h0;
+    k_hy = k_h0;
+    s_hy = s_h;
+    if ~o.regained && isfield(M, 'ret_until_regain') && M.ret_until_regain
+        % stage NM: at the stop point and still no GNSS (the vehicle sees no fix): on back at v until the fixes
+        % return, at most ret_max s; ret_settle s after the regain the reference is re-anchored on the filter's own
+        % GNSS-aided estimate and the vehicle stops; the learned edge becomes the regain point (that estimate plus
+        % the distance flown back since the regain)
+        o.fallback = true;
+        B.mis.seg(end + 1, :) = [t_h0, s_h, 0, -v, Tr];
+        B.mis.k_hor = k_h0 + round(M.ret_max/dt);
+        B.mis.result = '';
+        B = advance(B, B.mis.k_hor, 'N2', C);
+        if strcmp(B.mis.result, 'regained')
+            t_r = B.k*dt;
+            B.mis.stop = '';
+            B.mis.result = '';
+            ka = B.k + round(M.ret_settle/dt);
+            B = advance(B, ka, 'N2', C);
+            if C.main_bank > 0
+                xa = B.bank(C.main_bank).x;
+            else
+                xa = B.x;
+            end
+            t_a = ka*dt;
+            B.mis.seg(end + 1, :) = [t_a, xa(1), xa(3), 0, Tr];
+            s_hy = xa(1) + xa(3)*Tr/2;
+            s_eh = xa(1) + v*(t_a - t_r);
+            t_hy = t_a + Tr;
+            k_hy = round(t_hy/dt);
+            o.regained = true;
+            o.t_regain = t_r;
+        end
+    end
     if ~isempty(B.env.t)
         e = B.env.e(jb, :);
         o.emax_ret = max([0, e(B.env.t <= o.t_regain - C.t_loss)]);
@@ -1762,11 +1800,11 @@ for y = M.ret_man
     if y == M.cal_man && o.regained
         B.mis.stop = '';
         B.mis.result = '';
-        B = advance(B, k_h0, 'N2', C);   % to the stop point, in the GNSS zone
+        B = advance(B, k_hy, 'N2', C);   % to the stop point, in the GNSS zone
         for il = 1:numel(legs)
             q = o;
             q.leg = legs{il};
-            [q.entered, q.t_entry, q.T_relearn, q.S, q.err] = relearn_leg(B, C, M, legs{il}, t_h0, k_h0, s_h);
+            [q.entered, q.t_entry, q.T_relearn, q.S, q.err] = relearn_leg(B, C, M, legs{il}, t_hy, k_hy, s_hy, s_eh);
             R(end + 1) = q; %#ok<AGROW>
         end
         continue;
@@ -1775,7 +1813,7 @@ for y = M.ret_man
 end
 end
 
-function [entered, t_entry, T_rl, Sb, err] = relearn_leg(B, C, M, leg, t_h0, k_h0, s_h)
+function [entered, t_entry, T_rl, Sb, err] = relearn_leg(B, C, M, leg, t_h0, k_h0, s_h, s_eh)
 % One re-learning leg from the stop point (B at k_h0, at rest at s_h, GNSS back), then the re-entry and the second
 % pass. 'cruise' (stage MR): back along the course at v while the flyer's own wind estimate (static + gust) still
 % moves by more than relearn_tol over relearn_lag s, between relearn_Tmin and relearn_Tmax; then reversed (T_rev)
@@ -1887,13 +1925,13 @@ switch leg
             end
         end
         B.mis.seg(end + 1, :) = [t_c, s_f, 0, v, Tr];
-        t_x = t_c + Tr + (s_h + v*Tr/2 + M.relearn_back - s_f - v*Tr/2)/v;   % planned crossing of the learned edge
+        t_x = t_c + Tr + (s_eh - s_f - v*Tr/2)/v;   % planned crossing of the learned edge
         Em = B.bank(C.main_bank).e1;    % no rehearsal starts later than its own length before t_x
         if ~isempty(Em) && isfield(Em.g, 'reh_chk')
             B.mis.rh_last = t_x - Em.g.reh_chk(end);
         end
         t_h0 = t8;                      % T_relearn below: the figure-eight time (the back leg is fixed)
-        k_max = kk + round((Tr + (s_h - s_f + M.relearn_back + v*Tr)/v + M.reenter_max)/dt);
+        k_max = kk + round((Tr + (s_eh - s_f + v*Tr/2)/v + M.reenter_max)/dt);
 end
 T_rl = t_c - t_h0;
 B.mis.stop = 'reenter';

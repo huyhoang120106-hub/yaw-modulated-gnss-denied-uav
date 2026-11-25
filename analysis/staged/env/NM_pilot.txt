@@ -51,3 +51,15 @@ t_loss_max + 750 s (MR's T_extra); the NM mission needs up to about 815 s after 
 (nm_cells) and an explicit check before the final pass. Checked on the block's latest loss (seed 92623, t_loss 590.8 s,
 4 loops, E1hdc): the final pass ends 815 s after the loss. The 4 files written before the fix used shorter draws (other
 noise for the same seed) and must be deleted.
+
+After step 1 (NM_criteria.md "Revised after step 1"): the return goes on back until GNSS returns.
+- Step 1's flights without a final pass (light wind 8-11 per cell, the same seeds for all three flyers) had all stopped
+  at the planned stop point without GNSS, the flyer's error 33-52 m (one 151 m) about 20 s after the loss.
+- Notes for the checks below: MATLAB and Octave draw different numbers (RAND_STREAM), so an Octave flight is not the
+  MATLAB flight of the same seed; and T_extra 1000 lengthened the noise arrays, so the pilot seed now draws other noise
+  than in run 3 (the MATLAB step-1 files were all flown after that change).
+- Forced test (TEST ONLY: the true edge moved back 60 m, seed 92401, E1hd): no GNSS at the stop point, the fallback ran,
+  GNSS back 30.9 s after the loss, re-anchored, figure-eight (4 loops), 4 rehearsals after the calibration window, entered,
+  final pass flown. The mechanics work.
+- Flights that regained before the stop point do not reach the new code; the edge and run-up times are computed as before
+  (the same expressions in another order).

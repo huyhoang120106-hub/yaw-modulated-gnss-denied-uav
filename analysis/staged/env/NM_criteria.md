@@ -61,6 +61,14 @@ Per cell and W:
 3. **No rehearsal starts later than its length before the planned crossing of the learned edge.** E1hdc was still flying on a clone at the entry, so its controller jumped back to the member's estimate at the start of the final pass.
 4. **The drag fit takes the filter's own wind estimate per fix** instead of a free constant wind (the user's choice, 2026-11-24; every flyer). With the heading held, the free wind let the quadratic form mimic a linear law with an unphysical wind (−10 to −17 m/s), and the filter, which applies the coefficient with its own wind, got a drag about 8× too small. The fit and the form choice now use the law as the filter will (E1G_DRAGFIT with W; test in `tests/test_e1g_dragfit.m`). The fit before the loss in the earlier design used the free wind; how often it was hit there is not yet known.
 
+## Revised after step 1 (disclosed: after its results were seen; `NM.md`, user 2026-11-25)
+
+**What step 1 showed.** 16–22 % of the light-wind flights (and 9 % in moderate wind at mid vibration) had no final pass, for all three flyers alike. All of them stopped at the planned stop point **without GNSS**: the flyer's error was already 33–52 m (one 151 m) within about 20 s of the loss, beyond the 37.5 m between the stop point and the edge it learned. Without a drag calibration before the loss every flyer flies the nominal drag, which is far from the (mostly linear) truth law, so the first outage drifts fast.
+
+**The change (mission mechanics only; the reading and its rule are unchanged).** If the vehicle reaches the planned stop point and still sees no GNSS fix, it flies on backwards at 5 m/s until the fixes return (at most 120 s). 2 s after the regain its reference is re-anchored on its own GNSS-aided estimate and it stops. The edge it uses from then on is the regain point. The vehicle knows when its fixes return, so this uses nothing it would not have.
+
+**Effect on step 1.** Flights that regained before the stop point run exactly as before (the change acts only when there is no fix at the stop point; checked by re-running the pilot seed). Only the flights without a final pass are flown again; the step-1 reading is then repeated on all flights, by the same rule.
+
 ## Pilot (seed 92401, light wind, low vibration; E1h, E1hd, E1hdc; `NM_pilot.txt`)
 
 Purpose:

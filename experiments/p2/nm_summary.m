@@ -34,6 +34,7 @@ LO = NaN(nc, ns, nm);               % figure-eight loops
 CO = NaN(nc, ns, nm);               % drag fit ok
 RN = NaN(nc, ns, nm);               % rehearsals at the second loss
 BA = NaN(nc, ns, nm);               % |b_a error| at the final entry
+FB = NaN(nc, ns, nm);               % the return went on back until GNSS returned (NM revision after step 1)
 Mi = zeros(1, nm);
 for ic = 1:nc
     c = cells(ic);
@@ -50,6 +51,10 @@ for ic = 1:nc
                 continue;
             end
             j = find(strcmp(Z.r.bank, fl{im}), 1);
+            FB(ic, is, im) = 0;         % files flown before the revision had no fallback
+            if isfield(Z.r.mis.mr, 'fallback')
+                FB(ic, is, im) = any([Z.r.mis.mr.fallback]);
+            end
             o = Z.r.mis.mr(strcmp({Z.r.mis.mr.leg}, 'nm'));
             if isempty(o)
                 EN(ic, is, im) = 0;     % not regained: no final pass
@@ -78,12 +83,13 @@ has2 = any(Mi(cmp) < nc*ns);
 for ic = 1:nc
     c = cells(ic);
     fprintf('\n%s_%s\n', c.wind, c.model);
-    fprintf('  flyer      entered | loops | drag fit ok | rehearsals at 2nd loss | |b_a err| at entry [m/s^2]\n');
+    fprintf('  flyer      entered | back on to GNSS | loops | drag fit ok | rehearsals at 2nd loss | |b_a err| at entry [m/s^2]\n');
     for im = 1:nm
         if Mi(im) == nc*ns
             continue;
         end
-        fprintf('  %-9s  %.2f | %.1f | %.2f | %4.1f | %.3f\n', names{im}, nmean(EN(ic, :, im)), nmedian(LO(ic, :, im).'), ...
+        fprintf('  %-9s  %.2f | %.2f | %.1f | %.2f | %4.1f | %.3f\n', names{im}, nmean(EN(ic, :, im)), nmean(FB(ic, :, im)), ...
+            nmedian(LO(ic, :, im).'), ...
             nmean(CO(ic, :, im)), nmedian(RN(ic, :, im).'), nmedian(BA(ic, :, im).'));
     end
     for q = 1:2
@@ -112,7 +118,7 @@ for ic = 1:nc
         end
     end
 end
-S = struct('L', L, 'entered', EN, 'loops', LO, 'cal_ok', CO, 'reh_n', RN, 'ba', BA);
+S = struct('L', L, 'entered', EN, 'fallback', FB, 'loops', LO, 'cal_ok', CO, 'reh_n', RN, 'ba', BA);
 end
 
 function L = lfin(o, t_loss, j, Wv)

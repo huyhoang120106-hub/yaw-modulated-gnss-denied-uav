@@ -19,7 +19,10 @@ for i = 1:numel(mains)
     mains(i).bank = {mains(i).name};
 end
 rl = struct('Tmin', 60, 'Tmax', 180, 'lag', 20, 'tol', 0.3, 'man', 0, 'cal_man', 0, 'back', 25, ...
-    'legs', {{'nm'}}, 'Tfwd', 150, 'loops', [2 4], 'cal_tail', 10);
+    'legs', {{'nm'}}, 'Tfwd', 150, 'loops', [2 4], 'cal_tail', 10, 'until_regain', true, 'ret_max', 120, ...
+    'ret_settle', 2);
+                                    % revised after step 1 (NM_criteria.md): no GNSS at the stop point -> on back until it
+                                    % returns, [s] CHECK at most 120 (600 m); [s] CHECK re-anchored 2 s (10 fixes) after it
                                     % [m/s] CHECK settling tolerance of the flyer's wind estimate at the loop ends (MR);
                                     % return nose held only (fixed, the review); [m] CHECK stop before the edge (MR);
                                     % [s] CHECK back leg / forward run-up (about 4 rehearsals of 30 s); [-] CHECK loops
