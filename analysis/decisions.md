@@ -454,3 +454,10 @@ optimistic.** B1 first repeats A1e with the linear filter given E0's drag coeffi
 - Closed-loop rehearsals (E1hdc) add nothing over open-loop (0.92–1.02, all CIs contain 1).
 - By the fixed rule step 2 flies E1hd. Before it: why 16–22 % of light-wind flights do not reach the final pass (same for all three flyers).
 - **Re-read after the return revision (all flights):** E1hd / E1h above in 7 of 12, below nowhere (+15–26 %); E1hdc / E1hd level. The variant rule is ambiguous (pair count: E1hd; median of medians: E1hdc by 0.5 m); the choice goes to the user.
+
+## 2026-11-27: NM step 2 (E1 against the competitors on the final pass; development)
+
+- E1hd / best competitor: above in 4 of 12 (+17–36 %, mid and high vibration, mostly W 50), level in 7, below nowhere. Level at low vibration in both winds and at W 20 in moderate wind.
+- Without the rehearsals E1h is below the best at low vibration (0.77–0.91 in 5 points): the rehearsals bring parity there.
+- E1hd / E0 (PX4): ×1.17–4.0 everywhere.
+- Next (to the user): the final pass's ceiling on the level cells; then the low-vibration weakness if there is room; then the safety map.
