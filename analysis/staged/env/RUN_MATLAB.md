@@ -633,3 +633,23 @@ addpath('checks'); add_project_paths; addpath('experiments/p2');
 diary('OC_output.txt'); env_matlab_run('summaryoc'); diary off
 ```
 Send back what it prints (it ends with `OC PASS` or `OC FAIL`).
+
+## 36. Stage RC (room check: E1h's process noise; `RC_criteria.md`)
+
+**What it flies:** 1500 flights. E1h with 5 process-noise settings × 6 cells × the NM seeds (92601–92650).
+- About **12–15 h**; resumable.
+- The files sit beside NM's (`nm_*_cle1hq*`).
+
+Inside MATLAB, from the repository root (`E:\Q1`):
+```
+!git pull
+addpath('checks'); add_project_paths; addpath('experiments/p2');
+delete(gcp('nocreate')); parpool('Processes', 8); env_matlab_run('rc')
+```
+
+Progress: `(Get-ChildItem E:\Q1\results\env\nm_*_cle1hq*.mat).Count` (1500 at the end). Then run:
+```
+addpath('checks'); add_project_paths; addpath('experiments/p2');
+diary('RC_output.txt'); env_matlab_run('summaryrc'); diary off
+```
+Send back what it prints (it ends with `RC ROOM` or `RC NO ROOM`).
