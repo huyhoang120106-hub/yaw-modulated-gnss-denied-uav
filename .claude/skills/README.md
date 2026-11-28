@@ -22,16 +22,24 @@ any run, results never committed.
 | figures | scientific-visualization, matplotlib |
 | literature, citations | literature-review, paper-lookup, citation-management |
 | writing, review | scientific-writing, venue-templates, peer-review, scientific-critical-thinking, hypothesis-generation |
-| debugging | debugging-and-error-recovery (addyosmani/agent-skills, below) |
+| planning, debugging, verification | writing-plans, systematic-debugging, verification-before-completion (Superpowers, below) |
 
-## From addyosmani/agent-skills
+## From Superpowers (obra/superpowers)
 
-`debugging-and-error-recovery`, installed 2026-11-28 at the user's request from
-https://github.com/addyosmani/agent-skills (commit e997ac5b9a74eab332d5e9793bb38a38c8cfdd74, MIT licence:
-`LICENSE-addyosmani.md`). Reviewed in full: no hidden instruction or harmful command. The other 25 skills of that
-repository (web products, CI/CD, front end, and workflow skills that trigger on every change) were left out.
+`systematic-debugging`, `verification-before-completion` and `writing-plans`, installed 2026-11-28 at the user's
+request from https://github.com/obra/superpowers (commit 22f0b463e7a5e579904dd6211a520321035526f7, MIT licence:
+`LICENSE-superpowers.md`). Read in full, with their supporting files: no hidden instruction or harmful command.
+They replace `debugging-and-error-recovery` (addyosmani/agent-skills, removed the same day so that two debugging
+skills do not compete). The other 12 Superpowers skills were not installed; references to them (executing-plans,
+subagent-driven-development, using-git-worktrees, test-driven-development) do not apply here.
 
-Here: its npm / TypeScript examples stand for this repository's own commands (`runtests('tests')`,
-`check_phaseN`, the pilots on Octave); its "safe fallback" patterns do not apply (the user's rule: root-cause
-fixes, no patching); on a check that FAILs, CLAUDE.md's rule holds (hypotheses only, the next step goes to the
-user).
+How they apply in this repository (CLAUDE.md wins on any conflict):
+- **systematic-debugging:** its four phases are this project's root-cause rule. Its "failing test" is a test in
+  `tests/`, a check, or an Octave pilot that reproduces the fault. On a check that FAILs, CLAUDE.md holds: hypotheses
+  only, the next step goes to the user. Its "3 failed fixes -> question the design" step goes to the user too.
+- **verification-before-completion:** the evidence is the repository's own commands (`runtests('tests')`,
+  `check_phaseN`, the Octave pilot, the summary's output); a result reported to the user quotes the numbers it
+  rests on.
+- **writing-plans:** a plan here is a stage's criteria file (`analysis/staged/<...>/<STAGE>_criteria.md`), written
+  and committed before any run; its tasks are code, tests, pilot and the run, not a test-commit loop per step. No
+  subagent execution (the plan is executed in the session); plans are not saved under `docs/superpowers/`.
