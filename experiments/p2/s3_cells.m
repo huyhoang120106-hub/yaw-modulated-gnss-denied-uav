@@ -1,0 +1,29 @@
+function [conds, seeds, e_stop, cells, mains] = s3_cells()
+%S3_CELLS PLAN_v5 S3 (analysis/staged/env/S3_criteria.md): E2 in the real estimator on measured wind segments.
+%   The NM mission (NM_CELLS(1) settings) with the truth drag law per seed (tdb2a); the wind of each seed is its
+%   segment of data/s3_segments.csv (data/s3_wind.mat), with the segment's vibration group. Flyers: E2, E1h,
+%   E1hd, E0 (PX4), IAE-R, IAE-R(s), VB, VB(s). Seeds: dev block J 92651-92800 (one per segment).
+%     cells  the segment classes (for the summary)
+[c1, ~, e_stop] = nm_cells(1);
+root = add_project_paths();
+T = textscan(fileread(fullfile(root, 'data', 's3_segments.csv')), '%f %f %s %s %s %s %f %f %f %f %s', ...
+    'Delimiter', ',', 'HeaderLines', 1);
+tab = struct('seed', num2cell(T{1}), 'row', num2cell(T{2}), 'cls', T{3}, 'vib', T{4});
+seeds = T{1}.';
+cells = struct('wind', {'light', 'moderate', 'strong'});
+nm = {'e2', 'e1h', 'e1hd', 'e0p', 'iaer', 'iaert', 'vb', 'vbt'};
+mains = struct('name', nm);
+t = c1(1);
+conds = t([]);
+for im = 1:numel(nm)
+    c = t;
+    c.wind = 'seg';
+    c.speed = 5;
+    c.model = 'tdb2a';
+    c.main = nm{im};
+    c.bank = nm(im);
+    c.seg_table = tab;
+    c.seg_bank = fullfile('data', 's3_wind.mat');
+    conds(end + 1) = c; %#ok<AGROW>
+end
+end

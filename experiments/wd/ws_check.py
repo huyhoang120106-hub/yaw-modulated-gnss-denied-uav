@@ -75,6 +75,20 @@ def fit_s1(y):
     return [(best[1], best[2][0])], best[2][1]
 
 
+def fit_s2(y):
+    """Logged variant S2 (E2 in the real filter has two wind slots): one GM gust (sigma^2, tau on a grid) + a mean
+    random walk with its intensity FITTED (not fixed) + white r, lags 1-300 s (WS.md, logged, not judged)."""
+    D = struct_fn(y, M_LAGS)
+    D = np.maximum(D, 1e-9)
+    best = None
+    for t in S1_TGRID:
+        A = np.column_stack([d_gm(M_LAGS, t), M_LAGS.astype(float), 2.0*np.ones(len(M_LAGS))])
+        x, res = nnls(A/D[:, None], np.ones(len(D)))
+        if best is None or res < best[0]:
+            best = (res, t, x)
+    return [(best[1], best[2][0])], best[2][2], math.sqrt(best[2][1])
+
+
 def kf_predict(y, layers, r, q_mean, horizons):
     """Kalman filter (1 Hz) on the history y (2 x n) with state [m, g_1..g_K], then predicted to the horizons.
     Returns per axis the predicted wind (2 x H) and, per horizon, the variance of the integrated wind error (same for
@@ -144,11 +158,15 @@ def one(seg, tau_e, sig_n, rng):
     lay1, r1 = fit_s1(est)
     wh1, v1 = kf_predict(est, lay1, r1, Q_WBAR, TAUS)
     res['S1'] = drift(w_true, wh1, TAUS)
+    lay2, r2, q2 = fit_s2(est)
+    wh2, v2 = kf_predict(est, lay2, r2, q2, TAUS)
+    res['S2'] = drift(w_true, wh2, TAUS)
     layM, rM = fit_m(est)
     whM, vM = kf_predict(est, layM, rM, 0.0, TAUS)
     res['M'] = drift(w_true, whM, TAUS)
     mag = {k: np.hypot(v[0], v[1]) for k, v in res.items()}
-    nees = {'S1': (res['S1']**2).sum(axis=0)/v1, 'M': (res['M']**2).sum(axis=0)/vM}
+    nees = {'S1': (res['S1']**2).sum(axis=0)/v1, 'M': (res['M']**2).sum(axis=0)/vM,
+            'S2': (res['S2']**2).sum(axis=0)/v2}
     return mag, nees, layM, lay1
 
 
@@ -195,7 +213,7 @@ def main(d, case='main', max_n=None):
         n_seg += 1
         mag, nees, layM, _ = one(s, tau_e, sig_n, rng)
         for key in (r['class'], 'src:' + r['source'].split('_')[0], 'all'):
-            a = acc.setdefault(key, {'mag': {k: [] for k in mag}, 'nees': {'S1': [], 'M': []}, 'lay': []})
+            a = acc.setdefault(key, {'mag': {k: [] for k in mag}, 'nees': {'S1': [], 'M': [], 'S2': []}, 'lay': []})
             for k in mag:
                 a['mag'][k].append(mag[k])
             for k in nees:
@@ -211,11 +229,12 @@ def main(d, case='main', max_n=None):
         N = {k: np.array(v) for k, v in a['nees'].items()}
         print('\n%s (n = %d)' % (key, n))
         print('  median |dp| [m] at tau %s:' % (TAUS,))
-        for k in ('B1', 'B2', 'S1', 'M'):
+        for k in ('B1', 'B2', 'S1', 'M', 'S2'):
             print('    %-3s %s' % (k, ' '.join('%7.1f' % x for x in np.median(M[k], axis=0))))
         rho = {k: np.median(N[k], axis=0)/MED_CHI2 for k in N}
         print('  rho (median NEES / 1.386): S1 %s | M %s' % (' '.join('%.2f' % x for x in rho['S1']),
                                                             ' '.join('%.2f' % x for x in rho['M'])))
+        print('  rho, logged variant S2 (E2 two slots): %s' % ' '.join('%.2f' % x for x in rho['S2']))
         i120 = TAUS.index(120)
         meds = {k: np.median(M[k][:, i120]) for k in ('B1', 'B2', 'S1')}
         best = min(meds, key=meds.get)

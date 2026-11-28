@@ -69,3 +69,22 @@ The segment set grew while the WFIP2 dev build ran: 7884–8797 segments per cas
 - **The prediction gain** stays small in every case (1–5 %).
 
 **So WS confirms the root only conditionally on the stand-in estimate.** The decisive check is E2 inside the real estimator, in the 2D simulator (PLAN_v5 S3). There the estimate is what the filter actually produces.
+
+## Logged variant S2: E2's two-slot law (2026-11-28, after the verdict; `WS_output_s2.txt`)
+
+**S2** is one Gauss-Markov gust layer plus a mean random walk, both fitted on lags 1–300 s. This is the form E2 takes inside the real filter, whose wind has two slots.
+
+**The run.** It was rerun on `results/wd_grid_v1` once that build was complete (8797 segments: WFIP2 2990), so the verdict lines of this rerun are not the judged ones. Its rule outcome is the same (R1 FAIL, R2 PASS).
+
+**ρ at 30 / 60 / 120 / 300 s:**
+
+| class | S1 | M | S2 |
+|---|---|---|---|
+| light | 1.31 / 1.36 / 1.48 / 1.77 | 1.25 / 1.17 / 1.13 / 1.31 | 1.26 / 1.16 / 1.17 / 1.22 |
+| moderate | 1.36 / 1.50 / 1.84 / 2.36 | 1.16 / 1.15 / 1.16 / 1.35 | 1.14 / 1.13 / 1.15 / 1.18 |
+| strong | 1.45 / 1.39 / 1.54 / 2.08 | 1.23 / 1.07 / 0.99 / 1.00 | 1.17 / 1.06 / 1.08 / 1.03 |
+
+**Reading:**
+- The two-slot law is about as honest as the four-layer one, and more so at 300 s.
+- Its mean prediction is the same as M's (1–3 % better than S1).
+- So E2's two-slot form in the filter carries WS's result, under the same stand-in-estimate condition.

@@ -339,6 +339,21 @@ if ~train && isfield(opt, 'wind_data')
     C.sig = 0;
     C.wsrc = struct('file', W.files{iday}, 'start', s0, 'fs', W.fs);
 end
+if ~train && isfield(opt, 'wind_seg') && ~isempty(opt.wind_seg)
+    % PLAN_v5 S3: one measured wind segment of the WD bank (horizontal part, toward N / E, m/s), from the
+    % segment's start; the last sample is held for the 2 samples the draw adds. The filters keep their nominal
+    % gust prior (as with the measured light wind, opt.wind_data)
+    Wg = opt.wind_seg;
+    nseg = round(T_draw*Wg.fs) + 2;
+    wd = Wg.w(:, 1:min(size(Wg.w, 2), nseg));
+    assert(size(wd, 2) >= nseg - 2, 'wpn_simulate:wind_seg', 'the segment is shorter than the draw (%d < %d samples)', ...
+        size(wd, 2), nseg - 2);
+    C.wd = [wd, repmat(wd(:, end), 1, nseg - size(wd, 2))];
+    C.wfs = Wg.fs;
+    C.wbar = zeros(2, 1);
+    C.sig = 0;
+    C.wsrc = struct('file', Wg.file, 'seg', Wg.seg, 'fs', Wg.fs);
+end
 if ~train && isfield(opt, 'wind_stats') && ~isempty(opt.wind_stats)
     % stage P2 moderate class: Dryden truth driven by one measured 15-min record (WFIP2 b0)
     Ws = opt.wind_stats;
@@ -636,6 +651,7 @@ if isfield(opt, 'env') && ~isempty(opt.env)
                 'sb', [0; 0], 'ns', 0, 'as', [0; 0], 'nb', 0, 'kf', NaN, 'uf', [NaN; NaN], 'T', zeros(1, 0), ...
                 'U', zeros(2, 0), 'A', zeros(2, 0), 's', NaN, 'abst', false, 'tu', -Inf, 'em', emb, ...
                 'cal', [], 'cal_new', false, 'Uc', zeros(2, 0), 'Pc', zeros(1, 0), 'Ac', zeros(2, 0), 'Wc', zeros(2, 0), 'wf', [NaN; NaN], ...
+                'e2_t', zeros(1, 0), 'e2_W', zeros(2, 0), 'e2_tl', -Inf, 'e2_law', [], ...
                 'un', [NaN; NaN], 'pf', NaN, 'Tg', NaN, 'bs', [0; 0], 'bn', 0, 'bm', NaN(2, 2), 'dnb', [0; 0], ...
                 'rh', [], 'rs', [], 'rn', 0, 'rnext', NaN, 'rlog', [], 'vd', zeros(2, numel(ob.e1.reh_chk)), ...
                 'vq', zeros(1, numel(ob.e1.reh_chk)), 'cum', [0; 0], 'real', [], 'rc', 1, 'psi_loss', NaN, ...
@@ -667,7 +683,7 @@ if isfield(opt, 'env') && ~isempty(opt.env)
                                     % phase) flies the vehicle; the main filter E0 is passive
                 assert(any([C.bank.mix]), 'wpn_simulate:env', 'main khgm: khgm and its khg* components in the bank');
                 C.main_mix = true;
-            case {'e1g', 'e1h', 'e1hg', 'e1hn', 'e1hr', 'e1hd', 'e1hdc', 'e1he', 'e1hdo_d', 'e1hdo_dwb', 'e1hdo_dg', 'e1i', 'e1j', 'e1k', 'e1ho_d', 'e1ho_w', 'e1ho_n', 'e1ho_a', 'e1ho_dw', 'e1ho_dwb', 'e1hqw3', 'e1hqw10', 'e1hqv3', 'e1hqv10', 'e1hqwv3', 'e0c', 'kdc', 'e0p', 'kdv', 'linc', 'crc', 'iaer', 'iaert', 'iaeq', 'iaeqt', 'vb', 'vbt'}
+            case {'e1g', 'e1h', 'e1hg', 'e1hn', 'e1hr', 'e1hd', 'e1hdc', 'e1he', 'e1hdo_d', 'e1hdo_dwb', 'e1hdo_dg', 'e1i', 'e1j', 'e1k', 'e1ho_d', 'e1ho_w', 'e1ho_n', 'e1ho_a', 'e1ho_dw', 'e1ho_dwb', 'e1hqw3', 'e1hqw10', 'e1hqv3', 'e1hqv10', 'e1hqwv3', 'e2', 'e0c', 'kdc', 'e0p', 'kdv', 'linc', 'crc', 'iaer', 'iaert', 'iaeq', 'iaeqt', 'vb', 'vbt'}
                                     % stage G3 / G3b / G3c / G3d / G3e: that bank member (flown from take-off) flies the
                                     % vehicle; the main filter E0 is passive
                 C.main_bank = find(strcmp({C.bank.name}, opt.env.main), 1);
@@ -2583,7 +2599,7 @@ switch name
         post = 'mix';               % GNSS-phase likelihood, frozen at detection (ENV_MIX)
     case 'kdgm'                     % ENV1c (ours, A): mixture of the gust-model components, weights
         post = 'mix';               % from the GNSS-phase likelihood, frozen at detection (ENV_MIX)
-    case {'e1g', 'e1h', 'e1hg', 'e1hn', 'e1hr', 'e1hd', 'e1hdc', 'e1he', 'e1hdo_d', 'e1hdo_dwb', 'e1hdo_dg', 'e1i', 'e1j', 'e1k', 'e1ho_d', 'e1ho_w', 'e1ho_n', 'e1ho_a', 'e1ho_dw', 'e1ho_dwb', 'e1hqw3', 'e1hqw10', 'e1hqv3', 'e1hqv10', 'e1hqwv3'}   % stage E1a (E1_gates.md, ours): E0-std (drag scale from calibration, held as
+    case {'e1g', 'e1h', 'e1hg', 'e1hn', 'e1hr', 'e1hd', 'e1hdc', 'e1he', 'e1hdo_d', 'e1hdo_dwb', 'e1hdo_dg', 'e1i', 'e1j', 'e1k', 'e1ho_d', 'e1ho_w', 'e1ho_n', 'e1ho_a', 'e1ho_dw', 'e1ho_dwb', 'e1hqw3', 'e1hqw10', 'e1hqv3', 'e1hqv10', 'e1hqwv3', 'e2'}   % stage E1a (E1_gates.md, ours): E0-std (drag scale from calibration, held as
                                     % a consider state, as PX4 EKF2_BCOEF; user 2026-11-13) + gust intensity
                                     % measured online with the GNSS velocity and its own air velocity (block 2,
                                     % E1G_POST) + its own accelerometer white-noise estimate in the measurement
@@ -2648,6 +2664,13 @@ switch name
             ob.e1.reh_every = ob.e1.reh_every_e;
             ob.e1.reh_chk = ob.e1.reh_chk_e;
             ob.e1.reh_nd = ob.e1.reh_nd_e;
+        end
+        if strcmp(name, 'e2')
+            % E2 (PLAN_v5; analysis/staged/env/S3_criteria.md): E1h's noise awareness (R from the accelerometer's own
+            % white noise, E1G_PRE) and the shared drag calibration, with ONE wind mechanism: the wind law identified
+            % in flight from its own wind estimates (E2_WIND_LAW: gust sigma, T and the mean wind's random walk q,
+            % lags 1-300 s). No gust fit of E1h (wfit), no rehearsals, no drift correction
+            ob.e1.e2 = true;
         end
         if strncmp(name, 'e1hq', 4)
             % stage RC (analysis/staged/env/RC_criteria.md; room check, not a method): E1h with the standard deviation

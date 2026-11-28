@@ -82,7 +82,7 @@ for j = part:nparts:size(J, 1)
     if isfield(c, 'bank') && ~isempty(c.bank)
         opt.env.bank = c.bank;      % stage ENV-D: per-cell bank (no member copied from a kdall main filter)
     end
-    if any(~cellfun(@isempty, regexp(opt.env.bank, '^(e1g|e1h|e1i|e1j|e1k|e0c|e0p|kdc|kdv|linc|khc|crc|iae|vb)', 'once')))   % E1g and the G3b-G3e competitors
+    if any(~cellfun(@isempty, regexp(opt.env.bank, '^(e1g|e1h|e1i|e1j|e1k|e2|e0c|e0p|kdc|kdv|linc|khc|crc|iae|vb)', 'once')))   % E1g and the G3b-G3e competitors
         opt.env.e1 = e1g_params(p, w);   % stage E1a: settings of the E1g bank member
         opt.env.akf = akf_params();      % stage G3e: settings of the IAE / VB-AKF competitors
         if isfield(c, 'e1est') && ~isempty(c.e1est)
@@ -155,7 +155,17 @@ for j = part:nparts:size(J, 1)
             M.ret_yaw = c.ret.yaw;  % stage YR: return manoeuvres (0 nose held, 1 nose turned by 180 deg)
         end
     end
-    for mpart = regexp(c.model, '\+', 'split')   % stage G1c: '+' combines models (e.g. 'sh08+vp085')
+    model = c.model;
+    if strcmp(c.wind, 'seg')
+        % PLAN_v5 S3: the seed's measured wind segment and its vibration group (S3_SEGMENTS table, c.seg_table)
+        sr = c.seg_table([c.seg_table.seed] == sd);
+        assert(numel(sr) == 1, 'env_run:seg', 'seed %d has no segment in the table', sd);
+        Bk = load(fullfile(root, c.seg_bank));
+        opt.wind_seg = struct('w', double(squeeze(Bk.segs_cms(sr.row, 1:2, :)))/100, 'fs', double(Bk.fs), ...
+            'file', c.seg_bank, 'seg', sr.row);
+        model = [model '+' sr.vib];
+    end
+    for mpart = regexp(model, '\+', 'split')   % stage G1c: '+' combines models (e.g. 'sh08+vp085')
         mp = mpart{1};
         switch mp
             case 'base'
@@ -216,6 +226,7 @@ for j = part:nparts:size(J, 1)
             error('env_run:yaw', 'unknown yaw %s', c.yaw);
     end
     switch c.wind
+        case 'seg'                  % PLAN_v5 S3: set above (opt.wind_seg)
         case 'light'
             T = textscan(fileread(fullfile(root, 'data', 'motus_days.csv')), '%s %s %f %f %f %f %f %s', ...
                 'Delimiter', ',', 'HeaderLines', 1);

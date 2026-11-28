@@ -60,6 +60,11 @@ if all(isfinite(zv))
     E.un = zv;
     E.pf = x(7);
     E.wf = x(13:14) + x(15:16);     % the filter's own wind estimate at this fix (stage NM, cal_wind 'filter')
+    if isfield(g, 'e2') && g.e2 && t >= E.e2_tl + g.e2_dt - dt/2
+        E.e2_tl = t;                % E2: its own wind estimate, once a second at a fix (GNSS phase only)
+        E.e2_t(end + 1) = t;
+        E.e2_W(:, end + 1) = E.wf;
+    end
 end
 if mod(k - ge/2 + 1, ge) == 0
     if E.nb == ge && isfinite(E.kf)
@@ -81,6 +86,25 @@ if mod(k - ge/2 + 1, ge) == 0
 end
 if ing && (~isfield(g, 'gust_update') || g.gust_update) && t >= g.t0 + g.T_min && t >= E.tu + g.T_upd
     E.tu = t;
+    if isfield(g, 'e2') && g.e2
+        % E2 (PLAN_v5): the wind law of the last e2_win s of its own wind estimates (E2_WIND_LAW) sets BOTH wind
+        % slots: the gust state (sigma, T) and the mean wind's random walk (q); frozen from the loss on
+        kw = E.e2_t >= t - g.e2_win;
+        E.e2_t = E.e2_t(kw);
+        E.e2_W = E.e2_W(:, kw);
+        law = e2_wind_law(E.e2_t, E.e2_W, g);
+        if ~isempty(law)
+            E.e2_law = law;
+            E.s = law.sig;
+            E.Tg = law.T;
+            [E.em.gust_a, s_g] = gauss_markov_coeffs(dt, law.T, max(law.sig, g.sig_floor));
+            E.em.gust_tau = law.T;
+            E.oc.Qd(15:16, 15:16) = s_g^2*eye(2);
+            E.oc.Phi0(15:16, 15:16) = (1 - dt/law.T)*eye(2);
+            E.oc.Qd(13:14, 13:14) = max(law.q, g.e2_qfloor)^2*dt*eye(2);
+        end
+        return;
+    end
     if isfield(g, 'wfit') && g.wfit
         % stage O2, E1h: gust intensity AND time constant from the structure function of the measured,
         % non-detrended wind series (E1H_WIND); the gust state's decay, transition and process noise follow
