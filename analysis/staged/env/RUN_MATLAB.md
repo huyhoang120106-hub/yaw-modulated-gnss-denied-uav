@@ -653,3 +653,25 @@ addpath('checks'); add_project_paths; addpath('experiments/p2');
 diary('RC_output.txt'); env_matlab_run('summaryrc'); diary off
 ```
 Send back what it prints (it ends with `RC ROOM` or `RC NO ROOM`).
+
+## 37. PLAN_v5 S3 (E2 in the real estimator on measured wind segments; `S3_criteria.md`)
+
+**Only after RC (section 36) has finished and its summary was sent.** Do not `git pull` while RC runs.
+
+**What it flies:** 1200 flights. 8 flyers × 150 measured dev wind segments (`data/s3_segments.csv`, `data/s3_wind.mat`, about 22 MB, in the repository).
+- About **12–15 h**; resumable.
+- Files: `results/env/s3_seg_v5_tdb2a_Y0_cl<flyer>_<seed>.mat`.
+
+Inside MATLAB, from the repository root (`E:\Q1`):
+```
+!git pull
+addpath('checks'); add_project_paths; addpath('experiments/p2');
+delete(gcp('nocreate')); parpool('Processes', 8); env_matlab_run('s3')
+```
+
+Progress: `(Get-ChildItem E:\Q1\results\env\s3_*.mat).Count` (1200 at the end). Then run:
+```
+addpath('checks'); add_project_paths; addpath('experiments/p2');
+diary('S3_output.txt'); env_matlab_run('summarys3'); diary off
+```
+Send back what it prints (it ends with `S3 PASS` or `S3 FAIL`).
