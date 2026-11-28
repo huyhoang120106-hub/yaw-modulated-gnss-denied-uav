@@ -1,0 +1,106 @@
+# WD plan: many real wind datasets, cut into many segments, one frozen run (draft, 2026-11-28)
+
+**The advisor's instruction (2026-11-28, 13:00):**
+- consider many kinds of wind, for statistics;
+- collect wind datasets, as many as possible;
+- freeze our algorithm and every competitor before running, then run everything at once;
+- do not run one case at a time: cut the datasets into tens to hundreds of segments, because each segment of random wind differs;
+- claim only from the statistics.
+
+This file is the plan. Nothing in it has been run; the decision rules are written in a separate criteria file before any test flight.
+
+## 1. What exists today
+
+| class | source | in use now | what the simulator gets |
+|---|---|---|---|
+| light | MoTUS 2018 (EPFL, Zenodo 1033386, CC BY 4.0) | 62 days, anemometer 7, 20 Hz (56 cal/dev, 6 test) | **the measured series**: a random start in a cal/dev day |
+| moderate, strong | WFIP2 met.z21, 21 m sonic (Wind Data Hub, CC BY 4.0) | 328 days classified from 15-min statistics (b0); raw 20 Hz fetched for 16 cal days | **a synthetic Dryden series** driven by one measured 15-min record (mean, direction, σ_u): **not** the measured turbulence |
+
+**So today only light wind is real turbulence.** Moderate and strong are synthetic.
+
+Each flight needs **1600 s** of wind (t_loss up to 600 s + the NM mission's T_extra 1000 s, `nm_cells`).
+
+## 2. Sources
+
+Access checked from this container on 2026-11-28.
+
+| # | source | where / what | rate, height | access | what it adds |
+|---|---|---|---|---|---|
+| A | **WFIP2, all sonic stations** | Columbia River Gorge / Basin, Oregon–Washington, 2015–2017. Stations with high-rate sonics: z09, z10, z11, z13, z15, z16, z18 (3, 10 m), z20, z21 (3, 10, 21 m), z22, z23 (3, 10 m) | 20 Hz (z18, z21, z23 confirmed RM Young 81000); 3–21 m | **open now** (the account is in this environment); about 200–300 MB raw per station-day, about 26 MB per sonic-day after conversion | complex terrain, all wind classes, about 10 sites, 1.5 years: **the main source** |
+| B | **MoTUS**, other days and anemometers | as in use | 20 Hz | open (Zenodo) | already all 62 days; other anemometers share the same days (correlated), so it adds little |
+| C | **ASIT** offshore tower (Martha's Vineyard) | Zenodo 12802958, 5.8 GB; 8569 records of 20 min, 2019-10-16 to 2020-02-12 | 20 Hz, about 21 m above sea | open (Zenodo, CC BY 4.0) | marine wind, mostly moderate and strong (U10 median 6.8, p90 12.3, max 21.7 m/s) |
+| D | **NEON**, 47 US sites (forest, grassland, desert, tundra, tropical), tower-top 3D sonic | DP4.00200.001, expanded package (20 Hz L0′) | 20 Hz, above the canopy (about 8–60 m) | the catalogue answers, but **data downloads are refused here (403)**. An API token from a free NEON account may be needed; or the user downloads on their PC | many terrains and climates |
+| E | **ICOS** raw EC (e.g. Hyytiälä, daily archives) | Carbon Portal | 10–20 Hz | ICOS licence; the listings ask users to consult the station PI | European forest sites |
+| F | **ARM** raw ECOR (SGP and other sites) | armarchive@arm.gov | 10 Hz | free account; raw data by request | US plains |
+| G | **NCAR/EOL** ISFS (Perdigão, CHEESEHEAD, M2HATS) | data.eol.ucar.edu | high rate (to confirm) | order with user agreement | complex terrain, forest |
+| — | NREL NWTC M5 | — | — | **removed** (2026-11-01) | — |
+| — | FINO1, Testfeld BHV, rotor-inflow LES (Zenodo) | — | — | open | **not usable**: spectra and statistics only, or synthetic |
+
+**Proposal.**
+- **Tier 1 (now, here):** A and C, plus MoTUS (B) as it is.
+- **Tier 2 (the user's PC, or a token):** D.
+- **Tier 3 (requests; weeks):** E–G.
+
+## 3. Segments
+
+**A segment** is 1600 s of contiguous measured horizontal wind (N-E, 20 Hz; a 10 Hz source resampled to 20 Hz), one flight per segment.
+
+**Quality filter** (fixed before any look at the results):
+- ≥ 99 % valid samples;
+- no gap longer than 1 s;
+- the sonic's own flags clean.
+
+**Non-overlapping** within a day.
+
+**Labels per segment, from the wind only:**
+- mean speed and turbulence intensity σ_u / U (the class: light / moderate / strong by the P1 rule R1 at 10 m);
+- day or night;
+- source and site.
+
+**Count.** WFIP2 alone has thousands of segments per station-year (54 per day); the run uses a **stratified sample**, not all.
+
+## 4. Splitting (CLAUDE.md: each source split before any run)
+
+The project's rule R4 (`analysis/staged/P1_rules.md`), from wind statistics only, never from flights:
+- per class, the days are sorted by their median mean speed and alternate between calibration/dev and test;
+- the lists are committed before any use of the days.
+
+Per source:
+- **MoTUS:** keeps its existing split (the 6 test days stay test).
+- **WFIP2:** one side per **day** for **all stations**, so the same weather never lands on both sides.
+  - The existing z21 split (`data/wfip2_days.csv`) is reused for every station.
+  - Days without a z21 classification are classified from the first station with data, in a fixed order (z21, z23, z18, z09, z10, z11, z13, z16, z20, z22, z15), and split by R4.
+- **ASIT:** `data/asit_days.csv` (`experiments/wd/asit_days.py`), from the 20-min record speeds of the dataset's own summary file. The result: 38 light (19 test), 65 moderate (32 test), 16 strong (8 test), 1 short day.
+- **calibration/dev:** for development and the freeze, as now.
+- **test:** never touched before the frozen run.
+
+## 5. The frozen run (the advisor's "all in one")
+
+1. **Freeze the flyers.** Ours (the E1 variant chosen after RC) and every competitor: IAE-R, IAE-R(s), VB, VB(s), E0 (PX4), plus CRC and A2 as in G3f if the user wants them. Tag the commit.
+2. **Write the criteria before the run:**
+   - metrics: L* at W = 20 and 50 m on the final pass, plus the agreed safety metric if the advisor accepts it;
+   - per class and per source: paired HL ratios with 95 % CI;
+   - the share of segments won;
+   - the claims allowed, fixed.
+3. **Size.** Proposal:
+   - about **600 test segments**: 200 per wind class, spread over the sources and sites;
+   - × 6 flyers × one vibration drawn per flight from the measured library = **3600 flights**;
+   - at about 100 flights per hour on the user's MATLAB: about **36 h**;
+   - the vibration is drawn per segment, not crossed, to keep the size.
+4. **One run, all flyers, the same segments** (paired).
+
+## 6. What can start now (no decision needed)
+
+1. Commit the R4 day splits: ASIT done (`data/asit_days.csv`); the WFIP2 stations after their coverage is listed.
+2. Fetch and convert **dev** segments first (WFIP2 by station, ASIT), and the segment quality filter. Develop the reader (`wpn_wind_data` already takes 20 Hz N-E CSV) and the segment table.
+3. Switch moderate and strong from synthetic Dryden to the **measured** WFIP2 series. This changes the truth: it is a new stage, not compared with old numbers.
+4. Test segments are fetched only when the flyers are frozen.
+
+## 7. Questions for the user / advisor
+
+1. Sources: tier 1 now, tier 2 if the user can download NEON, tier 3 only if time allows. Agree?
+2. Size: 600 test segments and about 36 h of MATLAB. More segments cost time linearly.
+3. Classes: wind class × source. Should stability (day / night) also be a stratum?
+4. The metric of the claim: L* only (the advisor's), or L* plus the safety metric?
+
+**Limitation to state in the paper.** The sonics are at 3–21 m and a single point; the drone flies through the field (Taylor's hypothesis, as now).
