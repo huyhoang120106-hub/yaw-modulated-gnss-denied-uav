@@ -621,3 +621,15 @@ addpath('checks'); add_project_paths; addpath('experiments/p2');
 diary('NM_output.txt'); env_matlab_run('summarynm'); diary off
 ```
 Send back what it prints. Step 2 (`env_matlab_run('nm2')`, the competitors and E0, 1500 flights) only after step 1 is read and agreed.
+
+## 35. Stage OC (do the filters know their own error once GNSS is gone? `OC_criteria.md`)
+
+**No flights.** It only reads the 2400 NM files already in `results/env` (steps 1 and 2). It takes a few minutes.
+
+Inside MATLAB, from the repository root (`E:\Q1`):
+```
+!git pull
+addpath('checks'); add_project_paths; addpath('experiments/p2');
+diary('OC_output.txt'); env_matlab_run('summaryoc'); diary off
+```
+Send back what it prints (it ends with `OC PASS` or `OC FAIL`).
