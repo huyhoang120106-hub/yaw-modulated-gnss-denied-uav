@@ -23,7 +23,7 @@ Criteria: `OC_criteria.md` (reference revised after the pilot, before this run).
      - IAE-R: 7.6–19.5;
      - VB and VB(s): 6.4–15;
      - E1h: 6.4–14.7.
-   - In 61–87 % of those flights NEES(60) > 5.99, where a consistent filter would have 5 %.
+   - In 46–87 % of those flights NEES(60) > 5.99, where a consistent filter would have 5 %.
    - **Light wind at high vibration is the exception:**
      - IAE-R, VB and VB(s) are at 0.9–1.4 there;
      - IAE-R(s) is at 1.87 and E1h at 3.06.
