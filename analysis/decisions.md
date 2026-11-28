@@ -476,3 +476,5 @@ optimistic.** B1 first repeats A1e with the linear filter given E0's drag coeffi
 - **Ours (the user, 2026-11-28: not an assembly of blocks):** one mechanism, the EKF plus process noise learned from the rehearsed outages. It replaces E1h's noise estimate, the gust measurement and choice, and the drift correction, whatever the RC result. E1h and E1hd are ablations.
 - **Metrics:** primary, the advisor's L* (W = 20, 50 m); secondary, the self-decided L*, both fixed before the run.
 - **Order:** RC → freeze → criteria → test segments → mechanics pilot on dev → the one run.
+
+- **Correction (the user, 2026-11-28: "còn lên 3D nữa"):** the frozen run is in **3D 6-DoF**, as PLAN_v4 requires; 2D only for development. Order: RC → one-mechanism flyer in 2D dev → port to 3D (flyer, competitors, NM mission, measured 3D wind) → 3D pilot → freeze → the one 3D run. The segments keep the vertical wind.

@@ -1,4 +1,6 @@
-# WD plan: many real wind datasets, cut into many segments, one frozen run (draft, 2026-11-28)
+# WD plan: many real wind datasets, cut into many segments, one frozen run in 3D (draft, 2026-11-28)
+
+**Where the official numbers come from:** the **3D 6-DoF simulator** (PLAN_v4, the user 2026-11-14). 2D is development only. Corrected on 2026-11-28 after the user's reminder: an earlier version of this plan put the frozen run in 2D. Segments therefore keep the **vertical wind** too.
 
 **The advisor's instruction (2026-11-28, 13:00):**
 - consider many kinds of wind, for statistics;
@@ -43,7 +45,7 @@ Access checked from this container on 2026-11-28.
 
 ## 3. Segments
 
-**A segment** is 1600 s of contiguous measured horizontal wind (N-E, 20 Hz; a 10 Hz source resampled to 20 Hz), one flight per segment.
+**A segment** is 1600 s of contiguous measured 3D wind (toward north, toward east, down; 20 Hz; a 10 Hz source resampled to 20 Hz), one flight per segment. MoTUS needs a re-conversion from its raw files for the vertical component (the current CSVs hold only the horizontal).
 
 **Quality filter** (fixed before any look at the results):
 - ≥ 99 % valid samples;
@@ -163,10 +165,16 @@ Results are reported with and without ASIT. Some files hold no series; they are 
    - **secondary:** the self-decided L* (the flyer stops on its own bound; at equal miss rate), written in its own criteria file before the run and shown to the advisor.
 
 **Order:**
-- RC result; then the one-mechanism flyer designed and checked on dev segments (criteria first), and frozen;
-- the frozen-run criteria committed;
-- test segments built;
-- a pilot on dev segments (mechanics only);
-- the one run.
+1. **RC result (2D).** The one-mechanism flyer is designed and checked in 2D on dev segments (fast iteration; criteria first).
+2. **Port to 3D (stage 3D-a of PLAN_v4).** The 3D simulator has the B3a plant, E0-3D and Lg-3D (B3a–B3c PASS); not yet ported:
+   - our flyer;
+   - the competitors IAE-R / VB (both readings) and E0 (PX4);
+   - E1h and E1hd (ablations);
+   - the NM mission (return, figure-eight calibration, run-up with rehearsals, final pass);
+   - the measured-segment wind input (3 components).
+   Staged checks as B3b.
+3. **3D pilot of moderate size on dev segments** (the user's rule: a pilot before each large run): mechanics, run time.
+4. **Freeze** every flyer (tag); the frozen-run criteria committed; the test segments built.
+5. **The one run in 3D:** 600 test segments × 8 flyers. The 3D run time per flight is to be measured in step 3: B3b/B3c took 340–780 s per flight on a shorter mission. If the size does not fit, the cut is decided before the run (fewer flyers or segments), never after.
 
 **Limitation to state in the paper.** The sonics are at 3–21 m and a single point; the drone flies through the field (Taylor's hypothesis, as now).

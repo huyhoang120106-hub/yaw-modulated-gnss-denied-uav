@@ -1,6 +1,7 @@
 """Stage WD (analysis/staged/env/WD_plan.md): cut measured 20 Hz wind into flight segments.
 
-A segment is SEG_S s of contiguous horizontal wind (toward north, toward east; m/s), non-overlapping on a fixed
+A segment is SEG_S s of contiguous 3D wind (toward north, toward east, down; m/s; the 3D simulator is where the
+official results come from, PLAN_v4), non-overlapping on a fixed
 grid from the first sample of the day. Quality filter (fixed before any flight): at least VALID_MIN valid samples,
 no run of invalid samples longer than GAP_MAX_S. Per segment, from the wind only: mean speed at the sensor and at
 the 20 m flight altitude (P1 rule R2), the standard deviation of the speed, the turbulence intensity, the mean
@@ -21,16 +22,15 @@ Sources:
       WD_plan.md). File time: 'yday' is the file's middle (checked on 2019-10-16). Days and sides from
       data/asit_days.csv; test days refused without --test. Extracted files are deleted.
   csv <source> <site lon deg> <height m> <yyyymmdd> <day csv> <out dir>
-      an already converted day (n_toward, e_toward, valid at 20 Hz), e.g. MoTUS.
-Output per day: <out dir>/<source>_<yyyymmdd>.mat (int16 cm/s, segments x 2 x samples, scipy v5 MAT, readable by
-MATLAB) and rows appended to <out dir>/segments.csv.
+      an already converted day (n_toward, e_toward, down, valid at 20 Hz).
+Output per day: <out dir>/<source>_<yyyymmdd>.mat (int16 cm/s, segments x 3 x samples: north, east, down; scipy v5
+MAT, readable by MATLAB) and rows appended to <out dir>/segments.csv.
 """
 import csv
 import glob
 import math
 import os
 import sys
-import tempfile
 
 import numpy as np
 import scipy.io
@@ -45,7 +45,7 @@ VALID_MIN = 0.99          # [-] CHECK: WD_plan.md section 3
 GAP_MAX_S = 1.0           # [s] CHECK: WD_plan.md section 3
 WFIP2_LON = {'z18': -120.6, 'z21': -120.651, 'z23': -120.6}   # [deg] site longitude for local solar time
 # z21 from data/README_wind.md; z18 / z23: Columbia Basin sites, about -120.6 (only used for day / night, +/- 1 min)
-FIELDS = ['source', 'day', 'seg', 'start_utc_s', 'height_m', 'u_mean_sensor', 'u_mean_20m', 'sigma_u', 'ti',
+FIELDS = ['source', 'day', 'seg', 'start_utc_s', 'height_m', 'u_mean_sensor', 'u_mean_20m', 'sigma_u', 'sigma_w', 'ti',
           'dir_toward_deg', 'valid_frac', 'max_gap_s', 'daylight', 'class', 'ok', 'split']
 
 
@@ -63,14 +63,15 @@ def cut(a, source, day, lon, z, split, t_first=0.0):
     rows, segs = [], []
     for i in range(k):
         s = a[i*n:(i + 1)*n]
-        w, ok = s[:, :2], s[:, 2] > 0
+        w, ok = s[:, :3], s[:, 3] > 0
         spd = np.hypot(w[:, 0], w[:, 1])
         um = float(spd.mean())
         t0 = t_first + i*SEG_S
         solar = (t0 + SEG_S/2)/3600.0 + lon/15.0
-        mean_w = w.mean(axis=0)
+        mean_w = w[:, :2].mean(axis=0)
         r = {'source': source, 'day': day, 'seg': i, 'start_utc_s': t0, 'height_m': z,
              'u_mean_sensor': um, 'u_mean_20m': um*(Z_FLY/z)**ALPHA, 'sigma_u': float(spd.std()),
+             'sigma_w': float(w[:, 2].std()),
              'ti': float(spd.std()/um) if um > 0 else float('nan'),
              'dir_toward_deg': math.degrees(math.atan2(mean_w[1], mean_w[0])) % 360.0,
              'valid_frac': float(ok.mean()), 'max_gap_s': longest_run(~ok)/FS,
@@ -79,13 +80,14 @@ def cut(a, source, day, lon, z, split, t_first=0.0):
         r['ok'] = int(r['valid_frac'] >= VALID_MIN and r['max_gap_s'] <= GAP_MAX_S)
         rows.append(r)
         segs.append(np.round(w.T*100).astype(np.int16))
-    return rows, (np.stack(segs) if segs else np.zeros((0, 2, n), np.int16))
+    return rows, (np.stack(segs) if segs else np.zeros((0, 3, n), np.int16))
 
 
 def write(out, source, day, rows, segs):
     os.makedirs(out, exist_ok=True)
     scipy.io.savemat(os.path.join(out, '%s_%s.mat' % (source, day)),
-                     {'segs_cms': segs, 'fs': FS, 'seg_s': SEG_S}, do_compression=True)
+                     {'segs_cms': segs, 'fs': FS, 'seg_s': SEG_S, 'components': 'north east down (toward)'},
+                     do_compression=True)
     tab = os.path.join(out, 'segments.csv')
     new = not os.path.exists(tab)
     with open(tab, 'a', newline='') as f:
@@ -95,6 +97,47 @@ def write(out, source, day, rows, segs):
         for r in rows:
             w.writerow({k: ('%.4f' % r[k]) if isinstance(r[k], float) else r[k] for k in FIELDS})
     print('%s %s: %d segments, %d pass the quality filter' % (source, day, len(rows), sum(r['ok'] for r in rows)))
+
+
+def wfip2_read(path):
+    """One RM Young 81000 15-min .dat file (WFIP2_CONVERT's format): record number, (toward north, toward east,
+    down) and valid. +u = wind from the east, +v = from the north, +w = upward (instrument convention), so the air
+    moves toward north at -v, toward east at -u, down at -w."""
+    rec, x, ok = [], [], []
+    for line in open(path, errors='replace'):
+        p = line.strip().split(',')
+        if len(p) < 12:
+            continue
+        try:
+            r = int(float(p[7]))
+        except ValueError:
+            continue
+        try:
+            u, v, w = float(p[8]), float(p[9]), float(p[10])
+            good = all(abs(abs(q) - 99.99) > 1e-9 for q in (u, v, w))
+        except ValueError:
+            u = v = w = np.nan
+            good = False
+        rec.append(r)
+        x.append((-v, -u, -w))
+        ok.append(good)
+    return np.array(rec), np.array(x, float).reshape(-1, 3), np.array(ok, bool)
+
+
+def wfip2_day(files):
+    R, X, K = [], [], []
+    for f in sorted(files):
+        r, x, k = wfip2_read(f)
+        R.append(r), X.append(x), K.append(k)
+    rec, x, ok = np.concatenate(R), np.vstack(X), np.concatenate(K)
+    n = rec[-1] - rec[0] + 1
+    full = np.full((n, 3), np.nan)
+    valid = np.zeros(n, bool)
+    full[rec - rec[0]] = x
+    valid[rec - rec[0]] = ok
+    t = np.arange(n)
+    full = np.column_stack([np.interp(t, t[valid], full[valid, j]) for j in range(3)])
+    return np.column_stack([full, valid])
 
 
 def wfip2_split(day):
@@ -107,8 +150,6 @@ def wfip2_split(day):
 def wfip2(station, sonic, z, day, raw, out, allow_test=False):
     import base64
     from doe_dap_dl import DAP
-    sys.path.insert(0, os.path.join(HERE, '..', 'p1'))
-    import wfip2_convert
     split = wfip2_split(day)
     assert split is not None, 'day %s has no z21 R4 split (data/wfip2_days.csv): not used (WD_plan.md)' % day
     assert split.startswith('calibration') or allow_test, 'day %s is %s: refused without --test' % (day, split)
@@ -133,11 +174,9 @@ def wfip2(station, sonic, z, day, raw, out, allow_test=False):
         os.replace(f, os.path.join(rd, os.path.basename(f)))
     hms = sorted(os.path.basename(f).split('.')[4] for f in files)[0]
     t_first = int(hms[:2])*3600 + int(hms[2:4])*60 + int(hms[4:6])
-    with tempfile.NamedTemporaryFile(suffix='.csv', delete=False) as t:
-        tmp = t.name
-    wfip2_convert.day(rd, day, sonic, tmp)
-    a_day = np.loadtxt(tmp, delimiter=',')
-    os.remove(tmp)
+    a_day = wfip2_day(glob.glob(os.path.join(rd, '*.%s.dat' % sonic)))
+    print('%s %s: %d files, %d samples, %d invalid' % (station, day, len(files), a_day.shape[0],
+                                                      int((a_day[:, 3] == 0).sum())))
     for f in glob.glob(os.path.join(rd, '**', '*'), recursive=True):
         if os.path.isfile(f):
             os.remove(f)
@@ -163,7 +202,7 @@ def asit(tar, work, out, allow_test=False):
         key = '%d%03d' % (dt.year, dt.timetuple().tm_yday)
         mem = [m for m in names if os.path.basename(m.name).startswith(key)]
         n = int(86400*FS)
-        w = np.zeros((n, 2))
+        w = np.zeros((n, 3))
         ok = np.zeros(n, bool)
         for m in mem:
             T.extract(m, work, filter='data')
@@ -184,17 +223,19 @@ def asit(tar, work, out, allow_test=False):
             if cr.ndim != 2 or cr.shape[0] != sw.size or sw.size < 100:
                 print('asit %s: %s has no usable series, left invalid' % (r['day'], os.path.basename(m.name)))
                 continue
+            vz = -cr[:, 2]                                  # detrended vertical, up -> down
             cr = cr[:, 1]
             k0 = int(round(((float(d['yday']) % 1.0)*86400.0 - 600.0)*FS))
             k = np.arange(sw.size) + k0
-            g = (k >= 0) & (k < n) & np.isfinite(sw) & np.isfinite(cr)
-            w[k[g]] = np.outer(sw[g], es) + np.outer(cr[g], ec)
+            g = (k >= 0) & (k < n) & np.isfinite(sw) & np.isfinite(cr) & np.isfinite(vz)
+            w[k[g], :2] = np.outer(sw[g], es) + np.outer(cr[g], ec)
+            w[k[g], 2] = vz[g]
             ok[k[g]] = True
         if not ok.any():
             print('asit %s: no file' % r['day'])
             continue
         t = np.arange(n)
-        for j in (0, 1):
+        for j in range(3):
             w[:, j] = np.interp(t, t[ok], w[ok, j])
         rows, segs = cut(np.column_stack([w, ok]), 'asit', r['day'].replace('-', ''), ASIT_LON, ASIT_Z, r['split'])
         write(out, 'asit', r['day'].replace('-', ''), rows, segs)
