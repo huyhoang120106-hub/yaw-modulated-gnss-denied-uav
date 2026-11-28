@@ -69,3 +69,15 @@ Final pass only, per class.
 - E2's law is fitted and changes its Q;
 - the mission runs;
 - the run time.
+
+## Revised after the pilot (before the run; disclosed)
+
+**What the pilot showed** (Octave, a provisional draw from the partly rebuilt bank; seeds 92651 light, 92701 moderate, 92751 strong; E2 and IAE-R(s)):
+- **Mechanics.** The segment reaches the truth wind (airspeed 3.6 / 7.4 m/s). E2's law is fitted (σ 0.8–1.05 m/s, T 9–19 s, q 0.10–0.12 m/s/√s, about 10× the nominal 0.01) and set in its Q. The mission runs. Run time 800–950 s per flight.
+- **A fault in the draw.** The strong segment needed an airspeed of 18.7 m/s, above the mission's 14.7 m/s. The simulator marked it infeasible and no flyer flew it.
+
+**Change.** The draw keeps only segments the vehicle can fly: |v_course − mean segment wind| ≤ 14.7 m/s. This is the simulator's own test, a property of the wind alone, the same for every flyer.
+- In the dev bank it removes 3 % of the moderate segments and 57 % of the strong ones; the flyable strong ones are those without a strong headwind.
+- The strong class is therefore biased toward tail- and crosswinds. This is reported.
+
+Nothing else changes.
