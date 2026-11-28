@@ -1,7 +1,7 @@
 # WS result: ROOT CONFIRMED (conditional on the stand-in estimate, see Sensitivity); no prediction room (PLAN_v5 S0; measured wind, no flight; 2026-11-28)
 
 Criteria: `WS_criteria.md` (f7d5a9e, committed before any run on measured segments). Output: `WS_output.txt`.
-- **Data:** 7476 quality-passed dev segments.
+- **Data:** 7476 quality-passed dev segments of the first build (fixed grid; kept as `results/wd_grid_v1`; the bank was later rebuilt with random non-overlapping starts).
   - Sources: ASIT 2955, MoTUS 2852, WFIP2 z21 1669; the WFIP2 dev build was still running, so this is the set at the time of the run.
   - Classes: light 4345, moderate 2424, strong 707.
 - **The loss:** at 1000 s in each segment, with 600 s of history.

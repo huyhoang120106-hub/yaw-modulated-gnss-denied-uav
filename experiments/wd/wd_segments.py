@@ -1,8 +1,10 @@
 """Stage WD (analysis/staged/env/WD_plan.md): cut measured 20 Hz wind into flight segments.
 
 A segment is SEG_S s of contiguous 3D wind (toward north, toward east, down; m/s; the 3D simulator is where the
-official results come from, PLAN_v4), non-overlapping on a fixed
-grid from the first sample of the day. Quality filter (fixed before any flight): at least VALID_MIN valid samples,
+official results come from, PLAN_v5). The segments of a day do not overlap and start at RANDOM points (the advisor,
+2026-11-28: random starting points spread over the whole record; the user: "gộp cả 2", random but non-overlapping):
+as many as fit (floor(day / SEG_S)), the day's slack spread at random between them, the draw seeded per source and
+day (SEG_SEED + crc32('<source>_<day>'), recorded per segment). Quality filter (fixed before any flight): at least VALID_MIN valid samples,
 no run of invalid samples longer than GAP_MAX_S. Per segment, from the wind only: mean speed at the sensor and at
 the 20 m flight altitude (P1 rule R2), the standard deviation of the speed, the turbulence intensity, the mean
 direction toward which the air moves, the start time (UTC), day or night (local solar time from the site's
@@ -31,6 +33,7 @@ import glob
 import math
 import os
 import sys
+import zlib
 
 import numpy as np
 import scipy.io
@@ -43,9 +46,10 @@ FS = 20.0                 # [Hz] SOURCE: the sonics' rate (RM Young 81000 / Gill
 SEG_S = 1600.0            # [s] CHECK: NM mission wind draw (t_loss <= 600 s + T_extra 1000 s, nm_cells)
 VALID_MIN = 0.99          # [-] CHECK: WD_plan.md section 3
 GAP_MAX_S = 1.0           # [s] CHECK: WD_plan.md section 3
+SEG_SEED = 20261128       # [-] CHECK: base seed of the random segment starts (WD_plan.md section 3)
 WFIP2_LON = {'z18': -120.6, 'z21': -120.651, 'z23': -120.6}   # [deg] site longitude for local solar time
 # z21 from data/README_wind.md; z18 / z23: Columbia Basin sites, about -120.6 (only used for day / night, +/- 1 min)
-FIELDS = ['source', 'day', 'seg', 'start_utc_s', 'height_m', 'u_mean_sensor', 'u_mean_20m', 'sigma_u', 'sigma_w', 'ti',
+FIELDS = ['source', 'day', 'seg', 'start_sample', 'start_utc_s', 'seed', 'height_m', 'u_mean_sensor', 'u_mean_20m', 'sigma_u', 'sigma_w', 'ti',
           'dir_toward_deg', 'valid_frac', 'max_gap_s', 'daylight', 'class', 'ok', 'split']
 
 
@@ -57,19 +61,30 @@ def longest_run(bad):
     return best
 
 
+def starts(n_day, source, day):
+    """Random non-overlapping segment starts (samples): k = floor(n_day / n) segments, the slack n_day - k n spread
+    at random before, between and after them (sorted uniform cut points), seeded per source and day."""
+    n = int(SEG_S*FS)
+    k = n_day//n
+    seed = SEG_SEED + zlib.crc32(('%s_%s' % (source, day)).encode()) % 1000000
+    rng = np.random.default_rng(seed)
+    off = np.sort(rng.integers(0, n_day - k*n + 1, size=k))
+    return [int(i*n + o) for i, o in enumerate(off)], seed
+
+
 def cut(a, source, day, lon, z, split, t_first=0.0):
     n = int(SEG_S*FS)
-    k = a.shape[0]//n
+    st, seed = starts(a.shape[0], source, day)
     rows, segs = [], []
-    for i in range(k):
-        s = a[i*n:(i + 1)*n]
+    for i, k0 in enumerate(st):
+        s = a[k0:k0 + n]
         w, ok = s[:, :3], s[:, 3] > 0
         spd = np.hypot(w[:, 0], w[:, 1])
         um = float(spd.mean())
-        t0 = t_first + i*SEG_S
+        t0 = t_first + k0/FS
         solar = (t0 + SEG_S/2)/3600.0 + lon/15.0
         mean_w = w[:, :2].mean(axis=0)
-        r = {'source': source, 'day': day, 'seg': i, 'start_utc_s': t0, 'height_m': z,
+        r = {'source': source, 'day': day, 'seg': i, 'start_sample': k0, 'start_utc_s': t0, 'seed': seed, 'height_m': z,
              'u_mean_sensor': um, 'u_mean_20m': um*(Z_FLY/z)**ALPHA, 'sigma_u': float(spd.std()),
              'sigma_w': float(w[:, 2].std()),
              'ti': float(spd.std()/um) if um > 0 else float('nan'),

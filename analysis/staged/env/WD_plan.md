@@ -52,7 +52,13 @@ Access checked from this container on 2026-11-28.
 - no gap longer than 1 s;
 - the sonic's own flags clean.
 
-**Non-overlapping** within a day.
+**Random starts, no overlap** (the advisor, 2026-11-28: random starting points over the whole record; the user: both together):
+- as many segments per day as fit (floor(day / 1600 s));
+- the day's slack spread at random between them, seeded per source and day; seed and start recorded per segment;
+- every part of a record can be drawn, and no two segments of a day share wind;
+- confidence intervals are grouped by day: segments of one day share the weather.
+
+The first build (a fixed grid, 2026-11-28) is kept as `results/wd_grid_v1`; stage WS ran on it.
 
 **Labels per segment, from the wind only:**
 - mean speed and turbulence intensity σ_u / U (the class: light / moderate / strong by the P1 rule R1 at 10 m);
