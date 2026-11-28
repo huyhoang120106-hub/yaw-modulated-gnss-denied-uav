@@ -14,7 +14,7 @@ Quadrotor mất GNSS và camera trong gió giật.
 - E0-std đóng băng ở 87b4e69 (tag `e0-std`), trừ khi giai đoạn nói khác. Bộ ước lượng
   mới để ở file riêng.
 - Nền tảng: SK8 (Chen & Bai) + bộ cảm biến Pixhawk 4 (`config/sk8_px4_params.m`).
-- Seed và dữ liệu (PLAN_v5 mục 4): dev = các khối 92xxx (mỗi khối ghi mục đích trước khi
+- Seed và dữ liệu (PLAN_v5 mục 6): dev = các khối 92xxx (mỗi khối ghi mục đích trước khi
   dùng); calibration 94001–94600 (dựng bản đồ); test 93201–93800 chỉ ở lần chạy chốt S8; đoạn gió test =
   các ngày "test" của `data/motus_days.csv`, `data/wfip2_days.csv`, `data/asit_days.csv`, chỉ
   ở S8. Mỗi nguồn gió/log chia calibration/dev và test (quy tắc R4) trước khi dùng.
