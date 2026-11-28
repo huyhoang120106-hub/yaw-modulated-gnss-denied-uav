@@ -56,7 +56,7 @@ def d_gm(lags, tau):
 
 def fit_m(y):
     """E2's layers: variances s_k >= 0 at M_TAUS and the white variance r >= 0 (NNLS on the structure function)."""
-    D = struct_fn(y, M_LAGS)
+    D = np.maximum(struct_fn(y, M_LAGS), 1e-9)
     A = np.column_stack([d_gm(M_LAGS, t) for t in M_TAUS] + [2.0*np.ones(len(M_LAGS))])
     x, _ = nnls(A/D[:, None], np.ones(len(D)))       # relative least squares: every lag counts alike
     return list(zip(M_TAUS, x[:-1])), x[-1]
@@ -171,7 +171,7 @@ def load_segments(d, max_n=None):
             if r['ok'] == '1' and r['split'].startswith('calibration')
             and float(r['start_utc_s']) >= 0]
     cache = {}
-    out = []
+    n = 0
     for r in rows:
         key = (r['source'], r['day'])
         if key not in cache:
@@ -180,18 +180,19 @@ def load_segments(d, max_n=None):
             if not os.path.exists(f):
                 continue
             cache[key] = scipy.io.loadmat(f)['segs_cms']
-        out.append((r, cache[key][int(r['seg']), :2, :].astype(float)/100.0))
-        if max_n and len(out) >= max_n:
+        yield r, cache[key][int(r['seg']), :2, :].astype(float)/100.0   # streamed: memory of one day only
+        n += 1
+        if max_n and n >= max_n:
             break
-    return out
 
 
 def main(d, case='main', max_n=None):
     tau_e, sig_n = CASES[case]
     rng = np.random.default_rng(SEED)
-    segs = load_segments(d, max_n)
     acc = {}
-    for r, s in segs:
+    n_seg = 0
+    for r, s in load_segments(d, max_n):
+        n_seg += 1
         mag, nees, layM, _ = one(s, tau_e, sig_n, rng)
         for key in (r['class'], 'src:' + r['source'].split('_')[0], 'all'):
             a = acc.setdefault(key, {'mag': {k: [] for k in mag}, 'nees': {'S1': [], 'M': []}, 'lay': []})
@@ -201,7 +202,7 @@ def main(d, case='main', max_n=None):
                 a['nees'][k].append(nees[k])
             a['lay'].append([v for _, v in layM])
     print('WS (%s: tau_e %.0f s, sigma_n %.1f m/s): %d dev segments, loss at %.0f s, history %.0f s'
-          % (case, tau_e, sig_n, len(segs), T_LOSS, HIST))
+          % (case, tau_e, sig_n, n_seg, T_LOSS, HIST))
     verdict = {}
     for key in sorted(acc, key=lambda k: (k.startswith('src:'), k)):
         a = acc[key]
