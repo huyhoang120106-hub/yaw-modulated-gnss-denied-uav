@@ -42,6 +42,17 @@ Otherwise **FAIL**.
 - the same numbers for E0 (PX4), E1hd and E1hdc;
 - whether ρ(60) is larger at low vibration than at high (hypothesis H1 of NM step 2).
 
+## Revised after the pilot (before any run on the NM files; disclosed)
+
+**Pilot.** Dev seed 92401, light wind, low vibration; E1h and IAE-R flown on Octave (set `ocpilot`, outside block I). The script reads the files; the logged error equals the L* log.
+
+**What it showed about the measurement.** In the last ~18 s before the entry, while GNSS is still there, both flyers' errors grow together from about 2.5 to 5 m with P unchanged. This is the GNSS receiver's own slow error, which no filter can see. So the error at τ = 5 s carries that offset, and ρ(5) is not a short-horizon, one-step reference as intended.
+
+**Change.** In condition 2 the reference is **ρ_G** instead of ρ(5).
+- ρ_G = the median NEES / 1.386 over every 1 Hz sample of the GNSS phase from 60 to 1 s before the entry, pooled over the flights. This is how consistent the filter is while it still has GNSS.
+- Condition 2 is now ρ(60) / ρ_G ≥ 2.
+- The thresholds (2 and 2) and the counts (4 of 6 cells, 4 of 5 flyers) are unchanged. ρ(5) stays logged.
+
 ## Platform
 
 Run on the user's MATLAB on the existing NM files (`summaryoc`). The script is first checked on Octave on a pilot flight (dev seed 92401, outside block I).

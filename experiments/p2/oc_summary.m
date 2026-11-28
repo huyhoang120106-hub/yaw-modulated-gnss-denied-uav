@@ -2,9 +2,10 @@ function S = oc_summary(od, set, seeds)
 %OC_SUMMARY Stage OC (analysis/staged/env/OC_criteria.md; diagnosis on the NM files, no new flights): do the filters
 %   know their own error on the final pass? Per cell, flyer and tau after the final entry (5, 30, 60, 120 s): the
 %   consistency ratio rho = median NEES / 1.386 (median of chi2 with 2 dof; 1 if consistent), and logged: the share
-%   of NEES(60) > 5.99, median |e| and sqrt(trace P) at 60 s. Rule (fixed before the run): the claim holds if at
-%   least 4 of the 5 one-step learners (E1h, IAE-R, IAE-R(s), VB, VB(s)) each have rho(60) >= 2 and
-%   rho(60) / rho(5) >= 2 in at least 4 of the 6 cells.
+%   of NEES(60) > 5.99, median |e| and sqrt(trace P) at 60 s. rho_G: the same ratio over every 1 Hz sample of the
+%   GNSS phase 60-1 s before the entry (pooled over the flights). Rule (OC_criteria.md, reference revised after the
+%   pilot, before any run): the claim holds if at least 4 of the 5 one-step learners (E1h, IAE-R, IAE-R(s), VB,
+%   VB(s)) each have rho(60) >= 2 and rho(60) / rho_G >= 2 in at least 4 of the 6 cells.
 if nargin < 1 || isempty(od)
     od = fullfile('results', 'env');
 end
@@ -19,6 +20,7 @@ if nargin < 3 || isempty(seeds)
     seeds = s0;
 end
 taus = [5 30 60 120];               % [s] CHECK: OC_criteria.md
+win = [-60 -1];                     % [s] CHECK: GNSS-phase reference window before the entry (OC_criteria.md)
 med2 = 1.386;                       % [-] median of chi2 with 2 dof
 chi95 = 5.99;                       % [-] 95 % point of chi2 with 2 dof
 rho_min = 2;                        % [-] CHECK: OC_criteria.md rule
@@ -26,7 +28,6 @@ grow_min = 2;                       % [-] CHECK: OC_criteria.md rule
 ncell_min = 4;                      % [-] CHECK: of 6 cells
 nfly_min = 4;                       % [-] CHECK: of the 5 one-step learners
 i60 = find(taus == 60);
-i5 = find(taus == 5);
 fl = [{m1.name}, {m2.name}];
 names = {'E1h', 'E1hd', 'E1hdc', 'IAE-R', 'IAE-R(s)', 'VB', 'VB(s)', 'E0 (PX4)'};
 judged = [1 4 5 6 7];
@@ -36,6 +37,7 @@ ns = numel(seeds);
 N = NaN(nc, ns, nm, numel(taus));
 E = NaN(nc, ns, nm);
 Sg = NaN(nc, ns, nm);
+G = cell(nc, nm);
 Mi = zeros(1, nm);
 for ic = 1:nc
     c = cells(ic);
@@ -56,7 +58,8 @@ for ic = 1:nc
                 continue;
             end
             j = find(strcmp(Z.r.bank, fl{im}), 1);
-            q = oc_nees(o.S.env, j, o.t_entry - Z.r.t_loss, taus);
+            q = oc_nees(o.S.env, j, o.t_entry - Z.r.t_loss, taus, win);
+            G{ic, im} = [G{ic, im}, q.ng];
             N(ic, is, im, :) = q.nees;
             E(ic, is, im) = q.e(i60);
             Sg(ic, is, im) = q.s(i60);
@@ -64,8 +67,10 @@ for ic = 1:nc
     end
 end
 rho = NaN(nc, nm, numel(taus));
+rhoG = NaN(nc, nm);
 for ic = 1:nc
     for im = 1:nm
+        rhoG(ic, im) = nmedian(G{ic, im}.')/med2;
         for it = 1:numel(taus)
             rho(ic, im, it) = nmedian(squeeze(N(ic, :, im, it)).')/med2;
         end
@@ -79,21 +84,22 @@ ok = false(nc, nm);
 for ic = 1:nc
     c = cells(ic);
     fprintf('\n%s_%s\n', c.wind, c.model);
-    fprintf('  flyer      n | rho(5) rho(30) rho(60) rho(120) | rho60/rho5 | NEES60>5.99 | |e|60 [m] sqrtP60 [m]\n');
+    fprintf('  flyer      n | rho_G | rho(5) rho(30) rho(60) rho(120) | rho60/rho_G | NEES60>5.99 | |e|60 [m] sqrtP60 [m]\n');
     for im = 1:nm
         if Mi(im) == nc*ns
             continue;
         end
         r = squeeze(rho(ic, im, :)).';
         n60 = squeeze(N(ic, :, im, i60));
-        g = r(i60)/r(i5);
+        g = r(i60)/rhoG(ic, im);
         ok(ic, im) = r(i60) >= rho_min && g >= grow_min;
-        fprintf('  %-9s %3d | %6.2f %6.2f %6.2f %7.2f | %6.2f | %5.2f | %6.1f %6.1f%s\n', names{im}, sum(~isnan(n60)), r, ...
+        fprintf('  %-9s %3d | %5.2f | %6.2f %6.2f %6.2f %7.2f | %6.2f | %5.2f | %6.1f %6.1f%s\n', names{im}, sum(~isnan(n60)), ...
+            rhoG(ic, im), r, ...
             g, nmean(double(n60(~isnan(n60)) > chi95)), nmedian(squeeze(E(ic, :, im)).'), nmedian(squeeze(Sg(ic, :, im)).'), ...
             mark(ok(ic, im) && any(judged == im)));
     end
 end
-fprintf('\nRule (OC_criteria.md): rho(60) >= %g and rho(60)/rho(5) >= %g in >= %d of %d cells, for >= %d of the %d one-step learners\n', ...
+fprintf('\nRule (OC_criteria.md): rho(60) >= %g and rho(60)/rho_G >= %g in >= %d of %d cells, for >= %d of the %d one-step learners\n', ...
     rho_min, grow_min, ncell_min, nc, nfly_min, numel(judged));
 nf = 0;
 for im = judged
@@ -118,7 +124,7 @@ for im = 1:nm
     end
 end
 fprintf('\n');
-S = struct('nees', N, 'rho', rho, 'taus', taus, 'ok', ok, 'names', {names});
+S = struct('nees', N, 'rho', rho, 'rhoG', rhoG, 'taus', taus, 'ok', ok, 'names', {names});
 end
 
 function s = mark(b)

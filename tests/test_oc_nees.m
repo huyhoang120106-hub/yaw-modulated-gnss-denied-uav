@@ -17,6 +17,10 @@ q = oc_nees(e2, 1, 100, 60);
 assert(isnan(q.nees), 'missing sample: NaN');
 q = oc_nees(e2, 1, 100.3, 5);
 assert(~isnan(q.nees), 'nearest sample within 0.5 s');
+q = oc_nees(e2, 1, 100, 5, [-60 -1]);
+assert(numel(q.ng) == 60 && all(abs(q.ng - [3 4]*(P\[3; 4])) < 1e-12), 'GNSS-phase window: t 40..99 s');
+q = oc_nees(e2, 1, 200, 5, [-60 -1]);
+assert(numel(q.ng) == 59, 'GNSS-phase window: the missing sample (t 160 s) dropped');
 % consistency on draws: errors drawn from P give median NEES / 1.386 near 1; P four times too small gives near 4
 rs = rand_stream(1);
 L = chol(P, 'lower');
