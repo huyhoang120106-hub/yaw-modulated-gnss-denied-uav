@@ -55,3 +55,13 @@ E1h unchanged except the standard deviation of its process noise on:
 ## Pilot (Octave, dev seed 92401, light wind, low vibration; e1hqw10, e1hqv10)
 
 Purpose: the members run the NM mission; the scaling reaches the filter (its covariance at 60 s grows against E1h's pilot flight of the same seed, set `ocpilot`); the run time.
+
+Result (one flight each; not a reading):
+- Both members run the NM mission: regained without the fallback, entered, final pass flown.
+- The scaling reaches the filter. √trace P at 60 s after the entry:
+  - E1h: 13.3 m;
+  - e1hqw10: 41.6 m;
+  - e1hqv10: 23.7 m.
+- NEES(60): 5.0 / 1.4 / 5.1.
+- Wind error at the entry: 1.33 / 2.39 / 0.73 m/s.
+- Run time 862–890 s per flight on this platform (E1h 795 s).
