@@ -1,0 +1,147 @@
+"""Stage WD (analysis/staged/env/WD_plan.md): cut measured 20 Hz wind into flight segments.
+
+A segment is SEG_S s of contiguous horizontal wind (toward north, toward east; m/s), non-overlapping on a fixed
+grid from the first sample of the day. Quality filter (fixed before any flight): at least VALID_MIN valid samples,
+no run of invalid samples longer than GAP_MAX_S. Per segment, from the wind only: mean speed at the sensor and at
+the 20 m flight altitude (P1 rule R2), the standard deviation of the speed, the turbulence intensity, the mean
+direction toward which the air moves, the start time (UTC), day or night (local solar time from the site's
+longitude, 06-18 h = day), and the class (P1 rule R1 at 20 m).
+
+Sources:
+  wfip2 <station> <sonic> <height m> <yyyymmdd> <raw dir> <out dir> [--test]
+      WFIP2 met.<station>.00 RM Young 81000 files (WFIP2_CONVERT format), fetched from the Wind Data Hub
+      (account from WDH_USER / WDH_PASS); the day's side comes from data/wfip2_days.csv (the z21 R4 split,
+      shared by all stations); test days are refused without --test. Raw files are deleted after conversion.
+  csv <source> <site lon deg> <height m> <yyyymmdd> <day csv> <out dir>
+      an already converted day (n_toward, e_toward, valid at 20 Hz), e.g. MoTUS.
+Output per day: <out dir>/<source>_<yyyymmdd>.mat (int16 cm/s, segments x 2 x samples, scipy v5 MAT, readable by
+MATLAB) and rows appended to <out dir>/segments.csv.
+"""
+import csv
+import glob
+import math
+import os
+import sys
+import tempfile
+
+import numpy as np
+import scipy.io
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, '..', 'p1'))
+from wind_classify import ALPHA, Z_FLY, cls  # noqa: E402  R1 classes at 20 m, R2 profile exponent
+
+FS = 20.0                 # [Hz] SOURCE: the sonics' rate (RM Young 81000 / Gill WindMaster at 20 Hz)
+SEG_S = 1600.0            # [s] CHECK: NM mission wind draw (t_loss <= 600 s + T_extra 1000 s, nm_cells)
+VALID_MIN = 0.99          # [-] CHECK: WD_plan.md section 3
+GAP_MAX_S = 1.0           # [s] CHECK: WD_plan.md section 3
+WFIP2_LON = {'z18': -120.6, 'z21': -120.651, 'z23': -120.6}   # [deg] site longitude for local solar time
+# z21 from data/README_wind.md; z18 / z23: Columbia Basin sites, about -120.6 (only used for day / night, +/- 1 min)
+FIELDS = ['source', 'day', 'seg', 'start_utc_s', 'height_m', 'u_mean_sensor', 'u_mean_20m', 'sigma_u', 'ti',
+          'dir_toward_deg', 'valid_frac', 'max_gap_s', 'daylight', 'class', 'ok', 'split']
+
+
+def longest_run(bad):
+    best = run = 0
+    for b in bad:
+        run = run + 1 if b else 0
+        best = max(best, run)
+    return best
+
+
+def cut(a, source, day, lon, z, split, t_first=0.0):
+    n = int(SEG_S*FS)
+    k = a.shape[0]//n
+    rows, segs = [], []
+    for i in range(k):
+        s = a[i*n:(i + 1)*n]
+        w, ok = s[:, :2], s[:, 2] > 0
+        spd = np.hypot(w[:, 0], w[:, 1])
+        um = float(spd.mean())
+        t0 = t_first + i*SEG_S
+        solar = (t0 + SEG_S/2)/3600.0 + lon/15.0
+        mean_w = w.mean(axis=0)
+        r = {'source': source, 'day': day, 'seg': i, 'start_utc_s': t0, 'height_m': z,
+             'u_mean_sensor': um, 'u_mean_20m': um*(Z_FLY/z)**ALPHA, 'sigma_u': float(spd.std()),
+             'ti': float(spd.std()/um) if um > 0 else float('nan'),
+             'dir_toward_deg': math.degrees(math.atan2(mean_w[1], mean_w[0])) % 360.0,
+             'valid_frac': float(ok.mean()), 'max_gap_s': longest_run(~ok)/FS,
+             'daylight': int(6.0 <= solar % 24.0 < 18.0), 'split': split}
+        r['class'] = cls(r['u_mean_20m'], ALPHA)
+        r['ok'] = int(r['valid_frac'] >= VALID_MIN and r['max_gap_s'] <= GAP_MAX_S)
+        rows.append(r)
+        segs.append(np.round(w.T*100).astype(np.int16))
+    return rows, (np.stack(segs) if segs else np.zeros((0, 2, n), np.int16))
+
+
+def write(out, source, day, rows, segs):
+    os.makedirs(out, exist_ok=True)
+    scipy.io.savemat(os.path.join(out, '%s_%s.mat' % (source, day)),
+                     {'segs_cms': segs, 'fs': FS, 'seg_s': SEG_S}, do_compression=True)
+    tab = os.path.join(out, 'segments.csv')
+    new = not os.path.exists(tab)
+    with open(tab, 'a', newline='') as f:
+        w = csv.DictWriter(f, FIELDS)
+        if new:
+            w.writeheader()
+        for r in rows:
+            w.writerow({k: ('%.4f' % r[k]) if isinstance(r[k], float) else r[k] for k in FIELDS})
+    print('%s %s: %d segments, %d pass the quality filter' % (source, day, len(rows), sum(r['ok'] for r in rows)))
+
+
+def wfip2_split(day):
+    for r in csv.DictReader(open(os.path.join(HERE, '..', '..', 'data', 'wfip2_days.csv'))):
+        if r['day'] == day:
+            return r['split']
+    return None
+
+
+def wfip2(station, sonic, z, day, raw, out, allow_test=False):
+    import base64
+    from doe_dap_dl import DAP
+    sys.path.insert(0, os.path.join(HERE, '..', 'p1'))
+    import wfip2_convert
+    split = wfip2_split(day)
+    assert split is not None, 'day %s has no z21 R4 split (data/wfip2_days.csv): not used (WD_plan.md)' % day
+    assert split.startswith('calibration') or allow_test, 'day %s is %s: refused without --test' % (day, split)
+    a = DAP('wdh.energy.gov', confirm_downloads=False)
+    tok = base64.b64encode(('%s:%s' % (os.environ['WDH_USER'], os.environ['WDH_PASS'])).encode()).decode()
+    a._auth = {'Authorization': 'Basic ' + tok}
+    rd = os.path.join(raw, station, day)
+    os.makedirs(rd, exist_ok=True)
+    q = {'Dataset': 'wfip2/met.%s.00' % station, 'date_time': {'between': [day + '000000', day + '235959']},
+         'file_type': 'dat', 'ext1': sonic}
+    n_hub = len(a.search(q) or [])
+    for _ in range(4):                  # network retries: files already there are skipped
+        try:
+            a.download_search(q, path=rd)
+        except Exception as e:
+            print('retry', str(e)[:80])
+        if len(glob.glob(os.path.join(rd, '**', '*.%s.dat' % sonic), recursive=True)) >= n_hub:
+            break
+    files = glob.glob(os.path.join(rd, '**', '*.%s.dat' % sonic), recursive=True)
+    assert len(files) == n_hub, '%s %s: %d of %d files fetched' % (station, day, len(files), n_hub)
+    for f in files:
+        os.replace(f, os.path.join(rd, os.path.basename(f)))
+    hms = sorted(os.path.basename(f).split('.')[4] for f in files)[0]
+    t_first = int(hms[:2])*3600 + int(hms[2:4])*60 + int(hms[4:6])
+    with tempfile.NamedTemporaryFile(suffix='.csv', delete=False) as t:
+        tmp = t.name
+    wfip2_convert.day(rd, day, sonic, tmp)
+    a_day = np.loadtxt(tmp, delimiter=',')
+    os.remove(tmp)
+    for f in glob.glob(os.path.join(rd, '**', '*'), recursive=True):
+        if os.path.isfile(f):
+            os.remove(f)
+    src = 'wfip2_%s_%s' % (station, sonic)
+    rows, segs = cut(a_day, src, day, WFIP2_LON[station], z, split, t_first)
+    write(out, src, day, rows, segs)
+
+
+if __name__ == '__main__':
+    if sys.argv[1] == 'wfip2':
+        wfip2(sys.argv[2], sys.argv[3], float(sys.argv[4]), sys.argv[5], sys.argv[6], sys.argv[7], '--test' in sys.argv)
+    elif sys.argv[1] == 'csv':
+        a = np.loadtxt(sys.argv[6], delimiter=',')
+        rows, segs = cut(a, sys.argv[2], sys.argv[5], float(sys.argv[3]), float(sys.argv[4]), '')
+        write(sys.argv[7], sys.argv[2], sys.argv[5], rows, segs)

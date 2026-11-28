@@ -69,7 +69,7 @@ Per source:
 - **MoTUS:** keeps its existing split (the 6 test days stay test).
 - **WFIP2:** one side per **day** for **all stations**, so the same weather never lands on both sides.
   - The existing z21 split (`data/wfip2_days.csv`) is reused for every station.
-  - Days without a z21 classification are classified from the first station with data, in a fixed order (z21, z23, z18, z09, z10, z11, z13, z16, z20, z22, z15), and split by R4.
+  - Only days with a z21 split are used (2016-02-15 to 2017-01-31; 316 classified days). Days outside it are not used, so no new classification is needed.
 - **ASIT:** `data/asit_days.csv` (`experiments/wd/asit_days.py`), from the 20-min record speeds of the dataset's own summary file. The result: 38 light (19 test), 65 moderate (32 test), 16 strong (8 test), 1 short day.
 - **calibration/dev:** for development and the freeze, as now.
 - **test:** never touched before the frozen run.
@@ -88,6 +88,32 @@ Per source:
    - at about 100 flights per hour on the user's MATLAB: about **36 h**;
    - the vibration is drawn per segment, not crossed, to keep the size.
 4. **One run, all flyers, the same segments** (paired).
+
+## 5b. Station formats (checked on one file each, 2026-11-28)
+
+**Ready now** (RM Young 81000 `.dat`, the existing WFIP2_CONVERT format, axes documented):
+- z18: 3 and 10 m;
+- z21: 3, 10 and 21 m;
+- z23: 3 and 10 m.
+
+The 10 and 21 m sonics are used; 3 m is too low for a flight at 20 m.
+
+**Need their documentation (sonic axes and units) first:**
+- z09, z10, z11: PNNL, 20 Hz ASCII, 30-min files;
+- z13, z16: LI-COR `.ghg` archives;
+- z15: daily text, about 10 Hz;
+- z20, z22: hourly integer files, 20 Hz.
+
+**Station coverage** (one day per month checked):
+- z21 and z23: 2016-02 to 2017-01;
+- z18: 2016-02 to 2017-04, with gaps;
+- z09–z11, z20, z22: 2016-04 to 2017-03/04;
+- z13, z16: 2015-10 to 2017-03.
+
+**The cutter** (`experiments/wd/wd_segments.py`, test `tests/test_wd_segments.py`):
+- one station-day is about 100 MB to fetch and gives 54 segments;
+- it is stored as a 3–5 MB `.mat` (int16 cm/s);
+- first dev day (2016-03-01, z21 21 m and z23 10 m): 108 segments, all pass the quality filter.
 
 ## 6. What can start now (no decision needed)
 
