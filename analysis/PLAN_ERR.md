@@ -1,3 +1,5 @@
+> **Superseded on 2026-11-28 by `analysis/PLAN_v5.md` (the user: "bỏ hết plan đi, viết lại plan mới"). Kept as history only; it governs nothing.**
+
 # PLAN_ERR (2026-11-03): back to ERR, scope found by measurement
 
 Decision (user + advisor, 2026-11-03): return to the ERR direction of `PLAN.md` (Excite – Retrodict

@@ -1,3 +1,5 @@
+> **Superseded on 2026-11-28 by `analysis/PLAN_v5.md` (the user: "bỏ hết plan đi, viết lại plan mới"). Kept as history only; it governs nothing.**
+
 # Kế hoạch nghiên cứu v3: thời gian bay an toàn của UAV mất GNSS trong gió
 
 Ngày: 2026-11-01 · Tác giả: Huyhoang

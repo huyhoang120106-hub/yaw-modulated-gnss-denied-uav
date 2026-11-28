@@ -2,20 +2,21 @@
 
 Quadrotor mất GNSS và camera trong gió giật.
 
-**Kế hoạch hiện hành: `analysis/PLAN_v4.md` (2026-11-14, user): đo → bản đồ phân cụm → bản đồ
-an toàn → quay về; kết quả chính thức từ mô phỏng 3D 6-DoF, 2D chỉ để phát triển.** Đọc nó
-trước mọi việc. `PLAN_v3.md` (2026-11-01) và `PLAN_ENV.md` là bản trước, giữ để tham khảo;
-`PLAN.md` (13/10) là bản gốc cho quy ước. Quyết định đã đóng: `analysis/decisions.md`.
+**Kế hoạch hiện hành: `analysis/PLAN_v5.md` (2026-11-28, user: "bỏ hết plan đi, viết lại plan mới").**
+Đọc nó trước mọi việc. Mọi kế hoạch cũ (`PLAN.md`, `PLAN_ERR.md`, `PLAN_v3.md`, `PLAN_ENV.md`,
+`PLAN_v4.md`) chỉ còn là lịch sử, không điều khiển gì; các quy tắc bên dưới vẫn giữ. Quyết định đã
+đóng: `analysis/decisions.md`.
 
-- Hướng: (A) giới hạn thời gian bay an toàn + (C) quy trình quay về / quay yaw / bay vào
-  lại + kiểm chứng trên dữ liệu thật (gió đo thật, log bay thật).
+- Hướng (PLAN_v5): một cơ chế — EKF học nhiễu quá trình từ các lần bay tập mất tín hiệu — trên
+  nhiệm vụ của thầy (bay bình thường trước khi mất GNSS, mọi việc đặc biệt sau khi quay về, chỉ
+  chấm lần bay cuối); gió đo thật cắt thành nhiều đoạn; kết quả chính thức từ 3D 6-DoF.
 - E0-std đóng băng ở 87b4e69 (tag `e0-std`), trừ khi giai đoạn nói khác. Bộ ước lượng
   mới để ở file riêng.
 - Nền tảng: SK8 (Chen & Bai) + bộ cảm biến Pixhawk 4 (`config/sk8_px4_params.m`).
-- Seed và dữ liệu (PLAN_v3 mục 5): dev 92101–92200 (mọi giai đoạn phát triển);
-  calibration 94001–94200 (trước test chính thức); test 93201–93400 chỉ ở P6; ngày gió
-  test = MoTUS (069bf6c) + ngày NREL chọn ở P1, chỉ ở P6; log bay test = danh sách đóng
-  băng ở P5a, chỉ ở P5c. Mỗi nguồn gió/log chia calibration/dev và test trước khi chạy.
+- Seed và dữ liệu (PLAN_v5 mục 4): dev = các khối 92xxx (mỗi khối ghi mục đích trước khi
+  dùng); calibration 94001–94200; test 93201–93800 chỉ ở lần chạy chốt S7; đoạn gió test =
+  các ngày "test" của `data/motus_days.csv`, `data/wfip2_days.csv`, `data/asit_days.csv`, chỉ
+  ở S7. Mỗi nguồn gió/log chia calibration/dev và test (quy tắc R4) trước khi dùng.
 - Mỗi phiên chỉ làm giai đoạn được nêu. Commit tiêu chí + script trước mọi chuyến bay
   hoặc đánh giá; không nới ngưỡng sau khi xem kết quả; báo PASS/FAIL kèm số trong
   `analysis/staged/<stage>.md` rồi DỪNG; check FAIL thì chỉ nêu giả thuyết nguyên nhân,

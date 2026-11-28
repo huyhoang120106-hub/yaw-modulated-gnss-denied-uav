@@ -1,3 +1,5 @@
+> **Superseded on 2026-11-28 by `analysis/PLAN_v5.md` (the user: "bỏ hết plan đi, viết lại plan mới"). Kept as history only; it governs nothing.**
+
 # PLAN v4 (2026-11-14, user): measure → classify → safety map → return, official results in 3D 6-DoF
 
 Governing plan from 2026-11-14. It consolidates `PLAN_v3.md` (13–01 Nov), `PLAN_ENV.md` (05 Nov) and the user's decisions since (`decisions.md`: 2026-11-12 paper scope, 2026-11-13 TI-2 scope and drag scale from calibration). Where they disagree, this file holds. The working rules of `CLAUDE.md` and PLAN_v3 Section 5 (seeds, criteria before runs, no loosening, PASS / FAIL then STOP) are unchanged.

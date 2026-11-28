@@ -1,3 +1,5 @@
+> **Superseded on 2026-11-28 by `analysis/PLAN_v5.md` (the user: "bỏ hết plan đi, viết lại plan mới"). Kept as history only; it governs nothing.**
+
 # PLAN_ENV (2026-11-05): safe GNSS-denied flight distance of a drag-aided multirotor
 
 This is the governing plan after the advisor's direction of 2026-11-05. It updates `PLAN_v3.md` and
