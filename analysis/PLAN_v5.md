@@ -1,10 +1,20 @@
-# PLAN v5 (2026-11-28, user: "bỏ hết plan đi, viết lại plan mới"; revised the same day: contributions, the two maps, what if it does not win)
+# PLAN v5 (2026-11-28, user: "bỏ hết plan đi, viết lại plan mới"; revised the same day: contributions, the two maps, what if it does not win; the root and the new algorithm)
 
 The only governing plan from 2026-11-28. It replaces `PLAN.md` (13/10), `PLAN_ERR.md`, `PLAN_v3.md`, `PLAN_ENV.md` and `PLAN_v4.md`; those stay in git as history only. The working rules of `CLAUDE.md` still hold: criteria and scripts committed before every run, no loosening after a result, PASS / FAIL with numbers then STOP, the estimator never reads truth, seeds and data splits, MATLAB R2022b / Octave tests, parameter source tags. `analysis/decisions.md` keeps the record.
 
 ## 1. The paper in one sentence
 
 > After an unforeseen GNSS loss in gusty wind, a quadrotor that **learns how wrong its own model is** from a few rehearsed outages **knows which wind it is in and how far it can go safely**, and it goes farther at the same safety than drones whose filters learn their noise one step at a time. Shown in 3D 6-DoF simulation on hundreds of measured wind segments.
+
+## 1b. The root and the answer (the user and the advisor, 2026-11-28)
+
+- **The root:** after the loss the wind **cannot be predicted** (the user).
+- **The advisor's answer:** do not try to predict it; use statistics over many measured winds.
+- **This plan's answer:**
+  - do not predict the wind's value;
+  - learn, in the flight, **the law by which today's wind changes over every horizon** (seconds to minutes);
+  - put that law inside the EKF (E2), then build the wind-class and safety maps on many measured winds.
+- **E2 is the user's own algorithm.** It uses no other paper's method: IAE, VB, Goodall's tuning and PX4's fixed model are competitors or background, not parts of it.
 
 ## 2. Why (what is already measured)
 
@@ -24,6 +34,13 @@ The only governing plan from 2026-11-28. It replaces `PLAN.md` (13/10), `PLAN_ER
 | **C2 (the mechanism)** | **One mechanism instead of an assembly:** the EKF learns its model-error process noise in the mission, from a few rehearsed outages (a multi-step likelihood), not from one-step residuals | consistency (NEES per horizon) against IAE / VB / PX4; ablation against E1h / E1hd | needed for C1 |
 | **C3** | **L\* of the final pass** (the advisor's metric): the same or farther than the best competitor | paired HL ratios per stratum | parity to modest gain (bounded by the physics) |
 | **C4 (finding)** | **One-step adaptive filters are overconfident over GNSS outages**, measured on many real winds | NEES per horizon, per wind class and source | holds whatever C1–C3 give (OC already PASS in 2D) |
+
+**Literature check for E2 (2026-11-28, searches only, to be deepened before any claim):**
+- no work found that identifies a multi-scale wind process in flight for GNSS-denied multirotor dead reckoning;
+- related pieces exist:
+  - rational / Gauss-Markov approximations of von Kármán spectra (simulation);
+  - persistence and autoregressive wind forecasting (wind energy);
+  - an IMM-UKF bank over turbulence regimes that adapts its noise online for fixed-wing wind estimation (closest to the wind-class idea).
 
 **Novelty boundary, stated in the paper.**
 - Outage-drift tuning of Q is known for INS/GPS: Goodall & El-Sheimy (offline), RL-AKF (online, ground vehicles); see `analysis/staged/env/LIT_goodall.md`.
@@ -54,7 +71,7 @@ The only governing plan from 2026-11-28. It replaces `PLAN.md` (13/10), `PLAN_ER
 
 | role | flyer | definition |
 |---|---|---|
-| ours | **E2** | E0-style EKF, drag model, the shared post-return drag calibration, plus process noise learned from K rehearsals of the run-up: a clone predicts without GNSS for T_r s; the model-error noise levels (mean-wind random walk and velocity noise; candidates from RC) maximise the likelihood of the clones' errors at the checkpoints under the clones' own predicted covariance. The filter flies on with those levels. Details in its criteria file after RC |
+| ours | **E2** | E0-style EKF, drag model, the shared post-return drag calibration, and **a multi-scale wind process identified in the flight**. The wind is modelled as a mean plus a few Gauss-Markov layers on a fixed grid of time constants (seconds to minutes). While GNSS is there, the layers' strengths are fitted to the structure function of the vehicle's **own** wind estimates (how much its wind changes after 1 s … 5 min), and refined with the errors of the run-up's rehearsed outages (a multi-step likelihood). After the loss the filter uses that law for both: the **best statistical prediction** (fast layers decay, slow ones persist) instead of holding the wind, and the **right growth of its uncertainty**. It replaces E1h's single-scale gust fit, the gust-model choice, the drift correction and the separate noise estimate |
 | base / competitor | **E0 (PX4)** | the same EKF and calibration, nominal process noise; E2 without its mechanism |
 | competitors | **IAE-R, IAE-R(s), VB, VB(s)** | as their sources (Mohamed & Schwarz; Särkkä & Nummenmaa), both readings |
 | ablations | **E1h, E1hd** | the earlier assembled design |
@@ -119,6 +136,7 @@ Each outcome maps to a fixed claim. No metric, threshold or stratum is changed a
 
 | # | stage | platform | status |
 |---|---|---|---|
+| S0 | **WS, root check on measured wind, no flight:** on dev segments, from the wind alone, (1) does a multi-scale law fitted on the pre-loss window predict the next 30–300 s better than holding the wind or E1h's single-scale model? (2) is its predicted spread honest where the single-scale one is not? | data (Python) | criteria next |
 | S1 | **RC**: room check, E1h process noise × {3, 10} on wind / velocity | 2D, user's MATLAB | running |
 | S2 | **WD**: wind segment bank (dev and calibration now, test at S7); the segment wind input in the simulator | data + 2D | dev bank building |
 | S3 | **E2 in 2D**: design, unit tests, Octave pilot, dev run on dev segments against E0 (PX4), E1h, E1hd and the competitors (consistency, L\*) | 2D | after S1 |

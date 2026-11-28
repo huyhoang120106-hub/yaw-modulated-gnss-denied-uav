@@ -21,8 +21,8 @@ Sources:
       direction is constant up to the fluctuation and it steps at file boundaries (a limitation, stated in
       WD_plan.md). File time: 'yday' is the file's middle (checked on 2019-10-16). Days and sides from
       data/asit_days.csv; test days refused without --test. Extracted files are deleted.
-  csv <source> <site lon deg> <height m> <yyyymmdd> <day csv> <out dir>
-      an already converted day (n_toward, e_toward, down, valid at 20 Hz).
+  csv <source> <site lon deg> <height m> <yyyymmdd> <day csv> <out dir> [<split>]
+      an already converted day (n_toward, e_toward, down, valid at 20 Hz; or n, e, valid: down set to 0).
 Output per day: <out dir>/<source>_<yyyymmdd>.mat (int16 cm/s, segments x 3 x samples: north, east, down; scipy v5
 MAT, readable by MATLAB) and rows appended to <out dir>/segments.csv.
 """
@@ -248,5 +248,8 @@ if __name__ == '__main__':
         asit(sys.argv[2], sys.argv[3], sys.argv[4], '--test' in sys.argv)
     elif sys.argv[1] == 'csv':
         a = np.loadtxt(sys.argv[6], delimiter=',')
-        rows, segs = cut(a, sys.argv[2], sys.argv[5], float(sys.argv[3]), float(sys.argv[4]), '')
+        if a.shape[1] == 3:                 # horizontal-only source (e.g. the MoTUS CSVs): down set to 0
+            a = np.column_stack([a[:, :2], np.zeros(a.shape[0]), a[:, 2]])
+        split = sys.argv[8] if len(sys.argv) > 8 else ''
+        rows, segs = cut(a, sys.argv[2], sys.argv[5], float(sys.argv[3]), float(sys.argv[4]), split)
         write(sys.argv[7], sys.argv[2], sys.argv[5], rows, segs)
