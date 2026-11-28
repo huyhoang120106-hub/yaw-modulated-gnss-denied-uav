@@ -138,11 +138,31 @@ Results are reported with and without ASIT. Some files hold no series; they are 
 3. Switch moderate and strong from synthetic Dryden to the **measured** WFIP2 series. This changes the truth: it is a new stage, not compared with old numbers.
 4. Test segments are fetched only when the flyers are frozen.
 
-## 7. Questions for the user / advisor
+## 7. Decided (2026-11-28; the user: "m quyết định xem cái nào phù hợp ổn")
 
-1. Sources: tier 1 now, tier 2 if the user can download NEON, tier 3 only if time allows. Agree?
-2. Size: 600 test segments and about 36 h of MATLAB. More segments cost time linearly.
-3. Classes: wind class × source. Should stability (day / night) also be a stratum?
-4. The metric of the claim: L* only (the advisor's), or L* plus the safety metric?
+1. **Sources:**
+   - **WFIP2** z18 (10 m), z21 (10 and 21 m) and z23 (10 m); z09–z11 are added only if their sonic axes and units are documented before the freeze;
+   - **ASIT** (with the limitation above; results also without it);
+   - **MoTUS**.
+
+   NEON, ICOS, ARM and NCAR are not waited for. They are blocked here, or orders taking weeks; they can be a later extension.
+2. **Size:**
+   - **600 test segments, 200 per wind class**, drawn at random (recorded seed) from the test days' segments that pass the quality filter;
+   - within a class, equal shares per source as far as the class has segments there; if a class has fewer than 200 test segments, all are used and the number is reported.
+   - **Flyers:** ours (frozen after RC), IAE-R, IAE-R(s), VB, VB(s), E0 (PX4), and E1h as the ablation: 7 × 600 = **4200 flights**, about 42 h on the user's MATLAB.
+3. **Strata:**
+   - wind class × source;
+   - the vibration level (low / mid / high) is assigned in rotation within each class, a third each, so it can be reported per level;
+   - day / night is logged, not a stratum.
+4. **Metrics, both fixed before the frozen run:**
+   - **primary:** the advisor's L* of the final pass (W = 20, 50 m), paired HL ratios with 95 % CI per stratum and overall;
+   - **secondary:** the self-decided L* (the flyer stops on its own bound; at equal miss rate), written in its own criteria file before the run and shown to the advisor.
+
+**Order:**
+- RC result, then our flyer frozen;
+- the frozen-run criteria committed;
+- test segments built;
+- a pilot on dev segments (mechanics only);
+- the one run.
 
 **Limitation to state in the paper.** The sonics are at 3–21 m and a single point; the drone flies through the field (Taylor's hypothesis, as now).

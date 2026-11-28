@@ -468,3 +468,10 @@ optimistic.** B1 first repeats A1e with the linear filter given E0's drag coeffi
 - OC PASS by the fixed rule (`OC.md`): E1h, IAE-R, IAE-R(s), VB and VB(s) are consistent while GNSS is there (ρ_G ≈ 0.9–1.2). Over 60 s of outage they are 2–20× overconfident, worst in moderate wind.
 - E1hd and E1hdc are close to honest after the loss (their rehearsal-learned drift sets P).
 - Not shown: that an honest long-horizon covariance moves the mean error. Next (to the user): a literature check, and a room check on the process noise of E1h's drag and wind states.
+
+## 2026-11-28: WD (many real wind datasets; the advisor's instruction), choices delegated by the user
+
+- **Sources:** WFIP2 (z18, z21, z23; 10 and 21 m) + ASIT (offshore) + MoTUS. Moderate and strong wind become measured series; today they are synthetic Dryden.
+- **Size:** 600 test segments (200 per wind class), 7 flyers, about 4200 flights in one frozen run. The vibration level is rotated within a class.
+- **Metrics:** primary, the advisor's L* (W = 20, 50 m); secondary, the self-decided L*, both fixed before the run.
+- **Order:** RC → freeze → criteria → test segments → mechanics pilot on dev → the one run.
