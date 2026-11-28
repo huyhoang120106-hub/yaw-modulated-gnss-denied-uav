@@ -1137,6 +1137,10 @@ for k = S.k + 1:k_end
                 end
                 S.bank(ib).e1 = Eo;
             end
+            if ib == C.main_bank && k == S.kl && isfield(S.bank(ib).e1, 'e2_law') && ~isempty(S.bank(ib).e1.e2_law)
+                S.env.e2law = S.bank(ib).e1.e2_law;   % PLAN_v5 S3: E2's wind law at the start of each outage (the
+                                    % final pass keeps the one at its own loss)
+            end
             if ib == C.main_bank && k == C.k_loss
                 S.env.e1w = [S.bank(ib).e1.s; S.bank(ib).e1.em.gust_tau];   % stage O2: gust model at the loss
                 S.env.dn0 = S.bank(ib).e1.dn;   % stage V12: the member's accelerometer noise estimate at the loss

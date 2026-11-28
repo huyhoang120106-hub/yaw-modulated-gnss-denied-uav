@@ -14,7 +14,7 @@ cells = struct('wind', {'light', 'moderate', 'strong'});
 nm = {'e2', 'e1h', 'e1hd', 'e0p', 'iaer', 'iaert', 'vb', 'vbt'};
 mains = struct('name', nm);
 t = c1(1);
-conds = t([]);
+cs = cell(1, numel(nm));
 for im = 1:numel(nm)
     c = t;
     c.wind = 'seg';
@@ -24,6 +24,7 @@ for im = 1:numel(nm)
     c.bank = nm(im);
     c.seg_table = tab;
     c.seg_bank = fullfile('data', 's3_wind.mat');
-    conds(end + 1) = c; %#ok<AGROW>
+    cs{im} = c;
 end
+conds = [cs{:}];
 end
