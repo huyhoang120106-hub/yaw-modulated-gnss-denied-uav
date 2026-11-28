@@ -1,4 +1,4 @@
-# WS result: ROOT CONFIRMED; no prediction room (PLAN_v5 S0; measured wind, no flight; 2026-11-28)
+# WS result: ROOT CONFIRMED (conditional on the stand-in estimate, see Sensitivity); no prediction room (PLAN_v5 S0; measured wind, no flight; 2026-11-28)
 
 Criteria: `WS_criteria.md` (f7d5a9e, committed before any run on measured segments). Output: `WS_output.txt`.
 - **Data:** 7476 quality-passed dev segments.
@@ -45,6 +45,27 @@ WS supports C1's base:
 - **Dev data only.**
 - **Two later script fixes** (2026-11-28): memory streaming, and a floor in the structure-function fit. Neither changes the main case's computation; the floor only matters for σ_n = 0.
 
-## Sensitivity (logged, not judged)
+## Sensitivity (logged, not judged; `WS_output_<case>.txt`)
 
-See below; filled when the runs finish.
+The segment set grew while the WFIP2 dev build ran: 7884–8797 segments per case.
+
+**ρ(120) and M / S1 at 120 s:**
+
+| case | light: S1 / M | moderate: S1 / M | strong: S1 / M | M / S1 at 120 s (HL) |
+|---|---|---|---|---|
+| main (τ_e 3 s, σ_n 0.5) | 1.46 / 1.12 | 1.76 / 1.15 | 1.59 / 1.02 | 0.97–0.99 |
+| τ_e 1 s | 1.70 / 1.12 | 2.26 / 1.14 | 2.23 / 0.99 | 0.95–0.99 |
+| σ_n 1.0 | 1.44 / 1.21 | 1.72 / 1.21 | 1.55 / 1.00 | 0.97–0.99 |
+| **τ_e 10 s** | 1.21 / 1.28 | 1.29 / 1.30 | 1.01 / 1.12 | 0.96–0.99 |
+| **σ_n 0** | 0.81 / 1.02 | 1.04 / 1.06 | 0.79 / 0.86 | 0.95–0.98 |
+
+**This qualifies the verdict.**
+- **Where the gap holds:** M's honesty advantage over S1 holds when the vehicle's wind estimate is fast and noisy (τ_e ≤ 3 s, σ_n ≥ 0.5 m/s).
+- **Where it vanishes:**
+  - with a slow estimate (τ_e 10 s), both are overconfident at short horizons (about 1.8 at 30 s) and about equal at 120 s;
+  - with a noiseless estimate (σ_n 0), S1 is already honest or under-confident at 120 s.
+
+  S1's overconfidence in the main case comes, at least partly, from fitting a single layer to a noisy estimate's short lags.
+- **The prediction gain** stays small in every case (1–5 %).
+
+**So WS confirms the root only conditionally on the stand-in estimate.** The decisive check is E2 inside the real estimator, in the 2D simulator (PLAN_v5 S3). There the estimate is what the filter actually produces.
