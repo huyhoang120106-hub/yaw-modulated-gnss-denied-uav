@@ -461,3 +461,10 @@ optimistic.** B1 first repeats A1e with the linear filter given E0's drag coeffi
 - Without the rehearsals E1h is below the best at low vibration (0.77–0.91 in 5 points): the rehearsals bring parity there.
 - E1hd / E0 (PX4): ×1.17–4.0 everywhere.
 - Next (to the user): the final pass's ceiling on the level cells; then the low-vibration weakness if there is room; then the safety map.
+
+## 2026-11-28: OC (diagnosis: do the filters know their own error once GNSS is gone?)
+
+- The advisor (2026-11-28): E1hd reads as borrowed blocks; go deep into one algorithm. The user agreed to test the root claim first.
+- OC PASS by the fixed rule (`OC.md`): E1h, IAE-R, IAE-R(s), VB and VB(s) are consistent while GNSS is there (ρ_G ≈ 0.9–1.2). Over 60 s of outage they are 2–20× overconfident, worst in moderate wind.
+- E1hd and E1hdc are close to honest after the loss (their rehearsal-learned drift sets P).
+- Not shown: that an honest long-horizon covariance moves the mean error. Next (to the user): a literature check, and a room check on the process noise of E1h's drag and wind states.
