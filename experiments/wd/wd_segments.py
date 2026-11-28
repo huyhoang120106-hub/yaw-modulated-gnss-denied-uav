@@ -12,6 +12,14 @@ Sources:
       WFIP2 met.<station>.00 RM Young 81000 files (WFIP2_CONVERT format), fetched from the Wind Data Hub
       (account from WDH_USER / WDH_PASS); the day's side comes from data/wfip2_days.csv (the z21 R4 split,
       shared by all stations); test days are refused without --test. Raw files are deleted after conversion.
+  asit <sonic_20_min_Tower.tar> <work dir> <out dir> [--test]
+      ASIT offshore tower (Zenodo 12802958, CC BY 4.0), 20-min files of the 20 Hz sonic. Each file holds the
+      streamwise speed WITH its mean and trend ('streamwise'), the rotated and DETRENDED components ('uRot1'; the
+      cross-stream one is used) and the file's mean direction the wind comes from ('wdir1', deg). Rebuilt per file
+      as streamwise along the mean direction plus the cross-stream fluctuation across it; so within a file the
+      direction is constant up to the fluctuation and it steps at file boundaries (a limitation, stated in
+      WD_plan.md). File time: 'yday' is the file's middle (checked on 2019-10-16). Days and sides from
+      data/asit_days.csv; test days refused without --test. Extracted files are deleted.
   csv <source> <site lon deg> <height m> <yyyymmdd> <day csv> <out dir>
       an already converted day (n_toward, e_toward, valid at 20 Hz), e.g. MoTUS.
 Output per day: <out dir>/<source>_<yyyymmdd>.mat (int16 cm/s, segments x 2 x samples, scipy v5 MAT, readable by
@@ -138,9 +146,65 @@ def wfip2(station, sonic, z, day, raw, out, allow_test=False):
     write(out, src, day, rows, segs)
 
 
+ASIT_LON = -70.567        # [deg] ASIT tower, south of Martha's Vineyard (for local solar time only)
+ASIT_Z = 21.0             # [m] sonic height above mean sea level (dataset description)
+
+
+def asit(tar, work, out, allow_test=False):
+    import datetime
+    import tarfile
+    import zipfile
+    days = [r for r in csv.DictReader(open(os.path.join(HERE, '..', '..', 'data', 'asit_days.csv')))
+            if r['split'] == 'calibration/dev' or (allow_test and r['split'] == 'test')]
+    T = tarfile.open(tar)
+    names = [m for m in T.getmembers() if m.isfile()]
+    for r in days:
+        dt = datetime.date.fromisoformat(r['day'])
+        key = '%d%03d' % (dt.year, dt.timetuple().tm_yday)
+        mem = [m for m in names if os.path.basename(m.name).startswith(key)]
+        n = int(86400*FS)
+        w = np.zeros((n, 2))
+        ok = np.zeros(n, bool)
+        for m in mem:
+            T.extract(m, work, filter='data')
+            p = os.path.join(work, m.name)
+            if p.endswith('.zip'):
+                with zipfile.ZipFile(p) as z:
+                    inner = z.namelist()[0]
+                    z.extract(inner, os.path.dirname(p))
+                os.remove(p)
+                p = os.path.join(os.path.dirname(p), inner)
+            d = scipy.io.loadmat(p, squeeze_me=True)
+            os.remove(p)
+            th = math.radians(float(d['wdir1']) + 180.0)     # direction toward which the air moves
+            es = np.array([math.cos(th), math.sin(th)])       # (north, east)
+            ec = np.array([-math.sin(th), math.cos(th)])
+            sw = np.asarray(d['streamwise'], float).ravel()
+            cr = np.asarray(d['uRot1'], float)
+            if cr.ndim != 2 or cr.shape[0] != sw.size or sw.size < 100:
+                print('asit %s: %s has no usable series, left invalid' % (r['day'], os.path.basename(m.name)))
+                continue
+            cr = cr[:, 1]
+            k0 = int(round(((float(d['yday']) % 1.0)*86400.0 - 600.0)*FS))
+            k = np.arange(sw.size) + k0
+            g = (k >= 0) & (k < n) & np.isfinite(sw) & np.isfinite(cr)
+            w[k[g]] = np.outer(sw[g], es) + np.outer(cr[g], ec)
+            ok[k[g]] = True
+        if not ok.any():
+            print('asit %s: no file' % r['day'])
+            continue
+        t = np.arange(n)
+        for j in (0, 1):
+            w[:, j] = np.interp(t, t[ok], w[ok, j])
+        rows, segs = cut(np.column_stack([w, ok]), 'asit', r['day'].replace('-', ''), ASIT_LON, ASIT_Z, r['split'])
+        write(out, 'asit', r['day'].replace('-', ''), rows, segs)
+
+
 if __name__ == '__main__':
     if sys.argv[1] == 'wfip2':
         wfip2(sys.argv[2], sys.argv[3], float(sys.argv[4]), sys.argv[5], sys.argv[6], sys.argv[7], '--test' in sys.argv)
+    elif sys.argv[1] == 'asit':
+        asit(sys.argv[2], sys.argv[3], sys.argv[4], '--test' in sys.argv)
     elif sys.argv[1] == 'csv':
         a = np.loadtxt(sys.argv[6], delimiter=',')
         rows, segs = cut(a, sys.argv[2], sys.argv[5], float(sys.argv[3]), float(sys.argv[4]), '')

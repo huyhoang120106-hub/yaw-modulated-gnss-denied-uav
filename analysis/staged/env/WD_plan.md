@@ -115,6 +115,22 @@ The 10 and 21 m sonics are used; 3 m is too low for a flight at 20 m.
 - it is stored as a 3–5 MB `.mat` (int16 cm/s);
 - first dev day (2016-03-01, z21 21 m and z23 10 m): 108 segments, all pass the quality filter.
 
+**ASIT format** (checked on files of 2019-10-16):
+- 20-min files at 20 Hz;
+- the streamwise speed keeps its mean and trend;
+- the cross-stream component is detrended;
+- one mean direction per file;
+- 'yday' is the file's middle.
+
+**Rebuilt** as streamwise along the file's mean direction plus the cross-stream fluctuation.
+
+**Limitation:**
+- within a file the direction is constant apart from the fluctuation;
+- it steps at file boundaries (e.g. 144° to 169° between two files);
+- slow direction changes are therefore coarser than in WFIP2 and MoTUS.
+
+Results are reported with and without ASIT. Some files hold no series; they are left invalid and the quality filter drops those segments.
+
 ## 6. What can start now (no decision needed)
 
 1. Commit the R4 day splits: ASIT done (`data/asit_days.csv`); the WFIP2 stations after their coverage is listed.
