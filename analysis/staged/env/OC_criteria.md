@@ -28,6 +28,8 @@ Every adaptive filter here learns its noise from **one-step** residuals (one GNS
 
 ## Rule (fixed now; no loosening after the numbers)
 
+**Condition 2's reference was revised after the pilot, before any run on the NM files:** it is ρ_G, not ρ(5). See "Revised after the pilot" below; that revision is the rule that was applied.
+
 **The claim holds (PASS)** if at least 4 of the 5 one-step learners (E1h, IAE-R, IAE-R(s), VB, VB(s)) each meet both conditions in at least 4 of the 6 cells:
 1. ρ(60) ≥ 2: overconfident one minute into the outage;
 2. ρ(60) / ρ(5) ≥ 2: the overconfidence grows with the horizon, i.e. it is not a constant miscalibration that one-step adaptation would already fix.
