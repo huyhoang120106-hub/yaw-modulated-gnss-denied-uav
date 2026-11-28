@@ -149,7 +149,11 @@ Results are reported with and without ASIT. Some files hold no series; they are 
 2. **Size:**
    - **600 test segments, 200 per wind class**, drawn at random (recorded seed) from the test days' segments that pass the quality filter;
    - within a class, equal shares per source as far as the class has segments there; if a class has fewer than 200 test segments, all are used and the number is reported.
-   - **Flyers:** ours (frozen after RC), IAE-R, IAE-R(s), VB, VB(s), E0 (PX4), and E1h as the ablation: 7 × 600 = **4200 flights**, about 42 h on the user's MATLAB.
+   - **Flyers:**
+     - **ours = one mechanism**: the EKF (with the drag calibration that every flyer gets) plus process noise learned from the rehearsed outages. It replaces E1h's noise estimate, the gust measurement and model choice, and the drift correction (the advisor: no assembly of blocks). Kept whatever the RC result: with room it targets L* and safety, without room safety;
+     - **ablations:** E1h and E1hd (the earlier assembled design);
+     - **competitors:** IAE-R, IAE-R(s), VB, VB(s), E0 (PX4).
+   - 8 × 600 = **4800 flights**, about 48 h on the user's MATLAB.
 3. **Strata:**
    - wind class × source;
    - the vibration level (low / mid / high) is assigned in rotation within each class, a third each, so it can be reported per level;
@@ -159,7 +163,7 @@ Results are reported with and without ASIT. Some files hold no series; they are 
    - **secondary:** the self-decided L* (the flyer stops on its own bound; at equal miss rate), written in its own criteria file before the run and shown to the advisor.
 
 **Order:**
-- RC result, then our flyer frozen;
+- RC result; then the one-mechanism flyer designed and checked on dev segments (criteria first), and frozen;
 - the frozen-run criteria committed;
 - test segments built;
 - a pilot on dev segments (mechanics only);

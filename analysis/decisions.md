@@ -472,6 +472,7 @@ optimistic.** B1 first repeats A1e with the linear filter given E0's drag coeffi
 ## 2026-11-28: WD (many real wind datasets; the advisor's instruction), choices delegated by the user
 
 - **Sources:** WFIP2 (z18, z21, z23; 10 and 21 m) + ASIT (offshore) + MoTUS. Moderate and strong wind become measured series; today they are synthetic Dryden.
-- **Size:** 600 test segments (200 per wind class), 7 flyers, about 4200 flights in one frozen run. The vibration level is rotated within a class.
+- **Size:** 600 test segments (200 per wind class), 8 flyers, about 4800 flights in one frozen run. The vibration level is rotated within a class.
+- **Ours (the user, 2026-11-28: not an assembly of blocks):** one mechanism, the EKF plus process noise learned from the rehearsed outages. It replaces E1h's noise estimate, the gust measurement and choice, and the drift correction, whatever the RC result. E1h and E1hd are ablations.
 - **Metrics:** primary, the advisor's L* (W = 20, 50 m); secondary, the self-decided L*, both fixed before the run.
 - **Order:** RC → freeze → criteria → test segments → mechanics pilot on dev → the one run.
