@@ -3,6 +3,10 @@
 A one-page map of the project. **Read this before anything else.** Then read only the files the current task needs.
 - Governing plan: `analysis/PLAN_v5.md`. Rules: `CLAUDE.md`. Closed decisions: `analysis/decisions.md` (long; search it, do not read it whole).
 - Keep this map current: the `project-map` skill says when and how.
+- **Research kit (`rk-*` skills, source in `research-kit/`):**
+  - lessons in `analysis/LESSONS.jsonl`; recall at the start of each stage with `python3 .claude/skills/rk-lessons/scripts/lessons.py top analysis/LESSONS.jsonl`;
+  - every reported number checked with `.claude/skills/rk-verify/scripts/verify_numbers.py`;
+  - every citation checked with `verify_citations.py`.
 
 ## 1. The research in five lines
 

@@ -49,3 +49,17 @@ How they apply in this repository (CLAUDE.md wins on any conflict):
 **What it is.** Written for this project at the user's request. A new session reads `analysis/PROJECT_MAP.md` first, a one-page map with a stage diagram, the key numbers, file pointers and the next action, instead of re-reading the whole history.
 
 **Keeping it current.** The map is updated in the same commit as any result, decision or stage change.
+
+## Research kit rk-* (2026-11-29, written for all of the user's research projects)
+
+**Origin.** `research-kit/` holds the source. It is installed here with `bash research-kit/install.sh . analysis`. It adapts the five mechanisms of AutoResearchClaw (arXiv:2605.20025, MIT; no code copied): debate, Pivot / Refine, verifiable reporting, human gates and cross-run lessons.
+
+**Skills:**
+- `rk-research-workflow` (the loop);
+- `rk-debate`;
+- `rk-verify` (scripts `verify_numbers.py`, `verify_citations.py`);
+- `rk-gates`;
+- `rk-lessons` (`analysis/LESSONS.jsonl`);
+- `rk-project-map`. In this repository the project-specific `project-map` skill and `analysis/PROJECT_MAP.md` are the instance.
+
+**Precedence.** CLAUDE.md wins on any conflict.

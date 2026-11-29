@@ -20,7 +20,7 @@ Criteria: `WSC_criteria.md` (5e98b46, before the run). Output: `WSC_output.txt`.
   - With a noiseless estimate, S2's short-horizon overconfidence (1.40 at 30 s) goes to 0.99.
   - Across all cases, S2c stays between 0.94 and 1.23 at every horizon and in every class.
 - **The mean prediction does not change** (±1–3 %). The correction is about knowing the error, not about predicting the wind, as WS found for every predictor.
-- **The synthetic test** (known law through a 10 s response) shows why. The direct fit mistakes the smoothing for slow wind (T 47.5 s, q 0.015 against the truth 20 s, 0.08); the corrected fit recovers it (19.9 s, 0.065).
+- **The synthetic test** (known law through a 10 s response; output `WSC_test_output.txt`, the true law set in `tests/test_ws_corrected.py`) shows why. The direct fit mistakes the smoothing for slow wind (T 47.5 s, q 0.015 against the truth 20 s, 0.08); the corrected fit recovers it (19.9 s, 0.065).
 
 ## Consequence for E2
 
