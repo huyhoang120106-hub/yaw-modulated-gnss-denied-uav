@@ -11,9 +11,10 @@ end
 root = add_project_paths();
 addpath(fullfile(root, 'checks'));
 [conds, seeds, ~, cells, mains] = s3_cells();
+[~, ~, ~, ~, mx] = s3_cells('extra');
 tab = conds(1).seg_table;
-fl = {mains.name};
-names = {'E2', 'E1h', 'E1hd', 'E0 (PX4)', 'IAE-R', 'IAE-R(s)', 'VB', 'VB(s)', 'E1h q x10'};
+fl = [{mains.name}, {mx.name}];
+names = {'E2', 'E1h', 'E1hd', 'E0 (PX4)', 'IAE-R', 'IAE-R(s)', 'VB', 'VB(s)', 'E1h q x10', 'E2 + drift corr.'};
 cmp = 4:8;
 Wv = [20 50];
 Lfloor = 1;
@@ -61,6 +62,9 @@ for ic = 1:numel(cells)
     fprintf('\n%s (%d segments)\n', cells(ic).wind, sum(k));
     fprintf('  flyer      entered | median L* W20 / W50 [m] | rho(30) rho(60) rho(120)\n');
     for im = 1:nf
+        if Mi(im) == ns
+            continue;
+        end
         r = squeeze(nmed(N(k, im, :)))/1.386;
         fprintf('  %-9s  %.2f | %5.0f %5.0f | %5.2f %5.2f %5.2f\n', names{im}, nmean(EN(k, im)), nmed(L(k, im, 1)), ...
             nmed(L(k, im, 2)), r);
@@ -75,9 +79,13 @@ for ic = 1:numel(cells)
         R1 = hlr(L(k, 1, q), L(k, 2, q), Lfloor);
         R2 = hlr(L(k, 1, q), L(k, 3, q), Lfloor);
         R9 = hlr(L(k, 1, q), L(k, 9, q), Lfloor);
+        R10 = hlr(L(k, 10, q), L(k, 1, q), Lfloor);
         g2 = g2 + (R.hl >= 0.90);
         fprintf('  W %d: E2 / best (%s) %.2f [%.2f, %.2f] (%d); / E1h %.2f; / E1hd %.2f; / E1h q x10 %.2f [%.2f, %.2f]\n', ...
             Wv(q), names{ib}, R.hl, R.lo, R.hi, R.n, R1.hl, R2.hl, R9.hl, R9.lo, R9.hi);
+        if Mi(10) < ns
+            fprintf('        (E2 + drift corr.) / E2 %.2f [%.2f, %.2f] (%d)  [logged]\n', R10.hl, R10.lo, R10.hi, R10.n);
+        end
     end
     fprintf('  E2 law at the entry (median): sigma %.2f m/s, T %.0f s, q %.3f m/s/sqrt(s)\n', nmed(law(k, 1)), ...
         nmed(law(k, 2)), nmed(law(k, 3)));

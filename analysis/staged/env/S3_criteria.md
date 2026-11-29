@@ -90,3 +90,16 @@ Nothing else changes.
   - It answers whether learning q per flight beats the best constant.
 - **Size:** 9 flyers, **1350 flights**, about **20–23 h** on the user's MATLAB (RC ran at about 66 flights per hour).
 - The rules G1 and G2 are unchanged. The best competitor is still taken among E0 (PX4), IAE-R, IAE-R(s), VB and VB(s).
+
+## Added after the S3 run had started (2026-11-29; logged only, disclosed)
+
+- **The question (the user):** does E1hd's drift correction still add anything on top of E2?
+- **The flyer e2d:**
+  - E2 plus E1hd's rehearsals in the run-up and the drift learned in them removed after the loss;
+  - the rehearsals keep E2's own gust law (no candidate choice), so the only addition is the drift correction.
+- **How it is run:**
+  - flown as a separate run (`s3d`, 150 flights) after S3;
+  - printed by `s3_summary` as "(E2 + drift corr.) / E2" (paired HL);
+  - **not judged:** G1 and G2 and the competitor set are unchanged.
+- **The verdict it does not move.** It was added after S3 had started but before any S3 result was seen; whatever it shows, the S3 verdict stays as written.
+- **Use.** It informs whether the one-mechanism design should take the correction back. That would need its own criteria and the user's decision, given the advisor's "no assembly".
