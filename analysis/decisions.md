@@ -486,3 +486,15 @@ optimistic.** B1 first repeats A1e with the linear filter given E0's drag coeffi
   - The velocity channel gives no room (×10: 0.92).
 - Consistency improves; ×10 is still too small in moderate wind (ρ(60) 2–5), so one constant does not fit every wind: the case for E2.
 - **S3:** e1hqw10 is added as a reference flyer (the best fixed value), before any S3 flight; 9 flyers, 1350 flights.
+
+## 2026-11-29: helper agents (literature, 3D scout, WS extras); reviewed
+
+- **Literature (`LIT_E2.md`):**
+  - Goodall's 2009 thesis already tunes process noise online from simulated outages with a consistency cost (land vehicle, no wind). E2 must not be sold as that.
+  - E2's own part is the in-flight identification of the wind process from its own estimates.
+  - The safety-map combination was not found.
+  - ArduPilot's dead-reckoning failsafe (fixed timeout) is the obvious baseline for the safety layer.
+- **3D scout (`S5_port_plan_draft.md`):** 11–14 working days. The S3-size run takes about 35–90 h of MATLAB; the official run may take 140–360 h, so its size is the main risk. Some cited line numbers were wrong.
+- **WS extras (`WS_extra.md`, logged):**
+  - AR / ARIMA forecasting is worse than E2's two-slot law in mean (+4 to +11 %) and in honesty.
+  - The single-scale model is honest on Dryden twins but 2× (120 s) to 4× (300 s) overconfident on the same segments' real wind: a C4 finding.
