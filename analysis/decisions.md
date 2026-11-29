@@ -498,3 +498,10 @@ optimistic.** B1 first repeats A1e with the linear filter given E0's drag coeffi
 - **WS extras (`WS_extra.md`, logged):**
   - AR / ARIMA forecasting is worse than E2's two-slot law in mean (+4 to +11 %) and in honesty.
   - The single-scale model is honest on Dryden twins but 2× (120 s) to 4× (300 s) overconfident on the same segments' real wind: a C4 finding.
+
+## 2026-11-29: WSC (logged): E2's law fitted through the estimator's response
+
+- Robust: MET. ρ(120) is 1.00–1.17 in every class and estimate case; the direct fit reaches 1.32 with a slow estimate.
+- Not worse in the mean: NOT MET narrowly (strong wind, noiseless estimate: +2.2 % against the 2 % allowed).
+- The correction makes E2's uncertainty independent of how its estimator responds. It does not improve the mean prediction.
+- Next algorithmic step, after S3: derive the response from the EKF's own gains and fit through it.
