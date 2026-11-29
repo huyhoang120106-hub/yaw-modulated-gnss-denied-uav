@@ -43,3 +43,9 @@ How they apply in this repository (CLAUDE.md wins on any conflict):
 - **writing-plans:** a plan here is a stage's criteria file (`analysis/staged/<...>/<STAGE>_criteria.md`), written
   and committed before any run; its tasks are code, tests, pilot and the run, not a test-commit loop per step. No
   subagent execution (the plan is executed in the session); plans are not saved under `docs/superpowers/`.
+
+## project-map (this repository's own skill, 2026-11-28)
+
+**What it is.** Written for this project at the user's request. A new session reads `analysis/PROJECT_MAP.md` first, a one-page map with a stage diagram, the key numbers, file pointers and the next action, instead of re-reading the whole history.
+
+**Keeping it current.** The map is updated in the same commit as any result, decision or stage change.

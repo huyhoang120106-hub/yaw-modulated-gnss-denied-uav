@@ -2,6 +2,9 @@
 
 Quadrotor mất GNSS và camera trong gió giật.
 
+**Bắt đầu mọi phiên bằng `analysis/PROJECT_MAP.md`** (bản đồ một trang: trạng thái các bước, số liệu chính, file
+ở đâu, việc tiếp theo; skill `project-map`), rồi chỉ đọc những gì việc đang làm cần.
+
 **Kế hoạch hiện hành: `analysis/PLAN_v5.md` (2026-11-28, user: "bỏ hết plan đi, viết lại plan mới").**
 Đọc nó trước mọi việc. Mọi kế hoạch cũ (`PLAN.md`, `PLAN_ERR.md`, `PLAN_v3.md`, `PLAN_ENV.md`,
 `PLAN_v4.md`) chỉ còn là lịch sử, không điều khiển gì; các quy tắc bên dưới vẫn giữ. Quyết định đã
