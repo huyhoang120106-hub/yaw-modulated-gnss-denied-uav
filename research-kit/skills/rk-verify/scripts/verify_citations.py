@@ -31,7 +31,8 @@ def get(url):
 
 
 def delatex(s):
-    s = re.sub(r'\\[`\'^"~=.uvHtcdbk]\s*\{?([A-Za-z])\}?', r'\1', s or '')   # \"a, \'{e}, \v{c} -> a, e, c
+    s = re.sub(r'\\i\b', 'i', s or '')                                    # dotless i: {\'\i} -> i
+    s = re.sub(r'\\[`\'^"~=.uvHtcdbk]\s*\{?([A-Za-z])\}?', r'\1', s)   # \"a, \'{e}, \v{c} -> a, e, c
     return s.replace('{', '').replace('}', '')
 
 
@@ -50,7 +51,7 @@ def parse_bib(text):
         key, body = m.group(1).strip(), m.group(2)
         f = {}
         for fm in re.finditer(r'(\w+)\s*=\s*[{"](.*?)[}"]\s*,?\s*(?=\n\s*\w+\s*=|\Z)', body, re.S):
-            f[fm.group(1).lower()] = re.sub(r'[{}]', '', ' '.join(fm.group(2).split()))
+            f[fm.group(1).lower()] = ' '.join(fm.group(2).split())   # braces kept: delatex / norm handle them
         f['key'] = key
         out.append(f)
     return out

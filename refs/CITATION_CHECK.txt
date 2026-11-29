@@ -38,3 +38,15 @@ NO_REGISTRY px4_flight_review            url: 405 (check by hand)
 VERIFIED    brommer2024insane            The International Journal of Robotics Research
 VERIFIED    scheiber2023                 arXiv:2310.10597
 VERIFIED    zhang2021vid                 arXiv:2103.11152
+VERIFIED    goodall2009thesis            University of Calgary
+VERIFIED    goodall2008online            Proceedings of the Satellite Division's International Technical Meeting (Online)/Proceedings of the Satellite Division's International Technical Meeting (CD-ROM) (OpenAlex, by title)
+NO_REGISTRY goodall2007isprs             url: 200 (check by hand)
+VERIFIED    gao2020rlakf                 Remote Sensing
+VERIFIED    odelson2006als               Automatica
+VERIFIED    dunik2008multistep           IFAC Proceedings Volumes
+VERIFIED    mueller2016wind              The International Technical Meeting of the The Institute of Navigation
+VERIFIED    elsheimy2008allan            IEEE Transactions on Instrumentation and Measurement
+VERIFIED    allam2026imm                 2026 International Seminar on Intelligent Technology and Its Applications (ISITIA)
+VERIFIED    lindemann2023conformal       IEEE Robotics and Automation Letters
+VERIFIED    angelopoulos2023conformal    Foundations and Trends® in Machine Learning
+VERIFIED    dunik2017als                 IEEE Transactions on Automatic Control

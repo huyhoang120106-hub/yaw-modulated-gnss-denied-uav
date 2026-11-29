@@ -46,6 +46,11 @@ flowchart LR
 4. PASS → S4 (maps). FAIL → PLAN_v5 §8 options to the user.
 5. In parallel when useful: E2 v2 (the response from the EKF's own gains).
 
+**Also pending:**
+- Re-check every Chen & Bai (CB) value in `config/params_default.m` against the paper's PDF. The user is to attach it; it has not arrived yet.
+- References: `refs/references.bib` has 52 entries, all checked (`refs/CITATION_CHECK.txt`; audit in `analysis/staged/env/AUDIT_2026-11-29.md`).
+- E2 v2: fit the law through the EKF's own response (WSC), after S3.
+
 **Do not:**
 - ask the user to `git pull` while a MATLAB run is going;
 - touch test segments or test seeds (93201–93800) before S8.

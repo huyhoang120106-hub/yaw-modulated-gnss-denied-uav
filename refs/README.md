@@ -7,7 +7,7 @@ Mọi nguồn mà repo đã dùng hoặc nhắc tới, gom về một chỗ (202
 - Bản BibTeX: `refs/references.bib`. Nó chỉ chứa thông tin đã có trong repo; mục nào thiếu tên bài, trang hay tác giả thì có ghi chú `note`. **Không trích một mục chưa kiểm** cho tới khi bổ sung và đọc nó.
 
 **Kiểm trích dẫn (2026-11-29, research kit `rk-verify`; kết quả `refs/CITATION_CHECK.txt`):**
-- Cả 40 mục của `references.bib` và mọi DOI / mã arXiv trong bảng dưới đều tồn tại và đúng bài; không có trích dẫn bịa.
+- Cả 52 mục của `references.bib` (40 cũ + 12 thêm mục H) và mọi DOI / mã arXiv trong bảng dưới đều tồn tại và đúng bài; không có trích dẫn bịa. 36 xác minh tự động, 15 không có cơ sở dữ liệu (kiểm tay bằng link / git), 1 lỗi định dạng của arXiv (kiểm tay).
 - 14 mục sai hoặc thiếu thông tin đã được sửa từ Crossref / DataCite / arXiv / trang tiêu đề PDF.
 - Các mục không có cơ sở dữ liệu (datasheet, phần mềm, tiêu chuẩn, bằng sáng chế) được kiểm bằng đường link hoặc git.
 - Chưa kiểm lại được: crocoll2015 (trang KIT không vào được), IST8310 và MS5611 (không có link).
@@ -28,7 +28,7 @@ Mọi nguồn mà repo đã dùng hoặc nhắc tới, gom về một chỗ (202
 
 | Mã | Tài liệu | Trạng thái | Dùng cho |
 |---|---|---|---|
-| CB | Hao Chen, He Bai, "Model-Based Invariant Filters for Quadcopter Wind Estimation", IEEE Trans. Aerospace and Electronic Systems 62 (2026) 528–537, doi:10.1109/TAES.2025.3623086 | Đọc | baseline: SK8 (Table II), mô hình lực cản eq. (5) và Sec. IV-B, lực đẩy eq. (30), gió Table III, ma trận quan sát Sec. III.C |
+| CB | Hao Chen, He Bai, "Model-Based Invariant Filters for Quadcopter Wind Estimation", IEEE Trans. Aerospace and Electronic Systems 62 (2026) 528–537, doi:10.1109/TAES.2025.3623086 | Đọc (13/10, toàn văn, nhiều khả năng từ PDF người dùng gửi; chưa đối chiếu lại; chờ PDF để kiểm từng số, 2026-11-29) | baseline: SK8 (Table II), mô hình lực cản eq. (5) và Sec. IV-B, lực đẩy eq. (30), gió Table III, ma trận quan sát Sec. III.C |
 | ICM | TDK InvenSense, ICM-20689 datasheet, DS-000114 rev. 2.2, 2018-03-14 (file người dùng: `ICM-20689-v2_2-002.pdf`; bản công khai: https://cdn.sparkfun.com/assets/7/5/4/3/1/ICM-20689-v2.2-002.pdf) | Đọc | IMU: Table 1 gyro, Table 2 gia tốc kế (nhiễu, dung sai bias, hệ số nhiệt, hệ số tỉ lệ, cross-axis) |
 | MPU | InvenSense, MPU-6000/MPU-6050 Product Specification, PS-MPU-6000A-00 rev. 3.1 (https://cdn.sparkfun.com/datasheets/Components/General%20IC/PS-MPU-6000A.pdf) | Đọc | IMU chính của Pixhawk 1 (Iris+); độ nhạy g của gyro 0,1 °/s/g (tuỳ chọn rung); `analysis/platform_params.md` |
 | ADIS | ADIS16448 Rev. H, bảng thông số (bản sao trên radiolocman.com, datasheet di=449187) | Đọc | cấp IMU công nghiệp (`experiments/wpn/wpn_params.m`, `analysis/criterion_escape_v2.md`) |
@@ -150,3 +150,21 @@ Mọi nguồn mà repo đã dùng hoặc nhắc tới, gom về một chỗ (202
 - định vị khi mất GNSS bằng học máy;
 - quan sát được của hệ phi tuyến;
 - giới hạn an toàn: protection level, conformal prediction, failsafe và luật quay về.
+
+## H. Thêm sau khi tra tài liệu cho E2 (2026-11-29; `analysis/staged/env/LIT_E2.md`; đã kiểm bằng `verify_citations.py`)
+
+| Mã | Tài liệu | Trạng thái | Dùng cho |
+|---|---|---|---|
+| GO09 | Christopher L. Goodall, "Improving usability of low cost INS/GPS navigation systems using intelligent techniques", PhD thesis, Univ. Calgary, UCGE 20276, 2009, doi:10.11575/PRISM/2690 | Đọc một phần (agent phụ) | công trình gần nhất: chỉnh Q trực tuyến từ mất tín hiệu giả (ô tô, không có gió); ranh giới cái mới của E2 |
+| GO07 | C. Goodall, N. El-Sheimy, "Intelligent Tuning of a Kalman Filter Using Low-Cost MEMS Inertial Sensors", ISPRS (MMT) | Đọc | như trên (`LIT_goodall.md`) |
+| GO08 | Goodall, El-Sheimy, Syed, "On-line Tuning of an Extended Kalman Filter for INS/GPS Navigation Applications", ION GNSS 2008 | Tóm tắt | như trên |
+| RLAKF | Gao et al., "RL-AKF…", Remote Sensing 12(11):1704 (2020), doi:10.3390/rs12111704 | Tóm tắt | Q học trực tuyến bằng DDPG (xe mặt đất) |
+| OD06 | Odelson, Rajamani, Rawlings, Automatica 42(2):303–308 (2006), doi:10.1016/j.automatica.2005.09.006 | Nhắc tên | nhận dạng hiệp phương sai nhiễu (ALS) |
+| DU08 | Duník, Šimandl, IFAC PV 41(2):3689–3694 (2008), doi:10.3182/20080706-5-KR-1001.00623 | Nhắc tên | nhận dạng nhiễu bằng dự báo nhiều bước |
+| DU17 | Duník, Straka, Šimandl, "On Autocovariance Least-Squares Method…", IEEE TAC 62(2):967–972 (2017), doi:10.1109/TAC.2016.2571899 | Nhắc tên | như trên |
+| MU16 | Mueller, Crocoll, Trommer, ION ITM 2016, pp. 689–696, doi:10.33012/2016.13466 | Tóm tắt | điều hướng có mô hình + ước lượng gió (drone 4 cánh) |
+| ES08 | El-Sheimy, Hou, Niu, IEEE TIM 57(1):140–149 (2008), doi:10.1109/TIM.2007.908635 | Nhắc tên | phép khớp kiểu Allan variance (E2 tương tự) |
+| AL26 | Allam, Agustinah, Nugraha, ISITIA 2026, pp. 660–665, doi:10.1109/ISITIA71267.2026.11642326 | Tóm tắt | IMM-UKF theo chế độ nhiễu loạn (cánh cố định) |
+| LI23 | Lindemann, Cleaveland, Shim, Pappas, IEEE RA-L 8(8):5116–5123 (2023), doi:10.1109/LRA.2023.3292071 | Nhắc tên | vùng an toàn bằng conformal (bản đồ an toàn) |
+| AB23 | Angelopoulos, Bates, FnT ML 16(4):494–591 (2023), doi:10.1561/2200000101 | Nhắc tên | hướng dẫn conformal |
+
