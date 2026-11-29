@@ -42,6 +42,14 @@ The only governing plan from 2026-11-28. It replaces `PLAN.md` (13/10), `PLAN_ER
   - persistence and autoregressive wind forecasting (wind energy);
   - an IMM-UKF bank over turbulence regimes that adapts its noise online for fixed-wing wind estimation (closest to the wind-class idea).
 
+**Deeper literature check (2026-11-29, `analysis/staged/env/LIT_E2.md`):**
+- **Goodall's 2009 Calgary PhD thesis** tunes the process noise ONLINE from simulated outages while GPS is there. Its cost weighs both accuracy and consistency, the predicted drift against the real drift. It covers land-vehicle IMU noise only; there is no wind.
+  - So **"the filter learns its process noise from practice outages so its covariance stays honest" is published.** E2 must not be sold that way.
+- **What remains E2's own:**
+  - identifying the **wind process itself** (mean-wind random walk, gust σ and T) from the vehicle's own wind estimates with a multi-lag structure function (1–300 s), on a drag-aided multirotor without an airspeed sensor, frozen at an unforeseen loss;
+  - the fit is a classical Allan-variance-style noise fit (El-Sheimy et al. 2008), so the novelty is the use, not the fit.
+- **The wind-class + safety-map layer:** no published combination was found. The parts exist separately: wind-regime classification, conformal safety regions (Lindemann et al. 2023), and ArduPilot's dead-reckoning failsafe with a fixed timeout, the obvious baseline.
+
 **Novelty boundary, stated in the paper.**
 - Outage-drift tuning of Q is known for INS/GPS: Goodall & El-Sheimy (offline), RL-AKF (online, ground vehicles); see `analysis/staged/env/LIT_goodall.md`.
 - What is ours:
