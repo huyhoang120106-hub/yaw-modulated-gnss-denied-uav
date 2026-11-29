@@ -478,3 +478,11 @@ optimistic.** B1 first repeats A1e with the linear filter given E0's drag coeffi
 - **Order:** RC → freeze → criteria → test segments → mechanics pilot on dev → the one run.
 
 - **Correction (the user, 2026-11-28: "còn lên 3D nữa"):** the frozen run is in **3D 6-DoF**, as PLAN_v4 requires; 2D only for development. Order: RC → one-mechanism flyer in 2D dev → port to 3D (flyer, competitors, NM mission, measured 3D wind) → 3D pilot → freeze → the one 3D run. The segments keep the vertical wind.
+
+## 2026-11-29: RC ROOM (by the fixed rule)
+
+- E1h with the mean-wind random walk ×10 (q = 0.1 m/s/√s) beats E1h on half B in 11 of 12 points (median 1.21).
+  - Against the best competitor: above in 8 of 12 (CI above 1), level in 3, borderline in 1. E1hd was above in 4 of 12.
+  - The velocity channel gives no room (×10: 0.92).
+- Consistency improves; ×10 is still too small in moderate wind (ρ(60) 2–5), so one constant does not fit every wind: the case for E2.
+- **S3:** e1hqw10 is added as a reference flyer (the best fixed value), before any S3 flight; 9 flyers, 1350 flights.

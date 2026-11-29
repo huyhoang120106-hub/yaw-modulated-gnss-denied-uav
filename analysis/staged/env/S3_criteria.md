@@ -81,3 +81,12 @@ Final pass only, per class.
 - The strong class is therefore biased toward tail- and crosswinds. This is reported.
 
 Nothing else changes.
+
+## Revised after RC, before any S3 flight (2026-11-29; disclosed)
+
+- **RC (ROOM)** found that E1h with the mean-wind random walk ×10 (e1hqw10) beats the competitors in 8 of 12 NM points.
+- **e1hqw10 is added to S3 as a reference flyer** (logged, not judged): the best fixed value from RC.
+  - E2 / e1hqw10 is printed per class and W.
+  - It answers whether learning q per flight beats the best constant.
+- **Size:** 9 flyers, **1350 flights**, about **20–23 h** on the user's MATLAB (RC ran at about 66 flights per hour).
+- The rules G1 and G2 are unchanged. The best competitor is still taken among E0 (PX4), IAE-R, IAE-R(s), VB and VB(s).

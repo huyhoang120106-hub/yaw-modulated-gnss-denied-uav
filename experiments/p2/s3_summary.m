@@ -13,7 +13,7 @@ addpath(fullfile(root, 'checks'));
 [conds, seeds, ~, cells, mains] = s3_cells();
 tab = conds(1).seg_table;
 fl = {mains.name};
-names = {'E2', 'E1h', 'E1hd', 'E0 (PX4)', 'IAE-R', 'IAE-R(s)', 'VB', 'VB(s)'};
+names = {'E2', 'E1h', 'E1hd', 'E0 (PX4)', 'IAE-R', 'IAE-R(s)', 'VB', 'VB(s)', 'E1h q x10'};
 cmp = 4:8;
 Wv = [20 50];
 Lfloor = 1;
@@ -74,9 +74,10 @@ for ic = 1:numel(cells)
         R = hlr(L(k, 1, q), L(k, ib, q), Lfloor);
         R1 = hlr(L(k, 1, q), L(k, 2, q), Lfloor);
         R2 = hlr(L(k, 1, q), L(k, 3, q), Lfloor);
+        R9 = hlr(L(k, 1, q), L(k, 9, q), Lfloor);
         g2 = g2 + (R.hl >= 0.90);
-        fprintf('  W %d: E2 / best (%s) %.2f [%.2f, %.2f] (%d); / E1h %.2f; / E1hd %.2f\n', Wv(q), names{ib}, R.hl, ...
-            R.lo, R.hi, R.n, R1.hl, R2.hl);
+        fprintf('  W %d: E2 / best (%s) %.2f [%.2f, %.2f] (%d); / E1h %.2f; / E1hd %.2f; / E1h q x10 %.2f [%.2f, %.2f]\n', ...
+            Wv(q), names{ib}, R.hl, R.lo, R.hi, R.n, R1.hl, R2.hl, R9.hl, R9.lo, R9.hi);
     end
     fprintf('  E2 law at the entry (median): sigma %.2f m/s, T %.0f s, q %.3f m/s/sqrt(s)\n', nmed(law(k, 1)), ...
         nmed(law(k, 2)), nmed(law(k, 3)));
