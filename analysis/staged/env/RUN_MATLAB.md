@@ -675,3 +675,15 @@ addpath('checks'); add_project_paths; addpath('experiments/p2');
 diary('S3_output.txt'); env_matlab_run('summarys3'); diary off
 ```
 Send back what it prints (it ends with `S3 PASS` or `S3 FAIL`).
+
+## 38. S3's added comparison flyer e2d (E2 + E1hd's drift correction; logged only)
+
+**Only after S3 (section 37) has finished.** The Octave pilot (seed 92651) ran the mission: entered, 4 rehearsals, drift correction applied, E2's law fitted.
+
+**What it flies:** 150 flights, about 2–3 h. Then `git pull` and:
+```
+addpath('checks'); add_project_paths; addpath('experiments/p2');
+delete(gcp('nocreate')); parpool('Processes', 8); env_matlab_run('s3d')
+```
+
+`env_matlab_run('summarys3')` then also prints "(E2 + drift corr.) / E2". It can be run after S3 alone, before s3d; the extra line simply appears once the s3d files exist.
