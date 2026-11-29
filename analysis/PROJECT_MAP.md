@@ -1,4 +1,4 @@
-# PROJECT MAP: read this first (updated 2026-11-29)
+# PROJECT MAP: read this first (updated 2026-11-29, after the research-kit audit)
 
 A one-page map of the project. **Read this before anything else.** Then read only the files the current task needs.
 - Governing plan: `analysis/PLAN_v5.md`. Rules: `CLAUDE.md`. Closed decisions: `analysis/decisions.md` (long; search it, do not read it whole).
@@ -54,7 +54,7 @@ flowchart LR
 
 | what | number | source |
 |---|---|---|
-| Competitors' overconfidence at 60 s after the loss | ρ 2–20 (moderate wind worst) | `staged/env/OC.md` |
+| Competitors' overconfidence at 60 s after the loss | ρ 2–20 (moderate wind worst). NM truth: measured light wind, but **Dryden** moderate wind; on measured moderate wind it is likely larger (WS_extra); S3 measures it | `staged/env/OC.md` |
 | Prediction gain of any wind forecaster over a single-scale model | 1–5 %; AR/ARIMA worse than E2's law | `WS.md`, `WS_extra.md` |
 | Single-scale model, Dryden vs real wind (ρ at 120 s) | 0.74 vs 1.70; at 300 s 4× worse on real | `WS_extra.md` |
 | E1h with q ×10 vs E1h (half B) | ×1.21, 11/12 points | `RC.md` |

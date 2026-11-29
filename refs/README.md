@@ -6,6 +6,12 @@ Mọi nguồn mà repo đã dùng hoặc nhắc tới, gom về một chỗ (202
 - Mã trong cột đầu là mã mà code và tài liệu đang dùng, ví dụ `[CB]`, `[ICM]` trong `config/*.m`.
 - Bản BibTeX: `refs/references.bib`. Nó chỉ chứa thông tin đã có trong repo; mục nào thiếu tên bài, trang hay tác giả thì có ghi chú `note`. **Không trích một mục chưa kiểm** cho tới khi bổ sung và đọc nó.
 
+**Kiểm trích dẫn (2026-11-29, research kit `rk-verify`; kết quả `refs/CITATION_CHECK.txt`):**
+- Cả 40 mục của `references.bib` và mọi DOI / mã arXiv trong bảng dưới đều tồn tại và đúng bài; không có trích dẫn bịa.
+- 14 mục sai hoặc thiếu thông tin đã được sửa từ Crossref / DataCite / arXiv / trang tiêu đề PDF.
+- Các mục không có cơ sở dữ liệu (datasheet, phần mềm, tiêu chuẩn, bằng sáng chế) được kiểm bằng đường link hoặc git.
+- Chưa kiểm lại được: crocoll2015 (trang KIT không vào được), IST8310 và MS5611 (không có link).
+
 **Trạng thái đọc:**
 
 | ký hiệu | nghĩa |

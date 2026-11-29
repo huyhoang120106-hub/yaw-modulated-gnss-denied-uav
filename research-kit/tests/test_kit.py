@@ -40,4 +40,6 @@ rec = {'title': 'Safe Planning in Dynamic Environments Using Conformal Predictio
 assert VC.grade(e, rec)[0] == 'VERIFIED'
 assert VC.grade(e, dict(rec, year=2021))[0] == 'SUSPICIOUS'
 assert VC.grade(e, None)[0] == 'NOT_FOUND'
+e2 = VC.parse_bib('@article{s,\n  author = {S{\\"a}rkk{\\"a}, Simo},\n  title = {X},\n  year = {2013}\n}\n')[0]
+assert VC.grade(e2, {'title': 'X', 'year': 2013, 'first': 'Särkkä'})[0] == 'VERIFIED', 'LaTeX accents normalised'
 print('research-kit test PASS')

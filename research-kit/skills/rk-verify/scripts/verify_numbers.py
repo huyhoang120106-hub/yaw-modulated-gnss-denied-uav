@@ -10,7 +10,7 @@ import re
 import sys
 
 NUM = re.compile(r'(?<![\w.])[-−]?\d{1,3}(?:,\d{3})+(?:\.\d+)?(?![\w])|(?<![\w.])[-−]?\d+(?:\.\d+)?(?![\w])')
-SKIP = [re.compile(p) for p in (r'`[^`]*`', r'https?://\S+', r'\b\d{4}-\d{2}-\d{2}\b', r'\b[0-9a-f]{7,40}\b',
+SKIP = [re.compile(p) for p in (r'`[^`]*`', r'https?://\S+', r'#[0-9a-fA-F]{3,8}\b', r'\b\d{4}-\d{2}-\d{2}\b', r'\b[0-9a-f]{7,40}\b',
                                 r'\(\d+[a-z]?\)', r'\b[A-Z]{1,4}\d+[a-z]?\b')]
 
 

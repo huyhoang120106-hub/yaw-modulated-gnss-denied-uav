@@ -1,0 +1,40 @@
+VERIFIED    chen2026invariant            IEEE Transactions on Aerospace and Electronic Systems
+NO_REGISTRY icm20689                     url: 200 (check by hand)
+NO_REGISTRY mpu6000                      url: 200 (check by hand)
+NO_REGISTRY ist8310                      url: no url (check by hand)
+NO_REGISTRY ms5611                       url: no url (check by hand)
+NO_REGISTRY neom8                        url: 200 (check by hand)
+NO_REGISTRY tmotor_mn505s                url: 200 (check by hand)
+VERIFIED    rudyk2020                    Sensors
+VERIFIED    hattenberger2018uwb          HAL (OpenAlex, by title)
+VERIFIED    hattenberger2023drag         International Journal of Micro Air Vehicles
+VERIFIED    silic2019magnetometer        IEEE Sensors Journal
+NO_REGISTRY parrot2019bias               url: 503 (check by hand)
+VERIFIED    vanbreugel2021               arXiv:2106.03974
+NO_REGISTRY rotors_simulator             url: 403 (check by hand)
+NO_REGISTRY px4_sitl_gazebo_classic      url: 403 (check by hand)
+NO_REGISTRY px4_gazebo_models            url: 403 (check by hand)
+NO_REGISTRY milf8785c                    url: 200 (check by hand)
+VERIFIED    motus                        Zenodo
+VERIFIED    wfip2                        Atmosphere to Electrons (A2e) Data Archive and Portal, Pacific Northwest National Laboratory; PNNL
+VERIFIED    mohamed1999adaptive          Journal of Geodesy
+VERIFIED    mohamed1999thesis            Libraries and Cultural Resources (University of Calgary) (OpenAlex, by title)
+VERIFIED    sarkka2009vb                 IEEE Transactions on Automatic Control
+SUSPICIOUS  sarkka2013vb                 first author sarkka vs Hartikainen
+NO_REGISTRY px4_ekf2_drag                url: 403 (check by hand)
+VERIFIED    khaghani2018vdm              Robotics and Autonomous Systems
+VERIFIED    khaghani2016navigation       Navigation
+NO_REGISTRY crocoll2015                  url: unreachable (check by hand)
+VERIFIED    crocoll2014                   (OpenAlex, by title)
+VERIFIED    abeywardena2013              IEEE Robotics &amp; Automation Magazine
+VERIFIED    tian2026gru                  Drones
+VERIFIED    qu2019wind                   2019 Chinese Control And Decision Conference (CCDC)
+VERIFIED    tagliabue2021                arXiv:2105.13506
+VERIFIED    semiaero2023                 arXiv:2310.01844
+VERIFIED    gallo2021                    arXiv:2102.00883
+VERIFIED    ukfwind2026a                 arXiv:2604.00343
+VERIFIED    vovk2005                     Springer eBooks (OpenAlex, by title)
+NO_REGISTRY px4_flight_review            url: 405 (check by hand)
+VERIFIED    brommer2024insane            The International Journal of Robotics Research
+VERIFIED    scheiber2023                 arXiv:2310.10597
+VERIFIED    zhang2021vid                 arXiv:2103.11152

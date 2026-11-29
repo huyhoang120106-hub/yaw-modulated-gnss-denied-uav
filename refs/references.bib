@@ -53,7 +53,7 @@
   author = {{T-Motor}},
   title  = {{MN505-S KV320} test data},
   url    = {https://store.tmotor.com/goods.php?id=698},
-  note   = {Read 2026-10-27. Code TM.}
+  note   = {Read 2026-10-27. Code TM. Not re-verified: vendor page refused automated access (403) on 2026-11-29; content from the earlier reading.}
 }
 @article{rudyk2020,
   author  = {Rudyk and others},
@@ -81,19 +81,23 @@
   note    = {Read (IMAV 2022 paper 4; extended version). Code HA22. Verify: given names; journal title of the extended version as at the DOI.}
 }
 @article{silic2019magnetometer,
-  author  = {Silic, M. and Mohseni, K.},
+  author  = {Silic, Matthew and Mohseni, Kamran},
   title   = {Correcting Current-Induced Magnetometer Errors on {UAVs}: An Online Model-Based Approach},
   journal = {IEEE Sensors Journal},
-  year    = {2019},
+  volume  = {20},
+  number  = {2},
+  pages   = {1067--1076},
+  year    = {2020},
   doi     = {10.1109/JSEN.2019.2945201},
-  note    = {Read (Table III). Code SM.}
+  note    = {Read (Table III). Code SM. Verified 2026-11-29 (Crossref): year was 2019 (online date); the issue is 2020.}
 }
 @patent{parrot2019bias,
   author  = {{Parrot Drones SAS}},
   title   = {Drone including advance means for compensating the bias of the inertial unit as a function of the temperature},
   number  = {US 10,191,080 B2},
   year    = {2019},
-  note    = {Read 2026-10-30 (Google Patents). Code PAR. Dated 2019-01-29.}
+  note    = {Read 2026-10-30 (Google Patents). Code PAR. Dated 2019-01-29.},
+  url    = {https://patents.google.com/patent/US10191080B2/en}
 }
 @misc{vanbreugel2021,
   author        = {van Breugel, Floris},
@@ -106,37 +110,48 @@
 @misc{rotors_simulator,
   author = {{ethz-asl}},
   title  = {rotors\_simulator},
-  note   = {Read at commit cd813b7a and master (2026-10-29). Codes RS, RSi, RSc.}
+  note   = {Read at commit cd813b7a and master (2026-10-29). Codes RS, RSi, RSc.},
+  url    = {https://github.com/ethz-asl/rotors_simulator}
 }
 @misc{px4_sitl_gazebo_classic,
   author = {{PX4}},
   title  = {{PX4-SITL\_gazebo-classic}},
-  note   = {Read at 75781141, 807b67bb and main (2026-10-26). Codes PXo, PXh, PXi, PXs.}
+  note   = {Read at 75781141, 807b67bb and main (2026-10-26). Codes PXo, PXh, PXi, PXs.},
+  url    = {https://github.com/PX4/PX4-SITL_gazebo-classic}
 }
 @misc{px4_gazebo_models,
   author = {{PX4}},
   title  = {{PX4-gazebo-models}: x500},
-  note   = {Read main 2026-10-29. Code X5.}
+  note   = {Read main 2026-10-29. Code X5.},
+  url    = {https://github.com/PX4/PX4-gazebo-models}
 }
 
 % ---------------------------------------------------------------- B. wind
 @techreport{milf8785c,
-  title       = {{MIL-F-8785C}},
-  institution = {MIL},
+  title       = {Military Specification: Flying Qualities of Piloted Airplanes},
+  institution = {U.S. Department of Defense},
   number      = {MIL-F-8785C},
-  note        = {Low-altitude Dryden model. Code MIL. Verify: title, issuing body and date from the standard itself.}
+  year        = {1980},
+  url         = {https://everyspec.com/MIL-SPECS/MIL-SPECS-MIL-F/MIL-F-8785C_5295/},
+  note        = {Low-altitude Dryden model. Code MIL. Dated 5 November 1980 (EverySpec listing, checked 2026-11-29; the specification's own text not opened in this check).}
 }
 @misc{motus,
-  title     = {{MoTUS} measured wind, {EPFL}},
+  author    = {Mauree, Dasaraden},
+  title     = {{MoTUS} data for 2018},
   publisher = {Zenodo},
+  year      = {2019},
   doi       = {10.5281/zenodo.1033386},
   url       = {https://zenodo.org/records/1033386},
-  note      = {Used (light-wind days). CC BY 4.0. Verify: authors and title as on the Zenodo record.}
+  note      = {Used (light-wind days). CC BY 4.0. Verified 2026-11-29 (DataCite / Zenodo record).}
 }
 @misc{wfip2,
-  title = {{WFIP2} met.z21 sonic anemometer data},
-  url   = {https://wdh.energy.gov},
-  note  = {Used (moderate and strong wind). R.M. Young 81000 at 21 m, levels 00 and b0. Verify: dataset citation as given by the data hub.}
+  author    = {Fernando, Joe and Leo, Laura and Otarola-Bustos, Sebastian},
+  title     = {Surface Meteorological Station - {UND} 21m, (3) Sonics 3m 10m 21m, (2) {T/RH} 3m 21m, Physics site-6 - Raw Data ({WFIP2} met.z21.00)},
+  publisher = {Atmosphere to Electrons (A2e) Data Archive and Portal, Pacific Northwest National Laboratory},
+  year      = {2022},
+  doi       = {10.21947/1401988},
+  url       = {https://a2e.energy.gov/data/wfip2/met.z21.00},
+  note      = {Used (20 Hz sonics). Reviewed level b0 (15-min statistics, used for the day split): Otarola-Bustos & Fernando, doi 10.21947/1523495 (2021). Other WFIP2 stations (z18, z23) have their own records. Verified 2026-11-29 (DataCite).}
 }
 
 % ---------------------------------------------------------------- C. adaptive filters, competitors
@@ -152,36 +167,38 @@
   note    = {Abstract read. Code MS99. Verify: given names.}
 }
 @phdthesis{mohamed1999thesis,
-  author = {Mohamed},
+  author = {Mohamed, Ahmed H.},
+  title  = {Optimizing the Estimation Procedure in {INS/GPS} Integration for Kinematic Applications},
   school = {University of Calgary},
   year   = {1999},
-  number = {UCGE 20127},
+  number = {UCGE Report 20127},
   url    = {https://ucalgary.ca/engo_webdocs/KPS/99.20127.AMohamed.pdf},
-  note   = {Read (ch. 4-5, 9). Code MO99. Verify: title and given names.}
+  note   = {Read (ch. 4-5, 9). Code MO99. Verified 2026-11-29 (title page of the PDF, April 1999).}
 }
 @article{sarkka2009vb,
-  author  = {S{\"a}rkk{\"a} and Nummenmaa},
-  title   = {Recursive noise adaptive {Kalman} filtering by variational {Bayesian} approximations},
-  journal = {IEEE TAC},
+  author  = {S{\"a}rkk{\"a}, S. and Nummenmaa, A.},
+  title   = {Recursive Noise Adaptive {Kalman} Filtering by Variational {Bayesian} Approximations},
+  journal = {IEEE Transactions on Automatic Control},
   volume  = {54},
   number  = {3},
   pages   = {596--600},
   year    = {2009},
   doi     = {10.1109/TAC.2008.2008348},
-  note    = {Read (Algorithm 1). Code SN09. Verify: given names.}
+  note    = {Read (Algorithm 1). Code SN09. Verified 2026-11-29 (Crossref; given names as initials there).}
 }
 @misc{sarkka2013vb,
-  author        = {S{\"a}rkk{\"a} and Hartikainen},
-  title         = {Variational {Bayesian} adaptation of noise covariances in non-linear {Kalman} filtering},
+  author        = {S{\"a}rkk{\"a}, Simo and Hartikainen, Jouni},
+  title         = {Variational {Bayesian} Adaptation of Noise Covariances in Non-Linear {Kalman} Filtering},
   year          = {2013},
   eprint        = {1302.0681},
   archiveprefix = {arXiv},
-  note          = {Read. Code SH13. Verify: given names.}
+  note          = {Read. Code SH13. Verified 2026-11-29 (arXiv).}
 }
 @misc{px4_ekf2_drag,
   author = {{PX4}},
   title  = {{PX4-Autopilot} {EKF2} drag fusion, src/modules/ekf2/EKF/aid\_sources/drag/drag\_fusion.cpp},
-  note   = {Read main 2026-11-17. Code PX4e.}
+  note   = {Read main 2026-11-17. Code PX4e.},
+  url    = {https://github.com/PX4/PX4-Autopilot/blob/main/src/modules/ekf2/EKF/aid_sources/drag/drag_fusion.cpp}
 }
 
 % ---------------------------------------------------------------- D. model- and drag-aided navigation
@@ -208,7 +225,7 @@
   school = {KIT},
   year   = {2015},
   url    = {https://publikationen.bibliothek.kit.edu/1000047229},
-  note   = {Read (ch. 6). Code CR15. Verify: given name.}
+  note   = {Read (ch. 6). Code CR15. Verify: given name. Not re-verified: KIT repository not reachable from this environment on 2026-11-29; title from the earlier reading, given name unverified.}
 }
 @misc{crocoll2014,
   author = {Crocoll and Trommer},
@@ -217,13 +234,16 @@
   note   = {Snippet. KIT repository 1000045391. Code CT14. Verify: venue; read before citing.}
 }
 @article{abeywardena2013,
-  author  = {Abeywardena and others},
-  journal = {IEEE RAM},
+  author  = {Abeywardena, Dinuka and Kodagoda, Sarath and Dissanayake, Gamini and Munasinghe, Rohan},
+  title   = {Improved State Estimation in Quadrotor {MAVs}: A Novel Drift-Free Velocity Estimator},
+  journal = {IEEE Robotics \& Automation Magazine},
   volume  = {20},
   number  = {4},
+  pages   = {32--39},
   year    = {2013},
+  doi     = {10.1109/MRA.2012.2225472},
   eprint  = {1509.03388},
-  note    = {Read. Code AB13 (competitor A2). Verify: title, pages, full author list.}
+  note    = {Read. Code AB13 (competitor A2). Verified 2026-11-29 (Crossref, arXiv).}
 }
 @article{tian2026gru,
   author  = {Tian and Song and Fu and Zhu and Zhang},
@@ -244,28 +264,36 @@
   note      = {Abstract only. Code QU19. Read the full text before citing against it.}
 }
 @misc{tagliabue2021,
-  author        = {Tagliabue and others},
-  title         = {Airflow-inertial odometry},
+  author        = {Tagliabue, Andrea and How, Jonathan P.},
+  title         = {Airflow-Inertial Odometry for Resilient State Estimation on Multirotors},
+  year          = {2021},
   eprint        = {2105.13506},
   archiveprefix = {arXiv},
-  note          = {Snippet. Code TA21. Verify: exact title, year, authors.}
+  note          = {Snippet only (not read). Code TA21. Verified 2026-11-29 (arXiv).}
 }
 @misc{semiaero2023,
-  title         = {Semi-aerodynamic invariant {EKF}},
+  author        = {Ye, Xiaoyu and Song, Fujun and Zhang, Zongyu and Zhang, Rui and others},
+  title         = {Semi-Aerodynamic Model Aided Invariant {Kalman} Filtering for {UAV} Full-State Estimation},
+  year          = {2023},
   eprint        = {2310.01844},
   archiveprefix = {arXiv},
-  note          = {Snippet. Code SAI. Verify: exact title and authors.}
+  note          = {Snippet only (not read). Code SAI. Verified 2026-11-29 (arXiv; the full author list is on arXiv).}
 }
 @misc{gallo2021,
-  author        = {Gallo},
+  author        = {Gallo, Eduardo},
+  title         = {Stochastic High Fidelity Simulation and Scenarios for Testing of Fixed Wing Autonomous {GNSS}-Denied Navigation Algorithms},
+  year          = {2021},
   eprint        = {2102.00883},
   archiveprefix = {arXiv},
-  note          = {Snippet. Code GA (also arXiv 2205.13242, 2303.03804). Verify: titles.}
+  note          = {Snippet only (not read). Code GA. Related, same group: Gallo & Barrientos, Aerospace 10(3):220, 2023, doi 10.3390/aerospace10030220 (arXiv 2205.13242), and arXiv 2303.03804 (Aerospace, doi 10.3390/aerospace10080708). Verified 2026-11-29 (arXiv; the first title is truncated in the arXiv listing read here, check it before citing).}
 }
 @misc{ukfwind2026a,
+  author        = {Folk, Spencer},
+  title         = {Real Time Local Wind Inference for Robust Autonomous Navigation},
+  year          = {2026},
   eprint        = {2604.00343},
   archiveprefix = {arXiv},
-  note          = {Snippet. Code UKF26 (also arXiv 2604.20290). Verify: title and authors.}
+  note          = {Snippet only (not read). Code UKF26. Also arXiv 2604.20290: Cheng, Ma, Fu, Tao et al., "Onboard Wind Estimation for Small UAVs Equipped with Low-Cost Sensors: An Aerodynamic Model-Integrated Filtering ..." (title truncated here; check). Verified 2026-11-29 (arXiv).}
 }
 
 % ---------------------------------------------------------------- E. safety, conformal
@@ -285,26 +313,31 @@
   note   = {Used (RV1b, RV1c, RV2). See docs.px4.io/main/en/dev\_log/flight\_log\_analysis\_statistical. Code PX4FR.}
 }
 @article{brommer2024insane,
-  author  = {Brommer and others},
-  title   = {{INSANE} dataset},
-  journal = {IJRR},
+  author  = {Brommer, Christian and Fornasier, Alessandro and Scheiber, Martin and Delaune, Jeff and Brockers, Roland and Steinbrener, Jan and others},
+  title   = {The {INSANE} Dataset: Large Number of Sensors for Challenging {UAV} Flights in {Mars} Analog, Outdoor, and Out-/Indoor Transition Scenarios},
+  journal = {The International Journal of Robotics Research},
   volume  = {43},
   number  = {8},
+  pages   = {1083--1113},
   year    = {2024},
+  doi     = {10.1177/02783649241227245},
   eprint  = {2210.09114},
   url     = {https://sst.aau.at/cns/datasets/insane-dataset/},
-  note    = {Description read. Code INS. Verify: exact title, pages, full author list.}
+  note    = {Description read. Code INS. Verified 2026-11-29 (Crossref; the title's last word is cut in the record read here, check on the publisher page).}
 }
 @misc{scheiber2023,
-  author        = {Scheiber and others},
+  author        = {Scheiber, Martin and Fornasier, Alessandro and Brommer, Christian and Weiss, Stephan},
+  title         = {Revisiting Multi-{GNSS} Navigation for {UAVs} -- An Equivariant Filtering Approach},
+  year          = {2023},
   eprint        = {2310.10597},
   archiveprefix = {arXiv},
-  note          = {Read (use of INSANE). Code SC23. Verify: title.}
+  note          = {Read (use of INSANE). Code SC23. Verified 2026-11-29 (arXiv).}
 }
 @misc{zhang2021vid,
-  author        = {Zhang and others},
-  title         = {{VID} dataset},
+  author        = {Zhang, Kunyi and Yang, Tiankai and Ding, Ziming and Yang, Sheng and others},
+  title         = {The Visual-Inertial-Dynamical Multirotor Dataset},
+  year          = {2021},
   eprint        = {2103.11152},
   archiveprefix = {arXiv},
-  note          = {Description read. GitHub ZJU-FAST-Lab/VID-Dataset. Code VID. Verify: exact title.}
+  note          = {Description read. GitHub ZJU-FAST-Lab/VID-Dataset. Code VID. Verified 2026-11-29 (arXiv).}
 }

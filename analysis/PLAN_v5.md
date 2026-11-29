@@ -4,7 +4,7 @@ The only governing plan from 2026-11-28. It replaces `PLAN.md` (13/10), `PLAN_ER
 
 ## 1. The paper in one sentence
 
-> After an unforeseen GNSS loss in gusty wind, a quadrotor that **learns how wrong its own model is** from a few rehearsed outages **knows which wind it is in and how far it can go safely**, and it goes farther at the same safety than drones whose filters learn their noise one step at a time. Shown in 3D 6-DoF simulation on hundreds of measured wind segments.
+> After an unforeseen GNSS loss in gusty wind, a quadrotor that **identifies, in flight, the law by which today's wind changes** (from its own wind estimates) **knows how far it may have drifted, which wind it is in and how far it can go safely**, and it goes farther at the same safety than drones whose filters learn their noise one step at a time. Shown in 3D 6-DoF simulation on hundreds of measured wind segments.
 
 ## 1b. The root and the answer (the user and the advisor, 2026-11-28)
 
@@ -31,9 +31,9 @@ The only governing plan from 2026-11-28. It replaces `PLAN.md` (13/10), `PLAN_ER
 | | contribution | what shows it | expected strength |
 |---|---|---|---|
 | **C1 (main)** | **A drone that knows how far it can go after a GNSS loss.** The chain wind-class map → safety map → stop / turn-back point, built on a filter whose uncertainty is honest over the outage. At the same miss rate it reaches farther than the same chain built on each competitor. | **The self-decided distance at equal miss rate (5 %), and the mission outcome** (back in GNSS before a violation, distance reached, false "safe", wasted range), against each competitor with its own maps | the large margin, if any, is here |
-| **C2 (the mechanism)** | **One mechanism instead of an assembly:** the EKF learns its model-error process noise in the mission, from a few rehearsed outages (a multi-step likelihood), not from one-step residuals | consistency (NEES per horizon) against IAE / VB / PX4; ablation against E1h / E1hd | needed for C1 |
+| **C2 (the mechanism)** | **One mechanism instead of an assembly:** the EKF identifies the wind process itself (gust σ, T and the mean wind's random walk q) in flight from its own wind estimates over lags of 1–300 s, not from one-step residuals and not from simulated outages | consistency (NEES per horizon) against IAE / VB / PX4; ablation against E1h / E1hd | needed for C1 |
 | **C3** | **L\* of the final pass** (the advisor's metric): the same or farther than the best competitor | paired HL ratios per stratum | parity to modest gain (bounded by the physics) |
-| **C4 (finding)** | **One-step adaptive filters are overconfident over GNSS outages**, measured on many real winds | NEES per horizon, per wind class and source | holds whatever C1–C3 give (OC already PASS in 2D) |
+| **C4 (finding)** | **One-step adaptive filters are overconfident over GNSS outages**, measured on many real winds; a single-scale wind model looks honest on Dryden wind and is 2–4× overconfident on measured wind (`WS_extra.md`) | NEES per horizon, per wind class and source | holds whatever C1–C3 give (OC already PASS in 2D) |
 
 **Literature check for E2 (2026-11-28, searches only, to be deepened before any claim):**
 - no work found that identifies a multi-scale wind process in flight for GNSS-denied multirotor dead reckoning;
@@ -53,7 +53,7 @@ The only governing plan from 2026-11-28. It replaces `PLAN.md` (13/10), `PLAN_ER
 **Novelty boundary, stated in the paper.**
 - Outage-drift tuning of Q is known for INS/GPS: Goodall & El-Sheimy (offline), RL-AKF (online, ground vehicles); see `analysis/staged/env/LIT_goodall.md`.
 - What is ours:
-  - learning in the mission, after an unforeseen loss, from a few rehearsals;
+  - identifying the wind process in flight from the vehicle's own estimates (no simulated outages), before an unforeseen loss;
   - the environmental model error (wind, drag) of a drag-aided multirotor;
   - the chain to a safe distance;
   - the evaluation on many measured winds against one-step adaptive filters.
@@ -63,11 +63,11 @@ The only governing plan from 2026-11-28. It replaces `PLAN.md` (13/10), `PLAN_ER
 1. **The mission (the advisor, PR #15 review, 2026-11-24).**
    - Before the loss: a normal mission.
    - Fixed return, nose held, back until GNSS.
-   - Every special activity only after the return: the drag calibration on a figure-eight for every flyer, and the rehearsals for ours.
+   - Every special activity only after the return: the drag calibration on a figure-eight for every flyer (E1hd's rehearsals, an ablation, also only there).
    - Only the **final pass** into the denied zone is judged.
    - Passive estimation before the loss (each filter's normal work, the wind features) is allowed.
 2. **One mechanism in the estimator (the advisor, 2026-11-28).**
-   - Ours is the EKF plus process noise learned from rehearsed outages, and nothing else added inside the filter.
+   - Ours is the EKF plus the in-flight wind law, and nothing else added inside the filter.
    - The maps are not part of the estimator: they are the decision layer, and **every flyer gets its own maps built the same way**.
    - Shared items (the drag calibration) go to every flyer. Competitors run as their sources define them.
 3. **Statistics from many real winds (the advisor, 2026-11-28).** Hundreds of measured wind segments; every flyer and map frozen first, then all flown at once on the same segments; claims only from the statistics.
@@ -79,7 +79,7 @@ The only governing plan from 2026-11-28. It replaces `PLAN.md` (13/10), `PLAN_ER
 
 | role | flyer | definition |
 |---|---|---|
-| ours | **E2** | E0-style EKF, drag model, the shared post-return drag calibration, and **a multi-scale wind process identified in the flight**. The wind is modelled as a mean plus a few Gauss-Markov layers on a fixed grid of time constants (seconds to minutes). While GNSS is there, the layers' strengths are fitted to the structure function of the vehicle's **own** wind estimates (how much its wind changes after 1 s … 5 min), and refined with the errors of the run-up's rehearsed outages (a multi-step likelihood). After the loss the filter uses that law for both: the **best statistical prediction** (fast layers decay, slow ones persist) instead of holding the wind, and the **right growth of its uncertainty**. It replaces E1h's single-scale gust fit, the gust-model choice, the drift correction and the separate noise estimate |
+| ours | **E2** | E0-style EKF, drag model, the shared post-return drag calibration, and **the wind process identified in the flight** (as coded, `estimator/e2_wind_law.m`). The filter's two wind slots are a Gauss-Markov gust (σ, T) and a mean-wind random walk (q). While GNSS is there, they are fitted every 10 s to the structure function of the vehicle's **own** wind estimates over the last 900 s (how much its wind changes after 1 s … 5 min). No rehearsals and no simulated outages: that variant is Goodall's 2009 approach (`LIT_E2.md`). The planned v2 fits the law through the estimator's own response (WSC). After the loss the filter uses that law for both: the **statistical prediction** of its two-slot law (the gust decays, the mean persists; WS: only 1–5 % better than simpler predictors), and the **right growth of its uncertainty**. It replaces E1h's single-scale gust fit, the gust-model choice, the drift correction and the separate noise estimate |
 | base / competitor | **E0 (PX4)** | the same EKF and calibration, nominal process noise; E2 without its mechanism |
 | competitors | **IAE-R, IAE-R(s), VB, VB(s)** | as their sources (Mohamed & Schwarz; Särkkä & Nummenmaa), both readings |
 | ablations | **E1h, E1hd** | the earlier assembled design |
@@ -134,7 +134,7 @@ Each outcome maps to a fixed claim. No metric, threshold or stratum is changed a
 | outcome | what the paper claims | what happens next |
 |---|---|---|
 | RC NO ROOM (S1) | — | E2 is still built; its aim becomes C1 / C2 (honest uncertainty), not a longer L\*. C3 is expected at parity and reported as such |
-| E2's dev check fails (S3): not consistent, or C1 not better than E1hd's chain on dev | — | STOP; hypotheses to the user. The user chooses among written options: (a) learn only the post-loss covariance from the rehearsals (no change to the gains); (b) learn the levels from the real first outage as well as the rehearsals; (c) drop E2 and make C4 plus the chain on the best existing filter the paper, stating the assembly honestly |
+| E2's dev check fails (S3): not consistent, or C1 not better than E1hd's chain on dev | — | STOP; hypotheses to the user. The user chooses among written options: (a) use the identified law only for the post-loss covariance (no change to the gains while GNSS is there); (b) fit the law through the estimator's own response (WSC, E2 v2); (c) drop E2 and make C4 plus the chain on the best existing filter the paper, stating the assembly honestly |
 | S8: C1 wins, C3 at parity | **the main result:** farther at the same safety; L\* level; one-step learners overconfident | paper |
 | S8: C1 and C3 both win | the above plus a longer L\* | paper |
 | S8: C1 at parity or worse, C2 holds | an honest-uncertainty filter and a measurement study (C2 + C4) on many real winds | paper with that scope; no "better" claim |

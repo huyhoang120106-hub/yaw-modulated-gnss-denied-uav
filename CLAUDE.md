@@ -20,8 +20,9 @@ File này thắng mọi skill khi mâu thuẫn.
 đóng: `analysis/decisions.md`.
 
 - Hướng (PLAN_v5): drone biết bay được bao xa an toàn sau khi mất GNSS (bản đồ loại gió → bản đồ
-  an toàn → điểm dừng / quay đầu), dựa trên một cơ chế — EKF học nhiễu quá trình từ các lần bay
-  tập mất tín hiệu — trên nhiệm vụ của thầy; gió đo thật cắt thành nhiều đoạn; kết quả chính
+  an toàn → điểm dừng / quay đầu), dựa trên một cơ chế — EKF tự nhận dạng quy luật đổi của gió
+  ngay trong chuyến bay từ chính ước lượng gió của nó (E2; không dùng mất tín hiệu giả, đó là cách của
+  Goodall 2009) — trên nhiệm vụ của thầy; gió đo thật cắt thành nhiều đoạn; kết quả chính
   thức từ 3D 6-DoF; mục 8 của PLAN_v5 ghi trước cần kết luận gì nếu không thắng.
 - E0-std đóng băng ở 87b4e69 (tag `e0-std`), trừ khi giai đoạn nói khác. Bộ ước lượng
   mới để ở file riêng.

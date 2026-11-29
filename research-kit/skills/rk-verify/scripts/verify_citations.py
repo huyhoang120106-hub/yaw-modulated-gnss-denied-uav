@@ -1,10 +1,12 @@
 """Research kit, rk-verify: check references against Crossref (DOI) or OpenAlex (title).
 
 Usage: python3 verify_citations.py refs.bib | dois.txt
-A .bib file: each entry's doi, title, year and first author are compared with the registry record. A text file: one
-DOI per line (the record's metadata is printed). Grades: VERIFIED (title similarity >= 0.85 and year and first
-author's family name agree), SUSPICIOUS (found, a field differs), NOT_FOUND. Network required; a generic User-Agent,
-no personal data is sent. Exit code 1 if any entry is not VERIFIED.
+A .bib file: each entry's doi (Crossref, then DataCite for datasets), arXiv eprint, or title (OpenAlex) is resolved
+and its title, year and first author compared with the registry record. Entries with none of these (datasheets,
+software, standards, patents) cannot be checked against a registry: they are graded NO_REGISTRY, with the HTTP status
+of their url if they have one (check them by hand). A text file: one DOI per line. Grades: VERIFIED (title similarity
+>= 0.85 and year and first author's family name agree), SUSPICIOUS (found, a field differs), NOT_FOUND, NO_REGISTRY.
+Network required; a generic User-Agent, no personal data is sent. Exit code 1 if any entry is SUSPICIOUS or NOT_FOUND.
 """
 import difflib
 import json
@@ -28,8 +30,13 @@ def get(url):
     return None
 
 
+def delatex(s):
+    s = re.sub(r'\\[`\'^"~=.uvHtcdbk]\s*\{?([A-Za-z])\}?', r'\1', s or '')   # \"a, \'{e}, \v{c} -> a, e, c
+    return s.replace('{', '').replace('}', '')
+
+
 def norm(s):
-    s = unicodedata.normalize('NFKD', s or '').encode('ascii', 'ignore').decode()
+    s = unicodedata.normalize('NFKD', delatex(s)).encode('ascii', 'ignore').decode()
     return re.sub(r'[^a-z0-9 ]', ' ', s.lower()).split()
 
 
@@ -58,6 +65,44 @@ def crossref(doi):
     yr = (m.get('issued', {}).get('date-parts') or [[None]])[0][0]
     return {'title': (m.get('title') or [''])[0], 'year': yr, 'first': au[0].get('family', ''),
             'venue': (m.get('container-title') or [''])[0], 'doi': m.get('DOI', doi)}
+
+
+def datacite(doi):
+    r = get('https://api.datacite.org/dois/' + urllib.parse.quote(doi))
+    if not r or 'data' not in r:
+        return None
+    a = r['data']['attributes']
+    cr = a.get('creators') or [{}]
+    first = cr[0].get('familyName') or (cr[0].get('name', '').split(',')[0] if cr else '')
+    return {'title': (a.get('titles') or [{}])[0].get('title', ''), 'year': a.get('publicationYear'), 'first': first,
+            'venue': a.get('publisher', ''), 'doi': doi}
+
+
+def arxiv(eid):
+    try:
+        with urllib.request.urlopen(urllib.request.Request('https://export.arxiv.org/api/query?id_list=' + eid,
+                                                           headers=UA), timeout=30) as r:
+            t = r.read().decode('utf-8', 'replace')
+    except Exception:
+        return None
+    m = re.search(r'<entry>(.*?)</entry>', t, re.S)
+    if not m or '<title>Error</title>' in m.group(1):
+        return None
+    e = m.group(1)
+    ti = ' '.join(re.search(r'<title>(.*?)</title>', e, re.S).group(1).split())
+    au = re.findall(r'<name>(.*?)</name>', e)
+    return {'title': ti, 'year': int(re.search(r'<published>(\d{4})', e).group(1)),
+            'first': au[0].split()[-1] if au else '', 'venue': 'arXiv:' + eid, 'doi': ''}
+
+
+def url_status(u):
+    try:
+        with urllib.request.urlopen(urllib.request.Request(u, headers=UA, method='HEAD'), timeout=30) as r:
+            return r.status
+    except urllib.error.HTTPError as e:
+        return e.code
+    except Exception:
+        return 'unreachable'
 
 
 def openalex(title):
@@ -91,7 +136,20 @@ def main(path):
     bad = 0
     if path.endswith('.bib'):
         for e in parse_bib(text):
-            rec = crossref(e['doi']) if e.get('doi') else (openalex(e['title']) if e.get('title') else None)
+            if e.get('doi'):
+                rec = crossref(e['doi']) or datacite(e['doi'])
+            elif e.get('eprint'):
+                rec = arxiv(e['eprint'])
+            else:
+                rec = None
+            if rec is None and not e.get('doi') and not e.get('eprint'):
+                ra = openalex(e['title']) if e.get('title') else None   # a paper without DOI may still be indexed
+                if ra and grade(e, ra)[0] == 'VERIFIED':
+                    print('%-11s %-28s %s' % ('VERIFIED', e['key'], ra.get('venue', '') + ' (OpenAlex, by title)'))
+                    continue
+                st = url_status(e['url']) if e.get('url') else 'no url'
+                print('%-11s %-28s %s' % ('NO_REGISTRY', e['key'], 'url: %s (check by hand)' % st))
+                continue
             g, note = grade(e, rec)
             bad += g != 'VERIFIED'
             print('%-11s %-28s %s' % (g, e['key'], note or (rec or {}).get('venue', '')))
