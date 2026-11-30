@@ -23,6 +23,8 @@ elseif nargin >= 1 && strcmp(which, 'e2r')
     nm = {'e2r'};                   % stage V4 (analysis/staged/env/V4_criteria.md): E2 v4, E2 v3 + re-observation
 elseif nargin >= 1 && strcmp(which, 'e2s')
     nm = {'e2s'};                   % stage V3 (analysis/staged/env/V3_criteria.md): E2 v3, E2 v2 + loss smoothing
+elseif nargin >= 1 && strcmp(which, 'osplit')
+    nm = {'e2od', 'e2ow'};          % stage OS (analysis/staged/env/OS_criteria.md): O-init split (drag / state at the loss)
 elseif nargin >= 1 && strcmp(which, 'oracle')
     nm = {'e2oi', 'e2of'};          % stage OB (analysis/staged/env/OB_criteria.md): the two oracles on E2 v2, bound only
 end
