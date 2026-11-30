@@ -10,6 +10,9 @@ A one-page map of the project. **Read this before anything else.** Then read onl
 
 ## 1. The research in five lines
 
+**Scope (advisor + user, 2026-11-30):** empty area, no camera, random wind, straight flight; how long do other algorithms last after the GPS loss; ours tracks as well as possible. **Criteria: farther, and safer.**
+
+
 1. A quadrotor (SK8, Pixhawk 4 sensors, no camera, no airspeed sensor) loses GNSS without warning in gusty wind and must dead-reckon with IMU + drag model.
 2. **The root:** after the loss the wind cannot be predicted. Every filter's error comes mostly from the wind's change, and every filter in use (PX4, IAE, VB, our E1h) sets the mean wind's random walk about **10× too small**. So they are overconfident (OC: 2–20×) and fly shorter (RC).
 3. **Our algorithm E2:** the EKF **identifies the law by which today's wind changes** (gust σ, T; mean-wind random walk q) from its own wind estimates in flight (structure function, lags 1–300 s), and flies on with it after the loss. One mechanism, no assembled blocks.
@@ -27,7 +30,9 @@ flowchart LR
   WS --> WSC[WSC: a smoothed estimate<br/>hides wind variance]:::done
   WSC --> S3B[S3b: E2 v2, law from the<br/>observed wind; 150 flights]:::todo
   S3 --> S3B
-  S3B --> S4[S4: wind-class + safety<br/>maps in 2D]:::todo
+  S3 --> SD[SD: farther + safer,<br/>own-bound stop; no flights]:::todo
+  S3B --> SD
+  SD --> S4[S4: wind-class + safety<br/>maps in 2D]:::todo
   S4 --> S5[S5: 3D port<br/>11-14 days]:::todo
   S5 --> S6[S6: 3D pilot, run time]:::todo
   S6 --> S7[S7: 3D calibration, freeze]:::todo
@@ -43,8 +48,9 @@ flowchart LR
 **Next action:**
 1. The user (option b chosen): `git pull`, then `env_matlab_run('summarys3')` (per-horizon ρ, fixed script) → `S3_output.txt`.
 2. Run `s3b` (E2 v2, 150 flights, about 2.5 h; `RUN_MATLAB.md` §39), then `summarys3b`. Read by `S3b_criteria.md` (S3's rules G1, G2).
-3. `s3d` (e2d, logged only) when convenient.
-4. S3b PASS → E2 v2 is "ours", S4 (maps). FAIL → stop, options (a)/(c) to the user.
+3. After s3b: `env_matlab_run('summarysd')` (SD, `SD_criteria.md`): **farther and safer**, the user's two criteria (2026-11-30, `decisions.md`). No flights.
+4. `s3d` (e2d, logged only) when convenient.
+5. S3b PASS → E2 v2 is "ours" (also in SD). SD PASS → S4 (maps).
 
 **Also pending:**
 - Re-check every Chen & Bai (CB) value in `config/params_default.m` against the paper's PDF. The user is to attach it; it has not arrived yet.

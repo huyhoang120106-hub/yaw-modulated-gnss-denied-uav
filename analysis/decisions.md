@@ -505,3 +505,11 @@ optimistic.** B1 first repeats A1e with the linear filter given E0's drag coeffi
 - Not worse in the mean: NOT MET narrowly (strong wind, noiseless estimate: +2.2 % against the 2 % allowed).
 - The correction makes E2's uncertainty independent of how its estimator responds. It does not improve the mean prediction.
 - Next algorithmic step, after S3: derive the response from the EKF's own gains and fit through it.
+
+## 2026-11-30: the scope and the criteria (the user, with the advisor's message)
+
+The advisor's message (screenshot, verbatim): "scope đơn giản là: khu vực k có gì; UAV của tôi k có camera; gió là ngẫu nhiên; tôi cần đi thẳng; => tôi nghiên cứu xem các thuật toán khác trụ được bao lâu thì mất GPS; tôi đề xuất thuật toán của tôi sẽ cố gắng bám tốt nhất có thể".
+The user: "bay xa hơn, và an toàn hơn, ít nguy hiểm hơn tiêu chí đây, có vậy thôi".
+
+- **The criteria of the work are two: farther, and safer (less danger).** ρ (NEES) is a tool, not a headline.
+- First measurement: stage SD (`staged/env/SD_criteria.md`), every flyer stopping by its own 95 % bound on the final pass, from S3's files.
