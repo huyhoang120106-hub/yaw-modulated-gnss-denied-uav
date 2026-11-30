@@ -48,8 +48,9 @@ flowchart LR
 **Next action:**
 1. Direction (user, 2026-11-30): benchmark → oracle-based performance bound → safety-distance prediction (S4). Autopilot-timeout comparison dropped.
 2. **OB** (`analysis/staged/env/OB_criteria.md`, committed before any flight; Octave pilot: mechanics OK): O-init and O-full on E2 v2, 300 flights on the user's MATLAB (RUN_MATLAB §40). Decision by the fixed labels C / B / A / D on L*.
-3. Then, by OB's decision: S4 criteria (E_cal, coverage, over-optimism rate already fixed in OB_criteria.md), or re-examine the estimator.
-4. Speed pilot (`SPD_pilot.md`): faster helps every flyer; not ours.
+3. **AP** (`analysis/staged/env/AP_criteria.md`, committed before any data): learned safe-distance predictor (LightGBM quantile + cross-conformal, split by segment) vs own bound and fixed distance, ours vs competitors. User exports `ap_features.csv` (RUN_MATLAB §41, no flight); Python runs here.
+4. Then, by OB's and AP's decisions: S4 criteria (E_cal, coverage, over-optimism rate already fixed in OB_criteria.md), or re-examine the estimator.
+5. Speed pilot (`SPD_pilot.md`): faster helps every flyer; not ours.
 
 **Also pending:**
 - Re-check every Chen & Bai (CB) value in `config/params_default.m` against the paper's PDF. The user is to attach it; it has not arrived yet.
