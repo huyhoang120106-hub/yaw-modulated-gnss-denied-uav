@@ -87,7 +87,7 @@ Mọi nguồn mà repo đã dùng hoặc nhắc tới, gom về một chỗ (202
 | KS16a | Khaghani, Skaloud, ISPRS Archives XL-3/W4 (2016) | Đọc | VDM |
 | KS16b | Khaghani, Skaloud, NAVIGATION (2016), doi:10.1002/navi.140 | Snippet | VDM |
 | KS-EPFL | EPFL infoscience 221060, "Evaluation of wind effects on UAV autonomous navigation based on vehicle dynamic model" | Snippet | ảnh hưởng của gió lên VDM |
-| CR15 | Crocoll, *Robuste Navigation für Quadrokopter*, luận án KIT 2015, publikationen.bibliothek.kit.edu/1000047229 | Đọc (ch. 6) | VDM cho quadrotor (§6.3, eq. 6.56–6.58) |
+| CR15 | Crocoll, *Modellbasierte Quadrokopter-Navigation mit Laserstützung*, luận án KIT 2015 (tên kiểm theo trang bìa PDF, 2026-11-30), publikationen.bibliothek.kit.edu/1000047229 | Đọc (ch. 6) | VDM cho quadrotor (§6.3, eq. 6.56–6.58) |
 | CT14 | Crocoll, Trommer, "Quadrotor Inertial Navigation Aided by a Vehicle Dynamics Model with In-Flight Parameter Estimation" (2014), KIT 1000045391 | Snippet | VDM cho quadrotor |
 | AB13 | Abeywardena et al., IEEE RAM 20(4) (2013); arXiv:1509.03388 | Đọc | đối thủ A2: lực cản tuyến tính, không khí đứng yên |
 | AB14 | Abeywardena et al., IROS 2014, ước lượng trạng thái theo mô hình khi có gió | Đọc | xét và không chọn (cần camera) |

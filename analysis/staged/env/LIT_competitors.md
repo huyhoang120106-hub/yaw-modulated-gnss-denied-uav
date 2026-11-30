@@ -61,7 +61,7 @@ How far each source was checked is marked: **read** (full text read), **abstract
 
 ## Crocoll, dissertation KIT 2015 (read, chapter 6; open access, publikationen.bibliothek.kit.edu/1000047229), 2026-11-15
 
-*Robuste Navigation für Quadrokopter* (referee G. F. Trommer). It is the source of Crocoll & Trommer 2014 ("Quadrotor Inertial Navigation Aided by a Vehicle Dynamics Model with In-Flight Parameter Estimation", KIT 1000045391). **This is the quadrotor VDM, the right competitor for a multirotor** (user, 2026-11-15: the fixed-wing VDM of Khaghani & Skaloud is not comparable to a quadrotor).
+*Modellbasierte Quadrokopter-Navigation mit Laserstützung* (referee G. F. Trommer; title corrected 2026-11-30 from the PDF's title page, it was given wrongly as "Robuste Navigation für Quadrokopter"). It is the source of Crocoll & Trommer 2014 ("Quadrotor Inertial Navigation Aided by a Vehicle Dynamics Model with In-Flight Parameter Estimation", KIT 1000045391). **This is the quadrotor VDM, the right competitor for a multirotor** (user, 2026-11-15: the fixed-wing VDM of Khaghani & Skaloud is not comparable to a quadrotor).
 
 **Model (§6.3, eq. 6.56–6.58).**
 - Translational model only: §6.3.1.2 found that the rotational model "brings no notable benefit".
