@@ -1,4 +1,4 @@
-# PROJECT MAP: read this first (updated 2026-11-29, after the research-kit audit)
+# PROJECT MAP: read this first (updated 2026-11-30, S3 FAIL → E2 v2 / S3b)
 
 A one-page map of the project. **Read this before anything else.** Then read only the files the current task needs.
 - Governing plan: `analysis/PLAN_v5.md`. Rules: `CLAUDE.md`. Closed decisions: `analysis/decisions.md` (long; search it, do not read it whole).
@@ -24,9 +24,10 @@ flowchart LR
   WS --> RC[RC: q x10 beats competitors<br/>8/12 - ROOM]:::done
   RC --> S3[S3: E2 in the real 2D filter<br/>FAIL: L* PASS 6/6, honesty 1/3]:::done
   S3 --> S3D[s3d: E2 + drift correction<br/>to run]:::todo
-  WS --> WSC[WSC: fit through the<br/>estimator's response<br/>robust MET]:::done
-  WSC --> E2C[E2 v2: response from the<br/>EKF's own gains]:::todo
-  S3 --> S4[S4: wind-class + safety<br/>maps in 2D]:::todo
+  WS --> WSC[WSC: a smoothed estimate<br/>hides wind variance]:::done
+  WSC --> S3B[S3b: E2 v2, law from the<br/>observed wind; 150 flights]:::todo
+  S3 --> S3B
+  S3B --> S4[S4: wind-class + safety<br/>maps in 2D]:::todo
   S4 --> S5[S5: 3D port<br/>11-14 days]:::todo
   S5 --> S6[S6: 3D pilot, run time]:::todo
   S6 --> S7[S7: 3D calibration, freeze]:::todo
@@ -40,16 +41,14 @@ flowchart LR
 \*WS holds conditionally on the stand-in estimate; S3 is the decisive check.
 
 **Next action:**
-1. Wait for S3: 1350 flights, about 20–23 h on the user's MATLAB.
-2. The user sends `env_matlab_run('summarys3')`; then runs `s3d`.
-3. Read them by `S3_criteria.md` (rules G1 honesty, G2 L\*).
-4. PASS → S4 (maps). FAIL → PLAN_v5 §8 options to the user.
-5. In parallel when useful: E2 v2 (the response from the EKF's own gains).
+1. The user (option b chosen): `git pull`, then `env_matlab_run('summarys3')` (per-horizon ρ, fixed script) → `S3_output.txt`.
+2. Run `s3b` (E2 v2, 150 flights, about 2.5 h; `RUN_MATLAB.md` §39), then `summarys3b`. Read by `S3b_criteria.md` (S3's rules G1, G2).
+3. `s3d` (e2d, logged only) when convenient.
+4. S3b PASS → E2 v2 is "ours", S4 (maps). FAIL → stop, options (a)/(c) to the user.
 
 **Also pending:**
 - Re-check every Chen & Bai (CB) value in `config/params_default.m` against the paper's PDF. The user is to attach it; it has not arrived yet.
 - References: `refs/references.bib` has 52 entries, all checked (`refs/CITATION_CHECK.txt`; audit in `analysis/staged/env/AUDIT_2026-11-29.md`).
-- E2 v2: fit the law through the EKF's own response (WSC), after S3.
 
 **Do not:**
 - ask the user to `git pull` while a MATLAB run is going;
@@ -64,7 +63,8 @@ flowchart LR
 | Single-scale model, Dryden vs real wind (ρ at 120 s) | 0.74 vs 1.70; at 300 s 4× worse on real | `WS_extra.md` |
 | E1h with q ×10 vs E1h (half B) | ×1.21, 11/12 points | `RC.md` |
 | E1h with q ×10 vs best competitor | above in 8/12 (+17–55 %), level 3, borderline 1 | `RC.md` |
-| E2's in-flight q (pilot, 2 flights) | 0.10–0.12 m/s/√s (nominal 0.01) | `S3_criteria.md` |
+| S3: E2 / best competitor, L\* | 1.03–1.26 (6/6 ≥ 0.90); honesty G1 1/3 | `staged/env/S3.md` |
+| S3: E2's in-flight q | 0.079–0.097 m/s/√s (nominal 0.01) | `S3.md` |
 | L\* ceiling over the best competitor (perfect knowledge at the loss, older design) | 1.28–1.83× | `decisions.md` (CE) |
 | 2D MATLAB speed | about 66 NM flights per hour (8 workers) | RC run |
 | 3D cost estimate | S3-size run 35–90 h; official run 140–360 h | `S5_port_plan_draft.md` |
@@ -74,6 +74,7 @@ flowchart LR
 | name | what | role |
 |---|---|---|
 | `e2` | EKF + accelerometer noise awareness + shared drag calibration + **in-flight wind law** | **ours** |
+| `e2o` | **E2 v2**: e2 with the law fitted on the observed wind (GNSS velocity − drag-model air velocity), `estimator/e2_air_velocity.m` | ours if S3b passes |
 | `e2d` | e2 + E1hd's rehearsal drift correction | comparison (s3d) |
 | `e1hqw10` | E1h with mean-wind random walk ×10 | RC's best constant (reference) |
 | `e1h`, `e1hd`, `e1hdc` | earlier assembled design (gust fit, rehearsals, drift correction) | ablations |
@@ -127,5 +128,5 @@ flowchart LR
   - the vibration library has no z axis;
   - IAE/VB and the barometer;
   - **run time is the main risk.**
-- **S3 tests the uncorrected E2;** E2 v2 (fit through the EKF's response) comes after.
+- **S3 FAILED on honesty** (E2 overconfident in moderate/strong wind, ρ pooled 1.78 / 2.30; `S3.md`); S3b tests E2 v2 on the same segments.
 - **Dropped:** yaw excitation, retrodiction, the pre-loss figure-eight, and the return-manoeuvre comparison.

@@ -687,3 +687,18 @@ delete(gcp('nocreate')); parpool('Processes', 8); env_matlab_run('s3d')
 ```
 
 `env_matlab_run('summarys3')` then also prints "(E2 + drift corr.) / E2". It can be run after S3 alone, before s3d; the extra line simply appears once the s3d files exist.
+
+## 39. Stage S3b: E2 v2, its wind law from the observed wind (`S3b_criteria.md`)
+
+**Needs S3's files** (section 37) in `results/env/`: S3b flies only E2 v2 and reads the other flyers from S3.
+
+**What it flies:** 150 flights (E2 v2 on S3's 150 segments), about 2.5 h. `git pull` first (no other MATLAB run going), then:
+```
+addpath('checks'); add_project_paths; addpath('experiments/p2');
+delete(gcp('nocreate')); parpool('Processes', 8); env_matlab_run('s3b')
+```
+Then send me the output of:
+```
+env_matlab_run('summarys3b')
+```
+It ends with `S3b PASS` or `S3b FAIL` (S3's rules G1, G2, applied to E2 v2).

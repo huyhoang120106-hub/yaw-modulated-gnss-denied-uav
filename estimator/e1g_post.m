@@ -60,7 +60,7 @@ if all(isfinite(zv))
     E.un = zv;
     E.pf = x(7);
     E.wf = x(13:14) + x(15:16);     % the filter's own wind estimate at this fix (stage NM, cal_wind 'filter')
-    if isfield(g, 'e2') && g.e2 && t >= E.e2_tl + g.e2_dt - dt/2
+    if isfield(g, 'e2') && g.e2 && ~(isfield(g, 'e2_obs') && g.e2_obs) && t >= E.e2_tl + g.e2_dt - dt/2
         E.e2_tl = t;                % E2: its own wind estimate, once a second at a fix (GNSS phase only)
         E.e2_t(end + 1) = t;
         E.e2_W(:, end + 1) = E.wf;
@@ -78,6 +78,18 @@ if mod(k - ge/2 + 1, ge) == 0
             E.Pc(end + 1) = E.pf;
             E.Ac(:, end + 1) = E.as/E.nb;
             E.Wc(:, end + 1) = E.wf;
+        end
+        if isfield(g, 'e2_obs') && g.e2_obs && tf >= g.t0 && tf >= E.e2_tl + g.e2_dt - dt/2
+            % E2 v2 (S3b_criteria.md): the OBSERVED wind at this fix, not the filter's smoothed estimate: the GNSS
+            % velocity minus the air velocity that the filter's own drag model gives for the block-mean specific
+            % force (accelerometer minus the bias estimate), rotated by the heading at the fix (E2_AIR_VELOCITY)
+            va = e2_air_velocity(E.as/E.nb - x(8:9), E.em.drag, E.em.m, x(22:23), E.e2_va);
+            if all(isfinite(va))
+                E.e2_va = va;
+                E.e2_tl = tf;
+                E.e2_t(end + 1) = tf;
+                E.e2_W(:, end + 1) = E.un - rot2d(E.pf)*va;
+            end
         end
     end
     E.as = [0; 0];
