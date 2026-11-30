@@ -538,3 +538,13 @@ The user: "bay xa hơn, và an toàn hơn, ít nguy hiểm hơn tiêu chí đây
 - VB: the authors' preprint of Särkkä & Nummenmaa 2009 is accepted as the source ("cái bài vb file pdf là ổn rồi").
 - IAE-R: the J. Geodesy 1999 version could not be downloaded; no open copy is listed (OpenAlex, Semantic Scholar).
   The implementation follows Mohamed's dissertation (UCGE 20127). Pending the user's choice of how to cite it.
+
+## 2026-11-30: AI in the safety-distance prediction; Python for the learning part (user)
+
+- Strategy A (user): the navigation filter stays the core; AI predicts the safe distance (and time). Not "AI-based
+  navigation" as a label: it must beat the S4 map and the filter's own bound, generalise to unseen segments, be
+  calibrated and not over-optimistic; train / test split by flight / wind segment, never by time sample.
+- Tool (user asked, recommended Python): MATLAB exports per-flight features and L* to CSV; the learning runs in
+  Python (scikit-learn 1.5.2, xgboost 2.1.3, lightgbm 4.5.0, pandas 2.2.3, versions pinned). Scripts and outputs
+  in the repo, seeds fixed. The simulation and the filters stay in MATLAB (CLAUDE.md rule 1 unchanged).
+- Unsupervised clustering alone is not expected to give a decisive gain: CS / CS2 (2026-11-17) measured it.
