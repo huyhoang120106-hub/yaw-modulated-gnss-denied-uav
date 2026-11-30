@@ -532,3 +532,9 @@ The user: "bay xa hơn, và an toàn hơn, ít nguy hiểm hơn tiêu chí đây
 - User: "mấy cái adruipilot kiểu này vớ vẩn theo cacshc a bỏ". The PX4 / ArduPilot fixed-timeout baselines
   (`SD_criteria.md`) are not part of the contribution; option A (claim against the autopilots' practice) is dropped.
 - The goal stays a decisive win in farther + safer against the research competitors (IAE-R, VB and their (s) forms).
+
+## 2026-11-30: competitor sources (user)
+
+- VB: the authors' preprint of Särkkä & Nummenmaa 2009 is accepted as the source ("cái bài vb file pdf là ổn rồi").
+- IAE-R: the J. Geodesy 1999 version could not be downloaded; no open copy is listed (OpenAlex, Semantic Scholar).
+  The implementation follows Mohamed's dissertation (UCGE 20127). Pending the user's choice of how to cite it.

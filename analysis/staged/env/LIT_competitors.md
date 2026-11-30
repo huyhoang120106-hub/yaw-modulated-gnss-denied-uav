@@ -264,4 +264,7 @@ No work was found that turns a calibrated position-error bound into a turn-back 
 | VB | Särkkä & Nummenmaa, IEEE TAC 54(3) 2009, doi 10.1109/TAC.2008.2008348 | the authors' preprint (same title, authors, abstract) | **no** (published version not read) | closed |
 | Crocoll (not judged; collapsed under vibration) | Crocoll et al., NAVIGATION 61(4) 2014, doi 10.1002/navi.68; Crocoll et al., NAVIGATION 60(3) 2013, doi 10.1002/navi.39 | Crocoll's dissertation, KIT 2015, ch. 6 | **no** | navi.68 closed; navi.39 green (mediatum.ub.tum.de node 1174296) |
 
+- VB: the user accepted the authors' preprint as the source (2026-11-30: "cái bài vb file pdf là ổn rồi").
+- IAE-R: the journal version could not be obtained (user, 2026-11-30); OpenAlex and Semantic Scholar list no open copy. The implementation follows Mohamed's dissertation; to be cited as such.
+
 Until the journal texts are compared, "implemented as published" means "as in the dissertation / preprint".
