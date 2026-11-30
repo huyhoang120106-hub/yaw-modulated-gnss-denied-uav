@@ -1,60 +1,48 @@
-# V3 criteria: fuse the accelerometer at the block rate (E1k), under realistic coloured vibration
+# V3 criteria: E2 v3 = E2 v2 + loss smoothing (development gate)
 
-Committed as final with the code before any V3 flight beyond the pilot. It supersedes V12, which was never flown beyond its pilot. It is the root fix of RV2 (real vibration is coloured).
+Written 2026-11-30 before any V3 flight beyond the Octave pilot.
 
-## Why (the V12 pilot, pilot seeds; development)
+## Why
 
-**V12 pilot:** the replayed real vibration of vehicle 12 (per-sample σ 1.5 m/s², long-run variance at 0.2 s only 0.06× the white statistic).
+TD (`TD.md`):
+- E2 v2's bad tail at W 50 is its **state at the loss**: O-init / E2 v2 is 1.70 on its 15 worst segments.
+- There it drifts at 1.29 m/s in the first 10 s, against 0.33 m/s on all segments and 0.67–0.78 m/s for VB(s) on the same segments.
+- Mostly strong wind with a long gust time constant.
 
-| | L*_20 / L*_50 [m], seeds 92101, 92102 |
-|---|---|
-| E0 | 27 / 57, 19 / 39 |
-| E1h | 57 / 160, 145 / 297 |
-| E1j (the right noise level, fused per sample) | 45 / 79, 42 / 93 |
+Hypothesis: E2 v2's learned law (large σ, long T) makes its wind estimate noisy, so it is wrong at the instant of the loss.
 
-**Hypothesis.** A filter that fuses every 200 Hz sample as white noise has a bandwidth set by R.
-- With a small R (E0's default, or E1j's correct long-run value), the high-frequency vibration passes into the states.
-- E1h's too-large R narrows the bandwidth, which rejects it, but for the wrong reason.
+## E2 v3 (`wpn_simulate` member `e2s`; uses no truth)
 
-The root fix is not the number R but **how the coloured measurement is fused**.
+Everything as E2 v2, plus:
+- **While GNSS is there:** its own wind estimate (mean + gust slots) is kept at each fix over the last **10 s** (CHECK: the window of O-init's best predictor, OHR / OB).
+- **At the first missing fix of an outage** (when the vehicle sees the loss):
+  - the wind is set to the mean of the kept estimates;
+  - the gust slot is set to 0, with its law's stationary variance and no correlation;
+  - the mean wind's variance is raised by the variance of the kept estimates.
+- Nothing else changes. Nothing is tuned on the data.
 
-## The change (E1k = E1h + one change)
+## Flights (`s3_cells('e2s')`, `v3_jobs`; set `s3`; `env_matlab_run('v3')`)
 
-**E1k** (`e1k_ekf_step.m`; `e1g_pre` `noise_est = 'blkf'`; bank member `e1k`):
-- the accelerometer (drag) rows are fused once per **0.2 s block** (40 samples, the fix block). The measurement is the **block mean**, with R = the **block-mean variance**: an exponential average (5 s) of (m_j − 2m_{j−1} + m_{j−2})²/6, floored at the nominal white variance / 40;
-- the heading row is fused every step, as before;
-- this is the classic treatment of coloured measurement noise, averaging to the scale where it is nearly white. It is exact for white noise as well.
+- S3's 150 segments and seeds; E2 v3 only: **150 flights**, about 2.5 h on the user's MATLAB.
+- The others are read from S3's and S3b's files (exact pairing).
 
-**Checks done** (`test_e1k`):
-- with a ready block equal to the sample and E0's R, the step equals E0's exactly;
-- between blocks, only the heading row is fused;
-- for white noise, the block mean and block-mean variance are recovered within 15 %.
+## Rules (`v3_summary`, fixed now)
 
-Everything else is E1h's.
+- **G-tail:** the 5 % quantile of E2 v3's L\* ≥ VB(s)'s, in strong wind **and** over all 150 segments, at both W. This is the weakness found in AP and TD.
+- **G-noloss:** E2 v3 / E2 v2 (paired HL on L\*) ≥ 0.97 in ≥ 5 of the 6 (class, W) points.
+- **G-honest:** E2 v3's ρ(60) in [0.67, 1.5] in ≥ 2 of 3 classes (as S3b's G1).
 
-## Flights (`v3_cells`, `v3_jobs`)
+**V3 PASS = all three** → E2 v3 replaces E2 v2 as ours (then LH and the decisive runs use it).
 
-- Flyers **E1k, E1h**. Also flown, reported: **E1j** and **E0** (`e0p`).
-- Each flies its own flight; closed loop; light, moderate × the real-vibration groups low / mid / high (`tdb2a+vrlo` / `vrmid` / `vrhi`; `data/README_vib.md`). Path and branch as G3d.
-- **Seeds: dev block C, 92301–92350.** Unused, since V12 was not flown; their purpose (V3) is written here before use.
-- 4 × 6 × 50 = **1200 flights** on the user's MATLAB (set `v3`).
+**V3 FAIL** → E2 v2 stays; hypotheses only.
 
-## Decision (`v3_summary`; fixed now)
+**Logged:**
+- E2 v3 / best competitor;
+- the 5 % and 10 % quantiles per class;
+- the 10 s drift rate and L\* on TD's worst segments.
 
-- **Safe distance** L*_W as G3d (W = 20, 50 m). Per core cell and W, the paired HL ratio E1k/E1h with a 95 % CI.
-- **Noise-estimate error** per flight, as V12: |log(estimate at the loss / the replayed vehicle's truth long-run variance at 0.2 s + datasheet white)|. E1k's estimate is taken as its per-sample equivalent (40× its block-mean variance).
-- **ACCEPT E1k** (it replaces E1h) if all of the following hold:
-  - (a) **no core cell and W** has E1k/E1h with its CI **below 1**;
-  - (b) **either** ≥ 2 core cells have it **above 1 at both W**, **or** the paired noise-estimate error difference E1k − E1h has its bootstrap CI **below 0**;
-  - no file is missing.
-- Otherwise **REJECT**: E1h stays; hypotheses only.
-- **Reported, no rule:** E1h/E0 and E1k/E0 (the noise handling's gain under real vibration), E1j/E1h, the vehicles drawn, the losses of control.
+## Pilot (Octave; mechanics only)
 
-## Pilot (pilot seeds; `V3_pilot.txt`)
-
-- The V12 pilot flights (E1h, E1j, E0 at `vrhi` light / moderate 92101–92102 and `vrlo` light 92101), plus E1k on the same five flight cells.
-- Its purpose:
-  - E1k flies;
-  - its block noise is near the vehicle's long-run variance;
-  - `v3_summary` runs on real files;
-  - the run time.
+- 3 segments (92651, 92701, 92751).
+- **Checks:** the smoothing acts at both outages (`env.ls_n`); the shift `env.ls_dw` is finite; the flights enter the final pass; `v3_summary` reads the files.
+- Octave does not reproduce MATLAB's flights number for number (`TD.md` session check), so no pilot number is judged.

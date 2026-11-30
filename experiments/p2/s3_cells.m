@@ -19,6 +19,8 @@ if nargin >= 1 && strcmp(which, 'extra')
     nm = {'e2d'};                   % added after the S3 run had started (logged only): E2 + E1hd's drift correction
 elseif nargin >= 1 && strcmp(which, 'e2o')
     nm = {'e2o'};                   % stage S3b (after S3's G1 FAIL; the user chose PLAN_v5 Section 8 option b)
+elseif nargin >= 1 && strcmp(which, 'e2s')
+    nm = {'e2s'};                   % stage V3 (analysis/staged/env/V3_criteria.md): E2 v3, E2 v2 + loss smoothing
 elseif nargin >= 1 && strcmp(which, 'oracle')
     nm = {'e2oi', 'e2of'};          % stage OB (analysis/staged/env/OB_criteria.md): the two oracles on E2 v2, bound only
 end
