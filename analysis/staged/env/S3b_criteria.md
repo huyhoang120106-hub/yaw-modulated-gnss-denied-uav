@@ -53,3 +53,17 @@ As `s3_summary`, with E2 v2 in E2's place: final pass, per class, L\*_W (W = 20,
 - the mission runs;
 - the run time;
 - `s3b_summary` reads the files (tested on the pilot files).
+
+## Pilot result (Octave, 2026-11-30; mechanics only, not judged)
+
+- **Mechanics: OK.** All 6 flights ran and entered the final pass; E2 v2's observed-wind samples were finite, its law was fitted and set. Run time 1015–1173 s per flight (E2: 898–1064 s) in Octave.
+- **`s3b_summary` reads the files** (tested on the pilot files under S3's names; flyers without files print NaN, as intended).
+- **Laws at the entry, E2 v2 vs E2** (one flight per class, seeds 92651 / 92701 / 92751):
+
+  | class | σ [m/s] | T [s] | q [m/s/√s] | s_n [m/s] |
+  |---|---|---|---|---|
+  | light | 0.58 vs 0.48 | 4 vs 3 | 0.038 vs 0.058 | 0.16 vs 0.09 |
+  | moderate | 0.46 vs 0.43 | 3 vs 3 | 0.155 vs 0.150 | 0.10 vs 0.10 |
+  | strong | 0.83 vs 0.77 | 7 vs 9 | 0.168 vs 0.170 | 0.44 vs 0.36 |
+
+- **What this suggests (not a result).** On these three flights the two laws are close: the observed wind gives a slightly larger σ and s_n, but not the larger q that H1 predicts. In this filter the GNSS-aided wind estimate may not be slow enough for the smoothing to hide much. S3b's 150 flights decide; nothing is changed.
