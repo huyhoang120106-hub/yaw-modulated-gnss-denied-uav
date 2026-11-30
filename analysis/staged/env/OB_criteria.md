@@ -80,3 +80,14 @@ With D_actual = L\* and D_pred = the safe distance predicted before the loss:
   - the oracle acts at the final-pass loss (`env.ewf0` set; O-full's `env.ewfmax` about 0);
   - `ob_summary` reads the files.
 - No ratio from the pilot is reported.
+
+## Pilot result (Octave, 2026-11-30; mechanics only, not judged)
+
+- **Mechanics: OK.** All 6 flights ran and entered the final pass.
+- **The oracle acts at the final-pass loss:** `env.ewf0` is set in all 6 (the loss 424–515 s after the first one).
+  - O-init: wind error right after the oracle 0.45–1.16 m/s. This is the gust part the 10 s low-pass leaves out, as intended; it then grows by itself.
+  - O-full: wind error 0 at and through the loss (`ewfmax` 0) in all 3.
+- **Censoring is expected for O-full at W 50** (its true error stayed below 25 m over the logged pass in part of the pilot): its ratios will be lower bounds.
+- **`ob_summary` reads the files** (pilot files under S3's names; flyers without files give NaN, as intended).
+- Run time 964–1916 s per flight in Octave (E2 v2's S3b pilot: 1015–1173 s).
+- No ratio from the pilot is reported.

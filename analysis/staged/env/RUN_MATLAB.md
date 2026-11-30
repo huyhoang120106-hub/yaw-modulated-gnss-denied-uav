@@ -702,3 +702,20 @@ Then send me the output of:
 env_matlab_run('summarys3b')
 ```
 It ends with `S3b PASS` or `S3b FAIL` (S3's rules G1, G2, applied to E2 v2).
+
+## 40. Stage OB: the oracle-based performance bound (`OB_criteria.md`)
+
+**Needs S3's files** (section 37) **and S3b's** (section 39) in `results/env/`: OB flies only the two oracles and reads E2 v2 and the competitors from them.
+
+**What it flies:** 300 flights (O-init and O-full on S3's 150 segments), about 4.5–6 h. In MATLAB, no other run going:
+```
+system('git pull');
+addpath('checks'); add_project_paths; addpath('experiments/p2');
+delete(gcp('nocreate')); parpool('Processes', 8); env_matlab_run('ob')
+```
+It can be stopped and started again with the same command: finished flights are skipped. Then send me the output of:
+```
+env_matlab_run('summaryob')
+```
+It ends with `OB decision (OB_criteria.md): ...`.
+
