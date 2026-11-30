@@ -719,3 +719,13 @@ env_matlab_run('summaryob')
 ```
 It ends with `OB decision (OB_criteria.md): ...`.
 
+## 41. Stage AP: export for the safe-distance predictor (`AP_criteria.md`; no flight)
+
+**Needs S3's and S3b's files** in `results/env/`. Takes a few minutes; it can run in a second MATLAB window while OB flies (it only reads files). In MATLAB:
+```
+system('git pull');
+addpath('checks'); add_project_paths; addpath('experiments/p2');
+env_matlab_run('apexport')
+```
+It prints `AP export: N rows ...` (about 1050). Send me the file `results/env/ap_features.csv` (about 1 MB); the learning runs on my side in Python (`experiments/ml/ap_predict.py`).
+
