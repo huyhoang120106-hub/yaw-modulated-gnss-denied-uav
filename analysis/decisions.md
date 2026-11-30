@@ -519,3 +519,10 @@ The user: "bay xa hơn, và an toàn hơn, ít nguy hiểm hơn tiêu chí đây
 - **E2 + the uncertainty of its own q:** the law is learned with the uncertainty of q itself (the fit's own sampling error over the 900 s window), and the filter flies on a safe level of q, not the point estimate. Honesty by construction, still one mechanism.
 - Motivation: the position error from the mean wind grows as q²τ³/3, so ρ is roughly (q_true/q̂)² when it dominates; S3's ρ(60) 1.60 / 2.71 would match q learned about 1.26× / 1.6× too small (a hypothesis).
 - **Not started, not chosen.** After S3b and SD the results are analysed first; the direction (this option or another) is chosen then.
+
+## 2026-11-30: the speed after the loss is free (the user)
+
+- The user: "tốc độ bay đâu cần cố định, mình bay xa hơn mà an toàn hơn thế là được".
+- The flight speed after the loss is a decision variable, not fixed at 5 m/s. Only the two criteria count: farther, safer.
+- Fairness: competitors get their best fixed speed in any comparison. Our claim must come from choosing the speed per flight from the learned wind law, and from the stop.
+- An Octave pilot (E2 v2, VB(s); 5 vs 10 m/s; 3 segments) is running to see whether the lever is real before any criteria.
