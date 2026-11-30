@@ -255,3 +255,13 @@ No work was found that turns a calibrated position-error bound into a turn-back 
 - Parts 1 and 2 hold against PX4 and the Drones paper.
 - The CCDC 2019 paper stays the one unread neighbour of part 2.
 - Parts 3 and 4 (calibrated safe distance, return rule) have no direct prior art found. The safety-map + return chain is the contribution to defend.
+
+## Source status of the judged competitors (2026-11-30; what was and was not checked)
+
+| competitor | peer-reviewed source (Crossref metadata checked) | what the implementation follows | journal text compared with it? | open access (OpenAlex, 2026-11-30) |
+|---|---|---|---|---|
+| IAE-R | Mohamed & Schwarz, J. Geodesy 73(4) 1999, doi 10.1007/s001900050236 | Mohamed's dissertation, UCGE 20127, ch. 4–5, 9 | **no** (journal: abstract only) | closed |
+| VB | Särkkä & Nummenmaa, IEEE TAC 54(3) 2009, doi 10.1109/TAC.2008.2008348 | the authors' preprint (same title, authors, abstract) | **no** (published version not read) | closed |
+| Crocoll (not judged; collapsed under vibration) | Crocoll et al., NAVIGATION 61(4) 2014, doi 10.1002/navi.68; Crocoll et al., NAVIGATION 60(3) 2013, doi 10.1002/navi.39 | Crocoll's dissertation, KIT 2015, ch. 6 | **no** | navi.68 closed; navi.39 green (mediatum.ub.tum.de node 1174296) |
+
+Until the journal texts are compared, "implemented as published" means "as in the dissertation / preprint".
