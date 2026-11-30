@@ -548,3 +548,10 @@ The user: "bay xa hơn, và an toàn hơn, ít nguy hiểm hơn tiêu chí đây
   Python (scikit-learn 1.5.2, xgboost 2.1.3, lightgbm 4.5.0, pandas 2.2.3, versions pinned). Scripts and outputs
   in the repo, seeds fixed. The simulation and the filters stay in MATLAB (CLAUDE.md rule 1 unchanged).
 - Unsupervised clustering alone is not expected to give a decisive gain: CS / CS2 (2026-11-17) measured it.
+
+## 2026-11-30: no heading wiggle on the run-up (user)
+
+- User: "nhưng ko đc lúc nào cũng lắc thì vứt đi". The proposed small heading changes on the run-up (to keep the
+  accelerometer bias separated from the wind up to the loss) are dropped: the vehicle cannot wiggle all the time.
+- The bias / wind confusion on a straight leg stays a reported limit; the fixes go to the wind law (E2 v4) and the
+  state at the loss (E2 v3's smoothing).
