@@ -26,6 +26,7 @@ e.sf_nwin = 5;                      % [-] NUMERIC: a lag is used once the window
 e.sf_T = logspace(log10(0.5), log10(300), 200);   % [s] NUMERIC: grid of the gust time constant fit
 e.e2 = false;                       % CHECK: E2 (PLAN_v5; bank member 'e2' sets it): the wind law identified in flight (E2_WIND_LAW)
 e.e2_obs = false;                   % CHECK: E2 v2 (S3b; bank member 'e2o' sets it): the law from the OBSERVED wind (GNSS velocity - drag-model air velocity), not the filtered estimate
+e.e2_reobs = false;                 % CHECK: E2 v4 re-observation off by default (V4_criteria.md)
 e.e2_dt = 1;                        % [s] CHECK: E2 samples its own wind estimate once a second at a GNSS fix
 e.e2_win = 900;                     % [s] CHECK: E2's window of samples (lags up to 300 s; about the GNSS phase before the final pass)
 e.e2_lags = [1 2 3 5 7 10 15 20 30 45 60 90 120 180 240 300];   % [s] CHECK: E2's structure-function lags (WS: 1-300 s)

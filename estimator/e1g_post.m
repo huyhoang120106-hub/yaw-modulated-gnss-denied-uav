@@ -92,6 +92,13 @@ if mod(k - ge/2 + 1, ge) == 0
                 if isfield(E, 'e2_Va')
                     E.e2_Va(:, end + 1) = va;   % logging only (stage WL): the air velocity behind each sample
                 end
+                if isfield(g, 'e2_reobs') && g.e2_reobs
+                    % E2 v4 (V4_criteria.md): keep what the sample was made of, so it can be re-made with a later
+                    % drag model (re-observation)
+                    E.e2_F(:, end + 1) = E.as/E.nb - x(8:9);
+                    E.e2_U(:, end + 1) = E.un;
+                    E.e2_P(end + 1) = E.pf;
+                end
             end
         end
     end
@@ -109,6 +116,20 @@ if ing && (~isfield(g, 'gust_update') || g.gust_update) && t >= g.t0 + g.T_min &
         E.e2_W = E.e2_W(:, kw);
         if isfield(E, 'e2_Va') && size(E.e2_Va, 2) == numel(kw)
             E.e2_Va = E.e2_Va(:, kw);
+        end
+        if isfield(g, 'e2_reobs') && g.e2_reobs && size(E.e2_F, 2) == numel(kw)
+            % E2 v4: every kept sample is re-made with the CURRENT drag model and drag scale, so samples taken
+            % before a drag calibration do not differ from later ones by the old model's error (WL_diag.md, H-cal)
+            E.e2_F = E.e2_F(:, kw);
+            E.e2_U = E.e2_U(:, kw);
+            E.e2_P = E.e2_P(kw);
+            va = E.e2_va;
+            for i = 1:numel(E.e2_P)
+                va = e2_air_velocity(E.e2_F(:, i), E.em.drag, E.em.m, x(22:23), va);
+                if all(isfinite(va))
+                    E.e2_W(:, i) = E.e2_U(:, i) - rot2d(E.e2_P(i))*va;
+                end
+            end
         end
         law = e2_wind_law(E.e2_t, E.e2_W, g);
         if ~isempty(law)

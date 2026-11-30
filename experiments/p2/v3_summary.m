@@ -1,4 +1,4 @@
-function S = v3_summary(od)
+function S = v3_summary(od, fv)
 %V3_SUMMARY Stage V3 (analysis/staged/env/V3_criteria.md): E2 v3 (e2s, E2 v2 + loss smoothing) against E2 v2 and the
 %   competitors on S3's 150 segments, final pass. L*_W as S3B_SUMMARY (W = 20, 50 m); rho(60) by OC_NEES.
 %   Rules (fixed before the run):
@@ -6,6 +6,7 @@ function S = v3_summary(od)
 %     G-noloss  E2 v3 / E2 v2 (paired HL on L*) >= 0.97 in >= 5 of the 6 (class, W) points;
 %     G-honest  E2 v3's rho(60) in [0.67, 1.5] in >= 2 of 3 classes.
 %   V3 PASS = all three -> E2 v3 replaces E2 v2 as ours.
+%   v3_summary(od, 'e2r'): the same reading and rules for E2 v4 (V4_criteria.md).
 %   Logged: E2 v3 / best competitor; 5 % and 10 % quantiles per class; 10 s drift rate on TD's worst segments.
 if nargin < 1 || isempty(od)
     od = fullfile('results', 'env');
@@ -14,8 +15,14 @@ root = add_project_paths();
 addpath(fullfile(root, 'checks'));
 [conds, seeds, ~, cells] = s3_cells();
 tab = conds(1).seg_table;
-fl = {'e2s', 'e2o', 'e0p', 'iaer', 'iaert', 'vb', 'vbt'};
+if nargin < 2 || isempty(fv)
+    fv = 'e2s';
+end
+fl = {fv, 'e2o', 'e0p', 'iaer', 'iaert', 'vb', 'vbt'};
 names = {'E2 v3', 'E2 v2', 'E0 (PX4)', 'IAE-R', 'IAE-R(s)', 'VB', 'VB(s)'};
+if strcmp(fv, 'e2r')
+    names{1} = 'E2 v4';
+end
 cmp = 3:7;
 ivb = 7;
 Wv = [20 50];
@@ -65,7 +72,7 @@ for is = 1:ns
     end
 end
 cl = {tab.cls};
-fprintf('V3: E2 v3 (E2 v2 + loss smoothing) on S3''s segments, final pass, seeds %d-%d\n', seeds(1), seeds(end));
+fprintf('%s (%s) on S3''s segments, final pass, seeds %d-%d\n', names{1}, fv, seeds(1), seeds(end));
 fprintf('missing files per flyer (%s): %s\n', strjoin(names, ', '), mat2str(Mi));
 nl = 0;
 nh = 0;
@@ -107,9 +114,9 @@ end
 it = ismember(seeds, TDW);
 fprintf('\n[logged] TD''s worst segments (%d): median 10 s drift rate E2 v3 %.2f, E2 v2 %.2f, VB(s) %.2f m/s; median L* W50 E2 v3 %.0f, E2 v2 %.0f m\n', ...
     sum(it), nmed(R(it, 1)), nmed(R(it, 2)), nmed(R(it, ivb)), nmed(L(it, 1, 2)), nmed(L(it, 2, 2)));
-fprintf('\nRules (V3_criteria.md): G-tail %s; G-noloss %d of 6 (>= 5) %s; G-honest %d of 3 (>= 2) %s\n', pf(tq), nl, ...
+fprintf('\nRules (V3_criteria.md / V4_criteria.md): G-tail %s; G-noloss %d of 6 (>= 5) %s; G-honest %d of 3 (>= 2) %s\n', pf(tq), nl, ...
     pf(nl >= 5), nh, pf(nh >= 2));
-fprintf('V3 %s\n', pf(tq && nl >= 5 && nh >= 2));
+fprintf('%s %s\n', upper(strrep(names{1}, 'E2 v', 'V')), pf(tq && nl >= 5 && nh >= 2));
 S = struct('L', L, 'nees60', N, 'drift', R, 'tail', tq, 'noloss', nl, 'honest', nh);
 end
 
