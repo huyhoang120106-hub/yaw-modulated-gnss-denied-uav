@@ -32,7 +32,7 @@ root = add_project_paths();
 addpath(fullfile(root, 'checks'));
 [conds, seeds] = s3_cells();
 tab = conds(1).seg_table;
-fl = {'e2o', 'e2', 'e0p', 'iaer', 'iaert', 'vb', 'vbt'};
+fl = {'e2o', 'e2', 'e0p', 'iaer', 'iaert', 'vb', 'vbt', 'e2s', 'e2oi', 'e2of'};   % e2s (V3), e2oi / e2of (OB): read where present
 CHI2_95 = 5.991;                    % SOURCE: chi-square, 2 degrees of freedom, 95 % quantile
 CF = 0.5:0.1:4;                     % CHECK: the own-bound scales exported
 fid = fopen(fout, 'w');
