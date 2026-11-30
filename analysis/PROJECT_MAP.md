@@ -47,7 +47,7 @@ flowchart LR
 
 **Next action:**
 1. Direction (user, 2026-11-30): benchmark → oracle-based performance bound → safety-distance prediction (S4). Autopilot-timeout comparison dropped.
-2. **OB** (`analysis/staged/env/OB_criteria.md`, committed before any flight; Octave pilot: mechanics OK): O-init and O-full on E2 v2, 300 flights on the user's MATLAB (RUN_MATLAB §40). Decision by the fixed labels C / B / A / D on L*.
+2. **OB done: decision A** (`OB.md`): perfect knowledge at the loss buys 1.24–1.95x over the best competitor (no point >= 2); E2 v2 is within 1.04–1.38 of it; the post-loss wind multiplies L* by >= 4.2–5.4 when known. Bound direction confirmed.
 3. **AP done: FAIL by its rule** (`AP.md`): the learned predictor adds +9–12 % for E2 v2 (R-help needs 1.15) and E2 v2 + AI is below the best competitor (0.87–0.96). E2 v2 has the best median L* (85 / 152 m vs VB(s) 73 / 120) but a lower 5 % quantile (41 / 70 vs 46 / 82): the guarantee is set by the worst flights. Hypotheses H1–H3 in `AP.md`; the user decides.
 4. Then, by OB's and AP's decisions: S4 criteria (E_cal, coverage, over-optimism rate already fixed in OB_criteria.md), or re-examine the estimator.
 5. Speed pilot (`SPD_pilot.md`): faster helps every flyer; not ours.

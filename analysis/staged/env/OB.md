@@ -24,7 +24,9 @@
    - No point reaches 2 (B or C).
 2. **E2 v2 is already close to that bound.**
    - O-init / E2 v2 is 1.04–1.38; in moderate wind its CI includes 1.
-   - Of the room between the best competitor and the bound, E2 v2 already takes most at W 20. Example: light W 20, E2 v2 / best 1.19 against the bound's 1.46.
+   - Of the room between the best competitor and the bound (on a log scale, from separate paired ratios, so approximate), E2 v2 takes at W 20:
+     - about 83 % in moderate wind (1.21 against 1.26);
+     - about 45 % in light (1.19 against 1.46) and strong wind (1.10 against 1.24).
 3. **The wind after the loss dominates the error.**
    - Knowing it (O-full) multiplies L\* by at least 4.2–5.4 over O-init in every point.
    - These are lower bounds: O-full is censored in 2–54 % of flights.
