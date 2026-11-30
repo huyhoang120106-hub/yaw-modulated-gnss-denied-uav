@@ -683,7 +683,7 @@ if isfield(opt, 'env') && ~isempty(opt.env)
                                     % phase) flies the vehicle; the main filter E0 is passive
                 assert(any([C.bank.mix]), 'wpn_simulate:env', 'main khgm: khgm and its khg* components in the bank');
                 C.main_mix = true;
-            case {'e1g', 'e1h', 'e1hg', 'e1hn', 'e1hr', 'e1hd', 'e1hdc', 'e1he', 'e1hdo_d', 'e1hdo_dwb', 'e1hdo_dg', 'e1i', 'e1j', 'e1k', 'e1ho_d', 'e1ho_w', 'e1ho_n', 'e1ho_a', 'e1ho_dw', 'e1ho_dwb', 'e1hqw3', 'e1hqw10', 'e1hqv3', 'e1hqv10', 'e1hqwv3', 'e2', 'e2d', 'e2o', 'e0c', 'kdc', 'e0p', 'kdv', 'linc', 'crc', 'iaer', 'iaert', 'iaeq', 'iaeqt', 'vb', 'vbt'}
+            case {'e1g', 'e1h', 'e1hg', 'e1hn', 'e1hr', 'e1hd', 'e1hdc', 'e1he', 'e1hdo_d', 'e1hdo_dwb', 'e1hdo_dg', 'e1i', 'e1j', 'e1k', 'e1ho_d', 'e1ho_w', 'e1ho_n', 'e1ho_a', 'e1ho_dw', 'e1ho_dwb', 'e1hqw3', 'e1hqw10', 'e1hqv3', 'e1hqv10', 'e1hqwv3', 'e2', 'e2d', 'e2o', 'e2oi', 'e2of', 'e0c', 'kdc', 'e0p', 'kdv', 'linc', 'crc', 'iaer', 'iaert', 'iaeq', 'iaeqt', 'vb', 'vbt'}
                                     % stage G3 / G3b / G3c / G3d / G3e: that bank member (flown from take-off) flies the
                                     % vehicle; the main filter E0 is passive
                 C.main_bank = find(strcmp({C.bank.name}, opt.env.main), 1);
@@ -713,7 +713,7 @@ if isfield(opt, 'env') && ~isempty(opt.env)
         'nis', zeros(numel(C.bank), 0), 'Pp', zeros(3*(numel(C.bank) + 1), 0), ...
         'ev', zeros(2*(numel(C.bank) + 1), 0), 'wgm', [], 'llgm', [], ...
         'ep0', [NaN; NaN], 'ew0', [NaN; NaN], 'wt0', [NaN; NaN], 'Ia', [0; 0], 'Iw', [0; 0], 'Iwt', [0; 0], ...
-        'sw', zeros(10, 0), 'e1cal', [], 'akf', [], 'akf60', [], 'e1w', [], 'vt0', [], 'em0', [], 'dn0', [], 'ewl', [], 'ewl_or', [], 'ram0', [], 'gust0', [], 'reh', []);   % e1w: stage O2, the flying E1g / E1h
+        'sw', zeros(10, 0), 'e1cal', [], 'akf', [], 'akf60', [], 'e1w', [], 'vt0', [], 'em0', [], 'dn0', [], 'ewl', [], 'ewl_or', [], 'ram0', [], 'gust0', [], 'reh', [], 'ewf0', [], 'ewfmax', []);   % ewf0, ewfmax: stage OB, oracle wind error at / through the final-pass loss   % e1w: stage O2, the flying E1g / E1h
                                     % member's gust model at the loss [sigma; tau]   % e1cal: stage DR, E1g's drag calibration;
                                     % akf / akf60: stage G3e, the flying member's adapted noise at the loss / 60 s after
     if isfield(opt.env, 'train_log') && ~isempty(opt.env.train_log)
@@ -1248,7 +1248,10 @@ for k = S.k + 1:k_end
                     end
                 end
             end
-            if k == C.k_loss && isfield(S.bank(ib).e1.g, 'oracle') && S.bank(ib).e1.g.oracle.wind
+            ofin = isfield(S.bank(ib).e1.g, 'oracle') && isfield(S.bank(ib).e1.g.oracle, 'final') && ...
+                S.bank(ib).e1.g.oracle.final;   % stage OB: the oracle acts at the final pass's loss (a later outage)
+            if ((~ofin && k == C.k_loss) || (ofin && k == S.kl && k > C.k_loss)) && ...
+                    isfield(S.bank(ib).e1.g, 'oracle') && S.bank(ib).e1.g.oracle.wind
                 % stage OH, ORACLE (headroom measurement only): the member's wind at the loss set to the best
                 % predictor of the coming wind, the truth's 10 s low-pass (LOSS_RESET 'wind_mean'), gust state 0
                 % (revised after the pilot: the instantaneous truth includes turbulence that changes at once)
@@ -1282,6 +1285,24 @@ for k = S.k + 1:k_end
                 if ib == C.main_bank
                     S.env.ewl_or = S.bank(ib).x(13:14) + S.bank(ib).x(15:16) - (C.wbar + S.wg);   % after the oracle
                 end
+            end
+            if ofin && S.bank(ib).e1.g.oracle.wfull && isfinite(S.kl) && S.kl > C.k_loss && k >= S.kl
+                % stage OB, O-full (bound only): through the final pass's outage the filter's wind is the truth wind
+                % (mean slot = truth, gust slot 0), with no correlation to the other states and the known-wind floor
+                iw = 13:16;
+                S.bank(ib).x(13:14) = C.wbar + S.wg;
+                S.bank(ib).x(15:16) = 0;
+                S.bank(ib).P(iw, :) = 0;
+                S.bank(ib).P(:, iw) = 0;
+                S.bank(ib).P(iw, iw) = S.bank(ib).e1.g.oracle_p0*eye(4);
+            end
+            if ofin && ib == C.main_bank && isfinite(S.kl) && S.kl > C.k_loss && k >= S.kl
+                % stage OB (logging only): the member's wind error through the final pass's outage, after the oracle
+                ew = norm(S.bank(ib).x(13:14) + S.bank(ib).x(15:16) - (C.wbar + S.wg));
+                if k == S.kl
+                    S.env.ewf0 = ew;
+                end
+                S.env.ewfmax = max([S.env.ewfmax, ew]);
             end
             continue;
         end
@@ -2603,7 +2624,7 @@ switch name
         post = 'mix';               % GNSS-phase likelihood, frozen at detection (ENV_MIX)
     case 'kdgm'                     % ENV1c (ours, A): mixture of the gust-model components, weights
         post = 'mix';               % from the GNSS-phase likelihood, frozen at detection (ENV_MIX)
-    case {'e1g', 'e1h', 'e1hg', 'e1hn', 'e1hr', 'e1hd', 'e1hdc', 'e1he', 'e1hdo_d', 'e1hdo_dwb', 'e1hdo_dg', 'e1i', 'e1j', 'e1k', 'e1ho_d', 'e1ho_w', 'e1ho_n', 'e1ho_a', 'e1ho_dw', 'e1ho_dwb', 'e1hqw3', 'e1hqw10', 'e1hqv3', 'e1hqv10', 'e1hqwv3', 'e2', 'e2d', 'e2o'}   % stage E1a (E1_gates.md, ours): E0-std (drag scale from calibration, held as
+    case {'e1g', 'e1h', 'e1hg', 'e1hn', 'e1hr', 'e1hd', 'e1hdc', 'e1he', 'e1hdo_d', 'e1hdo_dwb', 'e1hdo_dg', 'e1i', 'e1j', 'e1k', 'e1ho_d', 'e1ho_w', 'e1ho_n', 'e1ho_a', 'e1ho_dw', 'e1ho_dwb', 'e1hqw3', 'e1hqw10', 'e1hqv3', 'e1hqv10', 'e1hqwv3', 'e2', 'e2d', 'e2o', 'e2oi', 'e2of'}   % stage E1a (E1_gates.md, ours): E0-std (drag scale from calibration, held as
                                     % a consider state, as PX4 EKF2_BCOEF; user 2026-11-13) + gust intensity
                                     % measured online with the GNSS velocity and its own air velocity (block 2,
                                     % E1G_POST) + its own accelerometer white-noise estimate in the measurement
@@ -2674,6 +2695,20 @@ switch name
             % velocity minus the drag-model air velocity per fix, E2_AIR_VELOCITY) instead of its own smoothed estimate
             ob.e1.e2 = true;
             ob.e1.e2_obs = true;
+        end
+        if any(strcmp(name, {'e2oi', 'e2of'}))
+            % stage OB (analysis/staged/env/OB_criteria.md): E2 v2 with an ORACLE, for the performance bound only (never an
+            % estimator). e2oi (O-init): the truth drag law at the calibration, and at the FINAL-PASS loss the wind (10 s
+            % low-pass, gust 0), accelerometer bias and tilt set to the truth with the covariance they imply (as OHR's
+            % e1ho_dwb, but at the outage the final pass belongs to); after it the filter dead-reckons on its own, with
+            % no truth. e2of (O-full): e2oi plus the truth wind written into the filter at every step of that outage
+            ob.e1.e2 = true;
+            ob.e1.e2_obs = true;
+            ob.e1.oracle = struct('drag', true, 'wind', true, 'noise', false, 'bias', true, 'final', true, ...
+                'wfull', strcmp(name, 'e2of'));
+            ob.e1.oracle_p0 = 1e-4;     % [m^2/s^2] NUMERIC: as e1ho_ (OHR)
+            ob.e1.oracle_pt = 1e-8;     % [rad^2] NUMERIC: as e1ho_ (OHR)
+            ob.e1.oracle_pb = 1e-6;     % [m^2/s^4] NUMERIC: as e1ho_ (OHR)
         end
         if strcmp(name, 'e2d')
             % S3 comparison only (logged, not judged; S3_criteria.md, added 2026-11-29): E2 PLUS E1hd's rehearsals in the

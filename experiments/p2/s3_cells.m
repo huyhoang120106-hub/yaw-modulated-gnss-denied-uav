@@ -6,6 +6,7 @@ function [conds, seeds, e_stop, cells, mains] = s3_cells(which)
 %     cells  the segment classes (for the summary). s3_cells('extra'): the flyer added after the run had started
 %     (e2d: E2 + E1hd's rehearsal drift correction; logged, not judged). s3_cells('e2o'): stage S3b's flyer
 %     (analysis/staged/env/S3b_criteria.md), E2 v2 with its law from the observed wind, on the same segments and seeds.
+%     s3_cells('oracle'): stage OB's two oracles on E2 v2 (O-init e2oi, O-full e2of; OB_criteria.md), bound only.
 [c1, ~, e_stop] = nm_cells(1);
 root = add_project_paths();
 T = textscan(fileread(fullfile(root, 'data', 's3_segments.csv')), '%f %f %s %s %s %s %f %f %f %f %s', ...
@@ -18,6 +19,8 @@ if nargin >= 1 && strcmp(which, 'extra')
     nm = {'e2d'};                   % added after the S3 run had started (logged only): E2 + E1hd's drift correction
 elseif nargin >= 1 && strcmp(which, 'e2o')
     nm = {'e2o'};                   % stage S3b (after S3's G1 FAIL; the user chose PLAN_v5 Section 8 option b)
+elseif nargin >= 1 && strcmp(which, 'oracle')
+    nm = {'e2oi', 'e2of'};          % stage OB (analysis/staged/env/OB_criteria.md): the two oracles on E2 v2, bound only
 end
 mains = struct('name', nm);
 t = c1(1);
