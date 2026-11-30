@@ -36,3 +36,29 @@
 - **H-obs:** the observed wind (GNSS velocity minus the drag-model air velocity) carries the drag-model error. It changes with the airspeed over the mission's legs (return, figure-eight, run-up), which inflates the long-lag structure function (q) and scales the gust part.
   - Check: fit the law only on the run-up leg (constant airspeed), or with the drag scale fitted jointly.
 - **H-tail:** E2 v2's long-horizon danger (16–56 % at W 100, `LH.md`) comes from early crossings in strong wind (under-predicted gust drift) and from the state at the loss (TD), not from the long-horizon wind prediction, which is conservative.
+
+## Observed-wind diagnosis (8 Octave E2 v2 flights with the samples logged, 2026-11-30; `wl_obs_diag`, `wl_window_diag`)
+
+Seeds 92796, 92781, 92793, 92769, 92707, 92660, 92701, 92751. Octave does not reproduce MATLAB's flights, so this is mechanism, not a number for a claim.
+
+**1. The observation error alone carries the inflated q.**
+- The law fitted to (observed − true) has q = 0.04–0.16, the size of E2's learned q.
+- Observed / true over the 900 s window (median): σ 0.86, T 0.66, **q 4.30**.
+
+**2. Restricting to one airspeed does not fix it:** q is still 3.81× the truth's. The correlation of |error| with the airspeed is mixed (−0.33 to 0.82).
+
+**3. Restricting to the last 150 s (the run-up after the drag calibration) does** (observed / true, median):
+
+| window | σ | T | q |
+|---|---|---|---|
+| last 150 s | 0.88 | 0.69 | **1.07** |
+| last 250 s | 1.08 | 1.37 | 1.80 |
+| 900 s | 0.86 | 0.66 | **4.09** |
+
+Individual q ratios are noisy where the true q is near 0.
+
+## Reading (hypotheses)
+
+- **H-cal (supported):** the 900 s window mixes samples taken before the drag calibration (nominal drag, off by up to 15 %; back leg flown backwards) with samples after it. The error steps between the two, which looks like a slow wind drift and inflates q.
+  - Fix: E2 v4 recomputes the stored samples with the current drag model whenever the calibration changes it ("re-observation").
+- **H-gust (open):** the gust part stays under-estimated (σ 0.7–0.9×, T 0.5–0.7×) in every window. The cause is not found; the 1 s block mean explains only a few percent.
