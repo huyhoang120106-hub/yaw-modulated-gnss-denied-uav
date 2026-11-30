@@ -46,3 +46,10 @@ Everything as E2 v2, plus:
 - 3 segments (92651, 92701, 92751).
 - **Checks:** the smoothing acts at both outages (`env.ls_n`); the shift `env.ls_dw` is finite; the flights enter the final pass; `v3_summary` reads the files.
 - Octave does not reproduce MATLAB's flights number for number (`TD.md` session check), so no pilot number is judged.
+
+## Pilot result (Octave, 2026-11-30; mechanics only, not judged)
+
+- All 3 flights ran (1120–1303 s each) and entered the final pass.
+- The smoothing acted at both outages (`env.ls_n`, e.g. 156.9 s and 671.8 s for seed 92651), with a finite shift of the wind estimate of 0.47–0.69 m/s.
+- `v3_summary` reads the files (pilot files under S3's names; with 3 segments every rule prints FAIL, as expected).
+- No pilot number is judged (Octave does not reproduce MATLAB's flights).

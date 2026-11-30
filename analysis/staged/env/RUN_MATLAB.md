@@ -749,3 +749,17 @@ env_matlab_run('lhexport')
 ```
 Send me the file `results/env/lh_features.csv` (about 2 MB).
 
+## 44. Stage V3: E2 v3, E2 v2 + loss smoothing (`V3_criteria.md`)
+
+**Needs S3's and S3b's files.** 150 flights, about 2.5 h. In MATLAB, no other run going:
+```
+system('git pull');
+addpath('checks'); add_project_paths; addpath('experiments/p2');
+delete(gcp('nocreate')); parpool('Processes', 8); env_matlab_run('v3')
+```
+It can be stopped and restarted with the same command. Then send me the output of:
+```
+env_matlab_run('summaryv3')
+```
+It ends with `V3 PASS` or `V3 FAIL`.
+
