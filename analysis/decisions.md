@@ -513,3 +513,9 @@ The user: "bay xa hơn, và an toàn hơn, ít nguy hiểm hơn tiêu chí đây
 
 - **The criteria of the work are two: farther, and safer (less danger).** ρ (NEES) is a tool, not a headline.
 - First measurement: stage SD (`staged/env/SD_criteria.md`), every flyer stopping by its own 95 % bound on the final pass, from S3's files.
+
+## 2026-11-30: candidate next algorithm step, pending S3b and SD (the user: "khá ổn … đợi kqua rồi tính")
+
+- **E2 + the uncertainty of its own q:** the law is learned with the uncertainty of q itself (the fit's own sampling error over the 900 s window), and the filter flies on a safe level of q, not the point estimate. Honesty by construction, still one mechanism.
+- Motivation: the position error from the mean wind grows as q²τ³/3, so ρ is roughly (q_true/q̂)² when it dominates; S3's ρ(60) 1.60 / 2.71 would match q learned about 1.26× / 1.6× too small (a hypothesis).
+- **Not started.** Decided after S3b and SD; criteria first.
