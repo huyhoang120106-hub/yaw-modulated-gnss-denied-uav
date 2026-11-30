@@ -46,8 +46,8 @@ flowchart LR
 \*WS holds conditionally on the stand-in estimate; S3 is the decisive check.
 
 **Next action:**
-1. The user runs `sdsweep` (no flights): checks Ha (W 20 decided in the first ~10 s), Hb (first passage), Hc (coarse grid) of `SD.md`.
-2. One report with the checked causes; then the user chooses the direction.
+1. I chose option A of `SD.md` (the user: "là m định lmj"). Gate: `sdrank` (no flights, `SD_rank_criteria.md`): does VB/IAE's own bound rank the risky flights better than E2 v2's at 10 s? Rule fixed.
+2. A goes on → criteria for the fix (uncertainty at the loss from each flight's own data), 150 flights. A dropped → report the alternatives (B: claim as is, then S4/3D).
 
 **Also pending:**
 - Re-check every Chen & Bai (CB) value in `config/params_default.m` against the paper's PDF. The user is to attach it; it has not arrived yet.
