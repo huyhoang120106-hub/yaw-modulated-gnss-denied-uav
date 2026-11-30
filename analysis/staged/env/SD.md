@@ -70,3 +70,25 @@ The grid hid E2 v2's lead at light W 50. At 5 % it still trails at W 20 in every
 - **Check:** per flight, the rank correlation between the own bound and the true error at 10 s and at 30 s, per flyer.
 
 **Also seen (VERIFIED, not a competitor):** E1hd, the earlier assembled design with the rehearsal drift correction, has the lowest danger at W 50 in every class (2.0 %). It has the largest equal-danger distance at moderate and strong W 50 (94 and 83 m), but not at light W 50 (69 m, against E2 v2's 106).
+
+## The rank check (`SD_rank_criteria.md`, `SD_rank_output.txt`; 2026-11-30): option A DROPPED by its rule
+
+**VERIFIED:**
+- **He is refuted.** E2 v2's own bound ranks the flights by their true error *better* than every competitor's (IAE-R, IAE-R(s), VB, VB(s)).
+  - Spearman at 10 s: 0.31 / 0.21 / 0.20 (light / moderate / strong), against the competitors' best 0.21 / 0.08 / 0.14.
+  - Spearman at 30 s: 0.50 / 0.44 / 0.24, against 0.19 / 0.09 / 0.26.
+  - It is ahead in 5 of these 6 cells; strong wind at 30 s is the exception (0.24 against IAE-R's 0.26).
+- E2 v2 also ranks better than E2: 0.23 / 0.03 / 0.11 at 10 s.
+- E0 (PX4-style) has the highest correlation at 10 s: 0.47 / 0.54 / 0.33. Its errors are large and very unequal across flights (median |e| at 10 s 17.8–20.1 m), which makes them easy to rank.
+- **All the correlations are weak** (|ρ_s| ≤ 0.54). In the first seconds, no filter's bound says much about which flight is in trouble.
+
+**What it means:**
+- **VERIFIED:** the W 20 gap at equal danger is not the bound's ranking.
+- **HYPOTHESIS (not checked):** it is the tail. Equal danger at 5 % is set by the few worst flights: the 95th percentile of |e| / own bound at the stop. E2 v2 needs c 1.10–1.35 at W 20 where VB needs 0.80–1.20. Its worst ~5 % of flights are further outside its bound in the first seconds, while on the bulk it ranks better.
+- **Check:** the 95th percentile of |e| / r95 at 10 s per flyer.
+
+**Decision taken (the user asked me to decide):** A is dropped by the pre-written rule. **Go with B**:
+- the claim as it stands;
+- S4 next, with E2 v2;
+- the W 20 and strong-wind gaps reported as limits;
+- the tail check folded into S4's reading, so no separate round.

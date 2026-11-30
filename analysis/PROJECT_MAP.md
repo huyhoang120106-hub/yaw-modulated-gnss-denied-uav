@@ -46,8 +46,9 @@ flowchart LR
 \*WS holds conditionally on the stand-in estimate; S3 is the decisive check.
 
 **Next action:**
-1. I chose option A of `SD.md` (the user: "là m định lmj"). Gate: `sdrank` (no flights, `SD_rank_criteria.md`): does VB/IAE's own bound rank the risky flights better than E2 v2's at 10 s? Rule fixed.
-2. A goes on → criteria for the fix (uncertainty at the loss from each flight's own data), 150 flights. A dropped → report the alternatives (B: claim as is, then S4/3D).
+1. Option A dropped by its rule (`SD.md`, rank check): E2 v2's own bound ranks risky flights **better** than every competitor's (Spearman 0.20–0.50 against ≤ 0.26). Decision (mine, asked by the user): **B**: claim as it stands, S4 next with E2 v2.
+2. Write S4 criteria (maps built on calibration segments 94001–94600; checked on S3's 150 dev segments, already flown). Give the flight count and hours; the user approves before the run.
+3. Fold the tail check (95th percentile of |e| / own bound at 10 s) into S4's reading.
 
 **Also pending:**
 - Re-check every Chen & Bai (CB) value in `config/params_default.m` against the paper's PDF. The user is to attach it; it has not arrived yet.
@@ -69,6 +70,7 @@ flowchart LR
 | S3: E2 / best competitor, L\* | 1.03–1.26 (6/6 ≥ 0.90); honesty G1 1/3 | `staged/env/S3.md` |
 | S3: E2's in-flight q | 0.079–0.097 m/s/√s (nominal 0.01) | `S3.md` |
 | **SD** (own-bound stop): E2 v2 danger | 6–30 % (VB 0–42 %); safe distance / best competitor 0.96–1.24; at equal danger 5 % ahead in 1/6 | `staged/env/SD.md` |
+| Own bound ranks risky flights (Spearman, 10 / 30 s) | E2 v2 0.20–0.31 / 0.24–0.50; best competitor 0.08–0.21 / 0.09–0.26 | `SD.md` |
 | Autopilot defaults on our E0 filter | 30 s: danger 86–100 %; 5 s: 9–39 % for 17–35 m | `SD.md` |
 | **S3b: E2 v2** ρ(60) light / moderate / strong | 1.06 / 1.24 / 2.99; L\* / best competitor 1.10–1.47 (CI > 1 in 5/6); / E1h q ×10 level (0.94–1.06) | `staged/env/S3b.md` |
 | L\* ceiling over the best competitor (perfect knowledge at the loss, older design) | 1.28–1.83× | `decisions.md` (CE) |
