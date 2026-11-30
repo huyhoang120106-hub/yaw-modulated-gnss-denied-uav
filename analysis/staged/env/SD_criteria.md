@@ -47,6 +47,13 @@ Per class and W:
 
 **SD FAIL** → STOP; hypotheses only; the user decides.
 
+## Logged, not judged: every flyer may be less (or more) confident (added 2026-11-30, before any number)
+
+- **The user's question:** what if the drone is made deliberately less confident than reality?
+- **Sweep:** each flyer scales its own bound by c ∈ {0.5, 0.75, 1, 1.5, 2, 3, 4} (c > 1 less confident).
+- **Printed:** per flyer, class and W, the largest mean safe distance among the c with danger ≤ 5 %, and that c.
+- **Status:** in-sample (c chosen on the same segments), so it gives every flyer the same fair chance but is not a claim. S4 chooses c on calibration segments and tests on held-out ones. R1, R2 are unchanged.
+
 ## Pilot
 
 `sd_summary` is run on the pilot files (S3b's Octave pilot, under S3's names) before it goes to the user, to check it reads and computes; no number from it is reported.

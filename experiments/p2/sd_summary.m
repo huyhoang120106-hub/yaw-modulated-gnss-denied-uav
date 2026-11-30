@@ -119,7 +119,63 @@ end
 fprintf('\nRules (SD_criteria.md): R1 safer in %d of 6 points (>= 5): %s\n', r1, pf(r1 >= 5));
 fprintf('R2 farther safely in %d of 6 points (>= 4): %s\n', r2, pf(r2 >= 4));
 fprintf('SD %s\n', pf(r1 >= 5 && r2 >= 4));
-S = struct('D', D, 'danger', G, 'safe', SF, 'names', {nm_all}, 'ours', io, 'r1', r1, 'r2', r2);
+% Logged, not judged (SD_criteria.md, added before any number): every flyer may scale its own bound by c (c > 1 less
+% confident, c < 1 more); per flyer the largest mean safe distance over the c whose danger rate is <= 5 %. In-sample
+% (c chosen on the same segments): a fair-chance comparison, not a claim; S4 chooses c on calibration segments.
+CF = [0.5 0.75 1 1.5 2 3 4];        % CHECK: the bound scales swept
+iq = [1 2 3:7 8];                   % ours (E2, E2 v2), the competitors, E1h q x10
+DS = NaN(ns, nf, 2, numel(CF));
+GS = DS;
+for is = 1:ns
+    for im = iq
+        f = fullfile(od, sprintf('s3_seg_v5_tdb2a_Y0_cl%s_%d.mat', fl{im}, seeds(is)));
+        if Mi(im) == ns || ~exist(f, 'file')
+            continue;
+        end
+        Z = load(f);
+        o = Z.r.mis.mr(strcmp({Z.r.mis.mr.leg}, 'nm'));
+        if isempty(o) || ~o.entered || isempty(o.S)
+            continue;
+        end
+        j = find(strcmp(Z.r.bank, fl{im}), 1);
+        k = find(o.S.env.t > o.t_entry - Z.r.t_loss);
+        if isempty(k)
+            continue;
+        end
+        for q = 1:2
+            for ic = 1:numel(CF)
+                [DS(is, im, q, ic), GS(is, im, q, ic)] = stoprule(o.S.env, j, k, Wv(q), CHI2_95*CF(ic)^2, Inf);
+            end
+        end
+    end
+end
+SS = DS.*(1 - GS);
+SS(isnan(GS)) = NaN;
+fprintf('\n[logged] each flyer scaling its own bound by c = %s: the largest mean safe distance with danger <= 5 %% (its c)\n', ...
+    mat2str(CF));
+for ic0 = 1:numel(cells)
+    k = strcmp(cl, cells(ic0).wind);
+    for q = 1:2
+        fprintf('  %s, W %d:', cells(ic0).wind, Wv(q));
+        for im = iq
+            if Mi(im) == ns
+                continue;
+            end
+            dg = arrayfun(@(c) nmean(GS(k, im, q, c)), 1:numel(CF));
+            ms = arrayfun(@(c) nmean(SS(k, im, q, c)), 1:numel(CF));
+            ok = find(dg <= 0.05);
+            if isempty(ok)
+                fprintf('  %s none;', names{im});
+            else
+                [b, ib] = max(ms(ok));
+                fprintf('  %s %.0f m (c %g);', names{im}, b, CF(ok(ib)));
+            end
+        end
+        fprintf('\n');
+    end
+end
+S = struct('D', D, 'danger', G, 'safe', SF, 'names', {nm_all}, 'ours', io, 'r1', r1, 'r2', r2, 'cf', CF, ...
+    'Dc', DS, 'dangerc', GS);
 end
 
 function [Ds, g] = stoprule(e2, j, k, W, c2, tto)
