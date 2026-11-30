@@ -50,7 +50,7 @@ flowchart LR
 2. Run `s3b` (E2 v2, 150 flights, about 2.5 h; `RUN_MATLAB.md` §39), then `summarys3b`. Read by `S3b_criteria.md` (S3's rules G1, G2).
 3. After s3b: `env_matlab_run('summarysd')` (SD, `SD_criteria.md`): **farther and safer**, the user's two criteria (2026-11-30, `decisions.md`). No flights.
 4. `s3d` (e2d, logged only) when convenient.
-- **Candidate next algorithm step (user: good, decide after results):** E2 learns the uncertainty of its own q and flies on a safe level of it (`decisions.md`, 2026-11-30).
+- **One option, not chosen (direction decided only after S3b and SD are analysed):** E2 learns the uncertainty of its own q and flies on a safe level of it (`decisions.md`, 2026-11-30).
 5. S3b PASS → E2 v2 is "ours" (also in SD). SD PASS → S4 (maps).
 
 **Also pending:**
