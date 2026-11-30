@@ -20,7 +20,10 @@ S3's files (150 measured dev wind segments, block J 92651–92800; `S3_criteria.
 - **Stop:** the first sample with r95 ≥ W/2. **D_stop** = the distance `d` at that sample (the same distance as L\*). If no sample reaches it, the flyer completes the logged pass: D_stop = the last `d`.
 - **Danger:** the true error |e| > W/2 at any sample from the entry up to and including the stop, or the flyer's log ends (it left the e_stop corridor) before its stop. The flyer was out of the corridor without knowing it.
 - **Safe distance S** = D_stop if no danger, else 0 (a flight that left the corridor unknowingly counts as lost).
-- **Timeout baseline (PX4 / ArduPilot style):** E0 (PX4-style filter) stops a fixed time T_to after the entry, whatever its covariance. T_to = each sourced default of the autopilots' dead-reckoning limits (to be filled from the official parameter pages before computing; `RANGE:`). Danger and S as above.
+- **Timeout baseline (PX4 / ArduPilot style):** E0 (PX4-style filter) stops a fixed time T_to after the entry, whatever its covariance. T_to = the autopilots' default dead-reckoning limits (filled 2026-11-30 before computing; from the source code, as the documentation pages could not be read in full):
+  - **PX4: 5 s.** `EKF2_NOAID_TOUT` "Maximum inertial dead-reckoning time … before the EKF will report the horizontal nav solution as invalid", default 5000000 µs, range 0.5–10 s (`src/modules/ekf2/module.yaml`, PX4-Autopilot `main` at b5f21ea).
+  - **ArduPilot Copter: 30 s.** `FS_DR_TIMEOUT` "DeadReckoning is available for this many seconds after losing position and/or velocity source. After this timeout elapses the EKF failsafe will trigger in modes requiring a position estimate", default 30, range 0–120 (`ArduCopter/Parameters.cpp`, ardupilot `master` at 3bcbc4c); `FS_DR_ENABLE` default RTL.
+  - Danger and S as above.
 
 ## Flyers
 

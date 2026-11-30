@@ -15,7 +15,8 @@ addpath(fullfile(root, 'checks'));
 [conds, seeds, ~, cells] = s3_cells();
 tab = conds(1).seg_table;
 CHI2_95 = 5.991;                    % SOURCE: chi-square, 2 degrees of freedom, 95 % quantile
-TTO = [];                           % [s] RANGE: the autopilots' dead-reckoning limits (SD_criteria.md; to be filled from the official parameter pages)
+TTO = [5 30];                       % [s] SOURCE: PX4 EKF2_NOAID_TOUT default 5e6 us (src/modules/ekf2/module.yaml, PX4-Autopilot main b5f21ea);
+                                    %     ArduPilot Copter FS_DR_TIMEOUT default 30 s (ArduCopter/Parameters.cpp, ardupilot master 3bcbc4c)
 Wv = [20 50];
 fl = {'e2', 'e2o', 'e0p', 'iaer', 'iaert', 'vb', 'vbt', 'e1hqw10', 'e1hd', 'e1h', 'e2d'};
 names = {'E2', 'E2 v2', 'E0 (PX4)', 'IAE-R', 'IAE-R(s)', 'VB', 'VB(s)', 'E1h q x10', 'E1hd', 'E1h', 'E2 + drift corr.'};
