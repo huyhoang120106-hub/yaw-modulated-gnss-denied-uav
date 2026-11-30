@@ -4,7 +4,7 @@ function env_matlab_run(stage, part, nparts)
 %   -> ENV1 (dev envelope, 2350 flights) -> ENV1 summary. A stage starts only after the previous
 %   gate PASSED (CHECK_ENV0A / CHECK_ENV0B error on FAIL and stop the run).
 %   stage  'env0a' | 'env0b' | 'env1' | 'summary' | 'all' (all four in order) | 'env1b' | 'summary1b'
-%          | 'env1c' | 'summary1c' | 'env1d' | 'summary1d' | 'g1' | 'summaryg1' | 'e1a' | 'summarye1a' | 'g3' | 'summaryg3' | 'g1c' | 'summaryg1c' | 'dr' | 'summarydr' | 'g3b' | 'summaryg3b' | 'g3c' | 'summaryg3c' | 'g3d' | 'summaryg3d' | 'o2' | 'summaryo2' | 'o4' | 'summaryo4' | 'oh' | 'summaryoh' | 'v3' | 'summaryv3' | 'ohr' | 'summaryohr' | 'g3f' | 'summaryg3f' | 'sc' | 'summarysc' | 'g3e' | 'summaryg3e' | 'rt' | 'summaryrt' | 'ce' | 'summaryce' | 'ab' | 'summaryab' | 'rh' | 'summaryrh' | 'rhg' | 'summaryrhg' | 'rd' | 'summaryrd' | 're' | 'summaryre' | 'ce2' | 'summaryce2' | 'ce3' | 'summaryce3' | 'yr' | 'summaryyr' | 'mr' | 'summarymr' | 'm8' | 'summarym8' | 'nm' | 'nm2' | 'summarynm' | 'summaryoc' | 'rc' | 'summaryrc' | 's3' | 's3d' | 'summarys3' | 's3b' | 'summarys3b' | 'diags3b' | 'summarysd' | 'sdsweep' | 'sdrank' | 'ob' | 'summaryob' | 'apexport'
+%          | 'env1c' | 'summary1c' | 'env1d' | 'summary1d' | 'g1' | 'summaryg1' | 'e1a' | 'summarye1a' | 'g3' | 'summaryg3' | 'g1c' | 'summaryg1c' | 'dr' | 'summarydr' | 'g3b' | 'summaryg3b' | 'g3c' | 'summaryg3c' | 'g3d' | 'summaryg3d' | 'o2' | 'summaryo2' | 'o4' | 'summaryo4' | 'oh' | 'summaryoh' | 'v3' | 'summaryv3' | 'ohr' | 'summaryohr' | 'g3f' | 'summaryg3f' | 'sc' | 'summarysc' | 'g3e' | 'summaryg3e' | 'rt' | 'summaryrt' | 'ce' | 'summaryce' | 'ab' | 'summaryab' | 'rh' | 'summaryrh' | 'rhg' | 'summaryrhg' | 'rd' | 'summaryrd' | 're' | 'summaryre' | 'ce2' | 'summaryce2' | 'ce3' | 'summaryce3' | 'yr' | 'summaryyr' | 'mr' | 'summarymr' | 'm8' | 'summarym8' | 'nm' | 'nm2' | 'summarynm' | 'summaryoc' | 'rc' | 'summaryrc' | 's3' | 's3d' | 'summarys3' | 's3b' | 'summarys3b' | 'diags3b' | 'summarysd' | 'sdsweep' | 'sdrank' | 'ob' | 'summaryob' | 'apexport' | 'tddiag'
 %   part, nparts (optional): run only worker part of nparts of each flight stage, for several MATLAB
 %     sessions side by side (start one per core: env_matlab_run('env1', p, N), p = 1..N; then
 %     env_matlab_run('summary') in one session). Without them: parfor over the local pool when the
@@ -178,6 +178,8 @@ switch stage
         flights(@ob_jobs, manual, part, nparts);      % stage OB, the oracle performance bound (analysis/staged/env/OB_criteria.md); summary: 'summaryob'
     case 'summaryob'
         ob_summary();
+    case 'tddiag'
+        td_diag();                                    % stage TD (analysis/staged/env/TD_criteria.md): E2 v2's bad tail; no flight
     case 'apexport'
         ap_export();                                  % stage AP (analysis/staged/env/AP_criteria.md): features + L* to results/env/ap_features.csv; no flight
     case 'diags3b'

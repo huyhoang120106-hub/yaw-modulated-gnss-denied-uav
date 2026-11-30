@@ -729,3 +729,13 @@ env_matlab_run('apexport')
 ```
 It prints `AP export: N rows ...` (about 1050). Send me the file `results/env/ap_features.csv` (about 1 MB); the learning runs on my side in Python (`experiments/ml/ap_predict.py`).
 
+## 42. Stage TD: E2 v2's bad tail, fixable or not (`TD_criteria.md`; no flight)
+
+**Needs S3's, S3b's and OB's files** in `results/env/`. Takes a minute or two. In MATLAB:
+```
+system('git pull');
+addpath('checks'); add_project_paths; addpath('experiments/p2');
+env_matlab_run('tddiag')
+```
+Send me everything it prints (two tables, each ending with `TD label ...`).
+
