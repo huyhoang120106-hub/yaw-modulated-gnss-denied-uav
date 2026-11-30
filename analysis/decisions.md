@@ -549,9 +549,10 @@ The user: "bay xa hơn, và an toàn hơn, ít nguy hiểm hơn tiêu chí đây
   in the repo, seeds fixed. The simulation and the filters stay in MATLAB (CLAUDE.md rule 1 unchanged).
 - Unsupervised clustering alone is not expected to give a decisive gain: CS / CS2 (2026-11-17) measured it.
 
-## 2026-11-30: no heading wiggle on the run-up (user)
+## 2026-11-30: heading wiggle only when needed, never at random (user)
 
-- User: "nhưng ko đc lúc nào cũng lắc thì vứt đi". The proposed small heading changes on the run-up (to keep the
-  accelerometer bias separated from the wind up to the loss) are dropped: the vehicle cannot wiggle all the time.
-- The bias / wind confusion on a straight leg stays a reported limit; the fixes go to the wind law (E2 v4) and the
-  state at the loss (E2 v3's smoothing).
+- User, first: "nhưng ko đc lúc nào cũng lắc thì vứt đi"; then corrected: "ko kiểu phải bỏ, mà là lúc nào lắc mới
+  lắc và ko lắc linh tinh". Not dropped: a short heading change on the run-up (GNSS still there) only when the
+  filter itself shows the accelerometer bias and the wind becoming confused (event-triggered, from its own
+  covariance), never continuously.
+- Candidate after E2 v4; its trigger and cost (how often, how long) get their own criteria before any flight.
