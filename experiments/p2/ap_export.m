@@ -1,4 +1,4 @@
-function n = ap_export(od, fout)
+function n = ap_export(od, fout, Wv)
 %AP_EXPORT Stage AP (analysis/staged/env/AP_criteria.md): one row per (segment, flyer) of S3's / S3b's final passes,
 %   for the safe-distance predictor in Python (experiments/ml/ap_predict.py). No flight.
 %   Features: only what the flyer itself knows at the final pass's loss (its own estimates; no truth):
@@ -18,11 +18,15 @@ function n = ap_export(od, fout)
 %     ds20_<i>, dg20_<i>, ds50_<i>, dg50_<i>   the own-bound stop distance and danger (as SD_SUMMARY's rule) with
 %                    the bound scaled by c_i, c = 0.5:0.1:4 (the calibrated own-bound baseline)
 %   Plus seed, flyer, class, vibration group (reporting only).
+%   Wv (optional, default [20 50]) [m]: the corridor widths exported (stage LH: [20 50 100 200]).
 if nargin < 1 || isempty(od)
     od = fullfile('results', 'env');
 end
 if nargin < 2 || isempty(fout)
     fout = fullfile('results', 'env', 'ap_features.csv');
+end
+if nargin < 3 || isempty(Wv)
+    Wv = [20 50];
 end
 root = add_project_paths();
 addpath(fullfile(root, 'checks'));
@@ -30,14 +34,15 @@ addpath(fullfile(root, 'checks'));
 tab = conds(1).seg_table;
 fl = {'e2o', 'e2', 'e0p', 'iaer', 'iaert', 'vb', 'vbt'};
 CHI2_95 = 5.991;                    % SOURCE: chi-square, 2 degrees of freedom, 95 % quantile
-Wv = [20 50];
 CF = 0.5:0.1:4;                     % CHECK: the own-bound scales exported
 fid = fopen(fout, 'w');
 assert(fid > 0, 'ap_export:file', 'cannot write %s', fout);
 hd = {'seed', 'flyer', 'cls', 'vib', 'r95_0', 'kd1', 'kd2', 'cal_c1', 'cal_c2', 'cal_sig1', 'cal_sig2', 'cal_rmse1', ...
     'cal_rmse2', 'cal_wal', 'cal_wcr', 'dn1', 'dn2', 'ram1', 'ram2', 'gq', 'gtau', 'akf_r1', 'akf_r2', 'akf_r3', ...
-    'akf_g1', 'akf_g2', 'law_sig', 'law_T', 'law_q', 'law_sn', 'L20', 'L50', 'cen20', 'cen50'};
-for q = 1:2
+    'akf_g1', 'akf_g2', 'law_sig', 'law_T', 'law_q', 'law_sn'};
+hd = [hd, arrayfun(@(w) sprintf('L%d', w), Wv, 'UniformOutput', false), ...
+    arrayfun(@(w) sprintf('cen%d', w), Wv, 'UniformOutput', false)];
+for q = 1:numel(Wv)
     for ic = 1:numel(CF)
         hd{end + 1} = sprintf('ds%d_%d', Wv(q), ic); %#ok<AGROW>
         hd{end + 1} = sprintf('dg%d_%d', Wv(q), ic); %#ok<AGROW>
@@ -88,9 +93,9 @@ for is = 1:numel(seeds)
         end
         [L, cn] = lfin(e, k, j, Wv);
         row = [r95, kd(:).', cal, e.dn0(:).', e.ram0(:).', e.gust0(:).', ak, lw, L, cn];
-        st = NaN(1, 2*2*numel(CF));
+        st = NaN(1, 2*numel(Wv)*numel(CF));
         i2 = 0;
-        for q = 1:2
+        for q = 1:numel(Wv)
             for ic = 1:numel(CF)
                 [ds, dg] = stoprule(e, j, k, Wv(q), CHI2_95*CF(ic)^2);
                 st(i2 + (1:2)) = [ds, dg];

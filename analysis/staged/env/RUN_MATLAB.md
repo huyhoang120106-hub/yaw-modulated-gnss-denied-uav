@@ -739,3 +739,13 @@ env_matlab_run('tddiag')
 ```
 Send me everything it prints (two tables, each ending with `TD label ...`).
 
+## 43. Stage LH: export for the long-horizon comparison (`LH_criteria.md`; no flight)
+
+**Needs S3's and S3b's files.** A few minutes. In MATLAB:
+```
+system('git pull');
+addpath('checks'); add_project_paths; addpath('experiments/p2');
+env_matlab_run('lhexport')
+```
+Send me the file `results/env/lh_features.csv` (about 2 MB).
+
