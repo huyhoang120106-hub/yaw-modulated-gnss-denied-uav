@@ -48,7 +48,8 @@ flowchart LR
 **Next action:**
 1. Option A dropped by its rule (`SD.md`, rank check): E2 v2's own bound ranks risky flights **better** than every competitor's (Spearman 0.20–0.50 against ≤ 0.26). Decision (mine, asked by the user): **B**: claim as it stands, S4 next with E2 v2.
 2. Write S4 criteria (maps built on calibration segments 94001–94600; checked on S3's 150 dev segments, already flown). Give the flight count and hours; the user approves before the run.
-3. Fold the tail check (95th percentile of |e| / own bound at 10 s) into S4's reading.
+3. Speed pilot (`analysis/staged/env/SPD_pilot.md`, 3 segments): flying at 10 m/s instead of 5 m/s gives 1.5–3.0× L\* to **every** flyer (E2 v2 1.7–3.0, VB(s) 1.5–2.4); it does not separate E2 v2 from VB(s). Not a lever of ours; the user decides the framing.
+4. Fold the tail check (95th percentile of |e| / own bound at 10 s) into S4's reading.
 
 **Also pending:**
 - Re-check every Chen & Bai (CB) value in `config/params_default.m` against the paper's PDF. The user is to attach it; it has not arrived yet.
