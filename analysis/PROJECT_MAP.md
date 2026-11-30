@@ -22,8 +22,8 @@ A one-page map of the project. **Read this before anything else.** Then read onl
 flowchart LR
   OC[OC: filters overconfident<br/>PASS]:::done --> WS[WS: wind not predictable,<br/>spread learnable<br/>CONFIRMED*]:::done
   WS --> RC[RC: q x10 beats competitors<br/>8/12 - ROOM]:::done
-  RC --> S3[S3: E2 in the real 2D filter<br/>RUNNING on user MATLAB]:::run
-  S3 --> S3D[s3d: E2 + drift correction<br/>after S3]:::todo
+  RC --> S3[S3: E2 in the real 2D filter<br/>FAIL: L* PASS 6/6, honesty 1/3]:::done
+  S3 --> S3D[s3d: E2 + drift correction<br/>to run]:::todo
   WS --> WSC[WSC: fit through the<br/>estimator's response<br/>robust MET]:::done
   WSC --> E2C[E2 v2: response from the<br/>EKF's own gains]:::todo
   S3 --> S4[S4: wind-class + safety<br/>maps in 2D]:::todo

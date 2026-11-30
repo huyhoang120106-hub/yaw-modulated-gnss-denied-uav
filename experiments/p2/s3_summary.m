@@ -65,7 +65,7 @@ for ic = 1:numel(cells)
         if Mi(im) == ns
             continue;
         end
-        r = squeeze(nmed(N(k, im, :)))/1.386;
+        r = arrayfun(@(it) nmed(N(k, im, it)), 1:numel(taus))/1.386;   % per horizon (was pooled over the horizons: fixed 2026-11-30)
         fprintf('  %-9s  %.2f | %5.0f %5.0f | %5.2f %5.2f %5.2f\n', names{im}, nmean(EN(k, im)), nmed(L(k, im, 1)), ...
             nmed(L(k, im, 2)), r);
     end
