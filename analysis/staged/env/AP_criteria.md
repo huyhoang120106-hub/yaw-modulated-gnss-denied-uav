@@ -67,6 +67,10 @@ With D_pred the stop distance (the prediction, or the own-bound stop):
   - **decisive:** ≥ 2 with the CI lower bound > 1.5, at both W;
   - **clear:** ≥ 1.25 with the CI lower bound > 1, at both W.
 
+- **R-edge-pub** (added 2026-11-30 before any data, after the user's question "the competitors do not use AI"): the same labels against the best competitor **as published**, i.e. without AI (best of fixed and own bound, 10 choices). Reported with R-edge.
+  - It answers "our system against the competitors as they are".
+  - R-edge (competitors also given the same AI) stays the strict test: it shows whether the gain is our method's or only the AI's, the first question a reviewer will ask. The decision below uses R-edge.
+
 **Decision:**
 
 | condition | decision |

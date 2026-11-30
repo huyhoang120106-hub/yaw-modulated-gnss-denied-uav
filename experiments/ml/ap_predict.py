@@ -214,23 +214,32 @@ def report(seeds, cls, res, models, log=print):
         best = max(((f, m) for f in COMP for m in ['fixed', 'bound', f'ai_{PRIMARY}']),
                    key=lambda fm: res[(fm[0], W)]['acc'][fm[1]]['S'].mean())
         re_ = boot_ratio(ai, res[(best[0], W)]['acc'][best[1]]['S'])
+        bestp = max(((f, m) for f in COMP for m in ['fixed', 'bound']),
+                    key=lambda fm: res[(fm[0], W)]['acc'][fm[1]]['S'].mean())
+        rpub = boot_ratio(ai, res[(bestp[0], W)]['acc'][bestp[1]]['S'])
         rp = boot_ratio(A['perfect']['S'], ai)
         log(f'  -> E2 v2 + AI ({PRIMARY}): danger {100 * gai:.1f} %; / its best plain method ({base_m}) {rh[0]:.2f} '
             f'[{rh[1]:.2f}, {rh[2]:.2f}]; / best competitor ({NAMES[best[0]]}, {best[1]}) {re_[0]:.2f} '
             f'[{re_[1]:.2f}, {re_[2]:.2f}]; perfect / E2 v2 + AI {rp[0]:.2f} [{rp[1]:.2f}, {rp[2]:.2f}]')
+        log(f'     vs the competitors as published (no AI; best of fixed / own bound: {NAMES[bestp[0]]}, {bestp[1]}): '
+            f'{rpub[0]:.2f} [{rpub[1]:.2f}, {rpub[2]:.2f}]')
         for c in ['light', 'moderate', 'strong']:
             k = cls == c
             log(f'     [logged] {c}: E2 v2 + AI S {ai[k].mean():.1f} m (danger {100 * A[f"ai_{PRIMARY}"]["g"][k].mean():.1f} %); '
                 f'{base_m} {A[base_m]["S"][k].mean():.1f} m; best competitor {res[(best[0], W)]["acc"][best[1]]["S"][k].mean():.1f} m')
-        out[W] = {'danger': gai, 'help': rh, 'edge': re_, 'best': best, 'perfect': rp}
+        out[W] = {'danger': gai, 'help': rh, 'edge': re_, 'best': best, 'perfect': rp, 'edge_pub': rpub, 'best_pub': bestp}
     safe = all(out[W]['danger'] <= DANGER_MAX for W in WV)
     helps = all(out[W]['help'][0] >= 1.15 and out[W]['help'][1] > 1 for W in WV)
     decisive = all(out[W]['edge'][0] >= 2 and out[W]['edge'][1] > 1.5 for W in WV)
     clear = all(out[W]['edge'][0] >= 1.25 and out[W]['edge'][1] > 1 for W in WV)
+    dpub = all(out[W]['edge_pub'][0] >= 2 and out[W]['edge_pub'][1] > 1.5 for W in WV)
+    cpub = all(out[W]['edge_pub'][0] >= 1.25 and out[W]['edge_pub'][1] > 1 for W in WV)
     log(f'\nR-safe (danger of E2 v2 + AI <= {100 * DANGER_MAX:.0f} % at both W): {"PASS" if safe else "FAIL"}')
     log(f'R-help (/ its best plain method >= 1.15, CI lower > 1, both W): {"PASS" if helps else "FAIL"}')
     log(f'R-edge (/ best competitor): decisive (>= 2, CI lower > 1.5) {"yes" if decisive else "no"}; '
         f'clear (>= 1.25, CI lower > 1) {"yes" if clear else "no"}')
+    log(f'R-edge-pub (/ best competitor as published, no AI): decisive {"yes" if dpub else "no"}; '
+        f'clear {"yes" if cpub else "no"}')
     if not safe:
         dec = 'STOP: the predictor is not safe enough (hypotheses only)'
     elif helps and decisive:
@@ -242,7 +251,8 @@ def report(seeds, cls, res, models, log=print):
     else:
         dec = 'AI does not add over the own bound / fixed distance'
     log(f'AP decision (AP_criteria.md): {dec}')
-    return {'safe': safe, 'helps': helps, 'decisive': decisive, 'clear': clear, 'decision': dec, 'W': out}
+    return {'safe': safe, 'helps': helps, 'decisive': decisive, 'clear': clear, 'decisive_pub': dpub, 'clear_pub': cpub,
+            'decision': dec, 'W': out}
 
 
 def main(argv=None):
