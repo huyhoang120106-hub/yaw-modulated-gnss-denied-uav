@@ -1,4 +1,4 @@
-# PROJECT MAP: read this first (updated 2026-11-30, S3b PASS: E2 v2 is ours)
+# PROJECT MAP: read this first (updated 2026-11-30, S3b PASS; SD FAIL)
 
 A one-page map of the project. **Read this before anything else.** Then read only the files the current task needs.
 - Governing plan: `analysis/PLAN_v5.md`. Rules: `CLAUDE.md`. Closed decisions: `analysis/decisions.md` (long; search it, do not read it whole).
@@ -30,7 +30,7 @@ flowchart LR
   WS --> WSC[WSC: a smoothed estimate<br/>hides wind variance]:::done
   WSC --> S3B[S3b: E2 v2, law from the<br/>observed wind: PASS]:::done
   S3 --> S3B
-  S3 --> SD[SD: farther + safer,<br/>own-bound stop; no flights]:::todo
+  S3 --> SD[SD: farther + safer<br/>FAIL: R1 0/6, R2 4/6]:::done
   S3B --> SD
   SD --> S4[S4: wind-class + safety<br/>maps in 2D]:::todo
   S4 --> S5[S5: 3D port<br/>11-14 days]:::todo
@@ -46,10 +46,8 @@ flowchart LR
 \*WS holds conditionally on the stand-in estimate; S3 is the decisive check.
 
 **Next action:**
-1. The user runs one MATLAB block: `git pull`, `diags3b` (why ρ changed: error vs covariance), `summarysd` (farther + safer, ours = E2 v2). Output to `sd_out.txt`.
-2. One report: SD verdict (R1, R2), the cause of S3b's change with evidence, strong-wind overconfidence, options.
-3. `s3d` (e2d, logged only) when convenient.
-- **One option, not chosen (direction decided only after SD is analysed):** E2 learns the uncertainty of its own q (`decisions.md`, 2026-11-30).
+1. The user runs `sdsweep` (no flights): checks Ha (W 20 decided in the first ~10 s), Hb (first passage), Hc (coarse grid) of `SD.md`.
+2. One report with the checked causes; then the user chooses the direction.
 
 **Also pending:**
 - Re-check every Chen & Bai (CB) value in `config/params_default.m` against the paper's PDF. The user is to attach it; it has not arrived yet.
@@ -70,6 +68,8 @@ flowchart LR
 | E1h with q ×10 vs best competitor | above in 8/12 (+17–55 %), level 3, borderline 1 | `RC.md` |
 | S3: E2 / best competitor, L\* | 1.03–1.26 (6/6 ≥ 0.90); honesty G1 1/3 | `staged/env/S3.md` |
 | S3: E2's in-flight q | 0.079–0.097 m/s/√s (nominal 0.01) | `S3.md` |
+| **SD** (own-bound stop): E2 v2 danger | 6–30 % (VB 0–42 %); safe distance / best competitor 0.96–1.24; at equal danger 5 % ahead in 1/6 | `staged/env/SD.md` |
+| Autopilot defaults on our E0 filter | 30 s: danger 86–100 %; 5 s: 9–39 % for 17–35 m | `SD.md` |
 | **S3b: E2 v2** ρ(60) light / moderate / strong | 1.06 / 1.24 / 2.99; L\* / best competitor 1.10–1.47 (CI > 1 in 5/6); / E1h q ×10 level (0.94–1.06) | `staged/env/S3b.md` |
 | L\* ceiling over the best competitor (perfect knowledge at the loss, older design) | 1.28–1.83× | `decisions.md` (CE) |
 | 2D MATLAB speed | about 66 NM flights per hour (8 workers) | RC run |
