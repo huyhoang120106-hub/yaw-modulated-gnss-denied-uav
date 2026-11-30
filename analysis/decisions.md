@@ -526,3 +526,9 @@ The user: "bay xa hơn, và an toàn hơn, ít nguy hiểm hơn tiêu chí đây
 - The flight speed after the loss is a decision variable, not fixed at 5 m/s. Only the two criteria count: farther, safer.
 - Fairness: competitors get their best fixed speed in any comparison. Our claim must come from choosing the speed per flight from the learned wind law, and from the stop.
 - An Octave pilot (E2 v2, VB(s); 5 vs 10 m/s; 3 segments) is running to see whether the lever is real before any criteria.
+
+## 2026-11-30: comparison with autopilot timeouts dropped (user)
+
+- User: "mấy cái adruipilot kiểu này vớ vẩn theo cacshc a bỏ". The PX4 / ArduPilot fixed-timeout baselines
+  (`SD_criteria.md`) are not part of the contribution; option A (claim against the autopilots' practice) is dropped.
+- The goal stays a decisive win in farther + safer against the research competitors (IAE-R, VB and their (s) forms).
