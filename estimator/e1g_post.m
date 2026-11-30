@@ -89,6 +89,9 @@ if mod(k - ge/2 + 1, ge) == 0
                 E.e2_tl = tf;
                 E.e2_t(end + 1) = tf;
                 E.e2_W(:, end + 1) = E.un - rot2d(E.pf)*va;
+                if isfield(E, 'e2_Va')
+                    E.e2_Va(:, end + 1) = va;   % logging only (stage WL): the air velocity behind each sample
+                end
             end
         end
     end
@@ -104,6 +107,9 @@ if ing && (~isfield(g, 'gust_update') || g.gust_update) && t >= g.t0 + g.T_min &
         kw = E.e2_t >= t - g.e2_win;
         E.e2_t = E.e2_t(kw);
         E.e2_W = E.e2_W(:, kw);
+        if isfield(E, 'e2_Va') && size(E.e2_Va, 2) == numel(kw)
+            E.e2_Va = E.e2_Va(:, kw);
+        end
         law = e2_wind_law(E.e2_t, E.e2_W, g);
         if ~isempty(law)
             E.e2_law = law;
