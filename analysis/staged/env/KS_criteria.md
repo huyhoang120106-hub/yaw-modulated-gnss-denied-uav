@@ -69,3 +69,9 @@ One Octave flight of e2k1 (seed 92781), mechanics only:
 - the export writes `nees60`.
 
 The evaluator was dry-run on a planted file: e2cf rows copied as the three claims, with L\* scaled 1.0 / 0.9 / 0.8. It returned H-con true and TURN "plateau", as planted.
+
+## Pilot result (Octave, 2026-12-01; seed 92781; mechanics only)
+
+- e2k1 entered the final pass; whole-series fit, form M, three holdout RMSEs; `sig_rel` = [0.01 0.01] (the claim applied).
+- `ap_export` wrote 327 columns, header and row matching, with `nees60` last (8.23 on this flight).
+- Run time 867 s. No errors.
