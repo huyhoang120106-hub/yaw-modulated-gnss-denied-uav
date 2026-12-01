@@ -311,3 +311,28 @@ Until the journal texts are compared, "implemented as published" means "as in th
 **What the data can and cannot do for this project:**
 - **can:** test the drag form and the drag / wind separation on real flights with a known wind; train a DAIML-style aerodynamic representation as a learned drag prior;
 - **cannot:** test GNSS-denied dead reckoning end to end (motion capture always on, small volume, steady fan wind, another vehicle).
+
+## Neural-Fly supplementary materials (scirobotics.abm6597_sm.pdf, 17 pages, read in full 2026-12-01; supplied by the user)
+
+- **S2: the representation theorem.** Any analytic f(x, w) splits into a wind-invariant part φ(x) times wind-dependent linear coefficients a(w), to arbitrary precision (Chebyshev argument). φ is a DNN; a is adapted online.
+- **S3 and Table S3, DAIML:**
+  - φ net 11 → 50 → 60 → 50 → 4 (ReLU, spectral norm ≤ 2);
+  - a discriminator h, 4 → 128 → 6;
+  - α = 0.1 (the adversarial term avoids over-fitting, fig. S1);
+  - training on random-waypoint flights, validation on figure-8 flights.
+- **S4: the online adaptation of a is a discrete Kalman filter** on the coefficients (eqs. 15–19): damping λ, process Q, measurement R, plus a tracking-error term that needs the position (motion capture).
+- **S5:** exponential stability and robustness of the controller (control-specific).
+- **S6, gains:** R similar to the measurement noise of the residual force, Q about 0.1, λ about 0.01.
+- **S7:** the learned model reduces the adaptation lag, but shows **model mismatch at higher wind speeds (12.1 m/s) and in time-varying wind**: performance is limited by the representation error.
+- **S8:** position precision about 1 cm (OptiTrack + PX4 EKF).
+- **Table S1:**
+  - custom drone: 2.53 kg, thrust-to-weight 2.2, rotors tilted 12° / 10°, wide-X4 85 × 75 cm, **Pixhawk 4 running PX4** (our sensor suite);
+  - Intel Aero: 1.47 kg.
+- **Table S2:** no motor-speed feedback (PWM only); motion capture at 100 Hz.
+
+**For this project:**
+- **Architecture fit:** f = φ(·) a with a estimated by a Kalman filter maps directly onto our EKF: a would replace our drag-scale states, estimated with GNSS and held after the loss.
+- **What cannot be shown here:**
+  - In our 2D simulation the truth drag is parametric, so a φ learned on another vehicle cannot show a gain without either real GNSS-denied flights or a truth model independent of φ (otherwise an inverse crime).
+  - The data have no raw IMU, so GNSS-denied dead reckoning cannot be replayed on them faithfully.
+- **Mismatch above the training range** (S7) is a warning for our strong-wind class: SK8 airspeeds reach 17 m/s.
