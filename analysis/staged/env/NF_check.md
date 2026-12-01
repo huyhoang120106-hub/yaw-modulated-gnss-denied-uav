@@ -71,3 +71,34 @@ scored on the remaining ~90 s; body x, y force RMSE [N]:
 
 **Reading:** a learned force model is not expected to give a significant gain in this paper. Neural-Fly's data are
 worth asking for as real-flight evidence for C2 (drag structure, the bias / wind confounding), not as a model.
+
+## 6. Neural-Fly's own method (DAIML, the authors' code) vs our physics drag model (2026-12-01)
+
+User: "sao ko dùng đúng chuẩn phương pháp của neural-fly". Script `experiments/nf/nf_daiml_vs_physics.py`: the
+authors' `mlmodel.py` / `utils.py` imported from the clone, their notebook's hyperparameters (dim_a 3, α 0.01, lr 5e-4,
+SN 2, γ 10, K 32, batch 256, crossentropy adversary, the epoch-200 model), trained on their 6 training conditions;
+tested on their held-out figure-8 flights (baseline controller) with their protocol: adapt `a` by least squares on
+samples 0:1000 (20 s), predict 1000:2000. Added the gusty flight 70p20sint (not in their test regex). Our physics model
+fitted on the same 20 s. 5 training seeds. Body x, y force RMSE [N]:
+
+| test flight | constant | physics (ours) | Neural-Fly DAIML, median [min, max] over 5 seeds | NF / physics |
+|---|---|---|---|---|
+| no wind | 0.539 | 0.425 | **0.388** [0.378, 0.406] | 0.91 |
+| 35 % fan | 0.756 | **0.585** | 0.596 [0.589, 0.613] | 1.02 |
+| 70 % fan | 0.961 | **0.710** | 0.713 [0.690, 0.727] | 1.01 |
+| 100 % fan | 1.211 | **0.793** | 0.980 [0.922, 1.010] | 1.24 |
+| 70 % ± 20 % sinusoid (gusty) | 1.644 | **0.983** | 1.610 [1.512, 1.652] | 1.64 |
+| median | | 0.710 | 0.713 | |
+
+- With the authors' own method the learned model **ties** our physics model at no / light / moderate wind (NF better by
+  9 % with no wind, within 2 % at 35 and 70 %), and is **worse in strong wind (1.24×) and in gusty wind (1.64×, barely
+  better than a constant)**. No seed reverses this (the min over seeds is above physics at 100 % and gusty).
+- Check 5's simplified model understated Neural-Fly at low wind (there physics won everywhere); the conclusion where
+  it matters for this paper (strong and gusty wind) is the same.
+- Limits: force prediction, not navigation; batch adaptation on 20 s (their offline validation protocol); in flight
+  Neural-Fly adapts `a` online with a Kalman filter, which could follow the gusts better, but our EKF also tracks the
+  wind online, so that comparison belongs inside the filter, not here; one vehicle; fan wind.
+
+**Reading:** Neural-Fly would not give a significant gain where our paper is hard (strong, gusty wind); at light wind
+the most it buys is about 10 % on the force, where the drift is already small. Asking permission is still worth it,
+for the data as real-flight evidence (checks 1–4), not for the model.
