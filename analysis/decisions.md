@@ -564,3 +564,17 @@ The user: "bay xa hơn, và an toàn hơn, ít nguy hiểm hơn tiêu chí đây
 - Why (DC.md): with the heading held, the accelerometer bias and the wind are confounded and the calibration has to
   borrow the filter's own wind (circular); the calibrated drag is about 0.5x the truth at 5 m/s. O-drag shows
   1.44-1.58x in strong wind at W 100-200 if the drag is right.
+
+## 2026-12-01: the paper's direction is long range ("bay xa") (user)
+
+- User: "thế là ổn mà, chốt hướng bay xa luôn đi". The headline is how far each filter goes after the GNSS loss
+  before it leaves a wide corridor, and how safely it stops: the advisor's question ("trụ được bao lâu") on long
+  straight flights.
+- **Primary (fixed now, for S7 / S8):** W = 100 and 200 m. L\*, the fair-stop safe distance (LH's cal / fixed, danger
+  <= 5 %) and the own-bound stop (as shipped), each against EVERY competitor (smallest ratio, paired, CI).
+  **Secondary, always reported, never dropped:** W = 20 and 50 m. On dev E2 v2 loses there with the fair stop
+  (0.83 / 0.86); the paper states it.
+- Chosen after the dev results (LH, YD) were seen; the test seeds and test segments have not been touched, so the
+  primary is pre-registered for S8 from here.
+- Open before the freeze: KS (the claimed drag uncertainty, KS_criteria.md) and the fairness run (every competitor on
+  the YC mission: E2 v2 alone gains 1.10-1.24 from the mission, e2oy in YD, so the competitors may too).
