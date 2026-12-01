@@ -508,6 +508,8 @@ if ~(isfield(opt, 'fig8_heading') && opt.fig8_heading)
     qb.traj.yaw_amp = 0;            % heading held (WP-S, WP-N); opt.fig8_heading keeps the
 end                                 % Phase 2 / WP-R figure-eight heading manoeuvre
 C.qb0 = qb;                         % the figure-eight as designed (stages M8 / NM fly it after the return)
+C.f8yaw = [q.traj.yaw_amp, q.traj.yaw_cycles];   % stage YC: the designed figure-eight heading manoeuvre (amplitude [rad],
+                                    % cycles per loop; params_default q.traj), flown after the return when asked
 if isfield(opt, 'no_fig8') && opt.no_fig8
     qb.traj.amp = 0;                % stage NM: no figure-eight before the loss (normal mission: hover, then the
 end                                 % straight leg); the advisor's principle (NM_criteria.md)
@@ -746,7 +748,7 @@ S.n_skip = 0;
 if C.mis.on
     S.mis = struct('s_e', Inf, 't_sw', Inf, 'seg', zeros(0, 5), 'sweep', [], 'stop', '', 'W', NaN, ...
         'k_entry', NaN, 'k_hor', Inf, 'turn_d', Inf, 'turned', false, 'out_seen', false, 'result', '', ...
-        'L', NaN, 't_viol', NaN, 'L_lin', NaN, 'turn_t', Inf, 'turn_yaw', false, 'yaw_turn', [], 'f8', [], 'rh_hold', [], 'rh_last', Inf);   % turn_t: stage RT,
+        'L', NaN, 't_viol', NaN, 'L_lin', NaN, 'turn_t', Inf, 'turn_yaw', false, 'yaw_turn', [], 'f8', [], 'f8_yaw', [], 'rh_hold', [], 'rh_last', Inf);   % turn_t: stage RT,
                                     % turn at this time [s]; turn_yaw / yaw_turn: stage YR, the turn also yaws the nose by 180 deg;
                                     % f8 / rh_hold: stage M8, figure-eight re-learning [t8, T8, s_c, A, n] and the window
                                     % [t_a, t_b] in which no rehearsal starts; rh_last: stage NM, no rehearsal starts after it
@@ -1971,13 +1973,17 @@ switch leg
         tr = C.qb0.traj;
         T8 = tr.t_stop - tr.t_start;
         B.mis.f8 = [t8, T8, s_f, tr.amp, Inf];
+        if isfield(M, 'nm_f8_yaw') && M.nm_f8_yaw
+            B.mis.f8_yaw = C.f8yaw;     % stage YC (YC_criteria.md, the user 2026-12-01): heading changes in the calibration
+        end                             % figure-eight only (GNSS available), never in normal flight
+        cal_all = isfield(M, 'nm_cal_all') && M.nm_cal_all;   % stage YC: calibrate on ALL loops, not the last one
         wl = zeros(2, 0);
         nl = 0;
         while true
             nl = nl + 1;
             t_l = t8 + (nl - 1)*T8;     % this loop's start: the calibration window opens here (it is the last loop
             for ib = 1:numel(B.bank)    % unless the settling rule asks for another; then it reopens on that one)
-                if ~isempty(B.bank(ib).e1)
+                if ~isempty(B.bank(ib).e1) && ~(cal_all && nl > 1)
                     B.bank(ib).e1.g.cal_post = [t_l, Inf];
                     B.bank(ib).e1.Uc = zeros(2, 0);
                     B.bank(ib).e1.Wc = zeros(2, 0);
@@ -2322,6 +2328,13 @@ if isfield(M, 'f8') && ~isempty(M.f8) && t >= M.f8(1) && t < M.f8(1) + M.f8(2)*M
     ref(5:6) = A*([sin(phi); -2*sin(2*phi)]*dphi^2 + [-cos(phi); cos(2*phi)]*ddphi);
     ref(7) = C.psi0;
     ref(8) = 0;
+    if isfield(M, 'f8_yaw') && ~isempty(M.f8_yaw)
+        % stage YC: heading psi0 + a sin(2 pi n u) over each loop (rest to rest in rate at the loop ends)
+        ay = M.f8_yaw(1);
+        ny = M.f8_yaw(2);
+        ref(7) = wrap_pi(C.psi0 + ay*sin(2*pi*ny*u));
+        ref(8) = ay*2*pi*ny/T8*cos(2*pi*ny*u);
+    end
 end
 end
 

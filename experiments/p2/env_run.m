@@ -137,6 +137,12 @@ for j = part:nparts:size(J, 1)
             M.nm_loops = c.relearn.loops;       % calibration window tail after the speed-up
             M.nm_cal_tail = c.relearn.cal_tail;
         end
+        if isfield(c.relearn, 'f8_yaw') && c.relearn.f8_yaw
+            M.nm_f8_yaw = true;                 % stage YC: heading changes in the calibration figure-eight
+        end
+        if isfield(c.relearn, 'cal_all') && c.relearn.cal_all
+            M.nm_cal_all = true;                % stage YC: calibrate on all figure-eight loops
+        end
         if isfield(c.relearn, 'until_regain')
             M.ret_until_regain = c.relearn.until_regain;   % stage NM: back on until GNSS returns (at most ret_max s),
             M.ret_max = c.relearn.ret_max;                 % re-anchored ret_settle s after the regain
