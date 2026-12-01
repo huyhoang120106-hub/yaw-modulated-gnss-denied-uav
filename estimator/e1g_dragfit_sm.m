@@ -24,9 +24,10 @@ end
 if nargin < 7 || any(~isfinite(w0))
     w0 = [0; 0];
 end
-if nargin < 8 || ~isfinite(sa) || sa <= 0
+if nargin < 8 || any(~isfinite(sa(:))) || any(sa(:) <= 0)
     return;
 end
+sa = sa(:).*ones(2, 1);             % per body axis (a scalar applies to both)
 tt = linspace(0, Tspan, n);
 blk = min(floor(tt/g.sm_blk) + 1, floor(tt(end)/g.sm_blk) + 1);
 K = max(blk);
@@ -92,7 +93,7 @@ switch form
 end
 th = [log(c0(:)); 0; 0; repmat(w0(:), K, 1)];
 th = lmfit(th, U, PSI, A, blk, K, form, sw, use, g, sa);
-r = res(th, U, PSI, A, blk, K, form, sw, use, 1);
+r = res(th, U, PSI, A, blk, K, form, sw, use, [1; 1]);
 e = r(1:2*numel(blk));
 s = sqrt(sum(e.^2)/max(2*sum(use), 1));
 if any(~isfinite(th))
@@ -101,7 +102,7 @@ end
 end
 
 function r = rmsout(th, U, PSI, A, blk, K, form, sel)
-e = res(th, U, PSI, A, blk, K, form, 1, sel);
+e = res(th, U, PSI, A, blk, K, form, 1, sel, [1; 1]);
 n = numel(blk);
 e = reshape(e(1:2*n), 2, n);
 r = sqrt(mean(mean(e(:, sel).^2)));
@@ -128,9 +129,10 @@ switch form
         pr = -(cc(:, 1).*v + cc(:, 2).*(s.*v));
 end
 if nargin < 10
-    sa = 1;
+    sa = [1; 1];
 end
-e = (A - pr - b)/sa;
+sa = sa(:).*ones(2, 1);
+e = (A - pr - b)./sa;
 e(:, ~use) = 0;
 dw = diff(w, 1, 2)/sw;
 r = [e(:); dw(:)];
@@ -151,19 +153,19 @@ for j = 1:n
         switch form
             case 'L'
                 dpdv = -cc(i, 1)*[i == 1, i == 2];
-                J(rows(i), i) = cc(i, 1)*vj(i)/sa;   % d e / d log c = -d pred / d log c = c v_i
+                J(rows(i), i) = cc(i, 1)*vj(i)/sa(i);   % d e / d log c = -d pred / d log c = c v_i
             case 'Q'
                 dpdv = -cc(i, 1)*(sj*[i == 1, i == 2] + vj(i)*vj.'/sj);
-                J(rows(i), i) = cc(i, 1)*sj*vj(i)/sa;
+                J(rows(i), i) = cc(i, 1)*sj*vj(i)/sa(i);
             otherwise
                 dpdv = -cc(i, 1)*[i == 1, i == 2] - cc(i, 2)*(sj*[i == 1, i == 2] + vj(i)*vj.'/sj);
-                J(rows(i), i) = cc(i, 1)*vj(i)/sa;
-                J(rows(i), 2 + i) = cc(i, 2)*sj*vj(i)/sa;
+                J(rows(i), i) = cc(i, 1)*vj(i)/sa(i);
+                J(rows(i), 2 + i) = cc(i, 2)*sj*vj(i)/sa(i);
         end
-        J(rows(i), nc + i) = -1/sa;   % d e / d b_i
+        J(rows(i), nc + i) = -1/sa(i);   % d e / d b_i
         Rt = [cp(j), sp(j); -sp(j), cp(j)];   % v = Rt (u - w)
         kw = nc + 2 + 2*blk(j) - 1;
-        J(rows(i), kw:kw + 1) = dpdv*Rt/sa;   % d e / d w = -d pred/d v * d v/d w = -dpdv * (-Rt)
+        J(rows(i), kw:kw + 1) = dpdv*Rt/sa(i);   % d e / d w = -d pred/d v * d v/d w = -dpdv * (-Rt)
     end
 end
 m = numel(e);
