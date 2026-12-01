@@ -26,3 +26,23 @@
 Let the calibration also choose PX4's **mixed** form, linear + quadratic (EKF2_MCOEF + EKF2_BCOEF; already in `e1g_dragfit` as form 'M'), by the same holdout rule.
 
 **Fairness:** the competitors use the same E1g calibration (G3b). If the mixed form helps, it helps them too. DM reports ours with it, and the competitors with and without it.
+
+## Why no fitting method can fix it on the current calibration flight (2026-12-01; `dc_excitation_diag.m`, 8 Octave pilot flights)
+
+**Verified on the stored calibration data:**
+
+1. **The heading does not change at all** during the calibration window (range 0°): the figure-eight is flown with the heading held (NM).
+2. **The true airspeed covers a narrow, one-sided band around the wind**, never near zero on the loaded axis:
+
+   | wind | airspeed, 5–95 % | body y range (strong wind) |
+   |---|---|---|
+   | light / moderate | 4.4–9.4 m/s | |
+   | strong | 8.4–17.4 m/s | −17.2 to −8.5 m/s |
+
+3. **The filter's mean wind at the calibration is 0.2–2.9 m/s off the truth** (2–3 m/s in strong wind).
+
+**Reading (structural):**
+- **Bias and wind are confounded.** With the heading fixed, a constant wind w and an accelerometer bias b enter the model the same way (for the linear form, c R'w and b cannot be told apart). The calibration has to borrow the filter's wind to separate them, and that is the circular step.
+- **The drag shape outside the flown band is extrapolated**, so L, Q and M fit the band equally well (planted test: equal holdout RMSE).
+
+**Consequence:** no estimator can recover the drag shape from this flight. The fix needs **more information in the calibration flight**: heading changes (they separate bias from wind and turn both body axes into the wind) and a wider airspeed range. This is a mission-design decision for the user.
