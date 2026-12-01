@@ -100,3 +100,20 @@ The fitted offsets reach 4–11 m/s.
 - add a weak prior on the mean wind from the filter's own uncertainty.
 
 **Stopping rule (fixed now):** if the planted test cannot recover the drag within 15 % at 5 and 8 m/s on at least 8 of 10 planted seeds, the drag fix is dropped and reported as an identifiability limit.
+
+## Planted test with heading changes in the figure-eight (2026-12-01; `experiments/p2/yc_planted_test.m`)
+
+10 planted seeds, 3 loops; seeds within 15 % on both axes (median worst-axis error):
+
+| | heading held | heading changes (90°, 2 cycles per loop) |
+|---|---|---|
+| free constant wind, 5 m/s | 1 / 10 (0.34) | 5 / 10 (0.14) |
+| free constant wind, 8 m/s | 2 / 10 (0.29) | 6 / 10 (0.08) |
+| whole series, 5 m/s | 0 / 10 (0.54) | 5 / 10 (0.17) |
+| whole series, 8 m/s | 1 / 10 (0.45) | 6 / 10 (0.12) |
+
+**Heading changes halve the error or better, but 5–6 of 10 is below the stopping rule's 8 of 10.**
+
+**One last variant, declared before it is run:** a wider figure-eight (half width 20 m instead of 10, same 45 s loop: about twice the ground speed, so a wider airspeed band) with the same heading changes.
+- If that also gives fewer than 8 of 10 at 5 and 8 m/s, the drag fix is dropped by the rule and reported as an identifiability limit of the calibration flight.
+- No further variant is tried.
