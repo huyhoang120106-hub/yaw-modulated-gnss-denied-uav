@@ -593,3 +593,15 @@ The user: "bay xa hơn, và an toàn hơn, ít nguy hiểm hơn tiêu chí đây
 - First AI candidate (after KS, which produces its training data): a learned per-flight setting of the claimed drag
   uncertainty, from what the drone knows after its calibration. Second: a learned prior for the wind law (sigma, T,
   q) from many measured wind days. Each gets its criteria before any run.
+
+## 2026-12-01: what is ours is not given to the competitors (user)
+
+- User: "cái gì là của mình thì đừng cho thuật toán đối thủ tại nó có đâu mà mình có". The headline compares OUR
+  SYSTEM (YC calibration mission + whole-series calibration + E2 + the drag-uncertainty claim) with the competitors
+  AS PUBLISHED (their own calibration as their sources / PX4 describe it). The fairness run planned in the long-range
+  entry above (every competitor on the YC mission) is dropped from the critical path.
+- Kept for review: the share of each of our parts is shown by ablation ON OUR SIDE, which needs no competitor run:
+  E2 v2 (old mission, old calibration) -> e2oy (new mission, old calibration) -> e2c (new calibration, own claim) ->
+  e2cf / KS (claimed uncertainty). The paper never states "the filter alone is X % better" without that ablation.
+- Optional, supplementary only (not run unless the user asks or a reviewer does): one competitor (VB(s)) with our
+  calibration, to show that C2's calibration fix helps other filters too.
