@@ -1192,6 +1192,14 @@ for k = S.k + 1:k_end
                         S.bank(ib).P(ix, ix) = gE.kd_sig0^2*eye(numel(ix));
                         S.bank(ib).e1.oc.keep(ix) = 1;
                     end
+                    if isfield(gE, 'dbg_bias_truth') && gE.dbg_bias_truth
+                        % diagnosis only (KS anomaly, ORACLE, never in a judged run): the accelerometer bias state
+                        % set to the truth's effective bias at the calibration, tight, uncorrelated
+                        S.bank(ib).x(8:9) = ie.ba0(1:2) + ie.ca(1:2)*dT + S.bam + ie.Sa(1:2, 3)*f_body(3);
+                        S.bank(ib).P(8:9, :) = 0;
+                        S.bank(ib).P(:, 8:9) = 0;
+                        S.bank(ib).P(8:9, 8:9) = 1e-4*eye(2);
+                    end
                 end
                 if isfield(S.bank(ib).e1.g, 'oracle') && S.bank(ib).e1.g.oracle.drag
                     % stage OH, ORACLE (headroom measurement only): the truth drag law per unit mass, at the
