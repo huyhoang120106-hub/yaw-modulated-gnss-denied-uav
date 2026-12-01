@@ -35,7 +35,8 @@ if docal && t >= cw(2) && ~(isfield(E, 'cal_pd') && E.cal_pd)
     E.cal = [];
     if isfield(g, 'cal_method') && strcmp(g.cal_method, 'sm') && isfield(E, 'e2_law') && ~isempty(E.e2_law)
         % stage DS (DS_criteria.md): over the whole series, the wind a time-varying unknown held by E2's own law
-        E.cal = e1g_dragfit_sm(E.Uc, E.Pc, E.Ac, g, E.e2_law, t - cw(1), mean(E.Wc, 2));
+        E.cal = e1g_dragfit_sm(E.Uc, E.Pc, E.Ac, g, E.e2_law, t - cw(1), mean(E.Wc, 2), ...
+            sqrt(max(E.dn, g.s_nom2)/ge));   % its own block-mean white scatter (as E1G_DRAGFIT_FEM's)
     end
     if isempty(E.cal) || ~E.cal.ok
         E.cal = e1g_dragfit(E.Uc, E.Pc, E.Ac, g, wfix(E, g));   % stage NM: the calibration after the return

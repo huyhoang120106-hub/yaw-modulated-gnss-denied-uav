@@ -685,7 +685,7 @@ if isfield(opt, 'env') && ~isempty(opt.env)
                                     % phase) flies the vehicle; the main filter E0 is passive
                 assert(any([C.bank.mix]), 'wpn_simulate:env', 'main khgm: khgm and its khg* components in the bank');
                 C.main_mix = true;
-            case {'e1g', 'e1h', 'e1hg', 'e1hn', 'e1hr', 'e1hd', 'e1hdc', 'e1he', 'e1hdo_d', 'e1hdo_dwb', 'e1hdo_dg', 'e1i', 'e1j', 'e1k', 'e1ho_d', 'e1ho_w', 'e1ho_n', 'e1ho_a', 'e1ho_dw', 'e1ho_dwb', 'e1hqw3', 'e1hqw10', 'e1hqv3', 'e1hqv10', 'e1hqwv3', 'e2', 'e2d', 'e2o', 'e2oi', 'e2of', 'e2od', 'e2ow', 'e2s', 'e2r', 'e2m', 'e0c', 'kdc', 'e0p', 'kdv', 'linc', 'crc', 'iaer', 'iaert', 'iaeq', 'iaeqt', 'vb', 'vbt'}
+            case {'e1g', 'e1h', 'e1hg', 'e1hn', 'e1hr', 'e1hd', 'e1hdc', 'e1he', 'e1hdo_d', 'e1hdo_dwb', 'e1hdo_dg', 'e1i', 'e1j', 'e1k', 'e1ho_d', 'e1ho_w', 'e1ho_n', 'e1ho_a', 'e1ho_dw', 'e1ho_dwb', 'e1hqw3', 'e1hqw10', 'e1hqv3', 'e1hqv10', 'e1hqwv3', 'e2', 'e2d', 'e2o', 'e2oi', 'e2of', 'e2od', 'e2ow', 'e2s', 'e2r', 'e2m', 'e2c', 'e0c', 'kdc', 'e0p', 'kdv', 'linc', 'crc', 'iaer', 'iaert', 'iaeq', 'iaeqt', 'vb', 'vbt'}
                                     % stage G3 / G3b / G3c / G3d / G3e: that bank member (flown from take-off) flies the
                                     % vehicle; the main filter E0 is passive
                 C.main_bank = find(strcmp({C.bank.name}, opt.env.main), 1);
@@ -1973,6 +1973,9 @@ switch leg
         tr = C.qb0.traj;
         T8 = tr.t_stop - tr.t_start;
         B.mis.f8 = [t8, T8, s_f, tr.amp, Inf];
+        if isfield(M, 'nm_f8_amp') && ~isempty(M.nm_f8_amp)
+            B.mis.f8(4) = M.nm_f8_amp;  % stage YC: the calibration figure-eight's half width [m] (wider: a wider airspeed band)
+        end
         if isfield(M, 'nm_f8_yaw') && M.nm_f8_yaw
             B.mis.f8_yaw = C.f8yaw;     % stage YC (YC_criteria.md, the user 2026-12-01): heading changes in the calibration
         end                             % figure-eight only (GNSS available), never in normal flight
@@ -2676,7 +2679,7 @@ switch name
         post = 'mix';               % GNSS-phase likelihood, frozen at detection (ENV_MIX)
     case 'kdgm'                     % ENV1c (ours, A): mixture of the gust-model components, weights
         post = 'mix';               % from the GNSS-phase likelihood, frozen at detection (ENV_MIX)
-    case {'e1g', 'e1h', 'e1hg', 'e1hn', 'e1hr', 'e1hd', 'e1hdc', 'e1he', 'e1hdo_d', 'e1hdo_dwb', 'e1hdo_dg', 'e1i', 'e1j', 'e1k', 'e1ho_d', 'e1ho_w', 'e1ho_n', 'e1ho_a', 'e1ho_dw', 'e1ho_dwb', 'e1hqw3', 'e1hqw10', 'e1hqv3', 'e1hqv10', 'e1hqwv3', 'e2', 'e2d', 'e2o', 'e2oi', 'e2of', 'e2od', 'e2ow', 'e2s', 'e2r', 'e2m'}   % stage E1a (E1_gates.md, ours): E0-std (drag scale from calibration, held as
+    case {'e1g', 'e1h', 'e1hg', 'e1hn', 'e1hr', 'e1hd', 'e1hdc', 'e1he', 'e1hdo_d', 'e1hdo_dwb', 'e1hdo_dg', 'e1i', 'e1j', 'e1k', 'e1ho_d', 'e1ho_w', 'e1ho_n', 'e1ho_a', 'e1ho_dw', 'e1ho_dwb', 'e1hqw3', 'e1hqw10', 'e1hqv3', 'e1hqv10', 'e1hqwv3', 'e2', 'e2d', 'e2o', 'e2oi', 'e2of', 'e2od', 'e2ow', 'e2s', 'e2r', 'e2m', 'e2c'}   % stage E1a (E1_gates.md, ours): E0-std (drag scale from calibration, held as
                                     % a consider state, as PX4 EKF2_BCOEF; user 2026-11-13) + gust intensity
                                     % measured online with the GNSS velocity and its own air velocity (block 2,
                                     % E1G_POST) + its own accelerometer white-noise estimate in the measurement
@@ -2747,6 +2750,14 @@ switch name
             % velocity minus the drag-model air velocity per fix, E2_AIR_VELOCITY) instead of its own smoothed estimate
             ob.e1.e2 = true;
             ob.e1.e2_obs = true;
+        end
+        if strcmp(name, 'e2c')
+            % stage YC (analysis/staged/env/YC_criteria.md): E2 v2 whose drag calibration is fitted over the whole series
+            % with a time-varying wind held by its own law (E1G_DRAGFIT_SM), on the YC calibration figure-eight (wider,
+            % heading changes, all loops: set by the condition, s3_cells('e2c'))
+            ob.e1.e2 = true;
+            ob.e1.e2_obs = true;
+            ob.e1.cal_method = 'sm';
         end
         if strcmp(name, 'e2m')
             % stage DM (analysis/staged/env/DM_criteria.md): E2 v2 whose drag calibration may also choose PX4's MIXED form

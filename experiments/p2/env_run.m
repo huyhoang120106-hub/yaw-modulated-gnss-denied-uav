@@ -140,6 +140,9 @@ for j = part:nparts:size(J, 1)
         if isfield(c.relearn, 'f8_yaw') && c.relearn.f8_yaw
             M.nm_f8_yaw = true;                 % stage YC: heading changes in the calibration figure-eight
         end
+        if isfield(c.relearn, 'f8_amp') && ~isempty(c.relearn.f8_amp)
+            M.nm_f8_amp = c.relearn.f8_amp;     % stage YC: the calibration figure-eight's half width [m]
+        end
         if isfield(c.relearn, 'cal_all') && c.relearn.cal_all
             M.nm_cal_all = true;                % stage YC: calibrate on all figure-eight loops
         end
