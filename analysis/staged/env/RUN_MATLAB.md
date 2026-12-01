@@ -783,8 +783,9 @@ Send me what it prints and the two files `results/env/dc_drag_e2c.csv` and `resu
 ```
 system('git pull');
 addpath('checks'); add_project_paths; addpath('experiments/p2');
-pctRunOnAll warning('off', 'MATLAB:nearlySingularMatrix')
-delete(gcp('nocreate')); parpool('Processes', 8); pctRunOnAll warning('off', 'MATLAB:nearlySingularMatrix'); env_matlab_run('yd')
+delete(gcp('nocreate')); parpool('Processes', 8);
+pctRunOnAll warning('off', 'MATLAB:nearlySingularMatrix');   % hides the solver's harmless warnings (YC)
+env_matlab_run('yd')
 ```
 Then `env_matlab_run('summaryyd')` and send me `results/env/lh_features.csv`.
 
