@@ -22,6 +22,8 @@ fl = {fv, 'e2o', 'e0p', 'iaer', 'iaert', 'vb', 'vbt'};
 names = {'E2 v3', 'E2 v2', 'E0 (PX4)', 'IAE-R', 'IAE-R(s)', 'VB', 'VB(s)'};
 if strcmp(fv, 'e2r')
     names{1} = 'E2 v4';
+elseif strcmp(fv, 'e2m')
+    names{1} = 'E2 DM';
 end
 cmp = 3:7;
 ivb = 7;
