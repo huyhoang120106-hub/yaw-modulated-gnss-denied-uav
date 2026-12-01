@@ -35,6 +35,8 @@ e.e2_qfloor = 1e-3;                 % [m/s/sqrt(s)] NUMERIC: floor of the mean-w
 e.cal_method = 'batch';             % CHECK: stage O4, E1i (bank member 'e1i' sets 'fem'): drag calibration E1G_DRAGFIT_FEM
 e.cal_sig_floor = false;              % CHECK: stage YD diagnosis (e2cf sets it): the calibrated drag's uncertainty at the floor
 e.dbg_bias_truth = false;            % CHECK: diagnosis only (KS anomaly, ORACLE): the bias state set to the truth at the calibration
+e.dbg_kdpath = '';                    % CHECK: diagnosis only (KS anomaly): cut the drag-scale path in the dynamics ('nodyn') or
+                                      % in the accelerometer measurement ('nomeas'); '' in every judged run
 e.dbg_log = false;                    % CHECK: diagnosis only (KS anomaly): log the flying member's states, covariance and
                                       % truth after the first loss (WPN_SIMULATE, S.env.dbg); off in every judged run
 e.cal_sig_set = NaN;                  % RANGE: stage KS sweep (KS_criteria.md): if finite, the calibrated drag's relative

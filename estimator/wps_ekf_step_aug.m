@@ -67,6 +67,13 @@ Phi(3:4, 3:4) = o.I2 + M*dt;
 Phi(3:4, 7) = (R*([-fd(2); fd(1)] - A*[-vr(2); vr(1)])/m)*dt;
 Phi(3:4, 13:16) = [-M, -M]*dt;
 Phi(3:4, 22:23) = (R*(-(dm.D1 + nv*dm.D2).*[vr(1), vr(2)])/m)*dt;
+kdp = '';                           % diagnosis only (KS anomaly): which drag-scale path is cut ('nodyn' / 'nomeas')
+if isfield(o, 'e1') && isfield(o.e1, 'dbg_kdpath')
+    kdp = o.e1.dbg_kdpath;
+end
+if strcmp(kdp, 'nodyn')
+    Phi(3:4, 22:23) = 0;
+end
 Phi(5:6, 7) = (-R*wxy)*dt;
 Phi(5:6, 10:12) = [-RS, RS*c2]*dt;
 Phi(5:6, 20:21) = (-RS*r)*dt;
@@ -106,6 +113,9 @@ H = o.Ham0;
 H(1:2, [3 4 7 13 14 15 16 22 23]) = [G, -A*[-vr(2); vr(1)]/m, -G, -G, -(dm.D1 + nv*dm.D2).*[vr(1), vr(2)]/m];
 fm = fd/m;
 H(1:2, o.ix_sa) = [fm(1), fm(2), 0, 0; 0, 0, fm(1), fm(2)];
+if strcmp(kdp, 'nomeas')
+    H(1:2, 22:23) = 0;
+end
 if o.mag3
     hm = mag3_body(x(5:6), x(7), o.Bn);
     e = o.h_eps;
