@@ -763,3 +763,17 @@ env_matlab_run('summaryv3')
 ```
 It ends with `V3 PASS` or `V3 FAIL`.
 
+## 45. Stage YC phase 1: E2 with the drag fixed by the YC calibration figure-eight (`YC_criteria.md`)
+
+**Needs S3's and S3b's files.** 150 flights, about 4–5 h (the calibration takes longer). In MATLAB, no other run going:
+```
+system('git pull');
+addpath('checks'); add_project_paths; addpath('experiments/p2');
+delete(gcp('nocreate')); parpool('Processes', 8); env_matlab_run('yc')
+```
+It can be stopped and restarted with the same command. Then:
+```
+env_matlab_run('summaryyc')
+```
+Send me what it prints and the two files `results/env/dc_drag_e2c.csv` and `results/env/lh_features.csv`.
+
