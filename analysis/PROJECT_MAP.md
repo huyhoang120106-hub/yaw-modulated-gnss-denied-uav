@@ -47,6 +47,8 @@ flowchart LR
 
 **Direction (user, 2026-12-01): long range.** Primary W 100 / 200 m vs every competitor; W 20 / 50 secondary, reported (`decisions.md`).
 
+**KS (2026-12-02): H-con CONFIRMED** (`staged/env/KS.md`). Claim 1 %: fair 1.53 / 1.82× every competitor at W 100 / 200, own bound 1.85 / 2.17×, own danger 8.7–10.4 % vs 36–86 %; TURN still rising at 1 % -> KS2 below 1 % + O-drag diagnostic of an anomaly (rho rises with the claim). Per-flight AI choice ceiling only +6 %.
+
 **Next action (2026-12-01):** YD verdict SIG (`staged/env/YD.md`). The drag scale's *claimed* uncertainty, not its real error, limits strong wind: with a 2 % claim (e2cf) E2 YC equals the truth-drag oracle and beats every competitor at W 100 / 200 (fair 1.16 / 1.43, own bound 1.78 / 2.03, danger 13.9 % vs 36–86 %). The 2 % is unsourced and chosen after the fact: next, a pre-registered sweep of the consider variance (H-con), value chosen on calibration seeds. Neural-Fly: DAIML ties our physics drag at light wind and loses in strong / gusty wind (`NF_check.md` §6).
 
 **Earlier next actions:**
