@@ -283,3 +283,31 @@ Until the journal texts are compared, "implemented as published" means "as in th
 - Bayesian noise estimation is not new (VB-AKF).
 - Learning the process noise with a network is not new (Or & Klein).
 - No work found that learns a prior for the **wind law (σ, T, q) from measured-wind databases** and fuses it with the law **identified in flight**, for GNSS-denied dead-reckoning and its safety bound.
+
+## Neural-Fly data (aerorobotics/neural-fly, commit 0ed5024, cloned 2026-12-01; README read)
+
+**What it is:**
+- Real flights of a custom PX4 quadrotor (and an Intel Aero) in the Caltech Real Weather Wind Tunnel.
+- Steady fan winds: 0, 1.3, 2.5, 3.7, 4.9, 6.1 m/s for training (plus 4.2, 8.5, 8.5 + 2.4 sin t, 12.1 m/s in the experiments).
+- About 2 min per condition at 50 Hz (6 training files of about 6000 samples each).
+- Fields:
+  - position and velocity from motion capture;
+  - attitude;
+  - thrust setpoint and PWM;
+  - the aerodynamic residual force `fa`, computed from the numerically differentiated velocity. There is no raw accelerometer.
+
+**Licence (README, verbatim):** "The data and code here are for personal and educational use only and provided without warranty; written permission from the authors is required for further use." **Any use in a publication needs the authors' written permission** (corresponding author: Soon-Jo Chung, Caltech).
+
+**First check (no wind, custom drone, 120 s, horizontal speed ≤ 2.7 m/s, body frame, alternating 10 s holdout):**
+
+| axis | form L (holdout RMSE) | form Q | form mixed |
+|---|---|---|---|
+| x | **0.522 N** | 0.558 N | 0.521 N |
+| y | **0.425 N** | 0.437 N | 0.425 N |
+
+- The linear (rotor) drag fits best and the mixed form adds nothing; the linear coefficient is about 0.8 N/(m/s).
+- This is **consistent** with our truth law (84–91 % linear) at low speed. It says nothing above 2.7 m/s.
+
+**What the data can and cannot do for this project:**
+- **can:** test the drag form and the drag / wind separation on real flights with a known wind; train a DAIML-style aerodynamic representation as a learned drag prior;
+- **cannot:** test GNSS-denied dead reckoning end to end (motion capture always on, small volume, steady fan wind, another vehicle).
