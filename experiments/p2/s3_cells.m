@@ -19,6 +19,8 @@ if nargin >= 1 && strcmp(which, 'extra')
     nm = {'e2d'};                   % added after the S3 run had started (logged only): E2 + E1hd's drift correction
 elseif nargin >= 1 && strcmp(which, 'e2o')
     nm = {'e2o'};                   % stage S3b (after S3's G1 FAIL; the user chose PLAN_v5 Section 8 option b)
+elseif nargin >= 1 && strcmp(which, 'ycd')
+    nm = {'e2cf', 'e2oy'};          % stage YD (analysis/staged/env/YD_criteria.md): diagnosis of YC's strong-wind gap
 elseif nargin >= 1 && any(strcmp(which, {'e2c', 'yc'}))
     nm = {'e2c'};                   % stage YC (analysis/staged/env/YC_criteria.md): E2 + whole-series calibration on the YC figure-eight
     if strcmp(which, 'yc')
@@ -47,7 +49,7 @@ for im = 1:numel(nm)
     c.bank = nm(im);
     c.seg_table = tab;
     c.seg_bank = fullfile('data', 's3_wind.mat');
-    if nargin >= 1 && any(strcmp(which, {'e2c', 'yc'}))
+    if nargin >= 1 && any(strcmp(which, {'e2c', 'yc', 'ycd'}))
         c.relearn.f8_yaw = true;    % stage YC: heading changes in the calibration figure-eight (90 deg, 2 cycles per loop)
         c.relearn.f8_amp = 20;      % [m] CHECK: stage YC, the calibration figure-eight's half width (the planted test's
                                     % passing variant, DM_criteria.md; the designed one is 10 m)

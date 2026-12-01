@@ -41,6 +41,9 @@ if docal && t >= cw(2) && ~(isfield(E, 'cal_pd') && E.cal_pd)
     if isempty(E.cal) || ~E.cal.ok
         E.cal = e1g_dragfit(E.Uc, E.Pc, E.Ac, g, wfix(E, g));   % stage NM: the calibration after the return
     end
+    if isfield(g, 'cal_sig_floor') && g.cal_sig_floor && E.cal.ok
+        E.cal.sig_rel(:) = g.sig_floor_rel;   % stage YD (diagnosis): the floor uncertainty, as O-drag's
+    end
     E.cal.dat = struct('U', E.Uc, 'P', E.Pc, 'A', E.Ac, 'W', E.Wc, 't', [cw(1), t]);   % its data (logged for diagnosis)
     E.cal_new = true;
     E.cal_pd = true;
