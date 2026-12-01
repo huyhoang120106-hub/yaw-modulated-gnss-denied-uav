@@ -17,7 +17,7 @@ add_project_paths();
 tab = conds(1).seg_table;
 V = [3 5 8 12];
 fid = fopen(fout, 'w');
-fprintf(fid, 'seed,cls,form,c1,c2,c3,c4,sig1,sig2,rmseL,rmseQ,tD1x,tD1y,tD2x,tD2y,m');
+fprintf(fid, 'seed,cls,form,c1,c2,c3,c4,sig1,sig2,rmseL,rmseQ,rmseM,tD1x,tD1y,tD2x,tD2y,m');
 for v = V
     fprintf(fid, ',rx%d,ry%d', v, v);
 end
@@ -55,7 +55,9 @@ for is = 1:numel(seeds)
         r(2*iv - 1:2*iv) = (es(1:2)./tr(1:2)).';
     end
     fprintf(fid, '%d,%s,%s', seeds(is), tab(is).cls, c.form);
-    fprintf(fid, ',%.6g', [cc.', c.sig_rel(:).', c.rmse_hold(:).', D1(1:2).', D2(1:2).', m, r]);
+    rmh = NaN(1, 3);
+    rmh(1:numel(c.rmse_hold)) = c.rmse_hold(:).';
+    fprintf(fid, ',%.6g', [cc.', c.sig_rel(:).', rmh, D1(1:2).', D2(1:2).', m, r]);
     fprintf(fid, '\n');
     n = n + 1;
 end

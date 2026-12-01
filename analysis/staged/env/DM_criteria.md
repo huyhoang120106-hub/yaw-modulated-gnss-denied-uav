@@ -80,3 +80,23 @@ The fitted offsets reach 4–11 m/s.
 **Reading:** the filter's wind error from the wrong drag model is not a constant. It changes with the air-velocity vector around the figure-eight, so a constant correction cannot remove it.
 
 **Next (user, 2026-12-01: "sao ko đo bằng cả chuỗi số online"):** estimate the drag and the wind together over the whole series. The wind is a time-varying unknown, held together by its own law (the smoothness E2 learned), not a constant and not the filter's circular estimate.
+
+## In-simulation version of the whole-series fit (`estimator/e1g_dragfit_sm.m`, 2026-12-01): work in progress, not used by any member
+
+- **Implementation:** analytic Jacobian (checked against a numerical one: max difference 2e-4 of entries up to 395). A fit takes 1–3 s.
+- **Hook:** `e1g_post` calls it only when `cal_method = 'sm'`. The default stays `'batch'`, so no existing flyer changes.
+
+**Planted test** (`tests/test_e1g_dragfit_sm.m`; linear truth 0.35 / 0.29 1/s; wind 6 m/s + gust σ 0.6 m/s, T 4 s; noise 0.1 m/s²): **not passed yet.**
+
+| data | result |
+|---|---|
+| one 60 s loop | quadratic form with a mean wind of 13.3 m/s (truth 6); the holdout RMSEs of L / Q / M are equal (0.234–0.244), so the forms cannot be told apart |
+| three loops (180 s) | the same answer from three starts (consistent), mixed form, but the linear drag 1.3–1.5× the truth and the wind 3.5 m/s (truth 6): drag and mean wind trade off |
+
+**Reading:** in gusty wind, the calibration data identify the drag shape and the mean wind only weakly. The earlier offline median of 1.17 (8 Octave flights) does not hold on a clean planted case.
+
+**Candidates:**
+- use all figure-eight loops already flown (2–4) instead of the last one;
+- add a weak prior on the mean wind from the filter's own uncertainty.
+
+**Stopping rule (fixed now):** if the planted test cannot recover the drag within 15 % at 5 and 8 m/s on at least 8 of 10 planted seeds, the drag fix is dropped and reported as an identifiability limit.

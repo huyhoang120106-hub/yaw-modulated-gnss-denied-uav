@@ -1,0 +1,207 @@
+function cal = e1g_dragfit_sm(U, PSI, A, g, law, Tspan, w0, sa)
+%E1G_DRAGFIT_SM Drag calibration over the whole series with a time-varying wind (stage DS, analysis/staged/env/
+%   DS_criteria.md; the user 2026-12-01: "do bang ca chuoi so online"). Same data as E1G_DRAGFIT: per GNSS fix j,
+%   U(:, j) GNSS velocity (NED), PSI(j) heading, A(:, j) accelerometer block mean (body x, y). Model per body axis i:
+%     A_i = -(c_i1 v_i + c_i2 |v| v_i) + b_i,   v = R(psi)' (u - w(t)),
+%   form 'L' (c_i2 = 0), 'Q' (c_i1 = 0) or 'M' (both), coefficients kept positive (fitted as logs). The wind w(t) is
+%   an unknown per block of g.sm_blk seconds, held together by its own law (E2's sigma, T, q: the change over one
+%   block has variance 2 sig^2 (1 - exp(-blk / T)) + q^2 blk). No filter wind is used (DM_criteria.md: the filter's
+%   wind, estimated with the old drag model, made the fit circular). Levenberg-Marquardt with the analytic Jacobian.
+%   Form choice and uncertainty as E1G_DRAGFIT: alternating chunks of g.chunk fixes; each form fitted on one set and
+%   its RMSE taken on the other (held-out fixes use the smoothed wind of their block), both ways; the lower mean
+%   holdout RMSE wins and is fitted on all data; sig_rel_i = max(|c_ia - c_ib| / (2 c_i), g.sig_floor_rel) on the
+%   effective coefficient at g.sm_vref m/s. law: struct(sig, T, q). Tspan [s]: the data's time span. w0 (2 x 1): the
+%   starting value of the wind (the solver's start only; the fit does not use it otherwise). sa [m/s^2]: the white
+%   scatter of one accelerometer sample about the model (the filter's own noise estimate, E1G_PRE), which weighs the
+%   data against the wind's smoothness.
+%   cal: ok, form, c (2 x 1, or 2 x 2 [linear, quadratic] for 'M'), b, w (mean wind), sig_rel, rmse_hold, n.
+n = size(U, 2);
+cal = struct('ok', false, 'form', '', 'c', [NaN; NaN], 'b', [NaN; NaN], 'w', [NaN; NaN], ...
+    'sig_rel', [NaN; NaN], 'rmse_hold', [NaN, NaN, NaN], 'n', n);
+if n < g.n_min_cal || isempty(law) || ~all(isfinite([law.sig, law.T, law.q]))
+    return;
+end
+if nargin < 7 || any(~isfinite(w0))
+    w0 = [0; 0];
+end
+if nargin < 8 || ~isfinite(sa) || sa <= 0
+    return;
+end
+tt = linspace(0, Tspan, n);
+blk = min(floor(tt/g.sm_blk) + 1, floor(tt(end)/g.sm_blk) + 1);
+K = max(blk);
+sw = sqrt(2*law.sig^2*(1 - exp(-g.sm_blk/law.T)) + law.q^2*g.sm_blk);
+sw = max(sw, g.sig_floor);
+ia = mod(floor((0:n - 1)/g.chunk), 2) == 0;
+forms = 'LQM';
+rh = NaN(1, 3);
+ce = NaN(2, 2, 3);
+for q = 1:3
+    [tha, sa] = fitsm(U, PSI, A, blk, K, forms(q), sw, ia, g, w0, sa);
+    [thb, sb] = fitsm(U, PSI, A, blk, K, forms(q), sw, ~ia, g, w0, sa);
+    ra = rmsout(tha, U, PSI, A, blk, K, forms(q), ~ia);
+    rb = rmsout(thb, U, PSI, A, blk, K, forms(q), ia);
+    rh(q) = (ra + rb)/2;
+    ce(:, :, q) = [effc(tha, forms(q), g.sm_vref), effc(thb, forms(q), g.sm_vref)];
+    if ~isfinite(sa) || ~isfinite(sb)
+        rh(q) = Inf;
+    end
+end
+[~, qb] = min(rh);
+if ~isfinite(rh(qb))
+    return;
+end
+form = forms(qb);
+th = fitsm(U, PSI, A, blk, K, form, sw, true(1, n), g, w0, sa);
+nc = 2*(1 + (form == 'M'));
+c = reshape(exp(th(1:nc)), 2, []);
+w = reshape(th(nc + 3:end), 2, K);
+cal.ok = true;
+cal.form = form;
+cal.c = c;
+cal.b = th(nc + (1:2));
+cal.w = mean(w, 2);
+c0 = effc(th, form, g.sm_vref);
+cal.sig_rel = max(abs(ce(:, 1, qb) - ce(:, 2, qb))./(2*c0), g.sig_floor_rel);
+cal.rmse_hold = rh;
+end
+
+function c = effc(th, form, v)
+% effective drag per unit mass and per m/s at airspeed v (for the uncertainty)
+nc = 2*(1 + (form == 'M'));
+cc = reshape(exp(th(1:nc)), 2, []);
+switch form
+    case 'L'
+        c = cc(:, 1);
+    case 'Q'
+        c = cc(:, 1)*v;
+    otherwise
+        c = cc(:, 1) + cc(:, 2)*v;
+end
+end
+
+function [th, s] = fitsm(U, PSI, A, blk, K, form, sw, use, g, w0, sa)
+nc = 2*(1 + (form == 'M'));
+switch form
+    case 'L'
+        c0 = g.sm_c0(:, 1);
+    case 'Q'
+        c0 = g.sm_c0(:, 2);
+    otherwise
+        c0 = g.sm_c0;
+end
+th = [log(c0(:)); 0; 0; repmat(w0(:), K, 1)];
+th = lmfit(th, U, PSI, A, blk, K, form, sw, use, g, sa);
+r = res(th, U, PSI, A, blk, K, form, sw, use, 1);
+e = r(1:2*numel(blk));
+s = sqrt(sum(e.^2)/max(2*sum(use), 1));
+if any(~isfinite(th))
+    s = NaN;
+end
+end
+
+function r = rmsout(th, U, PSI, A, blk, K, form, sel)
+e = res(th, U, PSI, A, blk, K, form, 1, sel);
+n = numel(blk);
+e = reshape(e(1:2*n), 2, n);
+r = sqrt(mean(mean(e(:, sel).^2)));
+end
+
+function [r, J] = res(th, U, PSI, A, blk, K, form, sw, use, sa)
+% residuals (accelerometer, unscaled; wind changes scaled by sw) and, if asked, the analytic Jacobian
+n = numel(blk);
+nc = 2*(1 + (form == 'M'));
+cc = reshape(exp(th(1:nc)), 2, []);
+b = th(nc + (1:2));
+w = reshape(th(nc + 3:end), 2, K);
+u = U - w(:, blk);
+cp = cos(PSI);
+sp = sin(PSI);
+v = [cp.*u(1, :) + sp.*u(2, :); -sp.*u(1, :) + cp.*u(2, :)];
+s = sqrt(sum(v.^2, 1)) + 1e-9;
+switch form
+    case 'L'
+        pr = -cc(:, 1).*v;
+    case 'Q'
+        pr = -cc(:, 1).*(s.*v);
+    otherwise
+        pr = -(cc(:, 1).*v + cc(:, 2).*(s.*v));
+end
+if nargin < 10
+    sa = 1;
+end
+e = (A - pr - b)/sa;
+e(:, ~use) = 0;
+dw = diff(w, 1, 2)/sw;
+r = [e(:); dw(:)];
+if nargout < 2
+    return;
+end
+np = numel(th);
+J = zeros(numel(r), np);
+for j = 1:n
+    if ~use(j)
+        continue;
+    end
+    rows = 2*j - 1:2*j;
+    vj = v(:, j);
+    sj = s(j);
+    % d pred / d v (2 x 2), per axis i: pred_i = -(c1 v_i + c2 s v_i)
+    for i = 1:2
+        switch form
+            case 'L'
+                dpdv = -cc(i, 1)*[i == 1, i == 2];
+                J(rows(i), i) = cc(i, 1)*vj(i)/sa;   % d e / d log c = -d pred / d log c = c v_i
+            case 'Q'
+                dpdv = -cc(i, 1)*(sj*[i == 1, i == 2] + vj(i)*vj.'/sj);
+                J(rows(i), i) = cc(i, 1)*sj*vj(i)/sa;
+            otherwise
+                dpdv = -cc(i, 1)*[i == 1, i == 2] - cc(i, 2)*(sj*[i == 1, i == 2] + vj(i)*vj.'/sj);
+                J(rows(i), i) = cc(i, 1)*vj(i)/sa;
+                J(rows(i), 2 + i) = cc(i, 2)*sj*vj(i)/sa;
+        end
+        J(rows(i), nc + i) = -1/sa;   % d e / d b_i
+        Rt = [cp(j), sp(j); -sp(j), cp(j)];   % v = Rt (u - w)
+        kw = nc + 2 + 2*blk(j) - 1;
+        J(rows(i), kw:kw + 1) = dpdv*Rt/sa;   % d e / d w = -d pred/d v * d v/d w = -dpdv * (-Rt)
+    end
+end
+m = numel(e);
+for k = 1:K - 1
+    rw = m + (2*k - 1:2*k);
+    kw = nc + 2 + 2*k - 1;
+    J(rw, kw:kw + 1) = -eye(2)/sw;
+    J(rw, kw + 2:kw + 3) = eye(2)/sw;
+end
+end
+
+function th = lmfit(th, U, PSI, A, blk, K, form, sw, use, g, sa)
+lam = 1e-2;
+[r, J] = res(th, U, PSI, A, blk, K, form, sw, use, sa);
+f0 = r.'*r;
+for it = 1:g.sm_iter
+    H = J.'*J;
+    gr = J.'*r;
+    ok = false;
+    while lam < 1e8
+        dth = -(H + lam*diag(diag(H) + 1e-9))\gr;
+        r2 = res(th + dth, U, PSI, A, blk, K, form, sw, use, sa);
+        if r2.'*r2 < f0
+            th = th + dth;
+            lam = lam/3;
+            ok = true;
+            break;
+        end
+        lam = lam*4;
+    end
+    if ~ok
+        return;
+    end
+    [r, J] = res(th, U, PSI, A, blk, K, form, sw, use, sa);
+    f1 = r.'*r;
+    if abs(f0 - f1) < 1e-8*f0
+        return;
+    end
+    f0 = f1;
+end
+end

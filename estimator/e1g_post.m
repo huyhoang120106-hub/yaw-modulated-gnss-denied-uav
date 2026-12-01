@@ -32,7 +32,14 @@ R = rot2d(x(7));
 inw = t >= cw(1) && t < cw(2);
 ing = t >= g.t0 && ~inw;            % gust window (else: calibration window)
 if docal && t >= cw(2) && ~(isfield(E, 'cal_pd') && E.cal_pd)
-    E.cal = e1g_dragfit(E.Uc, E.Pc, E.Ac, g, wfix(E, g));   % stage NM: the calibration after the return
+    E.cal = [];
+    if isfield(g, 'cal_method') && strcmp(g.cal_method, 'sm') && isfield(E, 'e2_law') && ~isempty(E.e2_law)
+        % stage DS (DS_criteria.md): over the whole series, the wind a time-varying unknown held by E2's own law
+        E.cal = e1g_dragfit_sm(E.Uc, E.Pc, E.Ac, g, E.e2_law, t - cw(1), mean(E.Wc, 2));
+    end
+    if isempty(E.cal) || ~E.cal.ok
+        E.cal = e1g_dragfit(E.Uc, E.Pc, E.Ac, g, wfix(E, g));   % stage NM: the calibration after the return
+    end
     E.cal.dat = struct('U', E.Uc, 'P', E.Pc, 'A', E.Ac, 'W', E.Wc, 't', [cw(1), t]);   % its data (logged for diagnosis)
     E.cal_new = true;
     E.cal_pd = true;
