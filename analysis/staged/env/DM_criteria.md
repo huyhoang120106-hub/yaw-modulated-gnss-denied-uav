@@ -43,3 +43,25 @@ S3's 150 segments and seeds, E2 DM only: **150 flights**, about 2.5 h.
   - the mixed form is offered and chosen where it fits;
   - calibrated / true drag at 5 and 8 m/s (not judged);
   - the summaries read the files.
+
+## Pilot result (Octave, 2026-12-01): mechanics OK, the mechanism does NOT work; DM is not sent to the user
+
+- All 4 flights ran (1223–1577 s each).
+- **The mixed form was evaluated but rejected in all 4** (its fit gave a negative coefficient: holdout RMSE Inf). The quadratic form was kept; the calibrated drag is 0.49–0.67× the truth at 5 m/s, unchanged.
+
+## Offline refit of the stored calibration data (`experiments/p2/dc_offline_fit.m`; 19 Octave pilot flights; mechanism only)
+
+Calibrated / true drag:
+
+| method | median at 5 m/s | median at 8 m/s | axes within [0.8, 1.25] at 5 / 8 m/s |
+|---|---|---|---|
+| (a) filter's wind, L or Q (as now) | 0.53 | 0.79 | 0.00 / 0.34 |
+| (b) filter's wind, mixed ≥ 0 | 0.57 | 0.80 | 0.11 / 0.45 |
+| (c) free constant wind, L or Q | **1.06** | **1.05** | 0.50 / 0.61 |
+| (d) free constant wind, mixed ≥ 0 | 0.85 | 0.84 | 0.47 / 0.55 |
+
+## Reading
+
+- **The bias comes from fitting with the filter's own wind**, not from the form alone. That wind was estimated with the nominal (quadratic) drag model, a circular fit.
+- With a free wind, the median is right (1.06), but about half the flights are still off: the quadratic form with an unphysical wind (as `NM_pilot.txt` warned), or a wide linear fit.
+- **Next:** a calibration that breaks the circularity robustly, designed and tested offline on these stored data before any flight.
