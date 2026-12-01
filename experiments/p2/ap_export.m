@@ -79,7 +79,8 @@ for is = 1:numel(seeds)
                 cc = [NaN; NaN];            % the mixed form (2 x 2) is not used by these flyers
             end
             u = [1; 0];                     % the final pass's course: +x (north), the GNSS zone is x < s_e (NM)
-            cal = [cc.', c.sig_rel(:).', c.rmse_hold(:).', u.'*c.w(:), [-u(2), u(1)]*c.w(:)];
+            rm = c.rmse_hold(:).';
+            cal = [cc.', c.sig_rel(:).', rm(1:2), u.'*c.w(:), [-u(2), u(1)]*c.w(:)];   % rmse of L and Q only (E1G_DRAGFIT_SM adds M)
         end
         ak = NaN(1, 5);
         if isfield(e, 'akf') && ~isempty(e.akf)
