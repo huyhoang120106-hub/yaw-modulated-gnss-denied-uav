@@ -777,3 +777,14 @@ env_matlab_run('summaryyc')
 ```
 Send me what it prints and the two files `results/env/dc_drag_e2c.csv` and `results/env/lh_features.csv`.
 
+## 46. Stage YD: why E2 YC gains little in strong wind (`YD_criteria.md`; diagnosis)
+
+**Needs S3's, S3b's, OB's, OS's and YC's files.** 300 flights, about 7–8 h. In MATLAB, no other run going:
+```
+system('git pull');
+addpath('checks'); add_project_paths; addpath('experiments/p2');
+pctRunOnAll warning('off', 'MATLAB:nearlySingularMatrix')
+delete(gcp('nocreate')); parpool('Processes', 8); pctRunOnAll warning('off', 'MATLAB:nearlySingularMatrix'); env_matlab_run('yd')
+```
+Then `env_matlab_run('summaryyd')` and send me `results/env/lh_features.csv`.
+

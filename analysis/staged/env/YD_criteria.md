@@ -47,3 +47,9 @@ The existing data hint at two causes (weak correlations):
 One Octave flight of each, mechanics only:
 - the floor is applied (`e1cal.sig_rel` = 0.02);
 - e2oy uses the old calibration on the YC mission.
+
+## Pilot result (Octave, 2026-12-01; seed 92781; mechanics only)
+
+- **e2cf:** entered the final pass; the whole-series fit (form M, three holdout RMSEs); `sig_rel` = [0.02 0.02] (the floor applied); heading range 180° over 525 fixes.
+- **e2oy:** entered; the old calibration (form Q, two holdout RMSEs) on the YC mission (heading range 180°).
+- Run time 787–831 s each.
