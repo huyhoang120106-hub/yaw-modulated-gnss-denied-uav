@@ -58,3 +58,21 @@ The claim is E2 YC against the best of these.
 - the whole-series fit is taken (not the fallback);
 - calibrated / true drag at 5 and 8 m/s (not judged);
 - the summaries read the files.
+
+## Pilot result (Octave, 2026-12-01; mechanics and drag shape, not judged)
+
+- The first run failed at the calibration: the filter's noise estimate is per axis (2×1) and the fit took a scalar. It was fixed with per-axis weighting; the Jacobian was rechecked and the planted test reproduced (9 of 10 at 5 and 8 m/s).
+- **Rerun: all 4 flights ran (2036–2156 s each in Octave, about 1.6× E2 v2's) and entered the final pass.**
+- **Mechanics:**
+  - in the calibration window the heading spans 180° (it changes);
+  - the window covers all loops (525–975 fixes, 105–195 s);
+  - the whole-series fit was taken (three holdout RMSEs; forms L or mixed; the quadratic form no longer chosen).
+- **Calibrated / true drag (dc_export):**
+
+  | airspeed | range |
+  |---|---|
+  | 5 m/s | 0.996–1.22 |
+  | 8 m/s | 0.990–1.19 |
+
+  E2 v2 on the same seeds: 0.27–0.64 at 5 m/s.
+- `v3_summary(od, 'e2c')` reads the files.
