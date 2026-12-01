@@ -85,6 +85,13 @@ for j = part:nparts:size(J, 1)
     if any(~cellfun(@isempty, regexp(opt.env.bank, '^(e1g|e1h|e1i|e1j|e1k|e2|e0c|e0p|kdc|kdv|linc|khc|crc|iae|vb)', 'once')))   % E1g and the G3b-G3e competitors
         opt.env.e1 = e1g_params(p, w);   % stage E1a: settings of the E1g bank member
         opt.env.akf = akf_params();      % stage G3e: settings of the IAE / VB-AKF competitors
+        if isfield(c, 'e1over') && ~isempty(c.e1over)
+            % diagnosis only (never in a judged cell): fields set on the E1g / E2 settings, e.g. dbg_log, sig_floor_rel
+            fo = fieldnames(c.e1over);
+            for i = 1:numel(fo)
+                opt.env.e1.(fo{i}) = c.e1over.(fo{i});
+            end
+        end
         if isfield(c, 'e1est') && ~isempty(c.e1est)
             opt.env.e1.est = c.e1est;     % stage G1c: E1g's gust statistic ('lag1')
         end

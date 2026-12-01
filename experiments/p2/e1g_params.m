@@ -34,6 +34,8 @@ e.e2_npair = 30;                    % [-] NUMERIC: a lag is used with at least 3
 e.e2_qfloor = 1e-3;                 % [m/s/sqrt(s)] NUMERIC: floor of the mean-wind random walk (keeps its process noise positive)
 e.cal_method = 'batch';             % CHECK: stage O4, E1i (bank member 'e1i' sets 'fem'): drag calibration E1G_DRAGFIT_FEM
 e.cal_sig_floor = false;              % CHECK: stage YD diagnosis (e2cf sets it): the calibrated drag's uncertainty at the floor
+e.dbg_log = false;                    % CHECK: diagnosis only (KS anomaly): log the flying member's states, covariance and
+                                      % truth after the first loss (WPN_SIMULATE, S.env.dbg); off in every judged run
 e.cal_sig_set = NaN;                  % RANGE: stage KS sweep (KS_criteria.md): if finite, the calibrated drag's relative
                                       % uncertainty is set to it (e2k1 / e2k4 / e2k8: 0.01 / 0.04 / 0.08); NaN = its own
 e.sm_blk = 2;                        % [s] NUMERIC: stage DS, wind block of E1G_DRAGFIT_SM (one unknown per block)

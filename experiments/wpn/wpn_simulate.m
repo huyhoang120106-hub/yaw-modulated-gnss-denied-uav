@@ -1460,6 +1460,19 @@ for k = S.k + 1:k_end
             end
             S.env.ev(:, end + 1) = ev;
             S.env.Pp(:, end + 1) = Pl;
+            if C.main_bank > 0 && isfield(S.bank(C.main_bank).e1, 'g') && isfield(S.bank(C.main_bank).e1.g, 'dbg_log') && ...
+                    S.bank(C.main_bank).e1.g.dbg_log
+                % diagnosis only (KS anomaly): the flying member's p, v, b_a, wind mean + gust, drag scale, e_a, their
+                % covariance block, and the truth (p, v, wind, effective accelerometer bias)
+                idg = [1:4, 8:9, 13:16, 22:25];
+                xb = S.bank(C.main_bank).x;
+                Pb = S.bank(C.main_bank).P;
+                bat = ie.ba0(1:2) + ie.ca(1:2)*dT + S.bam + ie.Sa(1:2, 3)*f_body(3);
+                if ~isfield(S.env, 'dbg')
+                    S.env.dbg = zeros(1 + numel(idg) + numel(idg)^2 + 8, 0);
+                end
+                S.env.dbg(:, end + 1) = [k*dt - C.t_loss; xb(idg); reshape(Pb(idg, idg), [], 1); S.xt(1:4); C.wbar + S.wg; bat];
+            end
             S.env.sw(:, end + 1) = [S.env.Ia; S.env.Iw; S.env.Iwt; S.x(13:14) + S.x(15:16) - C.wbar - S.wg; ...
                 S.x(1:2) - S.xt(1:2)];   % stage ENV-H (10 rows)
             S.env.out = eb(1) > C.env.e_stop && all(isnan(eb(2:end)) | eb(2:end) > C.env.e_stop);
