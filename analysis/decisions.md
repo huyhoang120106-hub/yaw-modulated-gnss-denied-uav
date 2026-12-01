@@ -556,3 +556,11 @@ The user: "bay xa hơn, và an toàn hơn, ít nguy hiểm hơn tiêu chí đây
   filter itself shows the accelerometer bias and the wind becoming confused (event-triggered, from its own
   covariance), never continuously.
 - Candidate after E2 v4; its trigger and cost (how often, how long) get their own criteria before any flight.
+
+## 2026-12-01: heading changes during the calibration figure-eight (user)
+
+- Chosen by the user (AskUserQuestion): "Quay mũi khi hiệu chuẩn". During the figure-eight loops after the return
+  (GNSS available), the vehicle changes its heading (and may vary its speed); never during normal flight.
+- Why (DC.md): with the heading held, the accelerometer bias and the wind are confounded and the calibration has to
+  borrow the filter's own wind (circular); the calibrated drag is about 0.5x the truth at 5 m/s. O-drag shows
+  1.44-1.58x in strong wind at W 100-200 if the drag is right.
