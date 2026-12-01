@@ -578,3 +578,18 @@ The user: "bay xa hơn, và an toàn hơn, ít nguy hiểm hơn tiêu chí đây
   primary is pre-registered for S8 from here.
 - Open before the freeze: KS (the claimed drag uncertainty, KS_criteria.md) and the fairness run (every competitor on
   the YC mission: E2 v2 alone gains 1.10-1.24 from the mission, e2oy in YD, so the competitors may too).
+
+## 2026-12-01: blocks and AI are welcome if they fit together and each one earns its place (user)
+
+- User: "thêm khối cũng chả sao lắm, qtrọng nó hài hòa thì lket với nhau mạnh hơn bọn nó là được, và phần AI kiểu nếu
+  nó là 1 phần ko thể thiếu trong thuật toán mà còn cải thiện nx thì vip quá; compare thì cno ko có AI mà cái của t có
+  mà mạnh thì oke". This relaxes PLAN_v5's "one mechanism, no assembled blocks".
+- Conditions kept (for review):
+  - every block has an ablation (ours with and without it, paired, CI);
+  - an AI block is trained only on data the drone or the designer could have (no truth at run time), split by
+    segment / day, never on test;
+  - the competitors get the same data where it applies (their noise settings tuned on the same training set), so
+    the comparison is method against method, not data against no data.
+- First AI candidate (after KS, which produces its training data): a learned per-flight setting of the claimed drag
+  uncertainty, from what the drone knows after its calibration. Second: a learned prior for the wind law (sigma, T,
+  q) from many measured wind days. Each gets its criteria before any run.
