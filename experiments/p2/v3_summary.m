@@ -24,6 +24,8 @@ if strcmp(fv, 'e2r')
     names{1} = 'E2 v4';
 elseif strcmp(fv, 'e2m')
     names{1} = 'E2 DM';
+elseif strcmp(fv, 'e2c')
+    names{1} = 'E2 YC';
 end
 cmp = 3:7;
 ivb = 7;
