@@ -789,3 +789,16 @@ env_matlab_run('yd')
 ```
 Then `env_matlab_run('summaryyd')` and send me `results/env/lh_features.csv`.
 
+
+## 47. Stage KS: the claimed drag uncertainty swept (`KS_criteria.md`)
+
+**Needs YD's and YC's files** (e2cf, e2c) and the competitors'. 450 flights, about 11 h. In MATLAB, no other run going:
+```
+system('git pull');
+addpath('checks'); add_project_paths; addpath('experiments/p2');
+delete(gcp('nocreate')); parpool('Processes', 8);
+pctRunOnAll warning('off', 'MATLAB:nearlySingularMatrix');   % hides the solver's harmless warnings (YC)
+env_matlab_run('ks')
+```
+It can be stopped and restarted with the same command. Then `env_matlab_run('summaryks')` and send me
+`results/env/lh_features.csv` (it now has a `nees60` column, for every flyer).

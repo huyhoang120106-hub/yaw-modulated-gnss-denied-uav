@@ -17,6 +17,7 @@ function n = ap_export(od, fout, Wv)
 %                    if never: censored), as S3B_SUMMARY
 %     ds20_<i>, dg20_<i>, ds50_<i>, dg50_<i>   the own-bound stop distance and danger (as SD_SUMMARY's rule) with
 %                    the bound scaled by c_i, c = 0.5:0.1:4 (the calibrated own-bound baseline)
+%     nees60         position NEES 60 s after the final entry (OC_NEES; rho(60) = median / 1.386), stage KS
 %   Plus seed, flyer, class, vibration group (reporting only).
 %   Wv (optional, default [20 50]) [m]: the corridor widths exported (stage LH: [20 50 100 200]).
 if nargin < 1 || isempty(od)
@@ -32,7 +33,7 @@ root = add_project_paths();
 addpath(fullfile(root, 'checks'));
 [conds, seeds] = s3_cells();
 tab = conds(1).seg_table;
-fl = {'e2o', 'e2', 'e0p', 'iaer', 'iaert', 'vb', 'vbt', 'e2s', 'e2r', 'e2oi', 'e2of', 'e2od', 'e2ow', 'e2m', 'e2c', 'e2cf', 'e2oy'};   % e2cf / e2oy (YD), e2s (V3), e2r (V4), e2oi / e2of (OB), e2od / e2ow (OS), e2m (DM), e2c (YC): read where present
+fl = {'e2o', 'e2', 'e0p', 'iaer', 'iaert', 'vb', 'vbt', 'e2s', 'e2r', 'e2oi', 'e2of', 'e2od', 'e2ow', 'e2m', 'e2c', 'e2cf', 'e2oy', 'e2k1', 'e2k4', 'e2k8'};   % e2k* (KS), e2cf / e2oy (YD), e2s (V3), e2r (V4), e2oi / e2of (OB), e2od / e2ow (OS), e2m (DM), e2c (YC): read where present
 CHI2_95 = 5.991;                    % SOURCE: chi-square, 2 degrees of freedom, 95 % quantile
 CF = 0.5:0.1:4;                     % CHECK: the own-bound scales exported
 fid = fopen(fout, 'w');
@@ -48,6 +49,7 @@ for q = 1:numel(Wv)
         hd{end + 1} = sprintf('dg%d_%d', Wv(q), ic); %#ok<AGROW>
     end
 end
+hd{end + 1} = 'nees60';
 fprintf(fid, '%s\n', strjoin(hd, ','));
 n = 0;
 for is = 1:numel(seeds)
@@ -104,7 +106,8 @@ for is = 1:numel(seeds)
             end
         end
         fprintf(fid, '%d,%s,%s,%s', seeds(is), fl{im}, tab(is).cls, tab(is).vib);
-        fprintf(fid, ',%.6g', [row, st]);
+        qn = oc_nees(e, j, o.t_entry - Z.r.t_loss, 60);
+        fprintf(fid, ',%.6g', [row, st, qn.nees]);
         fprintf(fid, '\n');
         n = n + 1;
     end
