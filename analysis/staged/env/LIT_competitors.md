@@ -268,3 +268,18 @@ No work was found that turns a calibrated position-error bound into a turn-back 
 - IAE-R: the journal version could not be obtained (user, 2026-11-30); OpenAlex and Semantic Scholar list no open copy. The implementation follows Mohamed's dissertation; to be cited as such.
 
 Until the journal texts are compared, "implemented as published" means "as in the dissertation / preprint".
+
+## Bayesian / learned noise priors: prior-art check for the "learned wind-law prior" idea (2026-12-01; web search, snippet level only)
+
+| work | what it does | relation |
+|---|---|---|
+| Särkkä & Nummenmaa 2009 (VB-AKF) | variational Bayes for the **measurement** noise, jointly with the state | already a competitor (VB); Bayesian, but neither the process / wind law nor a prior learned from data |
+| Or & Klein, "A hybrid model and learning-based adaptive navigation filter", arXiv 2207.12082 | a deep network predicts the momentary **process-noise** covariance from inertial readings, inside a Kalman filter | the closest learned-noise approach; to be read; a possible competitor |
+| "Learned Memory Attenuation in Sage-Husa Kalman Filters for Robust UAV State Estimation", arXiv 2605.18704 | a recurrent network learns the forgetting of a Sage-Husa filter; indoor tests, drag negligible | learned, not Bayesian; no wind |
+| "Towards Robust Optimization-Based Autonomous Dynamic Soaring with a Fixed-Wing UAV", arXiv 2512.06610 | Dryden L and σ fitted **offline** to flight-data residuals after a GP mean wind | offline fit, not an in-flight prior |
+| Tian et al., Drones 10 (2026) 712 | physics-informed GRU + noise-adaptive Kalman smoothing for wind | already listed (read) |
+
+**Reading (snippet level; nothing to claim before the full texts are read):**
+- Bayesian noise estimation is not new (VB-AKF).
+- Learning the process noise with a network is not new (Or & Klein).
+- No work found that learns a prior for the **wind law (σ, T, q) from measured-wind databases** and fuses it with the law **identified in flight**, for GNSS-denied dead-reckoning and its safety bound.
