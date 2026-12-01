@@ -1,4 +1,4 @@
-function n = dc_export(od, fout)
+function n = dc_export(od, fout, fl)
 %DC_EXPORT Stage DC (analysis/staged/env/OS.md, next): E2 v2's drag calibration against the truth drag law, per S3
 %   segment (no flight). One row per segment: seed, class, the calibration's form and coefficients (per unit mass), its
 %   relative uncertainty and holdout residual, the truth D1, D2 (diagonal) and mass, and the ratio calibrated / true
@@ -8,6 +8,9 @@ if nargin < 1 || isempty(od)
 end
 if nargin < 2 || isempty(fout)
     fout = fullfile('results', 'env', 'dc_drag.csv');
+end
+if nargin < 3 || isempty(fl)
+    fl = 'e2o';                     % dc_export([], [], 'e2m'): the DM flyer
 end
 add_project_paths();
 [conds, seeds] = s3_cells();
@@ -21,7 +24,7 @@ end
 fprintf(fid, '\n');
 n = 0;
 for is = 1:numel(seeds)
-    f = fullfile(od, sprintf('s3_seg_v5_tdb2a_Y0_cle2o_%d.mat', seeds(is)));
+    f = fullfile(od, sprintf('s3_seg_v5_tdb2a_Y0_cl%s_%d.mat', fl, seeds(is)));
     if ~exist(f, 'file')
         continue;
     end
