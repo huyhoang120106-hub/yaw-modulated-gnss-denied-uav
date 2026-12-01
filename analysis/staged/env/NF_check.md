@@ -44,3 +44,30 @@ The fan speeds are the authors' duty-cycle conversion, not measurements at the v
 - **Supports, on real flights:** the drag model's structure (linear at low speed, a quadratic part at higher speed); the bias / wind confounding with a held heading; and that separating the offset makes the wind recoverable (here within about 10–25 % of the nominal fan speed above 2 m/s).
 - **Not tested here:** the heading-change separation (YC) and the whole-series fit with gusts (the fan wind is steady, the heading nearly fixed).
 - **Worth the permission request:** yes, as real-flight evidence for the drag model and for the confounding finding.
+
+## 5. Learned force model (Neural-Fly style) vs our physics drag model (2026-12-01)
+
+User question: "dùng neural-fly và xin được phép có cải thiện đáng kể không". Script `experiments/nf/nf_learned_vs_physics.py`
+(no data in the repo). Leave one wind condition out; both models adapt on the held-out condition's first 30 s and are
+scored on the remaining ~90 s; body x, y force RMSE [N]:
+
+| condition | constant | physics (ours) | learned, no adaptation | learned + 30 s adaptation |
+|---|---|---|---|---|
+| nowind | 0.645 | **0.385** | 1.159 | 0.526 |
+| 10wind | 0.724 | **0.433** | 0.852 | 0.570 |
+| 20wind | 0.850 | **0.559** | 0.896 | 0.747 |
+| 30wind | 0.910 | **0.688** | 1.059 | 0.729 |
+| 40wind | 0.972 | **0.639** | 1.030 | 0.801 |
+| 50wind | 1.006 | **0.622** | 1.395 | 0.861 |
+| median | 0.880 | **0.591** | 1.044 | 0.738 |
+
+- The physics model (4 coefficients + 2 offsets + a constant wind per axis pair) beats the learned model in all 6
+  conditions; learned + adaptation is 1.25× its error at the median (0.738 / 0.591).
+- Without adaptation the learned model is worse than a constant (1.044 vs 0.880): with 5 training winds it does not
+  transfer to a new wind.
+- Limits: simplified Neural-Fly (no DAIML adversarial training, sklearn MLP, not the authors' torch code); steady fan
+  wind; 5 training conditions; scored on force, not on navigation. A full DAIML could narrow the gap; nothing here
+  shows it would reverse it.
+
+**Reading:** a learned force model is not expected to give a significant gain in this paper. Neural-Fly's data are
+worth asking for as real-flight evidence for C2 (drag structure, the bias / wind confounding), not as a model.
