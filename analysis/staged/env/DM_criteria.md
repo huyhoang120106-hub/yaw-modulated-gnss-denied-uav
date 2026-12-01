@@ -65,3 +65,18 @@ Calibrated / true drag:
 - **The bias comes from fitting with the filter's own wind**, not from the form alone. That wind was estimated with the nominal (quadratic) drag model, a circular fit.
 - With a free wind, the median is right (1.06), but about half the flights are still off: the quadratic form with an unphysical wind (as `NM_pilot.txt` warned), or a wide linear fit.
 - **Next:** a calibration that breaks the circularity robustly, designed and tested offline on these stored data before any flight.
+
+## Offline test 2: filter's wind per fix + a fitted constant offset (`experiments/p2/dc_offset_fit.m`), 2026-12-01
+
+**Result: fails.**
+
+| airspeed | median calibrated / true | axes within [0.8, 1.25] |
+|---|---|---|
+| 5 m/s | 0.43 | 0.08 |
+| 8 m/s | 0.64 | 0.18 |
+
+The fitted offsets reach 4–11 m/s.
+
+**Reading:** the filter's wind error from the wrong drag model is not a constant. It changes with the air-velocity vector around the figure-eight, so a constant correction cannot remove it.
+
+**Next (user, 2026-12-01: "sao ko đo bằng cả chuỗi số online"):** estimate the drag and the wind together over the whole series. The wind is a time-varying unknown, held together by its own law (the smoothness E2 learned), not a constant and not the filter's circular estimate.
