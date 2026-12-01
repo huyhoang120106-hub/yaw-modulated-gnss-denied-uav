@@ -1,16 +1,14 @@
 1;
 % DC_SMOOTH_FIT (script; DM_criteria.md, user 2026-12-01 "do bang ca chuoi so online"): drag calibration over the WHOLE
-% series, with the wind a time-varying unknown (one value per second) held together by its own law (E2's sigma, T, q:
-% the wind's change over 1 s has variance 2 sig^2 (1 - exp(-1/T)) + q^2), jointly with the drag (forms L, Q, mixed;
+% series, with the wind a time-varying unknown (one value per 2 s block) held together by its own law (E2's sigma, T, q:
+% the wind's change over one 2 s block has variance 2 sig^2 (1 - exp(-2/T)) + 2 q^2), jointly with the drag (forms L, Q, mixed;
 % coefficients kept positive) and the accelerometer bias, by Levenberg-Marquardt. No filter wind (no circularity).
 % Form by the same alternating-chunk holdout as E1G_DRAGFIT (held-out fixes predicted with the smoothed wind).
 % Run on the stored calibration data (e1cal.dat) of the Octave pilot flights against the truth drag. Diagnosis only.
 function r = resid(th, U, P, A, blk, K, form, sa, sw, use)
   nc = 2*(1 + (form == 'M')); c = reshape(exp(th(1:nc)), 2, []); b = th(nc + (1:2)); w = reshape(th(nc + 3:end), 2, K);
-  n = size(U, 2); va = zeros(2, n);
-  for j = 1:n
-    R = [cos(P(j)) -sin(P(j)); sin(P(j)) cos(P(j))]; va(:, j) = R.'*(U(:, j) - w(:, blk(j)));
-  end
+  u = U - w(:, blk); cp = cos(P); sp = sin(P);
+  va = [cp.*u(1, :) + sp.*u(2, :); -sp.*u(1, :) + cp.*u(2, :)];
   s = sqrt(sum(va.^2, 1));
   switch form
     case 'L', pr = -c(:, 1).*va;
@@ -23,7 +21,7 @@ function r = resid(th, U, P, A, blk, K, form, sa, sw, use)
 endfunction
 function th = lm(f, th)
   lam = 1e-2; r = f(th); J0 = r.'*r;
-  for it = 1:40
+  for it = 1:25
     J = zeros(numel(r), numel(th)); h = 1e-5;
     for k = 1:numel(th)
       t2 = th; t2(k) = t2(k) + h; J(:, k) = (f(t2) - r)/h;
@@ -39,8 +37,8 @@ function th = lm(f, th)
   end
 endfunction
 function [c, rh] = fitsm(d, form, law, use, sa)
-  n = size(d.U, 2); tt = linspace(0, d.t(2) - d.t(1), n); blk = min(floor(tt) + 1, floor(tt(end)) + 1); K = max(blk);
-  sw = sqrt(2*law.sig^2*(1 - exp(-1/law.T)) + law.q^2);
+  n = size(d.U, 2); tt = linspace(0, d.t(2) - d.t(1), n); blk = min(floor(tt/2) + 1, floor(tt(end)/2) + 1); K = max(blk);
+  sw = sqrt(2*law.sig^2*(1 - exp(-2/law.T)) + 2*law.q^2);   % change over one 2 s block
   w0 = repmat(mean(d.W, 2), 1, K);
   nc = 2*(1 + (form == 'M'));
   if form == 'Q', c0 = 0.04*ones(2, 1); elseif form == 'L', c0 = 0.35*ones(2, 1); else, c0 = [0.3 0.01; 0.3 0.01]; end
@@ -57,6 +55,8 @@ endfunction
 cd('/home/user/yaw-modulated-gnss-denied-uav'); addpath('checks'); add_project_paths; for dd = {'wpr','wps','wpn','p2'}, addpath(fullfile('experiments', dd{1})); end
 p = params_default(); w = wpr_params(p); g = e1g_params(p, w);
 F = [dir('results/env/wlpilot_*.mat'); dir('results/env/v4pilot_*.mat')];
+sel = getenv('DC_FILE');
+if ~isempty(sel), F = F(strcmp({F.name}, sel)); end
 V = [5 8]; R = []; forms = 'LQM';
 for i = 1:numel(F)
   Z = load(fullfile('results/env', F(i).name)); o = Z.r.mis.mr(strcmp({Z.r.mis.mr.leg}, 'nm'));
