@@ -1,4 +1,4 @@
-# PROJECT MAP: read this first (updated 2026-11-30, S3b PASS; SD FAIL)
+# PROJECT MAP: read this first (updated 2026-12-01, YD: SIG)
 
 A one-page map of the project. **Read this before anything else.** Then read only the files the current task needs.
 - Governing plan: `analysis/PLAN_v5.md`. Rules: `CLAUDE.md`. Closed decisions: `analysis/decisions.md` (long; search it, do not read it whole).
@@ -45,7 +45,9 @@ flowchart LR
 
 \*WS holds conditionally on the stand-in estimate; S3 is the decisive check.
 
-**Next action:**
+**Next action (2026-12-01):** YD verdict SIG (`staged/env/YD.md`). The drag scale's *claimed* uncertainty, not its real error, limits strong wind: with a 2 % claim (e2cf) E2 YC equals the truth-drag oracle and beats every competitor at W 100 / 200 (fair 1.16 / 1.43, own bound 1.78 / 2.03, danger 13.9 % vs 36–86 %). The 2 % is unsourced and chosen after the fact: next, a pre-registered sweep of the consider variance (H-con), value chosen on calibration seeds. Neural-Fly: DAIML ties our physics drag at light wind and loses in strong / gusty wind (`NF_check.md` §6).
+
+**Earlier next actions:**
 1. Direction (user, 2026-11-30): benchmark → oracle-based performance bound → safety-distance prediction (S4). Autopilot-timeout comparison dropped.
 2. **OB done: decision A** (`OB.md`): perfect knowledge at the loss buys 1.24–1.95x over the best competitor (no point >= 2); E2 v2 is within 1.04–1.38 of it; the post-loss wind multiplies L* by >= 4.2–5.4 when known. Bound direction confirmed.
 3. **AP done: FAIL by its rule** (`AP.md`): the learned predictor adds +9–12 % for E2 v2 (R-help needs 1.15) and E2 v2 + AI is below the best competitor (0.87–0.96). E2 v2 has the best median L* (85 / 152 m vs VB(s) 73 / 120) but a lower 5 % quantile (41 / 70 vs 46 / 82): the guarantee is set by the worst flights. Hypotheses H1–H3 in `AP.md`; the user decides.
