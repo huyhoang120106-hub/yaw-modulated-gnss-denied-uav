@@ -88,3 +88,15 @@ The pilot also showed `sig_b` = [0.097 0.003]: one split can give almost zero.
 7. Solver constants moved to `e1g_params` (NUMERIC).
 
 Fixes 2–6 also change E2 YC itself. If KS's e2k / e2cf numbers are needed for the paper, they must be re-flown with this code.
+
+## Pilot 2, with every review fix (Octave, seed 92758, 2026-12-02; mechanics only)
+
+- Entered; L\*200 775 m; `nees60` 0.91.
+- The calibration now picks form L. The fit weights are no longer overwritten.
+- `cal.b` = [−0.691 −0.432]. `sig_b` = [0.167 0.047]: the least-squares floor now acts, no near-zero value.
+- E2's window kept: 893 samples at the loss (re-made after the calibration). Law σ 1.12, T 2.2 s, q 0.178.
+- **Observed (hypothesis, not a code defect):** between the calibration and the entry, the bias state drifts away from `cal.b` again:
+  - at the entry [−0.82 −0.95] against truth [−0.63 −0.56];
+  - y off by 0.38 with sd 0.039 (10σ).
+  - With a small claimed drag uncertainty (1 %), the filter again routes the drag-form misfit (linear fit, quadratic truth) into the bias.
+  - The full run measures how much of BR's gain survives. It is not changed before the run (one change at a time).
