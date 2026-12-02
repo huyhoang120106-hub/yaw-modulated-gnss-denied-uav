@@ -159,6 +159,9 @@ for j = part:nparts:size(J, 1)
         if isfield(c.relearn, 'f8_amp') && ~isempty(c.relearn.f8_amp)
             M.nm_f8_amp = c.relearn.f8_amp;     % stage YC: the calibration figure-eight's half width [m]
         end
+        if isfield(c.relearn, 'ret') && ~isempty(c.relearn.ret)
+            M.nm_ret = c.relearn.ret;           % stage RQ: out-and-back from the entry, struct(W [m], tol [m])
+        end
         if isfield(c.relearn, 'f8_adapt') && ~isempty(c.relearn.f8_adapt)
             M.nm_f8_adapt = c.relearn.f8_adapt; % stage CF method 2: the flyer sizes its loops (F8_ADAPT)
         end

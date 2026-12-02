@@ -2136,6 +2136,18 @@ if entered
         'the final pass (to step %d) outlasts the noise draws (%d steps): raise opt.mission.T_extra', ...
         B.k + C.mis.k_hor, size(C.Ngnss, 2));
     Sb = lstar(B, C, M, 1e9);       % straight from the entry, every error logged to the horizon
+    if isfield(M, 'nm_ret') && ~isempty(M.nm_ret)
+        % stage RQ (analysis/staged/env/RQ_criteria.md): out and back from the entry, per corridor W: the deepest true
+        % depth from which the flyer turns back and regains GNSS without leaving W/2 (bisection to M.nm_ret.tol m)
+        Mr = M;
+        Mr.return_mode = 'bisect';
+        Mr.tol = M.nm_ret.tol;
+        Sb.ret = struct('W', {}, 'Lc', {}, 'Lr', {}, 'trials', {});
+        for Wr = M.nm_ret.W(:).'
+            orr = lstar(B, C, Mr, Wr);
+            Sb.ret(end + 1) = struct('W', Wr, 'Lc', orr.Lc, 'Lr', orr.Lr, 'trials', orr.trials);
+        end
+    end
 end
 end
 
