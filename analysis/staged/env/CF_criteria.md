@@ -1,0 +1,63 @@
+# CF criteria: a drag calibration that is right, and that knows when it is not
+
+Written 2026-12-02, before any CF data exist. The user: "kiểu đặt 1 mức cố định để thuật toán của mình thắng thì nó chưa có tính thuyết phục, so với tất cả đều ước lượng và bay thắng ổn hơn chứ"; "mô phỏng ko cần rút gọn làm đầy đủ mà triển khai".
+
+## Why (full simulation only)
+
+- **RN pilot, new base (`RN_criteria.md`), 4 strong segments.**
+  - e2c (its own claim) and e2k1 (a set 1 %) tie on 3; e2c is ahead on 92758 (1130 vs 835 m).
+  - On 92757 the whole-series calibration lands at 0.6–0.7× the true drag. e2c claims 37–68 % and flies 91 m (NEES60 5.25); e2k1 flies 991 m.
+  - Time series: e2k1's wind estimate is 5.7 m/s off, and that offset compensates the wrong drag, so its velocity stays right. e2c, with its large claim, does not absorb it; its velocity drifts 2 → 4.6 m/s in 10–40 s while it claims 1–2.4 m/s.
+- **YC, 150 dev segments (old base, `dc_drag_e2c.csv`).**
+  - In strong wind, 32 % of the calibrations are off by more than 15 % and 14 % by more than 30 %.
+  - The claim does not track the error (correlation −0.10 in strong wind). The 11 calibrations off by more than 30 % claim a median 4.6 %, some 2 %.
+- So "ours estimates everything" can only win if the calibration is right more often AND its claim covers its error.
+
+## Data (step 1, the user's MATLAB)
+
+- `env_matlab_run('cf')`: RN's cells for e2c and e2k1 (the YC mission, PX4's drag noise, the current code), on S3's 150 dev segments. 300 flights, about 4.5 h.
+- Prefix `rn_`: these are RN's own flights, so RN does not fly them again.
+- Each e2c file now logs the calibration's full input (`S.env.e1cal.dat`: U, P, A, W, Tc, sa, law).
+- `env_matlab_run('summarycf')` → `results/env/cf_dump.mat` (`cf_export`).
+
+## Variants (step 2: re-fits of the same function on that data, `cf_refit`)
+
+All are options of `e1g_dragfit_sm`, off by default (`e1g_params`); `tests/test_e1g_dragfit_sm_cf.m`.
+
+| id | option | what it changes |
+|---|---|---|
+| V0 | none | the fit as flown |
+| V1 | `sm_starts = [0.5 1 2]` | three drag starts, the lowest cost kept |
+| V2 | `sm_sig_ls = true` | the claim floored at the fit's least-squares standard error |
+| V3 | `sm_prof` = 0.4 … 2.5 (13 points) | profile likelihood over a common drag scale: restart at its minimum; the claim floored at the 95 % interval's half-width / 1.96; an interval reaching the grid's end gives an infinite claim |
+| V4 | V1 + V2 | |
+| V5 | V1 + V3 | |
+
+Logged only: V0 with 100 iterations (whether the off fits are unconverged rather than degenerate).
+
+## Measures, per class (light / moderate / strong)
+
+- error e = the larger axis |calibrated / true − 1| of the effective drag at 5 m/s (as DC); also 8 m/s, logged;
+- claim s = the larger axis sig_rel;
+- coverage = share of segments with e ≤ 2 s.
+
+## Rules (fixed now)
+
+A variant **PASSES** if all hold:
+
+| rule | condition |
+|---|---|
+| **C-acc** | strong wind: share with e > 15 % ≤ half of V0's, and ≤ 0.15 |
+| **C-keep** | no class's median e worse than V0's by more than 0.02 |
+| **C-honest** | coverage ≥ 0.90 in every class |
+| **C-useful** | strong wind: median s ≤ 0.10 |
+
+- **Choice:** among the passing variants, the smallest strong-wind median e; on a tie within 0.01, the simpler (V2 < V1 < V3 < V4 < V5).
+- **None passes:** STOP, hypotheses only, to the user.
+- **The claim alone passes** (a variant passes C-honest and C-useful but not C-acc): reported; it does not go on. It would make the filter honest without making it farther.
+
+## Then (step 3, its own pilot before RN)
+
+- The chosen variant becomes flyer `e2cx` (and `e2bcx` with BR).
+- Full-simulation pilot in Octave on the four RN pilot segments.
+- Then RN with e2cx / e2bcx as the candidates, under RN's rules (revision 3 of `RN_criteria.md`, written before that run).

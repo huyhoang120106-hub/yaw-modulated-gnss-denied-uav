@@ -820,3 +820,20 @@ env_matlab_run('summaryrns')
 ```
 Each `env_matlab_run` line can be stopped and restarted with the same command (finished flights are skipped). Send me
 `results/env/lh_features_rn.csv` after the main part, and `lh_features_rn005.csv … lh_features_rn250.csv` after the sweep.
+
+## 49. Stage CF: the calibration's own data, then the re-fits (`CF_criteria.md`) — run BEFORE §48
+
+E2 YC (e2c) and the set-1 % reference (e2k1) on the 150 dev segments; 300 flights, about 4.5 h. These are RN's own
+flights (prefix `rn_`), so §48 later skips them. In MATLAB, no other run going:
+```
+system('git pull');
+addpath('checks'); add_project_paths; addpath('experiments/p2');
+r = runtests('tests'); bad = {r(~[r.Passed]).Name}
+assert(all(startsWith(bad, 'test_e1g_dragfit_sm')) && ~any(contains(bad, '_cf')), 'unit tests failed: send me the output');
+delete(gcp('nocreate')); parpool('Processes', 8);
+pctRunOnAll warning('off', 'MATLAB:nearlySingularMatrix');
+env_matlab_run('cf')          % 300 flights
+env_matlab_run('summarycf')   % results/env/cf_dump.mat
+env_matlab_run('cfrefit')     % results/env/cf_refit.csv (re-fits, no flight; about 1 h)
+```
+Send me `results/env/cf_refit.csv` (and `cf_dump.mat` if it is under 25 MB).

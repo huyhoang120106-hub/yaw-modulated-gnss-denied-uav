@@ -33,16 +33,16 @@ One page. Read it before anything else, then only what the task needs.
    - 35 findings fixed in the estimator, simulator, export, evaluators and parameters;
    - tests: 43 / 45 pass in Octave (2 explained), plus the Python evaluator tests.
    - **Results before the audit came from code with defects.** They are re-flown with the fixed code before they are used.
-2. **Open issues, before the next judged run:**
-   - the full filter is grossly over-confident. The reduced models are consistent, so the cause is a truth-model mismatch, being tested (`KS_debug.md`);
-   - E0-std is over-confident in tilt (a shared limitation);
-   - degenerate minima of the whole-series calibration (the heavy tail of drag errors).
-3. **Next judged run:** one MATLAB batch, once the open issues are settled.
-   - `runtests('tests')`;
-   - BR (e2b1 / e2b2 / e2b8);
-   - the comparators re-flown with the same code.
-   - Commands in `staged/env/RUN_MATLAB.md`.
-4. **Then:** freeze ours, the paper's contribution draft (C1–C3), and the 3D port (six user decisions pending: `scratchpad` plan, `S5_port_plan_draft.md`).
+2. **Root cause of the gross over-confidence found** (`staged/env/KS_debug.md`, `RN_criteria.md`): the base filter's
+   drag-measurement noise was an unsourced 0.05 m/s²; set to PX4's EKF2_DRAG_NOISE (sd 1.58), the user's choice "sửa nền
+   cho tất cả". RN pilot (Octave, e2k1, 4 worst strong segments): bias NEES 67–3056 → 4–30, L\*200 longer on 3 of 4.
+3. **Ours carries no set value** (user, 2026-12-02; RN revision 2): candidates e2c (own claim) and e2bc (+ BR); the
+   set claims 1 / 8 % are references only. Blocker found: the whole-series calibration is often wrong in strong
+   wind (14 % of flights off > 30 %) and its claim does not track the error → **stage CF** (`CF_criteria.md`):
+   multi-start / least-squares claim / profile likelihood, chosen on the flights' own calibration data.
+4. **Next MATLAB run:** `RUN_MATLAB.md` §49 (CF data, 300 flights, which are also RN's e2c / e2k1), then CF choice,
+   pilot of e2cx, then §48 (RN + sweep). Still open: E0-std tilt over-confidence (shared); the bias drift after BR.
+5. **Then:** freeze ours, the paper's contribution draft (C1–C3), and the 3D port (six user decisions pending: `scratchpad` plan, `S5_port_plan_draft.md`).
 
 ## 3. Key numbers (2D, dev; pre-audit code unless marked; each from its report)
 

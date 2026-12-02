@@ -48,6 +48,13 @@ if docal && t >= cw(2) && ~(isfield(E, 'cal_pd') && E.cal_pd)
         E.cal.sig_rel(:) = g.cal_sig_set;     % stage KS (KS_criteria.md): the claimed uncertainty swept
     end
     E.cal.dat = struct('U', E.Uc, 'P', E.Pc, 'A', E.Ac, 'W', E.Wc, 't', [cw(1), t]);   % its data (logged for diagnosis)
+    % stage CF (CF_criteria.md): everything E1G_DRAGFIT_SM was given, so the fit can be re-run offline on the flight's data
+    E.cal.dat.Tc = E.Tc;
+    E.cal.dat.sa = sqrt(max(E.dn, g.s_nom2)/ge);
+    E.cal.dat.law = [];
+    if isfield(E, 'e2_law')
+        E.cal.dat.law = E.e2_law;
+    end
     E.cal_new = true;
     E.cal_pd = true;
     if isfield(g, 'e2') && g.e2 && E.cal.ok

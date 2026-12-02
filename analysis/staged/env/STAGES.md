@@ -22,3 +22,5 @@ Each row is the stage's own fixed verdict. Its report file holds the numbers, th
 | BR | Bias re-initialised at the calibration | criteria, code and pilots done; not flown (waits for the open issues) | `BR_criteria.md` |
 | NF | Would Neural-Fly help | no: our physics model ties or beats DAIML on its own real flights | `NF_check.md` |
 | AUDIT | Whole-code review | 35 findings fixed; open issues listed | `AUDIT_2026-12-02.md` |
+| RN | Every flyer on the fixed base (PX4 drag noise); ours carries no set value | criteria + sweep (revisions 1–2) written; pilot: bias error and over-confidence cut on 4 worst segments; e2c fails on 92757 (calibration 0.65×) | `RN_criteria.md` |
+| CF | A calibration that is right, and knows when it is not | criteria, options (multi-start, LS claim, profile likelihood), export and re-fit tools written; waiting for the data (MATLAB) | `CF_criteria.md` |

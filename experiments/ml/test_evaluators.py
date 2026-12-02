@@ -19,6 +19,7 @@ import lh_eval  # noqa: E402
 import os_eval  # noqa: E402
 import rn_eval  # noqa: E402
 import rn_sweep_eval  # noqa: E402
+import cf_eval  # noqa: E402
 import yd_eval  # noqa: E402
 from ap_predict import COMP  # noqa: E402
 
@@ -133,6 +134,24 @@ def main():
         dh.to_csv(f, index=False)
         (_, _, _, _, stop3), _ = quiet(rn_sweep_eval.main, f, td, 2)
         assert stop3, 'RN sweep: PX4 value outside BAND must STOP'
+    # CF: V0 off by 40 % on 1 in 3 strong flights claiming 2 %; V2 same fits, honest claims (fails C-acc); V3 right
+    # drag on all but 1 of 20 strong flights, honest claims (passes) -> choice V3; V1 like V0
+    rows = []
+    rng = np.random.default_rng(3)
+    for i in range(60):
+        cls = ('light', 'moderate', 'strong')[i % 3]
+        off = cls == 'strong' and i % 9 == 2
+        e0 = 0.4 if off else abs(rng.normal(0, 0.03))
+        for v, e, s in (('V0', e0, 0.02), ('V1', e0, 0.02), ('V2', e0, max(e0, 0.02)),
+                        ('V3', 0.4 if (off and i == 2) else abs(rng.normal(0, 0.03)), 0.05)):
+            s3 = 0.25 if (v == 'V3' and e >= 0.3) else s
+            rows.append(dict(seed=92651 + i, cls=cls, variant=v, form='L', rx5=1 + e, ry5=1, rx8=1 + e, ry8=1,
+                             sx=s3, sy=s3, ok=1))
+    with tempfile.TemporaryDirectory() as td:
+        fc = os.path.join(td, 'cf.csv')
+        pd.DataFrame(rows).to_csv(fc, index=False)
+        (choice, res, _), _ = quiet(cf_eval.main, fc)
+        assert choice == 'V3' and not res['V1']['pass'] and not res['V2']['acc'] and res['V2']['honest'], (choice, res)
     print('test_evaluators: pass')
 
 

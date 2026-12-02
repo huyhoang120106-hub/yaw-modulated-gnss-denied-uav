@@ -17,9 +17,16 @@ function cal = e1g_dragfit_sm(U, PSI, A, g, law, Tspan, w0, sa)
 %   data against the wind's smoothness.
 %   cal: ok, form, c (2 x 1, or 2 x 2 [linear, quadratic] for 'M'), b, w (mean wind), sig_rel, rmse_hold, n,
 %   sig_b (stage BR: |b_a - b_b| / 2 per axis, the offset's two-half spread, as sig_rel's for the drag).
+%   Stage CF options (analysis/staged/env/CF_criteria.md; off by default, the fit as before):
+%     g.sm_starts  drag start multipliers (default 1): every fit is run from each, the lowest cost kept;
+%     g.sm_sig_ls  true: sig_rel also floored at the least-squares standard error of the effective coefficient;
+%     g.sm_prof    a grid of common drag-scale multipliers: the profile cost (wind and offset re-fitted at each
+%                  scale, drag held) is computed about the chosen fit; if its minimum is lower, the fit restarts
+%                  there; sig_rel is floored at the half-width of the profile interval {cost - min <= g.sm_prof_q
+%                  x the residual variance} divided by g.sm_prof_z. cal.prof = [grid; cost] (logged).
 n = size(U, 2);
 cal = struct('ok', false, 'form', '', 'c', [NaN; NaN], 'b', [NaN; NaN], 'w', [NaN; NaN], ...
-    'sig_rel', [NaN; NaN], 'rmse_hold', [NaN, NaN, NaN], 'n', n, 'sig_b', [NaN; NaN]);
+    'sig_rel', [NaN; NaN], 'rmse_hold', [NaN, NaN, NaN], 'n', n, 'sig_b', [NaN; NaN], 'prof', []);
 if n < g.n_min_cal || isempty(law) || ~all(isfinite([law.sig, law.T, law.q]))
     return;
 end
@@ -44,6 +51,7 @@ forms = 'LQM';
 rh = NaN(1, 3);
 ce = NaN(2, 2, 3);
 be = NaN(2, 2, 3);                  % stage BR: the accelerometer offset b of each half
+o = cfopts(g);
 for q = 1:3
     [tha, ra_fit] = fitsm(U, PSI, A, blk, K, forms(q), sw, ia, g, w0, sa);
     [thb, rb_fit] = fitsm(U, PSI, A, blk, K, forms(q), sw, ~ia, g, w0, sa);
@@ -64,6 +72,26 @@ end
 form = forms(qb);
 th = fitsm(U, PSI, A, blk, K, form, sw, true(1, n), g, w0, sa);
 nc = 2*(1 + (form == 'M'));
+cal.prof = [];
+if ~isempty(o.prof)
+    % stage CF: profile of the cost over a common drag scale about the fit (wind and offset free at each scale)
+    fr = [false(nc, 1); true(numel(th) - nc, 1)];
+    J = NaN(size(o.prof));
+    tq = cell(size(o.prof));
+    for i = 1:numel(o.prof)
+        t0 = th;
+        t0(1:nc) = th(1:nc) + log(o.prof(i));
+        tq{i} = lmfit(t0, U, PSI, A, blk, K, form, sw, true(1, n), g, sa, fr);
+        rr = res(tq{i}, U, PSI, A, blk, K, form, sw, true(1, n), sa, g.sm_eps);
+        J(i) = rr.'*rr;
+    end
+    cal.prof = [o.prof(:).'; J(:).'];
+    r1 = res(th, U, PSI, A, blk, K, form, sw, true(1, n), sa, g.sm_eps);
+    [jm, im] = min(J);
+    if jm < r1.'*r1
+        th = lmfit(tq{im}, U, PSI, A, blk, K, form, sw, true(1, n), g, sa);   % restart the free fit at the profile minimum
+    end
+end
 c = reshape(exp(th(1:nc)), 2, []);
 w = reshape(th(nc + 3:end), 2, K);
 cal.ok = true;
@@ -75,7 +103,36 @@ c0 = effc(th, form, g.sm_vref);
 cal.sig_rel = max(abs(ce(:, 1, qb) - ce(:, 2, qb))./(2*c0), g.sig_floor_rel);
 cal.rmse_hold = rh;
 [rf, Jf] = res(th, U, PSI, A, blk, K, form, sw, true(1, n), sa, g.sm_eps);
-Cth = (rf.'*rf/max(numel(rf) - numel(th), 1))*pinv(Jf.'*Jf);   % least-squares covariance of the final fit
+s2 = rf.'*rf/max(numel(rf) - numel(th), 1);   % residual variance factor of the final fit
+Cth = s2*pinv(Jf.'*Jf);             % least-squares covariance of the final fit
+if o.sig_ls
+    % stage CF: the effective coefficient's least-squares standard error, per axis (d c_eff / d log c)
+    cc = reshape(exp(th(1:nc)), 2, []);
+    for i = 1:2
+        gv = zeros(numel(th), 1);
+        switch form
+            case 'L'
+                gv(i) = cc(i, 1);
+            case 'Q'
+                gv(i) = cc(i, 1)*g.sm_vref;
+            otherwise
+                gv(i) = cc(i, 1);
+                gv(2 + i) = cc(i, 2)*g.sm_vref;
+        end
+        cal.sig_rel(i) = max(cal.sig_rel(i), sqrt(max(gv.'*Cth*gv, 0))/c0(i));
+    end
+end
+if ~isempty(cal.prof)
+    % stage CF: the profile interval of the common scale, as a relative standard deviation
+    J = cal.prof(2, :) - min(cal.prof(2, :));
+    ok = J <= o.prof_q*s2;
+    sc = cal.prof(1, ok)/cal.prof(1, find(J == 0, 1));
+    hw = (max(sc) - min(sc))/2;
+    if ok(1) || ok(end)
+        hw = Inf;                   % the interval reaches the grid's end: the scale is not pinned by the data
+    end
+    cal.sig_rel = max(cal.sig_rel, hw/o.prof_z*ones(2, 1));
+end
 seb = sqrt(max(diag(Cth(nc + (1:2), nc + (1:2))), 0));
 cal.sig_b = max(abs(be(:, 1, qb) - be(:, 2, qb))/2, seb);   % stage BR: the two-half spread, floored at the fit's own
                                     % standard error (review: one split can give ~0) [m/s^2]
@@ -95,6 +152,22 @@ switch form
 end
 end
 
+function o = cfopts(g)
+% stage CF options (defaults: the fit as before)
+o = struct('starts', 1, 'sig_ls', false, 'prof', [], 'prof_q', NaN, 'prof_z', NaN);
+if isfield(g, 'sm_starts') && ~isempty(g.sm_starts)
+    o.starts = g.sm_starts;
+end
+if isfield(g, 'sm_sig_ls') && ~isempty(g.sm_sig_ls)
+    o.sig_ls = g.sm_sig_ls;
+end
+if isfield(g, 'sm_prof') && ~isempty(g.sm_prof)
+    o.prof = g.sm_prof;
+    o.prof_q = g.sm_prof_q;
+    o.prof_z = g.sm_prof_z;
+end
+end
+
 function [th, s] = fitsm(U, PSI, A, blk, K, form, sw, use, g, w0, sa)
 nc = 2*(1 + (form == 'M'));
 switch form
@@ -105,8 +178,21 @@ switch form
     otherwise
         c0 = g.sm_c0;
 end
-th = [log(c0(:)); 0; 0; repmat(w0(:), K, 1)];
-th = lmfit(th, U, PSI, A, blk, K, form, sw, use, g, sa);
+o = cfopts(g);
+th = [];
+fb = Inf;
+for st = o.starts(:).'
+    t0 = [log(c0(:)*st); 0; 0; repmat(w0(:), K, 1)];
+    t1 = lmfit(t0, U, PSI, A, blk, K, form, sw, use, g, sa);
+    r1 = res(t1, U, PSI, A, blk, K, form, sw, use, sa, g.sm_eps);
+    if all(isfinite(t1)) && r1.'*r1 < fb
+        fb = r1.'*r1;
+        th = t1;
+    end
+end
+if isempty(th)
+    th = t1;                        % no finite start: as before (the caller marks it failed)
+end
 r = res(th, U, PSI, A, blk, K, form, sw, use, [1; 1], g.sm_eps);
 e = r(1:2*numel(blk));
 s = sqrt(sum(e.^2)/max(2*sum(use), 1));
@@ -188,7 +274,11 @@ for k = 1:K - 1
 end
 end
 
-function th = lmfit(th, U, PSI, A, blk, K, form, sw, use, g, sa)
+function th = lmfit(th, U, PSI, A, blk, K, form, sw, use, g, sa, fr)
+% fr (optional, stage CF): logical mask of the free parameters (the others held)
+if nargin < 12
+    fr = true(numel(th), 1);
+end
 lam = g.sm_lam0;
 [r, J] = res(th, U, PSI, A, blk, K, form, sw, use, sa, g.sm_eps);
 f0 = r.'*r;
@@ -197,7 +287,8 @@ for it = 1:g.sm_iter
     gr = J.'*r;
     ok = false;
     while lam < g.sm_lam_max
-        dth = -(H + lam*diag(diag(H) + g.sm_eps))\gr;
+        dth = zeros(numel(th), 1);
+        dth(fr) = -(H(fr, fr) + lam*diag(diag(H(fr, fr)) + g.sm_eps))\gr(fr);
         r2 = res(th + dth, U, PSI, A, blk, K, form, sw, use, sa, g.sm_eps);
         if r2.'*r2 < f0
             th = th + dth;

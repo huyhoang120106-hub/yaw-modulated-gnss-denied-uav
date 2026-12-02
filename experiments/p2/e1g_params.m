@@ -58,6 +58,11 @@ e.sm_blk = 2;                        % [s] NUMERIC: stage DS, wind block of E1G_
 e.sm_iter = 25;                     % [-] NUMERIC: stage DS, Levenberg-Marquardt iterations
 e.sm_vref = 5;                      % [m/s] CHECK: stage DS, airspeed of the effective coefficient for sig_rel (the mission speed)
 e.sm_c0 = [0.35 0.04; 0.35 0.04];   % NUMERIC: stage DS, solver start [linear 1/s, quadratic 1/m] per axis (not a model value)
+e.sm_starts = 1;                    % [-] NUMERIC: stage CF, drag start multipliers of E1G_DRAGFIT_SM (1 = as before)
+e.sm_sig_ls = false;                % CHECK: stage CF, floor sig_rel at the fit's least-squares standard error (off = as before)
+e.sm_prof = [];                     % [-] NUMERIC: stage CF, drag-scale profile grid (empty = off, as before)
+e.sm_prof_q = 3.841;                % [-] SOURCE: chi-square 1 dof, 95 % quantile (profile-likelihood interval)
+e.sm_prof_z = 1.96;                 % [-] SOURCE: normal 95 % two-sided quantile (interval half-width -> sd)
 e.fem_forms = 'LQM';                % CHECK: stage O4 forms of the filter-error fit (L, Q and PX4's mixed M), AIC choice
 e.fem_dt = 1/p.gnss.rate;           % [s] SOURCE: computed, GNSS fix interval (the fit's time step)
 e.gv_sig = 0.05/0.6745;            % [m/s] SOURCE: [UBX] velocity accuracy 0.05 m/s at 50 %, per-axis reading (the conservative end of WPN_PARAMS n.gnss_vel.sigma_range)
