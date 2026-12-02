@@ -23,6 +23,10 @@ elseif nargin >= 1 && strcmp(which, 'rn')
     nm = {'e0p', 'iaer', 'iaert', 'vb', 'vbt', 'e2o', 'e2c', 'e2k1', 'e2k8', 'e2b1'};   % stage RN (RN_criteria.md): every flyer
                                     % re-flown on the fixed base; the competitors and E2 v2 on the NM mission as before, the
                                     % E2 YC family on the YC mission (set per flyer below)
+elseif nargin >= 1 && strcmp(which, 'rns')
+    nm = {'e2k1', 'vbt'};           % stage RN sweep: ours (claim 1 %) and the strongest competitor, drag noise swept (RNS_JOBS)
+elseif nargin >= 1 && strcmp(which, 'rnc')
+    nm = {'e2cf', 'e2k4'};          % stage RN sweep: the claimed drag uncertainty 2 / 4 % on the fixed base (with RN's 1 / 8 % / own)
 elseif nargin >= 1 && strcmp(which, 'br')
     nm = {'e2b1', 'e2b2', 'e2b8'};  % stage BR (analysis/staged/env/BR_criteria.md): bias re-initialised at the calibration
 elseif nargin >= 1 && strcmp(which, 'ks')
@@ -60,6 +64,9 @@ for im = 1:numel(nm)
     ycm = nargin >= 1 && any(strcmp(which, {'e2c', 'yc', 'ycd', 'ks', 'br'}));
     if nargin >= 1 && strcmp(which, 'rn')
         ycm = any(strcmp(nm{im}, {'e2c', 'e2k1', 'e2k8', 'e2b1'}));   % stage RN: the YC mission for the E2 YC family only
+    end
+    if nargin >= 1 && any(strcmp(which, {'rns', 'rnc'}))
+        ycm = ~strcmp(nm{im}, 'vbt');   % the E2 YC family on the YC mission, the competitor on NM (as published)
     end
     if ycm
         c.relearn.f8_yaw = true;    % stage YC: heading changes in the calibration figure-eight (90 deg, 2 cycles per loop)

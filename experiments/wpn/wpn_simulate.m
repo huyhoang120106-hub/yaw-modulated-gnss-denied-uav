@@ -641,6 +641,11 @@ if isfield(opt, 'env') && ~isempty(opt.env)
     end
     for ib = 1:numel(opt.env.bank)
         [emb, ob, post, x0, P0, same] = env_member(opt.env.bank{ib}, em, C.o, S.x, S.P, p, opt);
+        if isfield(opt.env, 'ram_sd') && ~isempty(opt.env.ram_sd)
+            % stage RN sweep (RN_criteria.md): the drag-measurement model error of this run's members set to ram_sd
+            % (per sample, white, on top of the datasheet noise) instead of params_default e.acc_model_sigma
+            ob.Ram(1:2, 1:2) = (p.imu.acc.noise_density^2/em.dt + opt.env.ram_sd^2)*eye(2);
+        end
         C.bank(ib) = struct('name', opt.env.bank{ib}, 'em', emb, 'o', ob, 'post', post, 'same', same, ...
             'nn', isfield(ob, 'nn'), 'gm', isfield(ob, 'gm_f'), 'mix', strcmp(post, 'mix'), 'e1', isfield(ob, 'e1'), ...
             'ak', isfield(ob, 'akf'));   % ak: stage G3e, a published noise-adaptive block (AKF_EKF_STEP)

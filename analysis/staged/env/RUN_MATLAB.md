@@ -802,3 +802,21 @@ env_matlab_run('ks')
 ```
 It can be stopped and restarted with the same command. Then `env_matlab_run('summaryks')` and send me
 `results/env/lh_features.csv` (it now has a `nees60` column, for every flyer).
+
+## 48. Stage RN: every flyer on the fixed base, then the parameter sweep (`RN_criteria.md`)
+
+Two parts, the same command shape. The unit tests run first and stop the run if anything fails, except `test_e1g_dragfit_sm` (a known open issue of the calibration, `AUDIT_2026-12-02.md`; it must be the only name `bad` shows). In MATLAB, no other run going:
+```
+system('git pull');
+addpath('checks'); add_project_paths; addpath('experiments/p2');
+r = runtests('tests'); bad = {r(~[r.Passed]).Name}
+assert(all(startsWith(bad, 'test_e1g_dragfit_sm')), 'unit tests failed: send me the output');
+delete(gcp('nocreate')); parpool('Processes', 8);
+pctRunOnAll warning('off', 'MATLAB:nearlySingularMatrix');
+env_matlab_run('rn')          % main: 1500 flights, about 23 h
+env_matlab_run('summaryrn')
+env_matlab_run('rns')         % sweep: 1800 flights, about 27 h
+env_matlab_run('summaryrns')
+```
+Each `env_matlab_run` line can be stopped and restarted with the same command (finished flights are skipped). Send me
+`results/env/lh_features_rn.csv` after the main part, and `lh_features_rn005.csv … lh_features_rn250.csv` after the sweep.

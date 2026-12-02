@@ -12,7 +12,7 @@ Every judged result before RN (S3 … KS / BR) used the old base and the pre-aud
 
 ## Change
 
-`params_default` `e.acc_model_sigma` = sqrt(2.5) m/s², PX4 `EKF2_DRAG_NOISE` default, SOURCE. The sensitivity range [0.5, 1.58] is flown later on calibration seeds. Nothing else changes.
+`params_default` `e.acc_model_sigma` = sqrt(2.5) m/s², PX4 `EKF2_DRAG_NOISE` default, SOURCE. Nothing else changes. The value is not taken as settled: the sweep below flies a series of values first, and S7 chooses on calibration seeds.
 
 ## Flights
 
@@ -57,3 +57,27 @@ Octave, e2k1 on the four strong segments where the old base failed worst (92754,
 - the bias error at the entry and its claimed sd, against KC (old base, same code family);
 - L\*200;
 - NEES at 60 s.
+
+## Sweep (revision 1, 2026-12-02, before any RN flight)
+
+The user: "đừng fix 1 con số cố định, chạy theo chuỗi tham số rồi mới quyết định". RN's main run uses one value; the sweep flies the curve around it, on the same 150 dev segments and seeds. Nothing is chosen on dev seeds: the sweep shows whether the result depends on the value, and gives the range S7 chooses from on calibration seeds (94001–94600).
+
+**(a) Drag-measurement noise** (the base filter's white model error per 200 Hz sample, for every member of the run):
+- values 0.05 (the old base), 0.25, 0.5, 1.0, 2.5 m/s² (`rns_values.m`), plus RN's main 1.58 (PX4);
+- flyers e2k1 (ours, claim 1 %, YC) and vbt (VB(s), NM). 5 × 2 × 150 = 1500 flights;
+- mechanism: cell field `ram_sd` → `opt.env.ram_sd` → each member's `ob.Ram(1:2,1:2)` = datasheet + ram_sd², set before the member starts (pre-loss and post-loss; E1g's vibration estimate is added on top as before; VB's adaptive R starts from it);
+- files `rn005_* … rn250_*`; export `env_matlab_run('summaryrns')` → `lh_features_rn005.csv … rn250.csv`.
+
+**(b) Claimed drag uncertainty** on the main base: e2cf (2 %) and e2k4 (4 %) added to RN's e2k1 (1 %), e2k8 (8 %) and e2c (own). 2 × 150 = 300 flights, prefix `rn_`.
+
+Jobs `rns_jobs.m`, `env_matlab_run('rns')`: 1800 flights, about 27 h, after RN's main run.
+
+Evaluator `python experiments/ml/rn_sweep_eval.py results/env/lh_features_rn.csv results/env` (planted test in `test_evaluators.py`). Logged per value: e2k1 / vbt fair ratio (all, strong) with CI, median L\*, fair and own-bound danger, ρ(60) per class, at W 20–200. Per claim: ρ(60), paired HL against e2k1 in strong wind.
+
+| label | condition (fixed now) |
+|---|---|
+| **ROBUST** | e2k1 / vbt fair ratio CI lower > 1 at W 100 and 200 at every value of (a) (6 values) |
+| **BAND** | the values of (a) where e2k1 is HONEST (as above) and its fair danger ≤ 8 % at every W |
+| **ADMIT** | the claims of (b) that are HONEST |
+
+S7 chooses the drag noise within BAND and the claim within ADMIT, on calibration seeds. If ROBUST is false, the paper states the range where the edge holds; nothing is re-tuned on dev seeds. If BAND is empty: STOP, to the user.

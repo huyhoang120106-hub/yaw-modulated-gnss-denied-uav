@@ -18,6 +18,7 @@ import ks_eval  # noqa: E402
 import lh_eval  # noqa: E402
 import os_eval  # noqa: E402
 import rn_eval  # noqa: E402
+import rn_sweep_eval  # noqa: E402
 import yd_eval  # noqa: E402
 from ap_predict import COMP  # noqa: E402
 
@@ -105,6 +106,22 @@ def main():
         # RN: e2b1 (2.2) has the largest W 200 ratio among the safe, ahead-of-all candidates; claim matters (1.8 / 1.0)
         (ours, lab, claim, br), _ = quiet(rn_eval.main, f, 2)
         assert ours == 'e2b1' and claim and br, (ours, claim, br)
+        # RN sweep: e2k1 1.8x vbt at every value -> ROBUST; at 0.05 m/s^2 e2k1 over-confident (nees x 20) -> out of BAND
+        for v in rn_sweep_eval.VALUES:
+            dv = d[d.flyer.isin(['e2k1', 'vbt'])].copy()
+            if v == 0.05:
+                dv.loc[dv.flyer == 'e2k1', 'nees60'] *= 20
+            dv.to_csv(os.path.join(td, f'lh_features_rn{round(100 * v):03d}.csv'), index=False)
+        (robust, band, admit, _), _ = quiet(rn_sweep_eval.main, f, td, 2)
+        assert robust and 0.05 not in band and len(band) == len(rn_sweep_eval.VALUES), (robust, band)
+        assert set(admit) == {'1 %', '2 %', '4 %', '8 %', 'own'}, admit
+        # ... and with e2k1 behind vbt at one value (0.5x) -> not ROBUST
+        dv = d[d.flyer.isin(['e2k1', 'vbt'])].copy()
+        cols = [c for c in dv.columns if c[:1] == 'L' or c.startswith('ds')]
+        dv.loc[dv.flyer == 'e2k1', cols] *= 0.5 / 1.8
+        dv.to_csv(os.path.join(td, 'lh_features_rn100.csv'), index=False)
+        (robust2, _, _, _), _ = quiet(rn_sweep_eval.main, f, td, 2)
+        assert not robust2, 'RN sweep: e2k1 behind vbt at one value must break ROBUST'
     print('test_evaluators: pass')
 
 
