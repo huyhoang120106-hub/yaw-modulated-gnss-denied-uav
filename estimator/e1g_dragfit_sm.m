@@ -20,13 +20,18 @@ function cal = e1g_dragfit_sm(U, PSI, A, g, law, Tspan, w0, sa)
 %   Stage CF options (analysis/staged/env/CF_criteria.md; off by default, the fit as before):
 %     g.sm_starts  drag start multipliers (default 1): every fit is run from each, the lowest cost kept;
 %     g.sm_sig_ls  true: sig_rel also floored at the least-squares standard error of the effective coefficient;
+%     g.sm_sig_ac  true: that standard error first inflated for the residuals' own correlation in time (gusts held as
+%                  noise last several fixes): per axis, x sqrt((1 + r1) / (1 - r1)), r1 the lag-1 autocorrelation of
+%                  the final fit's accelerometer residuals (an AR(1) effective sample size), r1 clipped to
+%                  [0, g.sm_ac_max];
 %     g.sm_prof    a grid of common drag-scale multipliers: the profile cost (wind and offset re-fitted at each
 %                  scale, drag held) is computed about the chosen fit; if its minimum is lower, the fit restarts
 %                  there; sig_rel is floored at the half-width of the profile interval {cost - min <= g.sm_prof_q
 %                  x the residual variance} divided by g.sm_prof_z. cal.prof = [grid; cost] (logged).
 n = size(U, 2);
 cal = struct('ok', false, 'form', '', 'c', [NaN; NaN], 'b', [NaN; NaN], 'w', [NaN; NaN], ...
-    'sig_rel', [NaN; NaN], 'rmse_hold', [NaN, NaN, NaN], 'n', n, 'sig_b', [NaN; NaN], 'prof', [], 'sig_ls', [NaN; NaN]);
+    'sig_rel', [NaN; NaN], 'rmse_hold', [NaN, NaN, NaN], 'n', n, 'sig_b', [NaN; NaN], 'prof', [], 'sig_ls', [NaN; NaN], ...
+    'ac', [NaN; NaN]);
 if n < g.n_min_cal || isempty(law) || ~all(isfinite([law.sig, law.T, law.q]))
     return;
 end
@@ -121,6 +126,16 @@ for i = 1:2
     end
     cal.sig_ls(i) = sqrt(max(gv.'*Cth*gv, 0))/c0(i);
 end
+% stage CF: the lag-1 autocorrelation of the final fit's accelerometer residuals, per axis (always logged as cal.ac)
+ea = reshape(rf(1:2*n), 2, n);
+for i = 1:2
+    e1 = ea(i, :) - mean(ea(i, :));
+    cal.ac(i) = (e1(1:end - 1)*e1(2:end).')/max(e1*e1.', eps);
+end
+if o.sig_ac
+    r1 = min(max(cal.ac, 0), o.ac_max);
+    cal.sig_ls = cal.sig_ls.*sqrt((1 + r1)./(1 - r1));
+end
 if o.sig_ls
     cal.sig_rel = max(cal.sig_rel, cal.sig_ls);
 end
@@ -156,12 +171,16 @@ end
 
 function o = cfopts(g)
 % stage CF options (defaults: the fit as before)
-o = struct('starts', 1, 'sig_ls', false, 'prof', [], 'prof_q', NaN, 'prof_z', NaN);
+o = struct('starts', 1, 'sig_ls', false, 'prof', [], 'prof_q', NaN, 'prof_z', NaN, 'sig_ac', false, 'ac_max', NaN);
 if isfield(g, 'sm_starts') && ~isempty(g.sm_starts)
     o.starts = g.sm_starts;
 end
 if isfield(g, 'sm_sig_ls') && ~isempty(g.sm_sig_ls)
     o.sig_ls = g.sm_sig_ls;
+end
+if isfield(g, 'sm_sig_ac') && ~isempty(g.sm_sig_ac) && g.sm_sig_ac
+    o.sig_ac = true;
+    o.ac_max = g.sm_ac_max;
 end
 if isfield(g, 'sm_prof') && ~isempty(g.sm_prof)
     o.prof = g.sm_prof;

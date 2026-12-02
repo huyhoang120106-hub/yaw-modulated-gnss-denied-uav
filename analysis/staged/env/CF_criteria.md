@@ -176,3 +176,27 @@ Fisher (least-squares) relative standard error `sig_ls` against the true error, 
 - **Fisher alone cannot size the loops** on these segments. Next, offline on the dumps, before any rule:
   - a fit with fewer wind degrees of freedom (one mean wind per loop, gusts as noise);
   - a wind smoothness taken from the law at the fit's own time scale.
+
+## Wind-block series (re-fits of the real data, 2026-12-02) and revision 3 (before the MATLAB data)
+
+Calibrated / true drag at 5 m/s (x / y), the same fit with the wind held in blocks of the given length:
+
+| flight | 2 s (as flown) | 5 s | 15 s | 45 s | one wind for the window |
+|---|---|---|---|---|---|
+| 92757 strong, 20 m loops | 0.68 / 0.61 | 0.73 / 0.48 | 0.73 / 0.56 | 0.98 / 1.07 | 0.99 / 1.13 |
+| 92757 strong, method 2 | 1.00 / 1.20 | 0.93 / 0.72 | 1.02 / 1.15 | 1.00 / 0.88 | 0.98 / 0.89 |
+| 92754 strong, method 2 (20 m) | 1.06 / 1.31 | 0.98 / 0.90 | 1.03 / 1.00 | 1.23 / 1.52 | 0.99 / 1.06 |
+| 92758 strong, method 2 | 0.95 / 0.91 | 0.96 / 0.96 | 1.01 / 1.15 | 0.98 / 0.99 | 1.00 / 0.99 |
+| 92651 light, method 2 | 0.92 / 0.93 | 0.91 / 0.92 | 0.91 / 0.93 | 0.93 / 0.95 | 0.89 / 0.94 |
+| 92651 light, 20 m loops | 0.88 / 0.87 | 0.89 / 0.89 | 0.92 / 0.92 | 0.92 / 0.91 | 0.90 / 0.88 |
+
+- One wind for the window (the usual flight-test assumption; the user's choice "coi gió giật làm nhiễu"): largest axis error 1–13 %, against 8–39 % with 2 s blocks. It even fixes the 20 m loops in strong wind (92757: 0.68 / 0.61 → 0.99 / 1.13).
+- **So the calibration's large errors came mostly from the wind's freedom in the fit**, not from the loop size.
+- Left: a steady ≈ 10 % low drag in light wind (92651) under every wind model (a separate bias, open); intermediate block lengths are erratic (45 s on 92754: 1.23 / 1.52).
+
+**Revision 3 (written before the MATLAB CF data):**
+- Variants added:
+  - **V7**: one wind for the window, claim as before.
+  - **V6**: one wind, and the claim floored at the Fisher (least-squares) error inflated for the residuals' autocorrelation. The gusts held as noise last several fixes; per axis × √((1 + r1) / (1 − r1)), r1 the residuals' lag-1 autocorrelation, capped at 0.99. Options `sm_sig_ls`, `sm_sig_ac` (off by default).
+- Choice order (simpler first): V7, V6, V2, V1, V3, V4, V5. The rules C-acc, C-keep, C-honest and C-useful are unchanged.
+- Method 2 (loop sizing) is kept out of the MATLAB CF data run. With one wind the loop size matters less; it returns, with a Fisher rule on V6's claim, only if V6 / V7 fail C-acc in strong wind.

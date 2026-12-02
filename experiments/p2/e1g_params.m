@@ -63,6 +63,8 @@ e.sm_sig_ls = false;                % CHECK: stage CF, floor sig_rel at the fit'
 e.sm_prof = [];                     % [-] NUMERIC: stage CF, drag-scale profile grid (empty = off, as before)
 e.sm_prof_q = 3.841;                % [-] SOURCE: chi-square 1 dof, 95 % quantile (profile-likelihood interval)
 e.sm_prof_z = 1.96;                 % [-] SOURCE: normal 95 % two-sided quantile (interval half-width -> sd)
+e.sm_sig_ac = false;                % CHECK: stage CF, inflate the LS error for the residuals' autocorrelation (off = as before)
+e.sm_ac_max = 0.99;                 % [-] NUMERIC: stage CF, cap of that lag-1 autocorrelation (keeps the factor finite)
 e.fem_forms = 'LQM';                % CHECK: stage O4 forms of the filter-error fit (L, Q and PX4's mixed M), AIC choice
 e.fem_dt = 1/p.gnss.rate;           % [s] SOURCE: computed, GNSS fix interval (the fit's time step)
 e.gv_sig = 0.05/0.6745;            % [m/s] SOURCE: [UBX] velocity accuracy 0.05 m/s at 50 %, per-axis reading (the conservative end of WPN_PARAMS n.gnss_vel.sigma_range)

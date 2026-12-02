@@ -18,7 +18,7 @@ COVER = 0.90        # CHECK: C-honest
 COVER_K = 2.0       # CHECK: e <= 2 s
 USEFUL = 0.10       # CHECK: C-useful
 TIE = 0.01          # CHECK: the choice's tie
-ORDER = ['V2', 'V1', 'V3', 'V4', 'V5']   # simpler first (CF_criteria.md)
+ORDER = ['V7', 'V6', 'V2', 'V1', 'V3', 'V4', 'V5']   # simpler first (CF_criteria.md, revision 3)
 CLS = ('light', 'moderate', 'strong')
 
 
