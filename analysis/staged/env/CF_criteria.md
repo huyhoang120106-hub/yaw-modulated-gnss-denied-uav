@@ -121,3 +121,26 @@ The user chose "cách 2": the drone estimates and chooses the loop size itself.
 - **Limits that are set:** 1.5 (NUMERIC, the step), 60 m (CHECK, the widest flown feasible in F1), 5 loops (NUMERIC). Each is reported; 60 m is a safety cap, not a tuned value.
 - Logged per flight: `e1cal.dat.f8` = [half width; claim; samples] per loop.
 - **Test before the MATLAB run:** e2c with method 2 on 92757, 92651, 92754, 92758 (Octave, full simulation). Logged: the loop sizes chosen, calibrated / true drag, claim, L\*, NEES60, feasibility. Mechanics and a first look only; the judged comparison is the MATLAB CF run (revision 3, written after F2's diagnosis).
+
+## F2 result (Octave, full simulation; diagnosis, 2026-12-02)
+
+| segment | flyer | half width | calibrated / true drag (5 m/s) | claim | L\*100 / L\*200 [m] | NEES60 |
+|---|---|---|---|---|---|---|
+| 92757 | e2c | 20 | 0.68 / 0.61 | 0.37 / 0.68 | 73 / 91 | 5.25 |
+| 92757 | e2c | 60 | 0.99 / 0.88 | 0.04 / 0.08 | 128 / 297 | 4.11 |
+| 92757 | e2c, `nomeas` | 60 | 0.99 / 0.92 | 0.04 / 0.05 | 366 / 600 | 1.06 |
+| 92757 | e2k1 (set 1 %) | 20 | 0.68 / 0.61 | 0.01 | 589 / 991 | 0.50 |
+| 92757 | e2k1 (set 1 %) | 60 | 0.99 / 0.88 | 0.01 | 574 / 916 | 0.55 |
+| 92754 | e2c | 20 | 1.08 / 1.32 | 0.02 / 0.02 | 321 / 674 | 2.03 |
+| 92754 | e2c | 60 | 1.07 / 1.10 | 0.07 / 0.10 | 207 / 334 | 9.17 |
+| 92754 | e2k1 | 20 | 1.08 / 1.32 | 0.01 | 348 / 708 | 1.77 |
+| 92758 | e2c | 20 | 0.90 / 1.02 | 0.03 / 0.02 | 595 / 1130 | 0.18 |
+| 92758 | e2c | 60 | 1.01 / 1.02 | 0.02 / 0.02 | 472 / 1152 | 0.28 |
+| 92758 | e2k1 | 20 | 0.90 / 1.02 | 0.01 | 456 / 835 | 0.22 |
+
+- **The claim itself hurts, whatever the drag error.** Where e2c claims ≥ about 4 % it flies short and is over-confident (92754 at width 60: drag better than at 20, claim 7–10 %, L\*200 674 → 334, NEES60 9.2), although its drag error is inside the claim. Where it claims about 2 % it ties or beats the set 1 % (92758: 1152 vs 835).
+- Cutting the drag scale's measurement path restores honesty (NEES60 1.06) and much of the distance (600 m) at the same calibration.
+- So the second defect is in the filter's formulation of the drag-scale uncertainty, not in the calibration. A right calibration is necessary (F1) but not enough.
+- Hypotheses (not tested):
+  - **H-form:** the drag force enters twice, in the dynamics (v̇ = g·tilt + kd·D(v_air)/m) and in the accelerometer measurement (acc = kd·D(v_air)/m + b), as two uses of one quantity. A consider uncertainty on kd then adds velocity uncertainty through the dynamics that the filter can only cancel through a cross-covariance built at 200 Hz, and a small mismatch is amplified. The strapdown form (accelerometer as the dynamics input, drag only as the air-velocity measurement) uses the measured force once.
+  - **H-lin:** linearisation at large air speed (13–20 m/s in strong wind) with the kd product.
