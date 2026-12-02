@@ -613,3 +613,18 @@ The user: "bay xa hơn, và an toàn hơn, ít nguy hiểm hơn tiêu chí đây
 - Why (`KS_debug.md`): in the reduced model with measured wind it made the bias up to about 600× over-confident. The PX4 value restores consistency. Stage 1c had left this residual unidentified.
 - Every flyer, ours and the competitors, uses it. E0-PX4 becomes closer to PX4. E0-std's tag `e0-std` is superseded by stage RN for this one value.
 - Every judged result before RN (up to KS / BR) came from the old base and is re-flown before use.
+
+## 2026-12-02 — One chain: gather information → identify → carry the uncertainty → decide (user)
+
+- User: "nếu nó tốt thì nên dùng hài hòa vào bài sẽ mạnh lên"; and "khong dùng nó để tốt thôi chứ mình cũng có đóng góp mà".
+- **Main contributions stay the user's:** E2 (the wind law identified in flight from the filter's own wind estimate) and the online safety map with the stop / return point.
+- **Supporting blocks**, each kept only if its ablation shows a clear gain on the same data and seeds:
+  1. the calibration figure-eight sized by the flyer itself (method 2; a Fisher-information rule if it is simpler and better);
+  2. the joint drag–wind identification with its joint uncertainty (drag scale, wind, offset);
+  3. that joint uncertainty carried into the GNSS-denied filter (not zeroed at the calibration), so the bound stays honest on the straight leg and after a turn back.
+- **Novelty:** Fisher-information excitation design is established practice. It is cited as a tool serving E2 and the safety map, never claimed as new. Literature check before writing.
+- **Ablation table** (planned):
+  - fixed 20 m loop vs self-sized;
+  - P_k only vs the joint covariance;
+  - a set wind law vs E2;
+  - a fixed stop / PX4 rule vs the safety map.
