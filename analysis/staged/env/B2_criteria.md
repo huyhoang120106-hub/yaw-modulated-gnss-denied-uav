@@ -35,3 +35,24 @@ Written 2026-12-02, before any B2 flight. The user chose B2 ("làm b2 đi").
 - **B2-far:** e2c sd's L\*200 ≥ its old-base value on both width-60 flights (334 and 297 m).
 - Both hold → B2 becomes the base of the next runs: CF and RN, written into their files as a revision before they fly.
 - Otherwise: STOP, hypotheses, to the user.
+
+## Pilot result (Octave, full simulation, 2026-12-02): **B2-honest FAIL**, B2-far met only by a hair → STOP
+
+| segment | flyer | half width | base | calibrated / true drag (5 m/s) | claim | L\*100 / L\*200 [m] | NEES60 |
+|---|---|---|---|---|---|---|---|
+| 92754 | e2c | 60 | old | 1.07 / 1.10 | 0.07 / 0.10 | 207 / 334 | 9.17 |
+| 92754 | e2c | 60 | **B2** | 1.08 / 1.10 | 0.06 / 0.09 | 217 / 346 | 7.37 |
+| 92757 | e2c | 60 | old | 0.99 / 0.88 | 0.04 / 0.08 | 128 / 297 | 4.11 |
+| 92757 | e2c | 60 | **B2** | 0.99 / 0.88 | 0.04 / 0.07 | 144 / 299 | 3.40 |
+| 92757 | e2c | 20 | old | 0.68 / 0.61 | 0.37 / 0.68 | 73 / 91 | 5.25 |
+| 92757 | e2c | 20 | **B2** | 0.67 / 0.59 | 0.37 / 0.69 | 72 / 85 | 3.70 |
+| 92757 | e2k1 | 20 | old | 0.68 / 0.61 | 0.01 | 589 / 991 | 0.50 |
+| 92757 | e2k1 | 20 | **B2** | 0.67 / 0.59 | 0.01 | 594 / 949 | 0.45 |
+
+- B2-honest: NEES60 7.37 and 3.40 > 2.1 → **FAIL**. B2-far: 346 ≥ 334 and 299 ≥ 297 (met, by 12 and 2 m).
+- **H-form is rejected:** using the drag once (strapdown) changes almost nothing. The damage is in the drag scale's measurement path itself, which B2 keeps (F2: cutting it gave 600 m, NEES60 1.06).
+- B2 stays in the code, off by default; it is not the base of the next runs.
+
+**Hypotheses (not tested; no fix made):**
+- **H-cons:** a Schmidt consider scale on the drag measurement makes the GNSS-phase wind estimate stop absorbing the calibration's error (the error is attributed to the scale, which cannot move), and the post-loss velocity, built from that wind and the nominal drag, carries the unabsorbed part. A linear consider filter would still report it; the reported spread falls short because the drag error is not one scale per axis (form M: it differs between 5 and 8 m/s, and between the axes) and the 200 Hz cross-covariance stays built for a pure scale.
+- **H-law:** E2's wind law, refitted from wind samples re-made with the calibrated drag, takes part of the drag error as wind variability and widens or narrows the gust model differently with the claim.
