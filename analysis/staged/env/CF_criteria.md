@@ -144,3 +144,16 @@ The user chose "cách 2": the drone estimates and chooses the loop size itself.
 - Hypotheses (not tested):
   - **H-form:** the drag force enters twice, in the dynamics (v̇ = g·tilt + kd·D(v_air)/m) and in the accelerometer measurement (acc = kd·D(v_air)/m + b), as two uses of one quantity. A consider uncertainty on kd then adds velocity uncertainty through the dynamics that the filter can only cancel through a cross-covariance built at 200 Hz, and a small mismatch is amplified. The strapdown form (accelerometer as the dynamics input, drag only as the air-velocity measurement) uses the measured force once.
   - **H-lin:** linearisation at large air speed (13–20 m/s in strong wind) with the kd product.
+
+## Method 2 test result (Octave, full simulation, e2c, set `cfa`, 2026-12-02)
+
+| segment | half widths chosen [m] | claim after each loop | calibrated / true drag (5 m/s) | final claim | L\*100 / L\*200 [m] | NEES60 |
+|---|---|---|---|---|---|---|
+| 92757 strong | 20 30 30 45 45 | 0.28 0.24 0.11 0.13 0.057 | 1.00 / 1.20 | 0.06 / 0.02 | 147 / 277 | 3.12 |
+| 92651 light | 20 30 30 30 30 | 0.026 0.026 0.020 0.051 0.038 | 0.92 / 0.93 | 0.02 / 0.04 | 671 / 1074 | 0.84 |
+| 92754 strong | 20 20 20 20 20 | 0.02 0.11 0.02 0.11 0.052 | 1.06 / 1.31 | 0.02 / 0.02 | 573 / 725 | 0.05 |
+| 92758 strong | 20 30 30 30 | 0.049 0.050 0.051 0.046 | 0.95 / 0.91 | 0.03 / 0.04 | 702 / 1012 | 0.21 |
+
+- **The mechanics work:** loops resized, flights complete, per-loop log.
+- **The decision signal does not.** The two-half claim jumps between loops (92754: 0.02 → 0.11 → 0.02 → 0.11), so 92754 never widens and ends 31 % off claiming 2 %, and 92757 stops at 45 m with y 20 % off.
+- **Next (the user's proposal, `decisions.md` 2026-12-02):** drive the loop size by the fit's Fisher information (the least-squares covariance of the drag coefficients, `sm_sig_ls`), predicted for the candidate widths from the current estimate. Written as revision 3 before it flies.
