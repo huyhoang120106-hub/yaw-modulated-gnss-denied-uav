@@ -77,6 +77,8 @@ Phải đọc toàn văn các bài liên quan trước khi khẳng định (`LIT
 
 ## 6. Điểm yếu còn mở
 
+0. **Bộ lọc nền chung E0-std tự tin quá về độ nghiêng** (NEES/dof 4,5–10, stage 1c). Mọi phương pháp, của mình lẫn đối thủ, đều kế thừa điểm này, nên các số về độ trung thực (ρ, tỉ lệ nguy hiểm) phải kèm giới hạn này cho đến khi mô hình độ nghiêng được kiểm lại (`wpn_e0_std.m`, `KS_debug.md`).
+
 1. **Đuôi xấu.** Ở 5 % chuyến tệ nhất, E2 v2 kém VB(s): 41 / 70 m so với 46 / 82 m (`AP.md`). Vì vậy quãng an toàn bảo đảm 95 % không hơn đối thủ.
 2. **Gió mạnh vẫn tự tin quá** (ρ khoảng 3).
 3. **Tự dừng an toàn (SD) chỉ hơn 1,04–1,24 lần** (`SD.md`).
