@@ -16,7 +16,7 @@ if numel(t) < 3
     return;
 end
 k = round(t(:).' - t(1));
-[k, iu] = unique(k);
+[k, iu] = unique(k, 'first');      % the first sample of a second, on MATLAB and Octave alike
 W = W(:, iu);
 n = k(end) + 1;
 G = NaN(2, n);

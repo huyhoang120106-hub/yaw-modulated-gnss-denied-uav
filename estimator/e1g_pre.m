@@ -49,6 +49,9 @@ if blk2
         E.bn = 0;
     end
 elseif all(isfinite(E.ap))
+    % per-sample white estimate (E1h / E2 default): it under-states coloured vibration for per-sample fusion
+    % (V12: 0.4-78x), but the block-rate alternative E1k flew 6-9 % shorter in light wind at high vibration, so
+    % E1h's estimate was kept (analysis/decisions.md, V3)
     E.dn = E.g.a_n*E.dn + (1 - E.g.a_n)*(acc - E.ap).^2/2;
 end
 E.ap = acc;

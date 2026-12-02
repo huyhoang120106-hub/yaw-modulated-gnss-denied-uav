@@ -35,7 +35,7 @@ if docal && t >= cw(2) && ~(isfield(E, 'cal_pd') && E.cal_pd)
     E.cal = [];
     if isfield(g, 'cal_method') && strcmp(g.cal_method, 'sm') && isfield(E, 'e2_law') && ~isempty(E.e2_law)
         % stage DS (DS_criteria.md): over the whole series, the wind a time-varying unknown held by E2's own law
-        E.cal = e1g_dragfit_sm(E.Uc, E.Pc, E.Ac, g, E.e2_law, t - cw(1), mean(E.Wc, 2), ...
+        E.cal = e1g_dragfit_sm(E.Uc, E.Pc, E.Ac, g, E.e2_law, E.Tc, mean(E.Wc, 2), ...
             sqrt(max(E.dn, g.s_nom2)/ge));   % its own block-mean white scatter (as E1G_DRAGFIT_FEM's)
     end
     if isempty(E.cal) || ~E.cal.ok
@@ -50,6 +50,17 @@ if docal && t >= cw(2) && ~(isfield(E, 'cal_pd') && E.cal_pd)
     E.cal.dat = struct('U', E.Uc, 'P', E.Pc, 'A', E.Ac, 'W', E.Wc, 't', [cw(1), t]);   % its data (logged for diagnosis)
     E.cal_new = true;
     E.cal_pd = true;
+    if isfield(g, 'e2') && g.e2 && E.cal.ok
+        % review: samples made with the old drag model (and, with BR, the old bias) would step against later ones
+        % inside E2's window and inflate q / sigma; the window restarts here (the current law stays until the
+        % new samples give one)
+        E.e2_t = zeros(1, 0);
+        E.e2_W = zeros(2, 0);
+        E.e2_Va = zeros(2, 0);
+        E.e2_F = zeros(2, 0);
+        E.e2_U = zeros(2, 0);
+        E.e2_P = zeros(1, 0);
+    end
 end
 if ing
     if docal_pre && isempty(E.cal)
@@ -92,12 +103,13 @@ if mod(k - ge/2 + 1, ge) == 0
             E.Pc(end + 1) = E.pf;
             E.Ac(:, end + 1) = E.as/E.nb;
             E.Wc(:, end + 1) = E.wf;
+            E.Tc(end + 1) = tf;         % the fix's time (E1G_DRAGFIT_SM)
         end
         if isfield(g, 'e2_obs') && g.e2_obs && tf >= g.t0 && tf >= E.e2_tl + g.e2_dt - dt/2
             % E2 v2 (S3b_criteria.md): the OBSERVED wind at this fix, not the filter's smoothed estimate: the GNSS
             % velocity minus the air velocity that the filter's own drag model gives for the block-mean specific
             % force (accelerometer minus the bias estimate), rotated by the heading at the fix (E2_AIR_VELOCITY)
-            va = e2_air_velocity(E.as/E.nb - x(8:9), E.em.drag, E.em.m, x(22:23), E.e2_va);
+            va = e2_air_velocity(E.as/E.nb - x(8:9), E.em.drag, E.em.m, x(22:23), E.e2_va, g);
             if all(isfinite(va))
                 E.e2_va = va;
                 E.e2_tl = tf;
@@ -139,7 +151,7 @@ if ing && (~isfield(g, 'gust_update') || g.gust_update) && t >= g.t0 + g.T_min &
             E.e2_P = E.e2_P(kw);
             va = E.e2_va;
             for i = 1:numel(E.e2_P)
-                va = e2_air_velocity(E.e2_F(:, i), E.em.drag, E.em.m, x(22:23), va);
+                va = e2_air_velocity(E.e2_F(:, i), E.em.drag, E.em.m, x(22:23), va, g);
                 if all(isfinite(va))
                     E.e2_W(:, i) = E.e2_U(:, i) - rot2d(E.e2_P(i))*va;
                 end
@@ -153,7 +165,7 @@ if ing && (~isfield(g, 'gust_update') || g.gust_update) && t >= g.t0 + g.T_min &
             [E.em.gust_a, s_g] = gauss_markov_coeffs(dt, law.T, max(law.sig, g.sig_floor));
             E.em.gust_tau = law.T;
             E.oc.Qd(15:16, 15:16) = s_g^2*eye(2);
-            E.oc.Phi0(15:16, 15:16) = (1 - dt/law.T)*eye(2);
+            E.oc.Phi0(15:16, 15:16) = E.em.gust_a*eye(2);   % the state's own exact transition
             E.oc.Qd(13:14, 13:14) = max(law.q, g.e2_qfloor)^2*dt*eye(2);
         end
         return;
@@ -169,7 +181,7 @@ if ing && (~isfield(g, 'gust_update') || g.gust_update) && t >= g.t0 + g.T_min &
             [E.em.gust_a, s_g] = gauss_markov_coeffs(dt, Tg, max(s, g.sig_floor));
             E.em.gust_tau = Tg;
             E.oc.Qd(15:16, 15:16) = s_g^2*eye(2);
-            E.oc.Phi0(15:16, 15:16) = (1 - dt/Tg)*eye(2);   % as WPS_EKF_CONSTS: I + dt F, F = -I / tau
+            E.oc.Phi0(15:16, 15:16) = E.em.gust_a*eye(2);   % the state's own exact transition
         end
         return;
     end

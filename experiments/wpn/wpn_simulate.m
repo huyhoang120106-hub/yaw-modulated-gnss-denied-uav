@@ -652,7 +652,7 @@ if isfield(opt, 'env') && ~isempty(opt.env)
             S.bank(ib).e1 = struct('g', ob.e1, 'oc', ob, 'dn', [0; 0], 'ap', [NaN; NaN], 'sv', [0; 0], ...
                 'sb', [0; 0], 'ns', 0, 'as', [0; 0], 'nb', 0, 'kf', NaN, 'uf', [NaN; NaN], 'T', zeros(1, 0), ...
                 'U', zeros(2, 0), 'A', zeros(2, 0), 's', NaN, 'abst', false, 'tu', -Inf, 'em', emb, ...
-                'cal', [], 'cal_new', false, 'Uc', zeros(2, 0), 'Pc', zeros(1, 0), 'Ac', zeros(2, 0), 'Wc', zeros(2, 0), 'wf', [NaN; NaN], ...
+                'cal', [], 'cal_new', false, 'Uc', zeros(2, 0), 'Pc', zeros(1, 0), 'Ac', zeros(2, 0), 'Wc', zeros(2, 0), 'Tc', zeros(1, 0), 'wf', [NaN; NaN], ...
                 'e2_t', zeros(1, 0), 'e2_W', zeros(2, 0), 'e2_Va', zeros(2, 0), 'e2_F', zeros(2, 0), 'e2_U', zeros(2, 0), 'e2_P', zeros(1, 0), 'e2_tl', -Inf, 'e2_law', [], 'e2_va', [NaN; NaN], ...
                 'un', [NaN; NaN], 'pf', NaN, 'Tg', NaN, 'bs', [0; 0], 'bn', 0, 'bm', NaN(2, 2), 'dnb', [0; 0], ...
                 'rh', [], 'rs', [], 'rn', 0, 'rnext', NaN, 'rlog', [], 'vd', zeros(2, numel(ob.e1.reh_chk)), ...
@@ -1211,9 +1211,9 @@ for k = S.k + 1:k_end
                             all(isfinite(cl.sig_b(:)))
                         % stage BR (analysis/staged/env/BR_criteria.md): the accelerometer bias state restarts from the
                         % calibration's own offset (its fit models drag AND offset on the same data, KC.md); its variance is
-                        % the fit's two-half spread, never below the variance the state had (no new certainty is claimed);
+                        % the fit's two-half spread floored at its own least-squares standard error (E1G_DRAGFIT_SM);
                         % uncorrelated with the rest (the old estimate had absorbed the nominal drag's misfit)
-                        sb2 = max(cl.sig_b(:).^2, diag(S.bank(ib).P(8:9, 8:9)));
+                        sb2 = cl.sig_b(:).^2;   % review: the old variance was itself over-confident
                         S.bank(ib).x(8:9) = cl.b(:);
                         S.bank(ib).P(8:9, :) = 0;
                         S.bank(ib).P(:, 8:9) = 0;
@@ -2040,6 +2040,7 @@ switch leg
                     B.bank(ib).e1.Wc = zeros(2, 0);
                     B.bank(ib).e1.Pc = zeros(1, 0);
                     B.bank(ib).e1.Ac = zeros(2, 0);
+                    B.bank(ib).e1.Tc = zeros(1, 0);
                     B.bank(ib).e1.cal_pd = false;
                 end
             end
@@ -3143,6 +3144,7 @@ if k >= E.rnext && mod(k, ge) == 0 && ~hold
     Eb.Wc = zeros(2, 0);
     Eb.Pc = zeros(1, 0);
     Eb.Ac = zeros(2, 0);
+    Eb.Tc = zeros(1, 0);
     Eb.rlog = [];
     Eb.Wt = zeros(2, 0);
     Eb.Wtt = zeros(1, 0);

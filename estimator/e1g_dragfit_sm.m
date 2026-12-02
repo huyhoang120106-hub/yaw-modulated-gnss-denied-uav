@@ -10,7 +10,8 @@ function cal = e1g_dragfit_sm(U, PSI, A, g, law, Tspan, w0, sa)
 %   Form choice and uncertainty as E1G_DRAGFIT: alternating chunks of g.chunk fixes; each form fitted on one set and
 %   its RMSE taken on the other (held-out fixes use the smoothed wind of their block), both ways; the lower mean
 %   holdout RMSE wins and is fitted on all data; sig_rel_i = max(|c_ia - c_ib| / (2 c_i), g.sig_floor_rel) on the
-%   effective coefficient at g.sm_vref m/s. law: struct(sig, T, q). Tspan [s]: the data's time span. w0 (2 x 1): the
+%   effective coefficient at g.sm_vref m/s. law: struct(sig, T, q). Tspan [s]: the fixes' times (1 x n), or a scalar
+%   time span over which they are taken as evenly spread. w0 (2 x 1): the
 %   starting value of the wind (the solver's start only; the fit does not use it otherwise). sa [m/s^2]: the white
 %   scatter of one accelerometer sample about the model (the filter's own noise estimate, E1G_PRE), which weighs the
 %   data against the wind's smoothness.
@@ -29,7 +30,11 @@ if nargin < 8 || any(~isfinite(sa(:))) || any(sa(:) <= 0)
     return;
 end
 sa = sa(:).*ones(2, 1);             % per body axis (a scalar applies to both)
-tt = linspace(0, Tspan, n);
+if numel(Tspan) == n
+    tt = Tspan(:).' - Tspan(1);     % the fixes' own times (review: dropped blocks must not shift the wind blocks)
+else
+    tt = linspace(0, Tspan, n);
+end
 blk = min(floor(tt/g.sm_blk) + 1, floor(tt(end)/g.sm_blk) + 1);
 K = max(blk);
 sw = sqrt(2*law.sig^2*(1 - exp(-g.sm_blk/law.T)) + law.q^2*g.sm_blk);
@@ -40,15 +45,15 @@ rh = NaN(1, 3);
 ce = NaN(2, 2, 3);
 be = NaN(2, 2, 3);                  % stage BR: the accelerometer offset b of each half
 for q = 1:3
-    [tha, sa] = fitsm(U, PSI, A, blk, K, forms(q), sw, ia, g, w0, sa);
-    [thb, sb] = fitsm(U, PSI, A, blk, K, forms(q), sw, ~ia, g, w0, sa);
-    ra = rmsout(tha, U, PSI, A, blk, K, forms(q), ~ia);
-    rb = rmsout(thb, U, PSI, A, blk, K, forms(q), ia);
+    [tha, ra_fit] = fitsm(U, PSI, A, blk, K, forms(q), sw, ia, g, w0, sa);
+    [thb, rb_fit] = fitsm(U, PSI, A, blk, K, forms(q), sw, ~ia, g, w0, sa);
+    ra = rmsout(tha, U, PSI, A, blk, K, forms(q), ~ia, g.sm_eps);
+    rb = rmsout(thb, U, PSI, A, blk, K, forms(q), ia, g.sm_eps);
     rh(q) = (ra + rb)/2;
     ce(:, :, q) = [effc(tha, forms(q), g.sm_vref), effc(thb, forms(q), g.sm_vref)];
     ncq = 2*(1 + (forms(q) == 'M'));
     be(:, :, q) = [tha(ncq + (1:2)), thb(ncq + (1:2))];
-    if ~isfinite(sa) || ~isfinite(sb)
+    if ~isfinite(ra_fit) || ~isfinite(rb_fit)
         rh(q) = Inf;
     end
 end
@@ -69,7 +74,11 @@ cal.w = mean(w, 2);
 c0 = effc(th, form, g.sm_vref);
 cal.sig_rel = max(abs(ce(:, 1, qb) - ce(:, 2, qb))./(2*c0), g.sig_floor_rel);
 cal.rmse_hold = rh;
-cal.sig_b = abs(be(:, 1, qb) - be(:, 2, qb))/2;   % stage BR: the offset's spread between the two halves [m/s^2]
+[rf, Jf] = res(th, U, PSI, A, blk, K, form, sw, true(1, n), sa, g.sm_eps);
+Cth = (rf.'*rf/max(numel(rf) - numel(th), 1))*pinv(Jf.'*Jf);   % least-squares covariance of the final fit
+seb = sqrt(max(diag(Cth(nc + (1:2), nc + (1:2))), 0));
+cal.sig_b = max(abs(be(:, 1, qb) - be(:, 2, qb))/2, seb);   % stage BR: the two-half spread, floored at the fit's own
+                                    % standard error (review: one split can give ~0) [m/s^2]
 end
 
 function c = effc(th, form, v)
@@ -98,7 +107,7 @@ switch form
 end
 th = [log(c0(:)); 0; 0; repmat(w0(:), K, 1)];
 th = lmfit(th, U, PSI, A, blk, K, form, sw, use, g, sa);
-r = res(th, U, PSI, A, blk, K, form, sw, use, [1; 1]);
+r = res(th, U, PSI, A, blk, K, form, sw, use, [1; 1], g.sm_eps);
 e = r(1:2*numel(blk));
 s = sqrt(sum(e.^2)/max(2*sum(use), 1));
 if any(~isfinite(th))
@@ -106,14 +115,14 @@ if any(~isfinite(th))
 end
 end
 
-function r = rmsout(th, U, PSI, A, blk, K, form, sel)
-e = res(th, U, PSI, A, blk, K, form, 1, sel, [1; 1]);
+function r = rmsout(th, U, PSI, A, blk, K, form, sel, ep)
+e = res(th, U, PSI, A, blk, K, form, 1, sel, [1; 1], ep);
 n = numel(blk);
 e = reshape(e(1:2*n), 2, n);
 r = sqrt(mean(mean(e(:, sel).^2)));
 end
 
-function [r, J] = res(th, U, PSI, A, blk, K, form, sw, use, sa)
+function [r, J] = res(th, U, PSI, A, blk, K, form, sw, use, sa, ep)
 % residuals (accelerometer, unscaled; wind changes scaled by sw) and, if asked, the analytic Jacobian
 n = numel(blk);
 nc = 2*(1 + (form == 'M'));
@@ -124,7 +133,7 @@ u = U - w(:, blk);
 cp = cos(PSI);
 sp = sin(PSI);
 v = [cp.*u(1, :) + sp.*u(2, :); -sp.*u(1, :) + cp.*u(2, :)];
-s = sqrt(sum(v.^2, 1)) + 1e-9;
+s = sqrt(sum(v.^2, 1)) + ep;      % ep: speed floor against 0/0 (g.sm_eps)
 switch form
     case 'L'
         pr = -cc(:, 1).*v;
@@ -132,9 +141,6 @@ switch form
         pr = -cc(:, 1).*(s.*v);
     otherwise
         pr = -(cc(:, 1).*v + cc(:, 2).*(s.*v));
-end
-if nargin < 10
-    sa = [1; 1];
 end
 sa = sa(:).*ones(2, 1);
 e = (A - pr - b)./sa;
@@ -183,30 +189,30 @@ end
 end
 
 function th = lmfit(th, U, PSI, A, blk, K, form, sw, use, g, sa)
-lam = 1e-2;
-[r, J] = res(th, U, PSI, A, blk, K, form, sw, use, sa);
+lam = g.sm_lam0;
+[r, J] = res(th, U, PSI, A, blk, K, form, sw, use, sa, g.sm_eps);
 f0 = r.'*r;
 for it = 1:g.sm_iter
     H = J.'*J;
     gr = J.'*r;
     ok = false;
-    while lam < 1e8
-        dth = -(H + lam*diag(diag(H) + 1e-9))\gr;
-        r2 = res(th + dth, U, PSI, A, blk, K, form, sw, use, sa);
+    while lam < g.sm_lam_max
+        dth = -(H + lam*diag(diag(H) + g.sm_eps))\gr;
+        r2 = res(th + dth, U, PSI, A, blk, K, form, sw, use, sa, g.sm_eps);
         if r2.'*r2 < f0
             th = th + dth;
-            lam = lam/3;
+            lam = lam/g.sm_lam_down;
             ok = true;
             break;
         end
-        lam = lam*4;
+        lam = lam*g.sm_lam_up;
     end
     if ~ok
         return;
     end
-    [r, J] = res(th, U, PSI, A, blk, K, form, sw, use, sa);
+    [r, J] = res(th, U, PSI, A, blk, K, form, sw, use, sa, g.sm_eps);
     f1 = r.'*r;
-    if abs(f0 - f1) < 1e-8*f0
+    if abs(f0 - f1) < g.sm_tol*f0
         return;
     end
     f0 = f1;
