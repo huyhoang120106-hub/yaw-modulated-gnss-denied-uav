@@ -14,10 +14,11 @@ function cal = e1g_dragfit_sm(U, PSI, A, g, law, Tspan, w0, sa)
 %   starting value of the wind (the solver's start only; the fit does not use it otherwise). sa [m/s^2]: the white
 %   scatter of one accelerometer sample about the model (the filter's own noise estimate, E1G_PRE), which weighs the
 %   data against the wind's smoothness.
-%   cal: ok, form, c (2 x 1, or 2 x 2 [linear, quadratic] for 'M'), b, w (mean wind), sig_rel, rmse_hold, n.
+%   cal: ok, form, c (2 x 1, or 2 x 2 [linear, quadratic] for 'M'), b, w (mean wind), sig_rel, rmse_hold, n,
+%   sig_b (stage BR: |b_a - b_b| / 2 per axis, the offset's two-half spread, as sig_rel's for the drag).
 n = size(U, 2);
 cal = struct('ok', false, 'form', '', 'c', [NaN; NaN], 'b', [NaN; NaN], 'w', [NaN; NaN], ...
-    'sig_rel', [NaN; NaN], 'rmse_hold', [NaN, NaN, NaN], 'n', n);
+    'sig_rel', [NaN; NaN], 'rmse_hold', [NaN, NaN, NaN], 'n', n, 'sig_b', [NaN; NaN]);
 if n < g.n_min_cal || isempty(law) || ~all(isfinite([law.sig, law.T, law.q]))
     return;
 end
@@ -37,6 +38,7 @@ ia = mod(floor((0:n - 1)/g.chunk), 2) == 0;
 forms = 'LQM';
 rh = NaN(1, 3);
 ce = NaN(2, 2, 3);
+be = NaN(2, 2, 3);                  % stage BR: the accelerometer offset b of each half
 for q = 1:3
     [tha, sa] = fitsm(U, PSI, A, blk, K, forms(q), sw, ia, g, w0, sa);
     [thb, sb] = fitsm(U, PSI, A, blk, K, forms(q), sw, ~ia, g, w0, sa);
@@ -44,6 +46,8 @@ for q = 1:3
     rb = rmsout(thb, U, PSI, A, blk, K, forms(q), ia);
     rh(q) = (ra + rb)/2;
     ce(:, :, q) = [effc(tha, forms(q), g.sm_vref), effc(thb, forms(q), g.sm_vref)];
+    ncq = 2*(1 + (forms(q) == 'M'));
+    be(:, :, q) = [tha(ncq + (1:2)), thb(ncq + (1:2))];
     if ~isfinite(sa) || ~isfinite(sb)
         rh(q) = Inf;
     end
@@ -65,6 +69,7 @@ cal.w = mean(w, 2);
 c0 = effc(th, form, g.sm_vref);
 cal.sig_rel = max(abs(ce(:, 1, qb) - ce(:, 2, qb))./(2*c0), g.sig_floor_rel);
 cal.rmse_hold = rh;
+cal.sig_b = abs(be(:, 1, qb) - be(:, 2, qb))/2;   % stage BR: the offset's spread between the two halves [m/s^2]
 end
 
 function c = effc(th, form, v)

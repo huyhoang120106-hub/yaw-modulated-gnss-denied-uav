@@ -685,7 +685,7 @@ if isfield(opt, 'env') && ~isempty(opt.env)
                                     % phase) flies the vehicle; the main filter E0 is passive
                 assert(any([C.bank.mix]), 'wpn_simulate:env', 'main khgm: khgm and its khg* components in the bank');
                 C.main_mix = true;
-            case {'e1g', 'e1h', 'e1hg', 'e1hn', 'e1hr', 'e1hd', 'e1hdc', 'e1he', 'e1hdo_d', 'e1hdo_dwb', 'e1hdo_dg', 'e1i', 'e1j', 'e1k', 'e1ho_d', 'e1ho_w', 'e1ho_n', 'e1ho_a', 'e1ho_dw', 'e1ho_dwb', 'e1hqw3', 'e1hqw10', 'e1hqv3', 'e1hqv10', 'e1hqwv3', 'e2', 'e2d', 'e2o', 'e2oi', 'e2of', 'e2od', 'e2ow', 'e2s', 'e2r', 'e2m', 'e2c', 'e2cf', 'e2oy', 'e2k1', 'e2k4', 'e2k8', 'e0c', 'kdc', 'e0p', 'kdv', 'linc', 'crc', 'iaer', 'iaert', 'iaeq', 'iaeqt', 'vb', 'vbt'}
+            case {'e1g', 'e1h', 'e1hg', 'e1hn', 'e1hr', 'e1hd', 'e1hdc', 'e1he', 'e1hdo_d', 'e1hdo_dwb', 'e1hdo_dg', 'e1i', 'e1j', 'e1k', 'e1ho_d', 'e1ho_w', 'e1ho_n', 'e1ho_a', 'e1ho_dw', 'e1ho_dwb', 'e1hqw3', 'e1hqw10', 'e1hqv3', 'e1hqv10', 'e1hqwv3', 'e2', 'e2d', 'e2o', 'e2oi', 'e2of', 'e2od', 'e2ow', 'e2s', 'e2r', 'e2m', 'e2c', 'e2cf', 'e2oy', 'e2k1', 'e2k4', 'e2k8', 'e2b1', 'e2b2', 'e2b8', 'e0c', 'kdc', 'e0p', 'kdv', 'linc', 'crc', 'iaer', 'iaert', 'iaeq', 'iaeqt', 'vb', 'vbt'}
                                     % stage G3 / G3b / G3c / G3d / G3e: that bank member (flown from take-off) flies the
                                     % vehicle; the main filter E0 is passive
                 C.main_bank = find(strcmp({C.bank.name}, opt.env.main), 1);
@@ -1206,6 +1206,18 @@ for k = S.k + 1:k_end
                         % stage G3d, kdall as published: from the prior on, the drag scale is a free state
                         S.bank(ib).P(ix, ix) = gE.kd_sig0^2*eye(numel(ix));
                         S.bank(ib).e1.oc.keep(ix) = 1;
+                    end
+                    if isfield(gE, 'cal_bias_reinit') && gE.cal_bias_reinit && isfield(cl, 'sig_b') && all(isfinite(cl.b(:))) && ...
+                            all(isfinite(cl.sig_b(:)))
+                        % stage BR (analysis/staged/env/BR_criteria.md): the accelerometer bias state restarts from the
+                        % calibration's own offset (its fit models drag AND offset on the same data, KC.md); its variance is
+                        % the fit's two-half spread, never below the variance the state had (no new certainty is claimed);
+                        % uncorrelated with the rest (the old estimate had absorbed the nominal drag's misfit)
+                        sb2 = max(cl.sig_b(:).^2, diag(S.bank(ib).P(8:9, 8:9)));
+                        S.bank(ib).x(8:9) = cl.b(:);
+                        S.bank(ib).P(8:9, :) = 0;
+                        S.bank(ib).P(:, 8:9) = 0;
+                        S.bank(ib).P(8:9, 8:9) = diag(sb2);
                     end
                     if isfield(gE, 'dbg_bias_truth') && gE.dbg_bias_truth
                         % diagnosis only (KS anomaly, ORACLE, never in a judged run): the accelerometer bias state
@@ -2715,7 +2727,7 @@ switch name
         post = 'mix';               % GNSS-phase likelihood, frozen at detection (ENV_MIX)
     case 'kdgm'                     % ENV1c (ours, A): mixture of the gust-model components, weights
         post = 'mix';               % from the GNSS-phase likelihood, frozen at detection (ENV_MIX)
-    case {'e1g', 'e1h', 'e1hg', 'e1hn', 'e1hr', 'e1hd', 'e1hdc', 'e1he', 'e1hdo_d', 'e1hdo_dwb', 'e1hdo_dg', 'e1i', 'e1j', 'e1k', 'e1ho_d', 'e1ho_w', 'e1ho_n', 'e1ho_a', 'e1ho_dw', 'e1ho_dwb', 'e1hqw3', 'e1hqw10', 'e1hqv3', 'e1hqv10', 'e1hqwv3', 'e2', 'e2d', 'e2o', 'e2oi', 'e2of', 'e2od', 'e2ow', 'e2s', 'e2r', 'e2m', 'e2c', 'e2cf', 'e2oy', 'e2k1', 'e2k4', 'e2k8'}   % stage E1a (E1_gates.md, ours): E0-std (drag scale from calibration, held as
+    case {'e1g', 'e1h', 'e1hg', 'e1hn', 'e1hr', 'e1hd', 'e1hdc', 'e1he', 'e1hdo_d', 'e1hdo_dwb', 'e1hdo_dg', 'e1i', 'e1j', 'e1k', 'e1ho_d', 'e1ho_w', 'e1ho_n', 'e1ho_a', 'e1ho_dw', 'e1ho_dwb', 'e1hqw3', 'e1hqw10', 'e1hqv3', 'e1hqv10', 'e1hqwv3', 'e2', 'e2d', 'e2o', 'e2oi', 'e2of', 'e2od', 'e2ow', 'e2s', 'e2r', 'e2m', 'e2c', 'e2cf', 'e2oy', 'e2k1', 'e2k4', 'e2k8', 'e2b1', 'e2b2', 'e2b8'}   % stage E1a (E1_gates.md, ours): E0-std (drag scale from calibration, held as
                                     % a consider state, as PX4 EKF2_BCOEF; user 2026-11-13) + gust intensity
                                     % measured online with the GNSS velocity and its own air velocity (block 2,
                                     % E1G_POST) + its own accelerometer white-noise estimate in the measurement
@@ -2797,6 +2809,15 @@ switch name
                 ob.e1.cal_method = 'sm';
                 ob.e1.cal_sig_floor = true;
             end
+        end
+        if any(strcmp(name, {'e2b1', 'e2b2', 'e2b8'}))
+            % stage BR (analysis/staged/env/BR_criteria.md): E2 YC with the claimed drag uncertainty 1 / 2 / 8 % (as KS)
+            % and the accelerometer bias re-initialised from the calibration's own offset
+            ob.e1.e2 = true;
+            ob.e1.e2_obs = true;
+            ob.e1.cal_method = 'sm';
+            ob.e1.cal_sig_set = str2double(name(4:end))/100;
+            ob.e1.cal_bias_reinit = true;
         end
         if any(strcmp(name, {'e2k1', 'e2k4', 'e2k8'}))
             % stage KS (analysis/staged/env/KS_criteria.md): E2 YC (as e2c / e2cf) whose calibrated drag carries a set
