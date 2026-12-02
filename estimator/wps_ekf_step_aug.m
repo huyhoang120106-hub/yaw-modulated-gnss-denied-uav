@@ -125,6 +125,15 @@ H(1:2, o.ix_sa) = [fm(1), fm(2), 0, 0; 0, 0, fm(1), fm(2)];
 if strcmp(kdp, 'nomeas')
     H(1:2, 22:23) = 0;
 end
+Rm = o.Ram;
+if isfield(o, 'e1') && isfield(o.e1, 'kd_meas') && strcmp(o.e1.kd_meas, 'inflate')
+    % stage KM (analysis/staged/env/KM_criteria.md): the drag scale's uncertainty enters the accelerometer measurement as
+    % noise, H_kd P_kd H_kd', instead of through its cross-covariance (the Schmidt channel), as PX4 folds the drag-model
+    % error into EKF2_DRAG_NOISE; the dynamics path (Phi(3:4, 22:23)) is kept
+    Hk = H(1:2, 22:23);
+    Rm(1:2, 1:2) = Rm(1:2, 1:2) + Hk*P(22:23, 22:23)*Hk.';
+    H(1:2, 22:23) = 0;
+end
 if o.mag3
     hm = mag3_body(x(5:6), x(7), o.Bn);
     e = o.h_eps;
@@ -151,7 +160,7 @@ else
     if nargout > 4
         % stage DG trace (diagnosis only): the accelerometer innovation's NIS, and the parts of the velocity and wind
         % updates that come through the drag-scale columns of P (the consider channel) against the whole update
-        Sa = H*P*H.' + o.Ram;
+        Sa = H*P*H.' + Rm;
         Kf = (P*H.')/Sa;
         Kc = (P(:, 22:23)*H(:, 22:23).')/Sa;
         if ~isempty(keep)
@@ -160,7 +169,7 @@ else
         end
         tr = [res(1:2).'*(Sa(1:2, 1:2)\res(1:2)); Kf(3:4, :)*res; Kc(3:4, :)*res; Kf(13:16, :)*res; Kc(13:16, :)*res];
     end
-    [x, P] = update(x, P, res, H, o.Ram, o.I23, keep);
+    [x, P] = update(x, P, res, H, Rm, o.I23, keep);
 end
 xa_dbg = x(13:16);                  % diagnosis only: after the accelerometer / magnetometer update
 nis = NaN;

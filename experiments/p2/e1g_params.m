@@ -50,6 +50,7 @@ e.cal_bias_reinit = false;            % CHECK: stage BR (e2b*): the bias state r
 e.dbg_bias_truth = false;            % CHECK: diagnosis only (KS anomaly, ORACLE): the bias state set to the truth at the calibration
 e.dbg_kdpath = '';                    % CHECK: diagnosis only (KS anomaly): cut the drag-scale path in the dynamics ('nodyn') or
                                       % in the accelerometer measurement ('nomeas'); '' in every judged run
+e.kd_meas = '';                     % CHECK: stage KM, 'inflate' = the drag scale's uncertainty as accelerometer noise (off = Schmidt, as before)
 e.dbg_log = false;                    % CHECK: diagnosis only (KS anomaly): log the flying member's states, covariance and
                                       % truth after the first loss (WPN_SIMULATE, S.env.dbg); off in every judged run
 e.cal_sig_set = NaN;                  % RANGE: stage KS sweep (KS_criteria.md): if finite, the calibrated drag's relative
