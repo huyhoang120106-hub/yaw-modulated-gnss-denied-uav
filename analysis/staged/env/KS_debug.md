@@ -96,3 +96,18 @@ The truth follows the filter's own model. Eight seeds per row. Mean NEES (2-dof,
   - the drag form after the calibration (L / M against a quadratic truth);
   - the closed loop on the estimate.
 - Next test: add these mismatches one at a time to the reduced model (the real wind from `data/s3_wind.mat` first).
+
+## Mismatch 1: the measured wind (2026-12-02; reduced model, 8 strong S3 segments)
+
+Structure: position GNSS + tilt + bias. The filter is given the law (σ, T, q) fitted to the segment's own GNSS-phase wind, the best a learned law can do. Mean NEES (2-dof):
+
+| wind | claim | total wind at the loss | bias | velocity 30 s after |
+|---|---|---|---|---|
+| the model's (RW + GM) | 1 % / 8 % | 1.04 / 0.96 | 2.95 / 2.87 | 2.04 / 1.96 |
+| **measured** | 1 % | 4.89 (median 1.50) | **27.6** | 3.51 |
+| **measured** | 8 % | 5.05 (median 2.32) | **12.1** | 3.53 |
+
+**Reading:**
+- The measured wind alone makes the bias 5–10× over-confident, and the velocity about 1.8×.
+- It is a large part of the gap, but not the hundreds seen in the full filter.
+- The next mismatch tested is the real vibration replayed at 200 Hz.
