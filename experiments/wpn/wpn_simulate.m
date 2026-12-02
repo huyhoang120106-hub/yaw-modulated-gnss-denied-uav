@@ -646,6 +646,13 @@ if isfield(opt, 'env') && ~isempty(opt.env)
             % (per sample, white, on top of the datasheet noise) instead of params_default e.acc_model_sigma
             ob.Ram(1:2, 1:2) = (p.imu.acc.noise_density^2/em.dt + opt.env.ram_sd^2)*eye(2);
         end
+        if isfield(opt.env, 'sd') && opt.env.sd
+            % stage B2 (B2_criteria.md): every member of the run predicts its velocity strapdown (EKF_SD_PREDICT), the
+            % drag model fused once, as a measurement; sd_qa the accelerometer's own per-sample variance (E1G_PRE raises
+            % it by the vibration estimate)
+            ob.sd = true;
+            ob.sd_qa = p.imu.acc.noise_density^2/em.dt*ones(2, 1);
+        end
         C.bank(ib) = struct('name', opt.env.bank{ib}, 'em', emb, 'o', ob, 'post', post, 'same', same, ...
             'nn', isfield(ob, 'nn'), 'gm', isfield(ob, 'gm_f'), 'mix', strcmp(post, 'mix'), 'e1', isfield(ob, 'e1'), ...
             'ak', isfield(ob, 'akf'));   % ak: stage G3e, a published noise-adaptive block (AKF_EKF_STEP)

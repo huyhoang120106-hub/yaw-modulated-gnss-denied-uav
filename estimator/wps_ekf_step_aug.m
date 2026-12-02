@@ -80,10 +80,17 @@ Phi(5:6, 20:21) = (-RS*r)*dt;
 Phi(5:6, o.ix_sg) = -[RS(:, 1)*wxy(1), RS(:, 1)*wxy(2), RS(:, 2)*wxy(1), RS(:, 2)*wxy(2)]*dt;
 Phi(7, 12) = (-(1 - x(19)))*dt;
 Phi(7, 19) = (-r)*dt;
+Qv = 0;
+sd = isfield(o, 'sd') && o.sd && ~ground;   % stage B2: strapdown velocity (EKF_SD_PREDICT); off: the drag model as before
+if sd
+    [ac, Phi, Qv] = ekf_sd_predict(x, Phi, acc, R, dt, g, o);
+end
 if ground
     Phi(1:4, :) = o.I23(1:4, :);
 else
-    ac = g*x(5:6) + R*fd/m;
+    if ~sd
+        ac = g*x(5:6) + R*fd/m;
+    end
     x(1:2) = x(1:2) + dt*x(3:4) + (0.5*dt^2)*ac;
     x(3:4) = x(3:4) + dt*ac;
 end
@@ -92,7 +99,7 @@ x(7) = x(7) + dt*(1 - x(19))*r;
 x(15:16) = em.gust_a*x(15:16);
 x(17:18) = em.beta_a*x(17:18);
 x(o.ix_ea) = o.ea_a*x(o.ix_ea);
-P = Phi*P*Phi.' + o.Qd;
+P = Phi*P*Phi.' + o.Qd + Qv;
 P = (P + P.')/2;
 xp_dbg = x(13:16);                  % diagnosis only (4th output): the wind states after the prediction
 % --- accelerometer and magnetometer (WPR_MEAS 'accmag') -------------------------

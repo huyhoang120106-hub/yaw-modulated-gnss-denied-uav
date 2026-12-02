@@ -58,7 +58,12 @@ Phi(5:6, 20:21) = (-RS*r)*dt;
 Phi(5:6, o.ix_sg) = -[RS(:, 1)*wxy(1), RS(:, 1)*wxy(2), RS(:, 2)*wxy(1), RS(:, 2)*wxy(2)]*dt;
 Phi(7, 12) = (-(1 - x(19)))*dt;
 Phi(7, 19) = (-r)*dt;
-ac = g*x(5:6) + R*fd/m;
+Qv = 0;
+if isfield(o, 'sd') && o.sd
+    [ac, Phi, Qv] = ekf_sd_predict(x, Phi, acc, R, dt, g, o);   % stage B2: strapdown velocity (as the base)
+else
+    ac = g*x(5:6) + R*fd/m;
+end
 x(1:2) = x(1:2) + dt*x(3:4) + (0.5*dt^2)*ac;
 x(3:4) = x(3:4) + dt*ac;
 x(5:6) = x(5:6) + dt*[-cp*wxy(2) - sn*wxy(1); -sn*wxy(2) + cp*wxy(1)];
@@ -70,7 +75,7 @@ Qd = o.Qd;
 if strcmp(A.mode, 'iaeq') && A.q.n >= A.q.N
     Qd = diag(A.q.s/A.q.N);         % thesis eq. 4.35 (diagonal case)
 end
-P = Phi*P*Phi.' + Qd;
+P = Phi*P*Phi.' + Qd + Qv;
 P = (P + P.')/2;
 xm = x;                             % prior of the step (for the Q-only correction dx)
 % --- accelerometer and heading rows (as WPS_EKF_STEP_AUG, o.mag3 false) --------------------------

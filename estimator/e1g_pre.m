@@ -59,4 +59,12 @@ ob = E.oc;
 if ~isfield(E.g, 'noise_adapt') || E.g.noise_adapt   % stage G3c: false = fixed (default) noise tuning
     ob.Ram(1:2, 1:2) = E.oc.Ram(1:2, 1:2) + diag(max(E.dn - E.g.s_nom2, 0));
 end
+if isfield(ob, 'sd') && ob.sd
+    % stage B2: the accelerometer's own per-sample noise (datasheet white, raised by the vibration estimate), which
+    % drives the strapdown velocity (EKF_SD_PREDICT); with fixed tuning, the datasheet value
+    ob.sd_qa = E.g.s_nom2*ones(2, 1);
+    if ~isfield(E.g, 'noise_adapt') || E.g.noise_adapt
+        ob.sd_qa = max(E.dn(:), E.g.s_nom2);
+    end
+end
 end

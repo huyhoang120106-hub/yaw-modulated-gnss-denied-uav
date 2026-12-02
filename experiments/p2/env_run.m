@@ -85,6 +85,9 @@ for j = part:nparts:size(J, 1)
     if isfield(c, 'ram_sd') && ~isempty(c.ram_sd)
         opt.env.ram_sd = c.ram_sd;  % stage RN sweep: the members' drag-measurement model error [m/s^2]
     end
+    if isfield(c, 'sd') && ~isempty(c.sd)
+        opt.env.sd = c.sd;          % stage B2: the strapdown base for every member
+    end
     if any(~cellfun(@isempty, regexp(opt.env.bank, '^(e1g|e1h|e1i|e1j|e1k|e2|e0c|e0p|kdc|kdv|linc|khc|crc|iae|vb)', 'once')))   % E1g and the G3b-G3e competitors
         opt.env.e1 = e1g_params(p, w);   % stage E1a: settings of the E1g bank member
         opt.env.akf = akf_params();      % stage G3e: settings of the IAE / VB-AKF competitors
