@@ -73,3 +73,18 @@ A variant **PASSES** if all hold:
 - The chosen variant becomes flyer `e2cx` (and `e2bcx` with BR).
 - Full-simulation pilot in Octave on the four RN pilot segments.
 - Then RN with e2cx / e2bcx as the candidates, under RN's rules (revision 3 of `RN_criteria.md`, written before that run).
+
+## Revision 1 (2026-12-02, after the two-segment test of the tools, before the MATLAB data)
+
+**What the test showed (full simulation, the real function on the flights' own calibration data):**
+- `cf_refit` reproduces the flown calibration exactly (92757: 0.683 / 0.605).
+- **No variant changes 92757:** V1–V5 and 100 iterations all give 0.683 / 0.605. The fit is converged at a real minimum; the optimizer is not the cause.
+- **Oracle diagnosis** (truth from the pilot's debug log, never in the method): the same data fitted by plain least squares with the **true wind** give 0.991 / 0.992 at 5 m/s and the true offset (−0.69 / 0.22 against −0.71 / 0.17). The fit's own mean wind is 17.9 m/s against a true 13.1. **The accelerometer data and the drag model are right; the wind is wrong.**
+- **Cause (physics):** during the figure-eight the drone's own ground speed is small (median 2.8 m/s, 95 % 7.2) against the wind (13 m/s), so the air velocity is nearly the wind. "Stronger wind, weaker drag" (w → αw, drag → drag / α²) then fits as well as the truth. Heading changes do not break this; only the drone's own speed does.
+
+**So:** V1–V5 cannot meet C-acc in strong wind. The calibration needs data where the drone's own speed is comparable to the wind.
+
+**Added before any flight: F1, the figure-eight's half width as a series** (the user: a series of values, not one).
+- Half width 20 m (as flown), 40 m, 60 m; e2c on 92757 (strong) and 92651 (light); Octave, full simulation; set `cfamp<width>`. Diagnosis on 2 segments.
+- Logged: the calibration's ground-speed median / 95 %, calibrated / true drag, the claim, L\*100 / L\*200, NEES60, whether the controller stays feasible (`infeasible`).
+- No decision from 2 segments. If a wider figure-eight fixes 92757 without hurting 92651, it becomes a mission variant in the MATLAB CF data run, written into this file as revision 2 before that run.

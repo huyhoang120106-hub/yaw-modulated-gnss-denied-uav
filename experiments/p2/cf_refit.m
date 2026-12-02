@@ -10,7 +10,8 @@ end
 if nargin < 2 || isempty(fout)
     fout = fullfile('results', 'env', 'cf_refit.csv');
 end
-add_project_paths();
+root = add_project_paths();
+addpath(fullfile(root, 'experiments', 'wpr'));   % WPR_PARAMS (as the tests)
 p = params_default();
 g0 = e1g_params(p, wpr_params(p));
 V = cf_variants(g0);
