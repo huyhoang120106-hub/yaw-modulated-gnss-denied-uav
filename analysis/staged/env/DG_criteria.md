@@ -95,3 +95,16 @@ The next step follows the label:
 - At the entry the two are the same. After it, A4's true velocity error grows faster, while both claim the same velocity spread: **the larger claim moves the estimate without entering the reported velocity covariance.**
 - The difference sits in the wind–drag-scale cross-covariance (−0.28 at the entry in A4, about 0 in A3). Through it, the accelerometer innovations move the wind and velocity estimates.
 - Hypothesis (not tested): through that channel, the part of the measured wind the filter's wind model does not describe is routed into the estimate. B3 / B4 (synthetic wind matching the model) and the light-wind pair L01 / L08 (92651, truth drag) are flying.
+
+## DG2 result, part 2: **N-core** (Octave, full simulation, truth drag)
+
+| id | wind | claim | calibrated / true drag (5 m/s, logged) | L\*100 / L\*200 [m] | NEES60 | law σ / T / q at the entry |
+|---|---|---|---|---|---|---|
+| B3 | synthetic Dryden `dry09` (9 m/s, σ 1.6) | 1 % | 0.997 / 0.975 | 317 / 486 | 1.18 | 1.376 / 5.57 / 0.059 |
+| B4 | same | 8 % | same | 163 / 200 | 8.33 | 1.376 / 5.57 / 0.059 |
+| L01 | 92651 measured, light | 1 % | 0.88 / 0.87 | 510 / 916 | 1.10 | 0.840 / 3.12 / 0.045 |
+| L08 | same | 8 % | same | 594 / 803 | 0.45 | 0.840 / 3.12 / 0.045 |
+
+- **N-wind = false, N-core = true:** with a synthetic wind that matches the filter's model, the 8 % claim still more than halves L\*200 (486 → 200) and NEES60 rises 1.18 → 8.33. The defect lives in the filter with a matching truth.
+- **It scales with the drag force:** in light wind (air speed ≈ 7 m/s) the 8 % claim behaves as a correct consider filter should (a little shorter, more conservative: NEES60 0.45). In strong wind the drag acceleration is ≈ 6 m/s², so 8 % is ≈ 0.5 m/s² of model uncertainty; the defect appears there.
+- **Next (per the label): trace the consider rows through the steps.** Log, for some post-entry steps of a strong-wind pair (1 % / 8 %, truth drag): the accelerometer innovation, its predicted covariance S, the gain rows of velocity and wind, and the drag-scale columns of P. Question: do the innovations stay inside S (NIS ≈ 2), and which gain term moves the estimate?
