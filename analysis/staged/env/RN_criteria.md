@@ -58,6 +58,25 @@ Octave, e2k1 on the four strong segments where the old base failed worst (92754,
 - L\*200;
 - NEES at 60 s.
 
+**Pilot result (Octave, 2026-12-02; e2k1, the same code, old base = KC's `kcs1`, new base = `rnpilot`; diagnosis, not judged).**
+Bias at the entry: error (estimate − truth), the sd the filter claims, its NEES (2 dof, median 1.39); L\* from the entry; NEES 60 s after.
+
+| seed | base | bias error x / y [m/s²] | claimed sd x / y | bias NEES | L\*100 / L\*200 [m] | NEES60 | accelerometer R at the loss [(m/s²)²] |
+|---|---|---|---|---|---|---|---|
+| 92754 | old | −1.10 / 0.70 | 0.025 / 0.021 | 3056 | 149 / 235 | 413 | 0.006 / 0.003 |
+| 92754 | new | −0.08 / 0.17 | 0.061 / 0.048 | 12.9 | 348 / 708 | 1.77 | 2.5 / 2.5 |
+| 92755 | old | 0.42 / 0.08 | 0.053 / 0.046 | 66.6 | 307 / 450 | 0.76 | 1.91 / 0.60 |
+| 92755 | new | 0.17 / −0.25 | 0.064 / 0.050 | 30.4 | 268 / 406 | 0.97 | 4.41 / 3.10 |
+| 92757 | old | −0.05 / −0.99 | 0.042 / 0.038 | 680 | 97 / 195 | 11.9 | 0.003 / 0.003 |
+| 92757 | new | −0.02 / −0.10 | 0.061 / 0.049 | 4.0 | 589 / 991 | 0.50 | 2.5 / 2.5 |
+| 92758 | old | −0.41 / −1.46 | 0.043 / 0.032 | 2109 | 336 / 631 | 1.27 | 0.21 / 0.59 |
+| 92758 | new | −0.22 / −0.12 | 0.055 / 0.043 | 24.2 | 456 / 835 | 0.22 | 2.71 / 3.08 |
+
+- The R column confirms the change reached the member (2.5 = PX4's variance; above it, E1g's vibration estimate added).
+- The bias error falls on every segment (largest component 1.10 → 0.17, 0.42 → 0.25, 0.99 → 0.10, 1.46 → 0.22 m/s²); bias NEES falls from 67–3056 to 4–30. Still above 2 dof's typical value: some over-confidence remains (open).
+- L\*200: 3 of 4 segments much longer (235 → 708, 195 → 991, 631 → 835 m), one shorter (450 → 406 m).
+- Limits: 4 segments, chosen because the old base failed worst there (part of the gain may be selection); ours only — the competitors also fly the new base in RN, so nothing here says the ratio grows.
+
 ## Sweep (revision 1, 2026-12-02, before any RN flight)
 
 The user: "đừng fix 1 con số cố định, chạy theo chuỗi tham số rồi mới quyết định". RN's main run uses one value; the sweep flies the curve around it, on the same 150 dev segments and seeds. Nothing is chosen on dev seeds: the sweep shows whether the result depends on the value, and gives the range S7 chooses from on calibration seeds (94001–94600).
