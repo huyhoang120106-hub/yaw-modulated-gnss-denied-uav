@@ -1,4 +1,9 @@
 % NOTE (2026-12-01): work in progress for stage DS; it does not pass yet (DM_criteria.md). Kept so the next fix runs on it.
+% DIAGNOSIS (code review 2026-12-02, AUDIT_2026-12-02.md): not a code defect but a weakness of the fit. The wind's
+% smoothness prior penalises only block-to-block changes, so a CONSTANT wind offset is free; with a +-69 deg heading
+% sweep the drag data barely pin it, and the solver lands in degenerate minima (wind 14 m/s for 6, bias -0.8 to -1.3
+% for 0.05, drag 0.2x) on some seeds and in good ones (1.2x) on others. A fix (a prior on the mean wind or the bias,
+% multiple starts) is a method change with its own criteria.
 % TEST_E1G_DRAGFIT_SM Stage DS: the whole-series drag calibration on planted data. A figure-eight-like heading sweep at
 % 5 Hz for 60 s, a wind of 6 m/s plus a Gauss-Markov gust (sigma 0.6 m/s, T 4 s), a LINEAR truth drag (0.35 / 0.29 1/s)
 % plus a small quadratic part, accelerometer noise 0.1 m/s^2 and a bias. The fit must pick a form whose effective drag
