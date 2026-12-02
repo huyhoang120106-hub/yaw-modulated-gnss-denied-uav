@@ -46,12 +46,22 @@ fprintf('  set  | G>3 count | median G | median e30 / e60 / e200 [m] | median L*
 for iv = 1:numel(sets)
     m = squeeze(M(:, iv, :));
     fprintf('  %s | %2d / %2d | %5.2f | %6.1f / %6.1f / %6.1f | %6.0f / %6.0f | %6.2f\n', sets{iv}, sum(m(:, 1) > 3), ...
-        sum(isfinite(m(:, 1))), median(m(:, 1), 'omitnan'), median(m(:, 2), 'omitnan'), median(m(:, 3), 'omitnan'), ...
-        median(m(:, 4), 'omitnan'), median(m(:, 5), 'omitnan'), median(m(:, 6), 'omitnan'), median(m(:, 7), 'omitnan'));
+        sum(isfinite(m(:, 1))), nmed(m(:, 1)), nmed(m(:, 2)), nmed(m(:, 3)), ...
+        nmed(m(:, 4)), nmed(m(:, 5)), nmed(m(:, 6)), nmed(m(:, 7)));
 end
-r = @(a, b) median(M(:, a, 6)./M(:, b, 6), 'omitnan');
+r = @(a, b) nmed(M(:, a, 6)./M(:, b, 6));
 mg = sum(M(:, 2, 1) > 3) >= 6 && sum(M(:, 4, 1) > 3) <= 2;
 mc = r(1, 2) >= 1.3 && r(3, 4) >= 0.8 && r(3, 4) <= 1.25;
 fprintf('  median L*200 ratios: kcs1/kcs8 %.2f; kcn1/kcn8 %.2f; kcn8/kcs1 %.2f (logged)\n', r(1, 2), r(3, 4), r(4, 1));
 fprintf('M-gust (kcs8 G>3 in >= 6/10, kcn8 in <= 2/10): %d\nM-claim (kcs1/kcs8 >= 1.3 and kcn1/kcn8 in [0.8, 1.25]): %d\n', mg, mc);
+end
+
+function m = nmed(x)
+% median over the finite values (Octave has no 'omitnan')
+x = x(isfinite(x));
+if isempty(x)
+    m = NaN;
+else
+    m = median(x);
+end
 end
