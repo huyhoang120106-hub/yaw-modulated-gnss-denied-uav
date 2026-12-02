@@ -5,6 +5,8 @@ function a = akf_params()
 %   are flown and pre-declared (G3e_criteria.md): the count of epochs as published ('iaer', 'iaeq',
 %   'vb') and the same memory in seconds ('iaert', 'iaeqt', 'vbt'); the competitor scores its best.
 a.iae_N = 20;                       % [epochs] SOURCE: Mohamed, diss. Calgary 1999 (UCGE 20127), Sec. 5.2.3 and ch. 9 concl. 12: 20 epochs suitable
+                                    % (the journal paper, J. Geodesy 73 (1999) Sec. 4.1, chose 100 epochs for its own test: a
+                                    % sensitivity case if needed; the paper cites the dissertation for 20)
 a.iae_n_src = 15;                   % [-] SOURCE: same, Sec. 5.2.3: the 15-state filter that window was chosen for ("slightly larger than the number of states")
 a.iae_T = 20;                       % [s] SOURCE: same, Sec. 5.2.6: windows of 10, 20, 50, 100 s at 1 Hz updates; 20 epochs = 20 s
 a.vb_rho = 1 - exp(-4);             % [-] SOURCE: Sarkka & Nummenmaa, IEEE TAC 54 (2009), Sec. III: rho = 1 - exp(-4)

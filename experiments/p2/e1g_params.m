@@ -18,7 +18,8 @@ e.wmax = 15;                        % [m/s] NUMERIC: wind grid half-width (above
 e.wstep = 1;                        % [m/s] NUMERIC: wind grid step
 e.wtol = 1e-3;                      % [m/s] NUMERIC: FMINSEARCH tolerance on the wind
 e.maxfev = 400;                     % [-] NUMERIC: FMINSEARCH evaluations
-e.sig_floor_rel = 0.02;             % [-] NUMERIC: floor of the calibration's relative uncertainty
+e.sig_floor_rel = 0.02;             % [-] RANGE: floor of the calibration's claimed relative uncertainty; it drives the result
+                                    % (KS: the claim is a RANGE parameter, 1-2 %, picked on calibration seeds at S7)
 e.kdv_sig0 = 0.10;                  % [-] SOURCE: Khaghani & Skaloud, RAS 106 (2018): initial parameter error 10 % (1 sigma) (stage G3d, kdall as published)
 e.wfit = false;                     % CHECK: stage O2, E1h (bank member 'e1h' sets it): gust sigma and tau from E1H_WIND
 e.sf_lag_s = [0.2 0.4 1 2 5 10 20 40];   % [s] CHECK: structure-function lags of E1h (the O1 offline check: 0.2-40 s, plus 0.4 s)
