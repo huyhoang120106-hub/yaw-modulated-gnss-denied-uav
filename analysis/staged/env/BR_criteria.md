@@ -67,3 +67,24 @@ One Octave flight of e2b1 on seed 92758 (filter bias error 1.51 m/s² in KC), me
 - its variance is ≥ the old one and equals the two-half spread where that is larger;
 - the flight enters the final pass;
 - the export works.
+
+## Pilot result and revision before any judged flight (2026-12-02)
+
+Pilot (Octave, seed 92758, e2b1; mechanics only):
+- entered the final pass; form M;
+- `cal.b` = [−0.687 −0.429] (truth [−0.633 −0.563]);
+- bias at the entry [−0.759 −0.735], against [−1.0 −2.0] for e2k1 in KC (error 1.51);
+- export: 327 columns, `nees60` present.
+
+The pilot also showed `sig_b` = [0.097 0.003]: one split can give almost zero.
+
+**Revision (code review of the estimator, commit 0f4612c, before any judged BR flight).** The BR flyers now carry these fixes. B-gain therefore judges the fixed bundle against KS's e2k1 (old code).
+1. `sig_b` is floored at the final fit's own least-squares standard error. BR uses it directly, no longer floored at the old, over-confident variance.
+2. `e1g_dragfit_sm` no longer overwrites its noise weights `sa` with the first fit's residual RMS.
+3. The whole-series fit receives the fixes' real times. Before, it assumed even spacing.
+4. E2's sample window restarts when a calibration is made. Samples made with the old drag model or the old bias no longer step against later ones.
+5. The gust covariance transition equals the state's exact one.
+6. `unique(..., 'first')` in E2_WIND_LAW.
+7. Solver constants moved to `e1g_params` (NUMERIC).
+
+Fixes 2–6 also change E2 YC itself. If KS's e2k / e2cf numbers are needed for the paper, they must be re-flown with this code.
