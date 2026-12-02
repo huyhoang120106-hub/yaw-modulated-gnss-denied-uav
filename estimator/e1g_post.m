@@ -55,6 +55,9 @@ if docal && t >= cw(2) && ~(isfield(E, 'cal_pd') && E.cal_pd)
     if isfield(E, 'e2_law')
         E.cal.dat.law = E.e2_law;
     end
+    if isfield(E, 'f8_log')
+        E.cal.dat.f8 = E.f8_log;     % stage CF method 2: per loop, its half width, the claim after it, the samples
+    end
     E.cal_new = true;
     E.cal_pd = true;
     if isfield(g, 'e2') && g.e2 && E.cal.ok

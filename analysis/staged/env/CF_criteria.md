@@ -108,3 +108,16 @@ A variant **PASSES** if all hold:
 - e2k1 on 92757: does a 1 % claim fly far once the drag is right?
 - e2c with `dbg_kdpath` 'nomeas' on 92757: is it still the measurement path?
 - e2c on 92754 and 92758: does the wider figure-eight hurt the segments that were fine?
+
+## Revision 2 (2026-12-02, before any flight of it): method 2, the flyer sizes its own figure-eight
+
+The user chose "cách 2": the drone estimates and chooses the loop size itself.
+
+- **Rule** (`f8_adapt` in `wpn_simulate`; cells `s3_cells('cfa')`):
+  - The first loop is YC's (half width 20 m).
+  - After each loop the flyer runs its own drag calibration on its data so far (`e1g_dragfit_sm`, its own estimates only) and reads its claim s_n (the larger axis sig_rel).
+  - **It widens the next loop (× 1.5, at most 60 m) only while the wider loop adds more than data:** s_n < s_(n−1) · √(N_(n−1) / N_n), the fall that more samples alone would give. No threshold of ours.
+  - It stops widening at a claim at the floor, a failed fit or 60 m. The loops end when it stops widening and the settling rule holds, or at 5 loops.
+- **Limits that are set:** 1.5 (NUMERIC, the step), 60 m (CHECK, the widest flown feasible in F1), 5 loops (NUMERIC). Each is reported; 60 m is a safety cap, not a tuned value.
+- Logged per flight: `e1cal.dat.f8` = [half width; claim; samples] per loop.
+- **Test before the MATLAB run:** e2c with method 2 on 92757, 92651, 92754, 92758 (Octave, full simulation). Logged: the loop sizes chosen, calibrated / true drag, claim, L\*, NEES60, feasibility. Mechanics and a first look only; the judged comparison is the MATLAB CF run (revision 3, written after F2's diagnosis).

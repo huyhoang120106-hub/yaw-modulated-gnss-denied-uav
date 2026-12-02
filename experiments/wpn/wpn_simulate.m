@@ -2036,6 +2036,13 @@ switch leg
             B.mis.f8_yaw = C.f8yaw;     % stage YC (YC_criteria.md, the user 2026-12-01): heading changes in the calibration
         end                             % figure-eight only (GNSS available), never in normal flight
         cal_all = isfield(M, 'nm_cal_all') && M.nm_cal_all;   % stage YC: calibrate on ALL loops, not the last one
+        ad = isfield(M, 'nm_f8_adapt') && ~isempty(M.nm_f8_adapt);   % stage CF (method 2): the flyer sizes its loops
+        if ad
+            assert(cal_all && C.main_bank > 0, 'wpn_simulate:f8', 'the adaptive figure-eight needs cal_all and a main flyer');
+            B.mis.f8_amps = B.mis.f8(4);
+            B.mis.f8_claim = zeros(1, 0);
+            B.mis.f8_n = zeros(1, 0);
+        end
         wl = zeros(2, 0);
         nl = 0;
         while true
@@ -2057,7 +2064,13 @@ switch leg
             xf = B.bank(C.main_bank).x;
             wl(:, end + 1) = xf(13:14) + xf(15:16); %#ok<AGROW>
             el = nl*T8;
-            if nl >= M.nm_loops(2) || (nl >= M.nm_loops(1) && norm(wl(:, end) - wl(:, end - 1)) < M.relearn_tol)
+            settled = nl >= M.nm_loops(1) && norm(wl(:, end) - wl(:, end - 1)) < M.relearn_tol;
+            if ad
+                [B, wide] = f8_adapt(B, C, M.nm_f8_adapt, nl);
+                if nl >= M.nm_f8_adapt.max_loops || (settled && ~wide)
+                    break;
+                end
+            elseif nl >= M.nm_loops(2) || settled
                 break;
             end
         end
@@ -2380,6 +2393,11 @@ if isfield(M, 'f8') && ~isempty(M.f8) && t >= M.f8(1) && t < M.f8(1) + M.f8(2)*M
     % from the edge, NM Tfwd 150 s at 5 m/s); heading psi0 held
     T8 = M.f8(2);
     A = M.f8(4);
+    if isfield(M, 'f8_amps') && ~isempty(M.f8_amps)
+        % stage CF (method 2): the half width of the current loop, chosen by the flyer after each loop (F8_ADAPT); the
+        % loops are rest to rest, so a change at a loop's start is smooth
+        A = M.f8_amps(min(floor((t - M.f8(1))/T8) + 1, numel(M.f8_amps)));
+    end
     u = mod(t - M.f8(1), T8)/T8;
     phi = 2*pi*u - sin(2*pi*u);
     dphi = 2*pi*(1 - cos(2*pi*u))/T8;
@@ -3439,4 +3457,34 @@ switch post
     case 'kdnis'
         o.keep(C.kd_ix_env) = gate;
 end
+end
+
+function [B, wide] = f8_adapt(B, C, a, nl)
+% Stage CF, method 2 (analysis/staged/env/CF_criteria.md, revision 2; the user 2026-12-02 "để nó tự ước lượng và chọn
+% cỡ vòng"): after loop nl the flyer runs its own drag calibration on its data so far (E1G_DRAGFIT_SM, as at the end
+% of the window; its own estimates only, no truth) and widens the next loop only while the wider loop adds more than
+% data: the claim s_n (larger axis sig_rel) must fall below s_(n-1) sqrt(N_(n-1) / N_n), the fall that more samples
+% alone would give. Stops at a claim at the floor, a failed fit or the widest loop a.max. a: struct(grow, max,
+% max_loops). Logs B.mis.f8_amps, f8_claim, f8_n; the main flyer's e1 carries them as f8_log (E1G_POST logs it).
+E = B.bank(C.main_bank).e1;
+g = E.g;
+cl = e1g_dragfit_sm(E.Uc, E.Pc, E.Ac, g, E.e2_law, E.Tc, mean(E.Wc, 2), sqrt(max(E.dn, g.s_nom2)/C.em.gnss_every));
+s = Inf;
+if cl.ok
+    s = max(cl.sig_rel);
+end
+n = size(E.Uc, 2);
+B.mis.f8_claim(nl) = s;
+B.mis.f8_n(nl) = n;
+A = B.mis.f8_amps(nl);
+wide = cl.ok && s > g.sig_floor_rel && A < a.max;
+if nl > 1
+    wide = wide && s < B.mis.f8_claim(nl - 1)*sqrt(B.mis.f8_n(nl - 1)/n);
+end
+if wide
+    B.mis.f8_amps(nl + 1) = min(A*a.grow, a.max);
+else
+    B.mis.f8_amps(nl + 1) = A;
+end
+B.bank(C.main_bank).e1.f8_log = [B.mis.f8_amps(1:nl); B.mis.f8_claim; B.mis.f8_n];
 end

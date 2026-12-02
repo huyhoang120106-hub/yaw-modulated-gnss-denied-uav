@@ -23,6 +23,8 @@ elseif nargin >= 1 && strcmp(which, 'rn')
     nm = {'e0p', 'iaer', 'iaert', 'vb', 'vbt', 'e2o', 'e2c', 'e2k1', 'e2k8', 'e2bc'};   % stage RN (RN_criteria.md): every flyer
                                     % re-flown on the fixed base; the competitors and E2 v2 on the NM mission as before, the
                                     % E2 YC family on the YC mission (set per flyer below)
+elseif nargin >= 1 && strcmp(which, 'cfa')
+    nm = {'e2c'};                   % stage CF method 2: E2 YC with the self-sized figure-eight (CF_criteria.md, revision 2)
 elseif nargin >= 1 && strcmp(which, 'rns')
     nm = {'e2c', 'vbt'};            % stage RN sweep: ours (its own claim) and the strongest competitor, drag noise swept (RNS_JOBS)
 elseif nargin >= 1 && strcmp(which, 'rnc')
@@ -73,6 +75,14 @@ for im = 1:numel(nm)
         c.relearn.f8_amp = 20;      % [m] CHECK: stage YC, the calibration figure-eight's half width (the planted test's
                                     % passing variant, DM_criteria.md; the designed one is 10 m)
         c.relearn.cal_all = true;   % stage YC: calibrate on all figure-eight loops
+    end
+    if nargin >= 1 && strcmp(which, 'cfa')
+        % stage CF method 2 (the user 2026-12-02: "để nó tự ước lượng và chọn cỡ vòng"): the first loop as YC's, each
+        % next one wider only while it adds more than data (F8_ADAPT in WPN_SIMULATE)
+        c.relearn.f8_adapt = struct( ...
+            'grow', 1.5, ...        % [-] NUMERIC: half width x this per widening (20 -> 30 -> 45 -> 60 m)
+            'max', 60, ...          % [m] CHECK: the widest loop, the largest flown feasible (CF F1, 2 segments)
+            'max_loops', 5);        % [-] NUMERIC: loops at most (the settling rule's 4, plus one)
     end
     cs{im} = c;
 end
