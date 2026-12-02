@@ -1,0 +1,108 @@
+"""Planted-table tests of the stage evaluators (CLAUDE.md rule 6): lh_eval, ks_eval, br_eval, os_eval, yd_eval,
+dm_eval. Every flyer's L* is a planted multiple of one per-segment base with small noise; the stop distances are
+L* x c / 4 with no danger, so the fair stop recovers L*. Expected labels follow from the planted multiples.
+Run: python -I experiments/ml/test_evaluators.py"""
+import contextlib
+import io
+import os
+import sys
+import tempfile
+
+import numpy as np
+import pandas as pd
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import br_eval  # noqa: E402
+import dm_eval  # noqa: E402
+import ks_eval  # noqa: E402
+import lh_eval  # noqa: E402
+import os_eval  # noqa: E402
+import yd_eval  # noqa: E402
+from ap_predict import COMP  # noqa: E402
+
+MULT = {'e0p': 0.5, 'iaer': 1.0, 'iaert': 1.0, 'vb': 1.0, 'vbt': 1.0, 'e2o': 1.3, 'e2c': 1.35, 'e2k8': 1.0,
+        'e2k4': 1.3, 'e2cf': 1.6, 'e2k1': 1.8, 'e2b1': 2.2, 'e2b2': 2.0, 'e2b8': 1.2, 'e2od': 1.8, 'e2ow': 1.0,
+        'e2oi': 1.9, 'e2oy': 1.4}
+
+
+def planted(n=60, seed=5, drop=()):
+    rng = np.random.default_rng(seed)
+    cls = np.array(['light', 'moderate', 'strong'])[np.arange(n) % 3]
+    rows = []
+    for i in range(n):
+        base = np.exp(4.5 + 0.4 * rng.standard_normal())
+        for f, m in MULT.items():
+            if (f, i) in drop:
+                continue
+            r = {'seed': 92651 + i, 'flyer': f, 'cls': cls[i], 'vib': 'vrlo'}
+            L = base * m * np.exp(0.03 * rng.standard_normal())
+            for W, s in ((20, 0.5), (50, 1.0), (100, 1.6), (200, 2.5)):
+                r[f'L{W}'] = s * L
+                r[f'cen{W}'] = 0
+                for j in range(1, len(lh_eval.CF) + 1):
+                    r[f'ds{W}_{j}'] = s * L * lh_eval.CF[j - 1] / 4
+                    r[f'dg{W}_{j}'] = 0
+            r['nees60'] = rng.chisquare(2)
+            r['dref'] = 0
+            rows.append(r)
+    return pd.DataFrame(rows)
+
+
+def quiet(fn, *a, **k):
+    with contextlib.redirect_stdout(io.StringIO()) as buf:
+        out = fn(*a, **k)
+    return out, buf.getvalue()
+
+
+def main():
+    d = planted()
+    with tempfile.TemporaryDirectory() as td:
+        f = os.path.join(td, 'lh.csv')
+        d.to_csv(f, index=False)
+        # LH: E2 v2 (1.3x every competitor but E0) beats all at W 100 / 200
+        seeds, cls, res = lh_eval.evaluate(d, reps=2)
+        out, txt = quiet(lh_eval.report, seeds, cls, res)
+        assert out['labels'][200]['all'] and out['labels'][100]['all'], 'LH: beats ALL expected'
+        assert 'E2 v2 / each' in txt and 'LH decision' in txt
+        # the same with another flyer passed as a parameter, and no module state left behind
+        seeds2, cls2, res2 = lh_eval.evaluate(d, reps=2, ours='e2k1')
+        _, txt2 = quiet(lh_eval.report, seeds2, cls2, res2, ours='e2k1', name='K1', decide=False)
+        assert 'K1 / each' in txt2 and 'LH decision' not in txt2 and lh_eval.OURS == 'e2o'
+        # KS: 8 -> 4 -> 2 % rising (H-con), 1 % still above 2 % (still rising)
+        (hcon, turn, adm), _ = quiet(ks_eval.main, f)
+        assert hcon and turn == 'still rising at 1 %', (hcon, turn)
+        # BR: e2b1 / e2k1 = 2.2 / 1.8 = 1.22 -> B-gain; safe (no danger); beats all
+        (gain, safe, alll), txt = quiet(br_eval.main, f)
+        assert gain and safe and alll and 'drop 0' in txt, (gain, safe, alll)
+        # BR with e2b1 missing on 25 segments where e2k1 entered: counted as failures -> B-gain fails
+        db = planted(drop={('e2b1', i) for i in range(25)})
+        fb = os.path.join(td, 'lhb.csv')
+        db.to_csv(fb, index=False)
+        (gain_b, _, _), _ = quiet(br_eval.main, fb)
+        assert not gain_b, 'BR: missing e2b1 flights must count as failures'
+        # BR refuses mixed distance references
+        dm_ = d.copy()
+        dm_.loc[dm_.flyer == 'e2b1', 'dref'] = 1
+        fm = os.path.join(td, 'lhm.csv')
+        dm_.to_csv(fm, index=False)
+        try:
+            quiet(br_eval.main, fm)
+            raise AssertionError('BR: mixed dref must be refused')
+        except AssertionError as e:
+            assert 'distance references' in str(e), e
+        # OS: O-drag 1.8 / 1.3 carries most of O-init's 1.9 / 1.3 gain -> DRAG
+        lab, _ = quiet(os_eval.main, f)
+        assert lab[(200, 'strong')] == 'DRAG', lab[(200, 'strong')]
+        # YD: e2cf / e2c = 1.19 >= 1.10 and e2cf / e2o = 1.23 >= 1.15 -> SIG
+        (sig, mis), _ = quiet(yd_eval.main, f)
+        assert sig and not mis
+        # DM: e2c / e2o = 1.04 -> no G-gain; drag medians 1.0 -> G-drag PASS
+        dc = os.path.join(td, 'dc.csv')
+        pd.DataFrame({'form': ['M'] * 10, 'rx5': 1.0, 'ry5': 1.0, 'rx8': 1.0, 'ry8': 1.0}).to_csv(dc, index=False)
+        (gd, gg, nl), _ = quiet(dm_eval.main, f, dc, 'e2c')
+        assert gd and not gg and nl, (gd, gg, nl)
+    print('test_evaluators: pass')
+
+
+if __name__ == '__main__':
+    main()

@@ -27,6 +27,7 @@ from os_eval import hl  # noqa: E402
 SWEEP = [('e2k1', '1 %'), ('e2cf', '2 %'), ('e2k4', '4 %'), ('e2k8', '8 %'), ('e2c', 'own')]
 RHO_LO, RHO_HI = 0.67, 1.5      # CHECK: as V3's G-honest
 DANGER_OWN, DANGER_FAIR = 0.10, 0.08   # CHECK: as LH (SD's R1, AP's R-safe)
+NEES_MEDIAN_2DOF = 1.386   # SOURCE: median of chi-square with 2 degrees of freedom (rho = median NEES / it)
 
 
 def ratios(d):
@@ -63,13 +64,11 @@ def main(csv='results/env/lh_features.csv'):
           'fair ratio vs the weakest-ratio competitor at W 100, 200 | labels')
     adm = []
     for f, lab in SWEEP:
-        lh_eval.OURS = f
-        NAMES.setdefault(f, f)
-        seeds, cl, res = lh_eval.evaluate(d)
+        seeds, cl, res = lh_eval.evaluate(d, ours=f)
         rho = []
         for c in ('light', 'moderate', 'strong'):
             x = d[(d.flyer == f) & d.seed.map(cls).eq(c)].nees60.to_numpy(float)
-            rho.append(np.nanmedian(x) / 1.386)
+            rho.append(np.nanmedian(x) / NEES_MEDIAN_2DOF)
         honest = sum(RHO_LO <= x <= RHO_HI for x in rho) >= 2
         dg_own = [res[(f, W)]['acc']['own']['g'].mean() for W in lh_eval.WV]
         dg_fair = [res[(f, W)]['acc'][res[(f, W)]['fair']]['g'].mean() for W in lh_eval.WV]
@@ -86,7 +85,7 @@ def main(csv='results/env/lh_features.csv'):
             adm.append(lab)
         print(f'  {lab:4s} ({f}, n {len(seeds)}): rho {rho[0]:.2f} / {rho[1]:.2f} / {rho[2]:.2f} | '
               f'{" / ".join(f"{100 * x:.1f}" for x in dg_own)} | {" / ".join(f"{100 * x:.1f}" for x in dg_fair)} | '
-              + ', '.join(f'{mins[W][1][0]:.2f} [{mins[W][1][1]:.2f}, {mins[W][1][2]:.2f}] ({NAMES[mins[W][0]]})' for W in (100, 200))
+              + ', '.join(f'{mins[W][1][0]:.2f} [{mins[W][1][1]:.2f}, {mins[W][1][2]:.2f}] ({NAMES.get(mins[W][0], mins[W][0])})' for W in (100, 200))
               + f' | SAFE {safe}, SHIPPED {shipped}, HONEST {honest}, ALL {alll}')
     print(f'\nAdmissible claims (SAFE and ALL): {adm if adm else "none"}')
     if hcon and adm:

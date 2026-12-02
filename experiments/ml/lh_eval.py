@@ -27,17 +27,29 @@ CF = np.round(np.arange(0.5, 4.0 + 1e-9, 0.1), 1)   # as AP_EXPORT
 I_C1 = int(np.where(CF == 1.0)[0][0])
 DANGER_MAX = 0.08       # CHECK: as AP's R-safe
 DANGER_OWN = 0.10       # CHECK: as SD's R1 (twice the nominal 5 %)
+DECISIVE_RATIO = 2.0    # CHECK: LH's 'decisive' point ratio
+DECISIVE_LOWER = 1.5    # CHECK: LH's 'decisive' CI lower bound
 
 
-def evaluate(df, reps=10):
+def check_grid(df):
+    """The stop-scale columns must match CF (review: the grid is not stored in the CSV)."""
+    for W in WV:
+        n = sum(1 for c in df.columns if c.startswith(f'ds{W}_'))
+        assert n == len(CF), f'{n} ds{W}_* columns, CF has {len(CF)}: AP_EXPORT and lh_eval.CF differ'
+
+
+def evaluate(df, reps=10, ours=OURS, comp=None):
+    """ours: our flyer; comp: the competitors (default COMP; [] gives ours alone on all its segments)."""
+    comp = COMP if comp is None else comp
+    check_grid(df)
     seeds = None
-    for f in [OURS] + COMP:
+    for f in [ours] + comp:
         s = set(df.loc[(df.flyer == f) & df[[f'L{W}' for W in WV]].notna().all(axis=1), 'seed'])
         seeds = s if seeds is None else seeds & s
     seeds = np.array(sorted(seeds))
     cls = df.drop_duplicates('seed').set_index('seed').loc[seeds, 'cls'].values
     res = {}
-    for f in [OURS] + COMP:
+    for f in [ours] + comp:
         d = df[df.flyer == f].set_index('seed').reindex(seeds)
         for W in WV:
             L = d[f'L{W}'].to_numpy(float)
@@ -62,16 +74,19 @@ def evaluate(df, reps=10):
     return seeds, cls, res
 
 
-def report(seeds, cls, res, log=print):
-    log(f'LH: {len(seeds)} segments common to E2 v2 and the five competitors; W = {WV}')
+def report(seeds, cls, res, log=print, ours=OURS, name=None, decide=True):
+    """name: our flyer's label (default its NAMES entry); decide False: no LH decision line (other stages)."""
+    nm = name or NAMES.get(ours, ours)
+    OURS_ = ours
+    log(f'LH: {len(seeds)} segments common to {nm} and the five competitors; W = {WV}')
     out = {}
     for W in WV:
         log(f'\nW {W} m: flyer | median L* [m] | own bound: mean S [m], danger % | cal: S, danger % | fixed: S, danger %')
-        for f in [OURS] + COMP:
+        for f in [OURS_] + COMP:
             a = res[(f, W)]['acc']
-            log(f'  {NAMES[f]:9s} | {np.median(res[(f, W)]["L"]):6.0f} | {a["own"]["S"].mean():6.1f} {100 * a["own"]["g"].mean():5.1f} | '
+            log(f'  {(nm if f == OURS_ else NAMES[f]):9s} | {np.median(res[(f, W)]["L"]):6.0f} | {a["own"]["S"].mean():6.1f} {100 * a["own"]["g"].mean():5.1f} | '
                 f'{a["cal"]["S"].mean():6.1f} {100 * a["cal"]["g"].mean():5.1f} | {a["fixed"]["S"].mean():6.1f} {100 * a["fixed"]["g"].mean():5.1f}')
-        o = res[(OURS, W)]
+        o = res[(OURS_, W)]
         so = o['acc'][o['fair']]['S']
         rf, rs = [], []
         for f in COMP:
@@ -80,25 +95,25 @@ def report(seeds, cls, res, log=print):
             rs.append((f, boot_ratio(np.maximum(o['acc']['own']['S'], 1e-9), np.maximum(c['acc']['own']['S'], 1e-9))))
         wf = min(rf, key=lambda x: x[1][0])
         ws = min(rs, key=lambda x: x[1][0])
-        log('  fair (best of cal / fixed), E2 v2 / each: ' + '; '.join(f'{NAMES[f]} {r[0]:.2f} [{r[1]:.2f}, {r[2]:.2f}]' for f, r in rf))
-        log('  own bound (as shipped), E2 v2 / each:   ' + '; '.join(f'{NAMES[f]} {r[0]:.2f} [{r[1]:.2f}, {r[2]:.2f}]' for f, r in rs))
+        log(f'  fair (best of cal / fixed), {nm} / each: ' + '; '.join(f'{NAMES[f]} {r[0]:.2f} [{r[1]:.2f}, {r[2]:.2f}]' for f, r in rf))
+        log(f'  own bound (as shipped), {nm} / each:   ' + '; '.join(f'{NAMES[f]} {r[0]:.2f} [{r[1]:.2f}, {r[2]:.2f}]' for f, r in rs))
         dg_o = o['acc']['own']['g'].mean()
         dg_c = [res[(f, W)]['acc']['own']['g'].mean() for f in COMP]
         out[W] = {'fair_min': wf, 'own_min': ws, 'danger_fair': o['acc'][o['fair']]['g'].mean(), 'danger_own': dg_o,
                   'danger_own_comp': dg_c}
         log(f'  -> smallest fair ratio {wf[1][0]:.2f} [{wf[1][1]:.2f}, {wf[1][2]:.2f}] ({NAMES[wf[0]]}); smallest own-bound ratio '
-            f'{ws[1][0]:.2f} [{ws[1][1]:.2f}, {ws[1][2]:.2f}] ({NAMES[ws[0]]}); E2 v2 danger fair {100 * out[W]["danger_fair"]:.1f} %, '
+            f'{ws[1][0]:.2f} [{ws[1][1]:.2f}, {ws[1][2]:.2f}] ({NAMES[ws[0]]}); {nm} danger fair {100 * out[W]["danger_fair"]:.1f} %, '
             f'own {100 * dg_o:.1f} % vs competitors {np.round(100 * np.array(dg_c), 1).tolist()} %')
         for cname in ['light', 'moderate', 'strong']:
             k = cls == cname
-            log(f'     [logged] {cname}: E2 v2 fair S {so[k].mean():.1f} m; smallest-ratio competitor '
+            log(f'     [logged] {cname}: {nm} fair S {so[k].mean():.1f} m; smallest-ratio competitor '
                 f'{res[(wf[0], W)]["acc"][res[(wf[0], W)]["fair"]]["S"][k].mean():.1f} m')
     lab = {}
     for W in WV:
         r = out[W]['fair_min'][1]
         lab[W] = {'safe': out[W]['danger_fair'] <= DANGER_MAX,
                   'all': r[1] > 1,
-                  'decisive': r[0] >= 2 and r[1] > 1.5,
+                  'decisive': r[0] >= DECISIVE_RATIO and r[1] > DECISIVE_LOWER,
                   'safer_shipped': out[W]['danger_own'] <= DANGER_OWN and all(out[W]['danger_own'] < x for x in out[W]['danger_own_comp'])}
     grow = out[200]['fair_min'][1][1] > out[20]['fair_min'][1][0]
     log('\nLabels per W (LH_criteria.md):')
@@ -114,7 +129,8 @@ def report(seeds, cls, res, log=print):
         dec = 'STOP: not safe at some W (hypotheses only)'
     else:
         dec = 'no long-horizon edge over every competitor'
-    log(f'LH decision (LH_criteria.md): {dec}')
+    if decide:
+        log(f'LH decision (LH_criteria.md): {dec}')
     return {'labels': lab, 'grow': grow, 'decision': dec, 'W': out}
 
 

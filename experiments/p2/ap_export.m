@@ -1,4 +1,4 @@
-function n = ap_export(od, fout, Wv)
+function n = ap_export(od, fout, Wv, dref)
 %AP_EXPORT Stage AP (analysis/staged/env/AP_criteria.md): one row per (segment, flyer) of S3's / S3b's final passes,
 %   for the safe-distance predictor in Python (experiments/ml/ap_predict.py). No flight.
 %   Features: only what the flyer itself knows at the final pass's loss (its own estimates; no truth):
@@ -20,6 +20,8 @@ function n = ap_export(od, fout, Wv)
 %     nees60         position NEES 60 s after the final entry (OC_NEES; rho(60) = median / 1.386), stage KS
 %   Plus seed, flyer, class, vibration group (reporting only).
 %   Wv (optional, default [20 50]) [m]: the corridor widths exported (stage LH: [20 50 100 200]).
+%   dref (optional): 'p0' (default) distances from the first-loss point (env.d, every log has it); 'entry' from
+%   the final entry (env.pt, logs from commit d032528 on; a row without it is an error). Column dref: 0 / 1.
 if nargin < 1 || isempty(od)
     od = fullfile('results', 'env');
 end
@@ -29,6 +31,10 @@ end
 if nargin < 3 || isempty(Wv)
     Wv = [20 50];
 end
+if nargin < 4 || isempty(dref)
+    dref = 'p0';                    % review: one distance reference for every row (old logs have no env.pt)
+end
+assert(any(strcmp(dref, {'p0', 'entry'})), 'ap_export:dref', 'dref must be ''p0'' or ''entry''');
 root = add_project_paths();
 addpath(fullfile(root, 'checks'));
 [conds, seeds] = s3_cells();
@@ -50,6 +56,7 @@ for q = 1:numel(Wv)
     end
 end
 hd{end + 1} = 'nees60';
+hd{end + 1} = 'dref';
 fprintf(fid, '%s\n', strjoin(hd, ','));
 n = 0;
 for is = 1:numel(seeds)
@@ -94,7 +101,7 @@ for is = 1:numel(seeds)
         if isfield(e, 'e2law') && ~isempty(e.e2law)
             lw = [e.e2law.sig, e.e2law.T, e.e2law.q, e.e2law.sn];
         end
-        dk = dentry(e, k, o.t_entry - Z.r.t_loss);
+        dk = dentry(e, k, o.t_entry - Z.r.t_loss, dref);
         [L, cn] = lfin(e, k, j, Wv, dk);
         row = [r95, kd(:).', cal, e.dn0(:).', e.ram0(:).', e.gust0(:).', ak, lw, L, cn];
         st = NaN(1, 2*numel(Wv)*numel(CF));
@@ -108,7 +115,7 @@ for is = 1:numel(seeds)
         end
         fprintf(fid, '%d,%s,%s,%s', seeds(is), fl{im}, tab(is).cls, tab(is).vib);
         qn = oc_nees(e, j, o.t_entry - Z.r.t_loss, 60);
-        fprintf(fid, ',%.6g', [row, st, qn.nees]);
+        fprintf(fid, ',%.6g', [row, st, qn.nees, strcmp(dref, 'entry')]);
         fprintf(fid, '\n');
         n = n + 1;
     end
@@ -117,10 +124,11 @@ fclose(fid);
 fprintf('AP export: %d rows (segment x flyer) to %s\n', n, fout);
 end
 
-function dk = dentry(e, k, te)
-% distance from the final entry (review): the true position logged per sample (env.pt), measured from the last
-% sample at or before the entry; older logs without env.pt keep the distance from the first-loss point (env.d)
-if isfield(e, 'pt') && size(e.pt, 2) == numel(e.t)
+function dk = dentry(e, k, te, dref)
+% the distance reference of every row (review): 'p0' the distance from the first-loss point (env.d); 'entry' from
+% the final entry, the true position logged per sample (env.pt), measured from the last sample at or before it
+if strcmp(dref, 'entry')
+    assert(isfield(e, 'pt') && size(e.pt, 2) == numel(e.t), 'ap_export:dref', 'dref ''entry'' needs env.pt in every log');
     k0 = find(e.t <= te, 1, 'last');
     if isempty(k0)
         k0 = k(1);

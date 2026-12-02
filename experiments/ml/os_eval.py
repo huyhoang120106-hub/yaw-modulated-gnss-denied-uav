@@ -9,6 +9,18 @@ import numpy as np
 import pandas as pd
 
 WV = (20, 50, 100, 200)
+CI_FLOOR = 1.05         # CHECK: OS_criteria, a part's CI lower bound
+SHARE_MIN = 0.6         # CHECK: OS_criteria, a part's share of O-init's log gain
+
+
+def pair_counts(a, b, ca=None, cb=None):
+    """n of the pairs HL uses, the pairs it drops (a value missing), and the pairs with a censored value (logged)."""
+    a, b = np.asarray(a, float), np.asarray(b, float)
+    k = np.isfinite(a) & np.isfinite(b)
+    nc = 0
+    if ca is not None and cb is not None:
+        nc = int(np.sum(k & ((np.asarray(ca) == 1) | (np.asarray(cb) == 1))))
+    return int(k.sum()), int((~k).sum()), nc
 
 
 def hl(a, b, nb=2000, seed=1):
@@ -33,13 +45,21 @@ def main(csv='results/env/lh_features.csv'):
         for c in ['light', 'moderate', 'strong']:
             q = p[(cl == c).values]
             rd, rs, ri = (hl(q[f].values, q.e2o.values) for f in ('e2od', 'e2ow', 'e2oi'))
-            sd, ss = np.log(rd[0]) / np.log(ri[0]), np.log(rs[0]) / np.log(ri[0])
-            if rd[1] > 1.05 and sd >= 0.6:
+            sd = ss = np.nan
+            if ri[1] > 1:           # review: shares only where O-init's gain is significant (else undefined)
+                sd, ss = np.log(rd[0]) / np.log(ri[0]), np.log(rs[0]) / np.log(ri[0])
+            dr = rd[1] > CI_FLOOR and sd >= SHARE_MIN
+            st = rs[1] > CI_FLOOR and ss >= SHARE_MIN
+            if dr and st:
+                l = 'BOTH (both shares high)'
+            elif dr:
                 l = 'DRAG'
-            elif rs[1] > 1.05 and ss >= 0.6:
+            elif st:
                 l = 'STATE'
-            elif rd[1] > 1.05 and rs[1] > 1.05:
+            elif rd[1] > CI_FLOOR and rs[1] > CI_FLOOR:
                 l = 'BOTH'
+            elif not ri[1] > 1:
+                l = 'NEITHER (O-init not significant)'
             else:
                 l = 'NEITHER'
             lab[(W, c)] = l

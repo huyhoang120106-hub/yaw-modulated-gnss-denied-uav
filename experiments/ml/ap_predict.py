@@ -27,8 +27,6 @@ from sklearn.linear_model import QuantileRegressor
 from sklearn.exceptions import ConvergenceWarning
 from sklearn.model_selection import KFold, StratifiedKFold
 
-warnings.filterwarnings('ignore', category=ConvergenceWarning)   # GP kernel bounds; the fit is still used
-
 ALPHA = 0.05            # CHECK: the predictor's target miss rate (as the 95 % bound)
 Z95 = 1.6448536269514722  # SOURCE: standard normal 95 % one-sided quantile (GP lower bound)
 WV = (20, 50)
@@ -90,7 +88,10 @@ def fit_predict(name, Xtr, ytr, Xte, seed):
         p = Prep().fit(Xtr)
         Xtr, Xte = p(Xtr), p(Xte)
     m = make_model(name, seed)
-    m.fit(Xtr, ytr)
+    with warnings.catch_warnings():
+        if name == 'gp':
+            warnings.simplefilter('ignore', ConvergenceWarning)   # GP kernel bounds; the fit is still used
+        m.fit(Xtr, ytr)
     if name == 'gp':
         mu, sd = m.predict(Xte, return_std=True)
         return mu - Z95 * sd
@@ -110,8 +111,8 @@ def ai_dpred(name, Xtr, ytr, Xte, seed):
     for itr, iva in KFold(N_INNER, shuffle=True, random_state=seed).split(Xtr):
         sc[iva] = fit_predict(name, Xtr[itr], ytr[itr], Xtr[iva], seed) - ytr[iva]
     adj = conformal_shift(sc, ALPHA)
-    q = fit_predict(name, Xtr, ytr, Xte, seed)
-    return np.exp(q - adj)
+    q = np.clip(fit_predict(name, Xtr, ytr, Xte, seed), ytr.min(), ytr.max())   # review: no extrapolation beyond
+    return np.exp(q - adj)            # the training L* range (linq gave 1e112 m)
 
 
 def fixed_dpred(Ltr):
@@ -177,6 +178,9 @@ def run(df, reps, models, log=print):
                         acc[m]['dp'][te] += dp / reps
             acc['perfect'] = {'S': L.copy(), 'g': np.zeros(len(seeds)), 'dp': L.copy()}
             for m in acc:
+                for key in ('S', 'g', 'dp'):
+                    acc[m][key] = np.where(ok, acc[m][key], np.nan)   # review: missing segments are not zeros
+            for m in acc:
                 acc[m]['ecal'] = np.abs(acc[m]['dp'] - L)
                 acc[m]['over'] = np.maximum(acc[m]['dp'] - L, 0) * (cen == 0)
                 acc[m]['cons'] = np.maximum(L - acc[m]['dp'], 0)
@@ -194,6 +198,11 @@ def boot_ratio(a, b, nb=2000, seed=20261130):
     return a.mean() / b.mean(), np.quantile(r, 0.025), np.quantile(r, 0.975)
 
 
+def mn(a):
+    """Mean over the finite entries (a logged flyer's missing segments are NaN)."""
+    return float(np.nanmean(a))
+
+
 def report(seeds, cls, res, models, log=print):
     out = {}
     for W in WV:
@@ -204,18 +213,18 @@ def report(seeds, cls, res, models, log=print):
             acc = res[(f, W)]['acc']
             for m in acc:
                 a = acc[m]
-                log(f'  {NAMES[f]:9s} | {m:9s} | {a["S"].mean():6.1f} | {100 * a["g"].mean():5.1f} | '
-                    f'{a["ecal"].mean():6.1f} ({a["over"].mean():5.1f} / {a["cons"].mean():5.1f}) | {a["dp"].mean():6.1f}')
+                log(f'  {NAMES[f]:9s} | {m:9s} | {mn(a["S"]):6.1f} | {100 * mn(a["g"]):5.1f} | '
+                    f'{mn(a["ecal"]):6.1f} ({mn(a["over"]):5.1f} / {mn(a["cons"]):5.1f}) | {mn(a["dp"]):6.1f}')
         A = res[(OURS, W)]['acc']
         ai = A[f'ai_{PRIMARY}']['S']
-        gai = A[f'ai_{PRIMARY}']['g'].mean()
-        base_m = max(['bound', 'fixed'], key=lambda m: A[m]['S'].mean())
+        gai = mn(A[f'ai_{PRIMARY}']['g'])
+        base_m = max(['bound', 'fixed'], key=lambda m: mn(A[m]['S']))
         rh = boot_ratio(ai, A[base_m]['S'])
         best = max(((f, m) for f in COMP for m in ['fixed', 'bound', f'ai_{PRIMARY}']),
-                   key=lambda fm: res[(fm[0], W)]['acc'][fm[1]]['S'].mean())
+                   key=lambda fm: mn(res[(fm[0], W)]['acc'][fm[1]]['S']))
         re_ = boot_ratio(ai, res[(best[0], W)]['acc'][best[1]]['S'])
         bestp = max(((f, m) for f in COMP for m in ['fixed', 'bound']),
-                    key=lambda fm: res[(fm[0], W)]['acc'][fm[1]]['S'].mean())
+                    key=lambda fm: mn(res[(fm[0], W)]['acc'][fm[1]]['S']))
         rpub = boot_ratio(ai, res[(bestp[0], W)]['acc'][bestp[1]]['S'])
         rp = boot_ratio(A['perfect']['S'], ai)
         log(f'  -> E2 v2 + AI ({PRIMARY}): danger {100 * gai:.1f} %; / its best plain method ({base_m}) {rh[0]:.2f} '
@@ -225,8 +234,8 @@ def report(seeds, cls, res, models, log=print):
             f'{rpub[0]:.2f} [{rpub[1]:.2f}, {rpub[2]:.2f}]')
         for c in ['light', 'moderate', 'strong']:
             k = cls == c
-            log(f'     [logged] {c}: E2 v2 + AI S {ai[k].mean():.1f} m (danger {100 * A[f"ai_{PRIMARY}"]["g"][k].mean():.1f} %); '
-                f'{base_m} {A[base_m]["S"][k].mean():.1f} m; best competitor {res[(best[0], W)]["acc"][best[1]]["S"][k].mean():.1f} m')
+            log(f'     [logged] {c}: E2 v2 + AI S {mn(ai[k]):.1f} m (danger {100 * mn(A[f"ai_{PRIMARY}"]["g"][k]):.1f} %); '
+                f'{base_m} {mn(A[base_m]["S"][k]):.1f} m; best competitor {mn(res[(best[0], W)]["acc"][best[1]]["S"][k]):.1f} m')
         out[W] = {'danger': gai, 'help': rh, 'edge': re_, 'best': best, 'perfect': rp, 'edge_pub': rpub, 'best_pub': bestp}
     safe = all(out[W]['danger'] <= DANGER_MAX for W in WV)
     helps = all(out[W]['help'][0] >= 1.15 and out[W]['help'][1] > 1 for W in WV)

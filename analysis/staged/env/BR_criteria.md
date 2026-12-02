@@ -100,3 +100,12 @@ Fixes 2–6 also change E2 YC itself. If KS's e2k / e2cf numbers are needed for 
   - y off by 0.38 with sd 0.039 (10σ).
   - With a small claimed drag uncertainty (1 %), the filter again routes the drag-form misfit (linear fit, quadratic truth) into the bias.
   - The full run measures how much of BR's gain survives. It is not changed before the run (one change at a time).
+
+## Evaluator revision before any judged flight (code review of `experiments/ml`, 2026-12-02)
+
+The rules' thresholds are unchanged. How they are computed:
+- **B-all** uses LH's rule (the smallest point ratio's CI lower bound > 1). Before, it required every competitor's CI to be above 1, which differed from the rule this file cites.
+- **B-gain** counts a segment where e2k1 entered and e2b1 did not as an e2b1 failure (L\* = 0). Each ratio prints its n, the dropped pairs and the censored pairs. Censored L\* still enters HL as its value (the declared rule).
+- **B-safe** is checked on the segments common to all competitors **and** on all of e2b1's own segments.
+- **Distance reference.** Every row of `lh_features.csv` must use the same one (AP_EXPORT `dref`, default 'p0' = from the first-loss point, which every log has). `summarybr` exports with 'p0', so e2b1 and the old flyers are comparable.
+- **Tests.** `experiments/ml/test_evaluators.py` checks the labels on planted tables. The KS result is reproduced unchanged.
