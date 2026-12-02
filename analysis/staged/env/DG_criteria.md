@@ -81,3 +81,17 @@ The next step follows the label:
 - **N-vib = false:** without vibration the 8 % claim still halves L\*200 (403 vs 752) and NEES60 is 5.57. The defect does not need the vibration.
 - **B3 / B4 did not fly:** the synthetic `dry13` (13.4 m/s mean) is refused as infeasible by the run's synthetic-wind check (va_max 14.7 m/s).
 - **Revision 1:** B3 / B4 re-flown with `dry09` (9 m/s mean, σ 1.6 m/s), the strongest the check accepts. The labels are unchanged; N-wind / N-core are read from B3 / B4 at 9 m/s.
+
+## Trace of A3 / A4 (truth drag; claims 1 / 8 %), from the debug log
+
+| t − entry [s] | velocity error A3 / A4 [m/s] | claimed velocity sd (both) | corr(wind_x, kd_x) A3 / A4 |
+|---|---|---|---|
+| −10 | 0.37 0.28 / 0.34 0.26 | 0.26 | −0.07 / −0.46 |
+| 0 | 0.23 −0.42 / 0.19 −0.39 | 0.27 | −0.04 / −0.28 |
+| 10 | 0.13 −0.19 / −0.22 −0.31 | 0.73 | −0.03 / −0.16 |
+| 30 | 0.31 −0.37 / −0.77 −0.84 | 1.14 | −0.02 / −0.10 |
+| 60 | −0.12 −1.18 / −1.78 −1.81 | 1.28–1.29 | −0.02 / −0.05 |
+
+- At the entry the two are the same. After it, A4's true velocity error grows faster, while both claim the same velocity spread: **the larger claim moves the estimate without entering the reported velocity covariance.**
+- The difference sits in the wind–drag-scale cross-covariance (−0.28 at the entry in A4, about 0 in A3). Through it, the accelerometer innovations move the wind and velocity estimates.
+- Hypothesis (not tested): through that channel, the part of the measured wind the filter's wind model does not describe is routed into the estimate. B3 / B4 (synthetic wind matching the model) and the light-wind pair L01 / L08 (92651, truth drag) are flying.
