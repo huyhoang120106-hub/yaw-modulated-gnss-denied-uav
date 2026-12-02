@@ -19,6 +19,10 @@ if nargin >= 1 && strcmp(which, 'extra')
     nm = {'e2d'};                   % added after the S3 run had started (logged only): E2 + E1hd's drift correction
 elseif nargin >= 1 && strcmp(which, 'e2o')
     nm = {'e2o'};                   % stage S3b (after S3's G1 FAIL; the user chose PLAN_v5 Section 8 option b)
+elseif nargin >= 1 && strcmp(which, 'rn')
+    nm = {'e0p', 'iaer', 'iaert', 'vb', 'vbt', 'e2o', 'e2c', 'e2k1', 'e2k8', 'e2b1'};   % stage RN (RN_criteria.md): every flyer
+                                    % re-flown on the fixed base; the competitors and E2 v2 on the NM mission as before, the
+                                    % E2 YC family on the YC mission (set per flyer below)
 elseif nargin >= 1 && strcmp(which, 'br')
     nm = {'e2b1', 'e2b2', 'e2b8'};  % stage BR (analysis/staged/env/BR_criteria.md): bias re-initialised at the calibration
 elseif nargin >= 1 && strcmp(which, 'ks')
@@ -53,7 +57,11 @@ for im = 1:numel(nm)
     c.bank = nm(im);
     c.seg_table = tab;
     c.seg_bank = fullfile('data', 's3_wind.mat');
-    if nargin >= 1 && any(strcmp(which, {'e2c', 'yc', 'ycd', 'ks', 'br'}))
+    ycm = nargin >= 1 && any(strcmp(which, {'e2c', 'yc', 'ycd', 'ks', 'br'}));
+    if nargin >= 1 && strcmp(which, 'rn')
+        ycm = any(strcmp(nm{im}, {'e2c', 'e2k1', 'e2k8', 'e2b1'}));   % stage RN: the YC mission for the E2 YC family only
+    end
+    if ycm
         c.relearn.f8_yaw = true;    % stage YC: heading changes in the calibration figure-eight (90 deg, 2 cycles per loop)
         c.relearn.f8_amp = 20;      % [m] CHECK: stage YC, the calibration figure-eight's half width (the planted test's
                                     % passing variant, DM_criteria.md; the designed one is 10 m)

@@ -17,6 +17,7 @@ import dm_eval  # noqa: E402
 import ks_eval  # noqa: E402
 import lh_eval  # noqa: E402
 import os_eval  # noqa: E402
+import rn_eval  # noqa: E402
 import yd_eval  # noqa: E402
 from ap_predict import COMP  # noqa: E402
 
@@ -101,6 +102,9 @@ def main():
         pd.DataFrame({'form': ['M'] * 10, 'rx5': 1.0, 'ry5': 1.0, 'rx8': 1.0, 'ry8': 1.0}).to_csv(dc, index=False)
         (gd, gg, nl), _ = quiet(dm_eval.main, f, dc, 'e2c')
         assert gd and not gg and nl, (gd, gg, nl)
+        # RN: e2b1 (2.2) has the largest W 200 ratio among the safe, ahead-of-all candidates; claim matters (1.8 / 1.0)
+        (ours, lab, claim, br), _ = quiet(rn_eval.main, f, 2)
+        assert ours == 'e2b1' and claim and br, (ours, claim, br)
     print('test_evaluators: pass')
 
 

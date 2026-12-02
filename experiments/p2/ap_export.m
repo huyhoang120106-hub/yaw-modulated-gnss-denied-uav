@@ -1,4 +1,4 @@
-function n = ap_export(od, fout, Wv, dref)
+function n = ap_export(od, fout, Wv, dref, prefix)
 %AP_EXPORT Stage AP (analysis/staged/env/AP_criteria.md): one row per (segment, flyer) of S3's / S3b's final passes,
 %   for the safe-distance predictor in Python (experiments/ml/ap_predict.py). No flight.
 %   Features: only what the flyer itself knows at the final pass's loss (its own estimates; no truth):
@@ -35,6 +35,9 @@ if nargin < 4 || isempty(dref)
     dref = 'p0';                    % review: one distance reference for every row (old logs have no env.pt)
 end
 assert(any(strcmp(dref, {'p0', 'entry'})), 'ap_export:dref', 'dref must be ''p0'' or ''entry''');
+if nargin < 5 || isempty(prefix)
+    prefix = 's3';                  % the run set's file prefix (stage RN: 'rn')
+end
 root = add_project_paths();
 addpath(fullfile(root, 'checks'));
 [conds, seeds] = s3_cells();
@@ -61,7 +64,7 @@ fprintf(fid, '%s\n', strjoin(hd, ','));
 n = 0;
 for is = 1:numel(seeds)
     for im = 1:numel(fl)
-        f = fullfile(od, sprintf('s3_seg_v5_tdb2a_Y0_cl%s_%d.mat', fl{im}, seeds(is)));
+        f = fullfile(od, sprintf('%s_seg_v5_tdb2a_Y0_cl%s_%d.mat', prefix, fl{im}, seeds(is)));
         if ~exist(f, 'file')
             continue;
         end
