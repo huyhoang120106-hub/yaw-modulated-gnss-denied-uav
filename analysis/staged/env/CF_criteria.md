@@ -11,6 +11,18 @@ Written 2026-12-02, before any CF data exist. The user: "kiểu đặt 1 mức c
 - **YC, 150 dev segments (old base, `dc_drag_e2c.csv`).**
   - In strong wind, 32 % of the calibrations are off by more than 15 % and 14 % by more than 30 %.
   - The claim does not track the error (correlation −0.10 in strong wind). The 11 calibrations off by more than 30 % claim a median 4.6 %, some 2 %.
+- **Which path carries the damage** (full simulation, 92757, e2c with the diagnosis switch `dbg_kdpath`; Octave, 2026-12-02):
+
+  | run | L\*100 / L\*200 [m] | NEES60 | wind error at entry [m/s] |
+  |---|---|---|---|
+  | e2k1 (set 1 %) | 589 / 991 | 0.50 | −1.27 / 5.66 |
+  | e2c (own 37–68 %) | 73 / 91 | 5.25 | −0.88 / 1.61 |
+  | e2c, drag-scale path cut in the dynamics (`nodyn`) | 107 / 253 | 2.79 | 1.01 / 1.13 |
+  | e2c, drag-scale path cut in the accelerometer measurement (`nomeas`) | 314 / 622 | 0.71 | −1.06 / 4.69 |
+
+  - Cutting the measurement path recovers most of the loss, and the wind again absorbs the drag error (4.7 m/s, as e2k1).
+  - Hypothesis (not tested): with a large claim, the accelerometer residuals during the GNSS phase are explained as drag-scale noise instead of moving the wind, so the wind does not take up the calibration's error; after the entry the velocity, still driven by the wrong drag, drifts.
+  - This is a diagnosis switch, not a method: cutting the path ignores a real uncertainty. Making the calibration right (this stage) removes the cause; how the filter should carry a large drag uncertainty is a separate question if CF leaves large claims.
 - So "ours estimates everything" can only win if the calibration is right more often AND its claim covers its error.
 
 ## Data (step 1, the user's MATLAB)
