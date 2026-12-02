@@ -186,12 +186,16 @@ The question checked is whether anyone combines, in one GNSS-denied multirotor n
 
 ### 1. Qu, Wang & Wu, "Wind Estimation with UAVs Using Improved Adaptive Kalman Filter", CCDC 2019, doi 10.1109/CCDC.2019.8832809
 
-- **Read: abstract only.** The full text is behind IEEE's paywall; the IEEE page returned an empty body to the fetch.
-- **Abstract:** the wind state is mean wind plus turbulence, with a 3D wind measurement equation from the UAV's measurements. An "improved" adaptive KF "can reduce the influence of large continuous outliers" against the KF and AKF.
-- **Reading:**
-  - The adaptation targets outliers. The abstract does not say whether the turbulence intensity or time constant is identified in flight.
-  - It mentions no GNSS outage, no drag calibration, no vibration and no safety bound.
-  - **Status for part 2: not excluded until the full text is read.** It must be cited as related, and not claimed against, without the full text.
+- **Read: full text (2026-12-02, PDF from the user via IEEE Xplore; 6 pages, pp. 3660–3665; not committed).**
+- **Measurement (Sec. 2.2):** the wind triangle V_w = V_g − V_a, with V_g "derived by the measurements from GPS" and V_a from "Classical Hydrodynamics Bernoulli equation" (pitot, static pressure, temperature) plus attitude and aerodynamic angles (Fig. 4). Needs GNSS and an air-data sensor at every step.
+- **Wind model (Sec. 2.1):** a random-walk constant wind (eqs. 1–3) plus a first-order Dryden turbulence per axis (eqs. 8–12), P_i = e^{−h/T_i}, Q_i = σ_i√(1 − P_i²), T = L/U₀. "For the values of σ and L, we can refer to the empirical formula of the relevant literature": **σ and L are set beforehand, not identified in flight.**
+- **Adaptation (Sec. 3):** Sage–Husa form (eqs. 15–19); R through the windowed innovation covariance Ĉ_k = Ĉ_{k−1} + (e_k e_kᵀ − e_{k−N} e_{k−N}ᵀ)/N, K = P H' Ĉ⁻¹ (eqs. 28–29), R̂ = Ĉ − H P H' (eq. 30); Q̂ by a forgetting weight d_k, Q̂ = (1 − d_k) Q̂ + d_k K e eᵀ Kᵀ (eq. 31); a divergence test eᵀe ≤ γ tr(H P Hᵀ + R) (eq. 33), on failure the previous gain is kept. Values of N, d_k, γ are not given.
+- **Evidence:** simulation only, one wind-speed series with planted "continuous outliers" (Figs. 6–8), compared with a KF and a Sage–Husa AKF by eye; no table of errors.
+- **Not in it:** GNSS outage, multirotor drag, vibration, drag calibration, a safety bound, a safe distance.
+- **Status:**
+  - Part 2 (the wind law identified in flight from the filter's own wind estimate): **not pre-empted.** Qu adapts the noise covariances (R, Q) from innovations; the turbulence σ and time constant are fixed from empirical formulas.
+  - As a competitor: it cannot navigate after a GNSS loss (its measurement is V_g − V_a). Its adaptive parts are the IAE-R we fly (`iaer`, `iaert`; Mohamed & Schwarz, eqs. 18–21) plus a Sage–Husa Q and a divergence gate. The IAE-Q family (`iaeq`) lost control at the loss in the G3f pilot (`G3f_criteria.md`, revision 1); Qu's divergence gate is the one part not yet flown.
+  - Cite as related work for in-flight noise adaptation of a wind filter.
 
 ### 2. Tian, Song, Fu, Zhu & Zhang, "Local Three-Dimensional Wind Estimation for Fixed-Wing UAVs via a Physics-Informed GRU with Measurement-Noise-Adaptive Kalman Smoothing", Drones 10 (2026) 712, doi 10.3390/drones10090712
 
@@ -253,7 +257,7 @@ No work was found that turns a calibrated position-error bound into a turn-back 
 
 **Reading after the full reads.**
 - Parts 1 and 2 hold against PX4 and the Drones paper.
-- The CCDC 2019 paper stays the one unread neighbour of part 2.
+- The CCDC 2019 paper, read in full on 2026-12-02 (above), fixes its turbulence σ and L from empirical formulas: part 2 holds.
 - Parts 3 and 4 (calibrated safe distance, return rule) have no direct prior art found. The safety-map + return chain is the contribution to defend.
 
 ## Source status of the judged competitors (2026-11-30; what was and was not checked)

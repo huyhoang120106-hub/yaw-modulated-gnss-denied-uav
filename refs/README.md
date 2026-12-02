@@ -105,7 +105,7 @@ Mọi nguồn mà repo đã dùng hoặc nhắc tới, gom về một chỗ (202
 | TA21 | Tagliabue et al., airflow-inertial odometry, arXiv:2105.13506 | Snippet | cần cảm biến luồng khí |
 | MW21 | Mwenegoha et al., J. Navigation (2021) | Snippet | đặc tính sai số điều hướng theo mô hình |
 | US125 | Patent US 12625507, dead reckoning theo độ nghiêng | Snippet | lưu gió trước khi mất GNSS |
-| QU19 | Qu, Wang, Wu, "Wind Estimation with UAVs Using Improved Adaptive Kalman Filter", CCDC 2019, doi:10.1109/CCDC.2019.8832809 | Tóm tắt | gần với khối 2 (mô hình gió giật); phải đọc toàn văn trước khi trích |
+| QU19 | Qu, Wang, Wu, "Wind Estimation with UAVs Using Improved Adaptive Kalman Filter", CCDC 2019, doi:10.1109/CCDC.2019.8832809 | Toàn văn (2026-12-02, PDF từ user, `refs/pdf/`, không commit) | khối 2 không bị trùng: σ, L của Dryden đặt trước theo công thức kinh nghiệm; chỉ thích nghi R, Q (Sage–Husa) + cổng phân kỳ; cần GPS + pitot; xem `LIT_competitors.md` |
 | TI26 | Tian, Song, Fu, Zhu, Zhang, "Local Three-Dimensional Wind Estimation for Fixed-Wing UAVs via a Physics-Informed GRU with Measurement-Noise-Adaptive Kalman Smoothing", Drones 10 (2026) 712, doi:10.3390/drones10090712 | Đọc | gần với khối 2; cánh bằng, cần GPS + pitot |
 | UKF26 | UKF ước lượng gió thử với Dryden, arXiv:2604.00343, arXiv:2604.20290 | Snippet | gần với khối 2 |
 | GP25 | UKF ước lượng gió với mô hình lực cản GP cho quadcopter (2025) | Snippet (chưa có định danh) | gần với khối 2 |
