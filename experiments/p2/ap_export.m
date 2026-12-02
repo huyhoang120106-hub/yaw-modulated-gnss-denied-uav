@@ -94,13 +94,14 @@ for is = 1:numel(seeds)
         if isfield(e, 'e2law') && ~isempty(e.e2law)
             lw = [e.e2law.sig, e.e2law.T, e.e2law.q, e.e2law.sn];
         end
-        [L, cn] = lfin(e, k, j, Wv);
+        dk = dentry(e, k, o.t_entry - Z.r.t_loss);
+        [L, cn] = lfin(e, k, j, Wv, dk);
         row = [r95, kd(:).', cal, e.dn0(:).', e.ram0(:).', e.gust0(:).', ak, lw, L, cn];
         st = NaN(1, 2*numel(Wv)*numel(CF));
         i2 = 0;
         for q = 1:numel(Wv)
             for ic = 1:numel(CF)
-                [ds, dg] = stoprule(e, j, k, Wv(q), CHI2_95*CF(ic)^2);
+                [ds, dg] = stoprule(e, j, k, Wv(q), CHI2_95*CF(ic)^2, dk);
                 st(i2 + (1:2)) = [ds, dg];
                 i2 = i2 + 2;
             end
@@ -116,10 +117,23 @@ fclose(fid);
 fprintf('AP export: %d rows (segment x flyer) to %s\n', n, fout);
 end
 
-function [L, c] = lfin(e, k, j, Wv)
+function dk = dentry(e, k, te)
+% distance from the final entry (review): the true position logged per sample (env.pt), measured from the last
+% sample at or before the entry; older logs without env.pt keep the distance from the first-loss point (env.d)
+if isfield(e, 'pt') && size(e.pt, 2) == numel(e.t)
+    k0 = find(e.t <= te, 1, 'last');
+    if isempty(k0)
+        k0 = k(1);
+    end
+    dk = sqrt(sum((e.pt(:, k) - e.pt(:, k0)).^2, 1));
+else
+    dk = e.d(k);
+end
+end
+
+function [L, c] = lfin(e, k, j, Wv, dk)
 L = NaN(1, numel(Wv));
 c = NaN(1, numel(Wv));
-dk = e.d(k);
 for q = 1:numel(Wv)
     kk = find(e.e(j + 1, k) > Wv(q)/2, 1);
     if isempty(kk)
@@ -132,7 +146,7 @@ for q = 1:numel(Wv)
 end
 end
 
-function [Ds, g] = stoprule(e2, j, k, W, c2)
+function [Ds, g] = stoprule(e2, j, k, W, c2, dk)
 % as SD_SUMMARY's STOPRULE without the timeout: the first sample with sqrt(c2 lambda_max(P)) >= W/2; danger if the
 % true error exceeded W/2 at or before it, or the log ended first
 Ds = NaN;
@@ -143,14 +157,14 @@ for i = 1:numel(k)
     pl = e2.Pp(3*j + (1:3), kk);
     if any(isnan(ev)) || any(isnan(pl))
         g = 1;
-        Ds = e2.d(kk);
+        Ds = dk(i);
         return;
     end
     out = norm(ev) > W/2;
     stop = sqrt(c2*max(eig([pl(1) pl(2); pl(2) pl(3)]))) >= W/2;
     if out
         g = 1;
-        Ds = e2.d(kk);
+        Ds = dk(i);
         if stop
             return;
         end
@@ -160,7 +174,7 @@ for i = 1:numel(k)
             if any(isnan(pl))
                 break;
             end
-            Ds = e2.d(k2);
+            Ds = dk(i2);
             if sqrt(c2*max(eig([pl(1) pl(2); pl(2) pl(3)]))) >= W/2
                 break;
             end
@@ -169,10 +183,10 @@ for i = 1:numel(k)
     end
     if stop
         g = 0;
-        Ds = e2.d(kk);
+        Ds = dk(i);
         return;
     end
 end
 g = 0;
-Ds = e2.d(k(end));
+Ds = dk(end);
 end

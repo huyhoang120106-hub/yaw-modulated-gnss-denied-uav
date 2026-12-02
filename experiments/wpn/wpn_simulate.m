@@ -65,7 +65,8 @@ function out = wpn_simulate(p, w, n, seed, mode, opt)
 %     + thermal + f_z cross-axis term); 'vel': velocity. out.res.N2 is unchanged.
 %   opt.gnss_vel = true (stage G1, analysis/staged/env/G1_criteria.md): a GNSS velocity (Doppler)
 %     measurement at every GNSS fix, truth NED velocity + white noise of per-axis std drawn uniform per
-%     flight in n.gnss_vel.sigma_range (draws after every other draw). No filter uses it; with the ENV
+%     flight in n.gnss_vel.sigma_range (draws after every other draw). The EKFs do not fuse it; E1g / E2 use it
+%     for their gust / wind-law samples and their drag calibration (E1G_POST); with the ENV
 %     training log (opt.env.train_log) it is appended as rows 20:21 (NaN between fixes), with E0's
 %     heading as row 22. Absent: the flight and its draws are unchanged.
 %   opt.mission (test mode, method N2 with opt.e0_aug; stage P2, analysis/staged/P2_criteria.md):
@@ -608,6 +609,7 @@ fd = p2d_drag(rot2d(C.psi0).'*(-C.wbar - wg), tm.drag);
 f_body = [fd/tm.m; -tm.g*sqrt(1 + S.xt(5:6).'*S.xt(5:6))];
 [~, sa] = imu_sigma(f_body, C);
 [~, acc0] = p2d_imu(zeros(3, 1), f_body, ie, 0, zeros(3, 1), sa*z_init(5:6));
+acc0 = acc0 + bam;                  % as every later reading (zero without the level-flight bias walk)
 mag0 = wrap_pi(C.psi0 + C.d_psi + C.s_mag*z_init(7));
 gnss0 = S.xt(1:2) + S.beta + C.s_gnss*z_init(8:9);
 [S.x, S.P] = wpr_init(acc0, mag0, gnss0, em);
@@ -715,7 +717,7 @@ if isfield(opt, 'env') && ~isempty(opt.env)
         'nis', zeros(numel(C.bank), 0), 'Pp', zeros(3*(numel(C.bank) + 1), 0), ...
         'ev', zeros(2*(numel(C.bank) + 1), 0), 'wgm', [], 'llgm', [], ...
         'ep0', [NaN; NaN], 'ew0', [NaN; NaN], 'wt0', [NaN; NaN], 'Ia', [0; 0], 'Iw', [0; 0], 'Iwt', [0; 0], ...
-        'sw', zeros(10, 0), 'e1cal', [], 'akf', [], 'akf60', [], 'e1w', [], 'vt0', [], 'em0', [], 'dn0', [], 'ewl', [], 'ewl_or', [], 'ram0', [], 'gust0', [], 'reh', [], 'ewf0', [], 'ewfmax', [], 'ls_n', [], 'ls_dw', zeros(2, 0), 'e2obs', []);   % ewf0, ewfmax: stage OB, oracle wind error at / through the final-pass loss   % e1w: stage O2, the flying E1g / E1h
+        'sw', zeros(10, 0), 'e1cal', [], 'akf', [], 'akf60', [], 'e1w', [], 'vt0', [], 'em0', [], 'dn0', [], 'ewl', [], 'ewl_or', [], 'ram0', [], 'gust0', [], 'reh', [], 'ewf0', [], 'ewfmax', [], 'ls_n', [], 'ls_dw', zeros(2, 0), 'e2obs', [], 'pt', zeros(2, 0));   % ewf0, ewfmax: stage OB, oracle wind error at / through the final-pass loss   % e1w: stage O2, the flying E1g / E1h
                                     % member's gust model at the loss [sigma; tau]   % e1cal: stage DR, E1g's drag calibration;
                                     % akf / akf60: stage G3e, the flying member's adapted noise at the loss / 60 s after
     if isfield(opt.env, 'train_log') && ~isempty(opt.env.train_log)
@@ -1013,7 +1015,7 @@ for k = S.k + 1:k_end
     if mod(k, ge) == 0 && (k < C.k_loss || (C.mis.on && S.xt(1) < S.mis.s_e))
         zg = S.xt(1:2) + S.beta + C.s_gnss*C.Ngnss(:, k);
         if C.gv
-            S.zv = S.xt(3:4) + C.s_gv*C.Ngv(:, k);   % stage G1: GNSS velocity, NED (no filter uses it)
+            S.zv = S.xt(3:4) + C.s_gv*C.Ngv(:, k);   % stage G1: GNSS velocity, NED (not fused; E1g / E2 use it)
         end
     end
     if C.mis.on && C.mis.relearn && mod(k, ge) == 0 && k > C.k_loss
@@ -1513,6 +1515,7 @@ for k = S.k + 1:k_end
             S.env.out = eb(1) > C.env.e_stop && all(isnan(eb(2:end)) | eb(2:end) > C.env.e_stop);
             S.env.t(end + 1) = k*dt - C.t_loss;
             S.env.d(end + 1) = norm(S.xt(1:2) - S.env.p0);
+            S.env.pt(:, end + 1) = S.xt(1:2);   % true position (logging only; distances from the final entry)
             S.env.e(:, end + 1) = eb;
             S.env.psi(end + 1) = S.xt(7);
             kdl = S.x(C.kd_ix_env);             % drag scales, E0 then the bank (stage ENV1b log)
@@ -2368,7 +2371,8 @@ if ~isempty(M.sweep) && t >= M.sweep(1) && t < M.sweep(2)
 end
 if isfield(M, 'f8') && ~isempty(M.f8) && t >= M.f8(1) && t < M.f8(1) + M.f8(2)*M.f8(5)
     % stage M8: n loops of the pre-loss figure-eight (P2D_REFERENCE's Gerono lemniscate, half width A, loop time T8,
-    % rest to rest), centred on the stop point s_c and mirrored to the side away from the edge; heading psi0 held
+    % rest to rest), centred on the stop point s_c (it spans s_c +- A along the course: the back leg keeps it far
+    % from the edge, NM Tfwd 150 s at 5 m/s); heading psi0 held
     T8 = M.f8(2);
     A = M.f8(4);
     u = mod(t - M.f8(1), T8)/T8;
@@ -2381,7 +2385,8 @@ if isfield(M, 'f8') && ~isempty(M.f8) && t >= M.f8(1) && t < M.f8(1) + M.f8(2)*M
     ref(7) = C.psi0;
     ref(8) = 0;
     if isfield(M, 'f8_yaw') && ~isempty(M.f8_yaw)
-        % stage YC: heading psi0 + a sin(2 pi n u) over each loop (rest to rest in rate at the loop ends)
+        % stage YC: heading psi0 + a sin(2 pi n u) over each loop; the heading returns to psi0 at the loop ends, but
+        % its rate there is a 2 pi n / T8 (a step from / to 0 at the first loop's start and the last loop's end)
         ay = M.f8_yaw(1);
         ny = M.f8_yaw(2);
         ref(7) = wrap_pi(C.psi0 + ay*sin(2*pi*ny*u));

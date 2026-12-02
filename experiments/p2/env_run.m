@@ -86,6 +86,7 @@ for j = part:nparts:size(J, 1)
         opt.env.e1 = e1g_params(p, w);   % stage E1a: settings of the E1g bank member
         opt.env.akf = akf_params();      % stage G3e: settings of the IAE / VB-AKF competitors
         if isfield(c, 'e1over') && ~isempty(c.e1over)
+            assert(~strcmp(set, 's3'), 'env_run:e1over', 'diagnosis overrides (e1over) are not allowed in a judged set');
             % diagnosis only (never in a judged cell): fields set on the E1g / E2 settings, e.g. dbg_log, sig_floor_rel
             fo = fieldnames(c.e1over);
             for i = 1:numel(fo)
@@ -274,7 +275,7 @@ for j = part:nparts:size(J, 1)
                 'dgust', []);
     end
     if isfield(c, 'gv') && c.gv
-        opt.gnss_vel = true;        % stage G1: GNSS velocity in the GNSS-phase log (no filter uses it)
+        opt.gnss_vel = true;        % stage G1: GNSS velocity (not fused by the EKFs; E1g / E2 use it, E1G_POST)
     end
     opt.mission = M;
     t0 = tic;
