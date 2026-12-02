@@ -73,3 +73,26 @@ Scripts: `scratchpad/dbg/*.m`, `reduced*.py` (session scratchpad).
    - F1: drag uncertainty in the dynamics only;
    - F2: drag uncertainty as white accelerometer noise (PX4's EKF2_DRAG_NOISE style), not a constant consider state;
    - plus the calibration fix: bias re-initialised from `cal.b` with an honest covariance.
+
+## Reduced model built up toward the full filter (2026-12-02; `ks_reduced_model.py`)
+
+The truth follows the filter's own model. Eight seeds per row. Mean NEES (2-dof, expected ~2):
+
+| structure | claim | mean wind | bias | velocity 30 s after the loss |
+|---|---|---|---|---|
+| GNSS velocity | 1 % / 8 % | 2.07 / 1.98 | – | 1.34 / 1.35 |
+| GNSS position (with its Gauss-Markov error) | 1 / 8 | 2.12 / 2.16 | – | 1.60 / 1.60 |
+| + tilt states | 1 / 8 | 2.09 / 2.24 | – | 2.02 / 2.02 |
+| + accelerometer bias | 1 / 8 | 2.98 / 2.80 | 2.95 / 2.87 | 2.04 / 1.96 |
+| + accelerometer scale consider (∝ drag) | 1 / 8 | 2.48 / 2.45 | **5.22 / 5.34** | 1.37 / 1.20 |
+
+**Reading:**
+- No structural part of the filter, alone, reproduces the full filter's failure: NEES of hundreds, the gust routing, and the claim effect.
+- The scale consider states make the bias 2.6× over-confident. That is moderate and the same at both claims.
+- The structure and the Schmidt update are consistent when the truth matches the model.
+- **So the full filter's gross over-confidence needs a mismatch between the truth and the model** (hypotheses, untested):
+  - the real wind, which is not a random walk plus Gauss-Markov;
+  - the coloured vibration fused at every sample (finding 4 of the estimator review, the known V2 limitation);
+  - the drag form after the calibration (L / M against a quadratic truth);
+  - the closed loop on the estimate.
+- Next test: add these mismatches one at a time to the reduced model (the real wind from `data/s3_wind.mat` first).
