@@ -26,7 +26,7 @@ function cal = e1g_dragfit_sm(U, PSI, A, g, law, Tspan, w0, sa)
 %                  x the residual variance} divided by g.sm_prof_z. cal.prof = [grid; cost] (logged).
 n = size(U, 2);
 cal = struct('ok', false, 'form', '', 'c', [NaN; NaN], 'b', [NaN; NaN], 'w', [NaN; NaN], ...
-    'sig_rel', [NaN; NaN], 'rmse_hold', [NaN, NaN, NaN], 'n', n, 'sig_b', [NaN; NaN], 'prof', []);
+    'sig_rel', [NaN; NaN], 'rmse_hold', [NaN, NaN, NaN], 'n', n, 'sig_b', [NaN; NaN], 'prof', [], 'sig_ls', [NaN; NaN]);
 if n < g.n_min_cal || isempty(law) || ~all(isfinite([law.sig, law.T, law.q]))
     return;
 end
@@ -105,22 +105,24 @@ cal.rmse_hold = rh;
 [rf, Jf] = res(th, U, PSI, A, blk, K, form, sw, true(1, n), sa, g.sm_eps);
 s2 = rf.'*rf/max(numel(rf) - numel(th), 1);   % residual variance factor of the final fit
 Cth = s2*pinv(Jf.'*Jf);             % least-squares covariance of the final fit
-if o.sig_ls
-    % stage CF: the effective coefficient's least-squares standard error, per axis (d c_eff / d log c)
-    cc = reshape(exp(th(1:nc)), 2, []);
-    for i = 1:2
-        gv = zeros(numel(th), 1);
-        switch form
-            case 'L'
-                gv(i) = cc(i, 1);
-            case 'Q'
-                gv(i) = cc(i, 1)*g.sm_vref;
-            otherwise
-                gv(i) = cc(i, 1);
-                gv(2 + i) = cc(i, 2)*g.sm_vref;
-        end
-        cal.sig_rel(i) = max(cal.sig_rel(i), sqrt(max(gv.'*Cth*gv, 0))/c0(i));
+% stage CF: the effective coefficient's least-squares (inverse Fisher information) relative standard error, per axis
+% (d c_eff / d log c); always logged as cal.sig_ls; with g.sm_sig_ls it also floors sig_rel
+cc = reshape(exp(th(1:nc)), 2, []);
+for i = 1:2
+    gv = zeros(numel(th), 1);
+    switch form
+        case 'L'
+            gv(i) = cc(i, 1);
+        case 'Q'
+            gv(i) = cc(i, 1)*g.sm_vref;
+        otherwise
+            gv(i) = cc(i, 1);
+            gv(2 + i) = cc(i, 2)*g.sm_vref;
     end
+    cal.sig_ls(i) = sqrt(max(gv.'*Cth*gv, 0))/c0(i);
+end
+if o.sig_ls
+    cal.sig_rel = max(cal.sig_rel, cal.sig_ls);
 end
 if ~isempty(cal.prof)
     % stage CF: the profile interval of the common scale, as a relative standard deviation
