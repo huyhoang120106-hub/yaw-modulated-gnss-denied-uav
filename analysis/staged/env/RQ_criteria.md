@@ -60,3 +60,31 @@ trials logged there; all four flights entered the corridor).
   correlation; carrying it would give the honest filter the set 1 %'s straight-leg gain without its return loss.
 - **H-size:** the honest claim on 92757 (4–8 %) is larger than its true calibration error, so it spends margin it
   need not; on 92754 the claim and the error agree.
+
+## RQ2: more segments, by wind direction (written 2026-12-02, before any RQ2 flight)
+
+The user: "làm đi" (run the return test on more segments). Purpose: tell H-trade-dir, H-corr and chance apart.
+
+**Wind direction of the strong dev segments** (whole-segment mean of `data/s3_wind.mat`, the corridor runs north):
+92754 37° from the corridor (oblique, along), 92757 89° (across). Every strong segment with the wind along the
+corridor blows north (a tailwind on the way out); none blows south, so the head-out case is not covered.
+
+**New segments** (one per vibration group in each direction, the same flyers and settings as Q1–Q4):
+
+| direction | vrlo | vrmid | vrhi |
+|---|---|---|---|
+| along (≤ 16°) | 92790 (16°) | 92758 (6°) | 92768 (13°) |
+| across (≥ 85°) | 92769 (85°) | 92761 (87°) | 92777 (89°) |
+
+12 flights (Q5–Q16: e2k1 and e2c + KM on each), set `rq`. With Q1–Q4: 4 along (92754 + 3), 4 across (92757 + 3).
+
+**Labels at W 200 (fixed now; mutually exclusive):**
+
+| label | condition | reading → next step |
+|---|---|---|
+| **D-dir** | along: honest Lr ≥ set 1 % Lr on ≥ 3 of 4; across: set 1 % Lr ≥ 1.15 × honest on ≥ 3 of 4 | H-trade-dir: the set 1 %'s edge holds only in a crosswind → H-corr, to get the crosswind gain honestly |
+| **D-1pct** | set 1 % Lr ≥ 1.15 × honest on ≥ 6 of 8 | the edge is general → H-corr |
+| **D-honest** | honest Lr ≥ set 1 % Lr on ≥ 6 of 8 | the honest claim returns at least as far → it becomes ours (RN revision) |
+| mixed | none of the above | chance or another cause; reported, STOP |
+
+W 100 and Lr / Lc are logged. Eight segments, one flight each: a diagnosis, not a reported result.
