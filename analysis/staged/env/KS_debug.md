@@ -56,6 +56,9 @@ Scripts: `scratchpad/dbg/*.m`, `reduced*.py` (session scratchpad).
 
 ## Consequence for the KS / YD reading
 
+**Update 2026-12-02 (KC.md):** on 8 more strong segments, the gust routing appears in only 2 of 8 at 8 %. The statement below holds for seed 92781, not in general. The stale-bias defect is general (7 of 8).
+
+
 - The "smaller claim flies farther" effect is mostly the claim limiting this structural flaw, not "honest uncertainty costs".
 - The mechanism must not be written as such in the paper.
 - On this one segment, the measurement-path-free variant at 8 % (truth drag and bias) flew better than every claim. Unverified beyond one seed.
