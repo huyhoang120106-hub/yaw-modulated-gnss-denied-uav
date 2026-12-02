@@ -29,3 +29,34 @@ Written 2026-12-02, before any RQ flight. The user: "nó chỉ đúng bay thẳn
 | otherwise | | mixed; reported |
 
 Logged: Lr / Lc per flyer and W (how much of the straight distance survives a turn back).
+
+## Result (Octave, full simulation, 2026-12-02): **mixed** (neither T-flip nor T-same) → STOP
+
+| segment | flyer | W | Lc (straight) [m] | Lr (return) [m] | Lr / Lc |
+|---|---|---|---|---|---|
+| 92754 | e2k1 (set 1 %) | 100 | 367 | 86 | 0.23 |
+| 92754 | e2c + KM (honest) | 100 | 252 | 165 | 0.65 |
+| 92754 | e2k1 | 200 | 724 | 198 | 0.27 |
+| 92754 | e2c + KM | 200 | 359 | 264 | 0.74 |
+| 92757 | e2k1 | 100 | 574 | 269 | 0.47 |
+| 92757 | e2c + KM | 100 | 364 | 131 | 0.36 |
+| 92757 | e2k1 | 200 | 914 | 543 | 0.59 |
+| 92757 | e2c + KM | 200 | 592 | 287 | 0.48 |
+
+Source: `results/env/rqQ{1..4}_seg_v5_tdb2a_Y0_cl{e2k1,e2c}_{92754,92757}.mat`, `r.mis.mr.S.ret` (bisection
+trials logged there; all four flights entered the corridor).
+
+- **T-flip:** W 200, honest ≥ set 1 %: 92754 264 ≥ 198 (holds), 92757 287 < 543 (fails) → not met.
+- **T-same:** W 200, set 1 % ≥ 1.15 × honest: 92754 198 < 304 (fails), 92757 543 ≥ 330 (holds) → not met.
+- On 92754 the set 1 %'s straight edge is gone on the return (it keeps 23–27 % of its straight distance; the honest
+  claim keeps 65–74 % and returns farther at both widths). On 92757 the set 1 % keeps its edge (Lr 1.9–2.1× the honest).
+- Two segments only: a diagnosis, not a reported result.
+
+**Hypotheses (not tested; no fix made):**
+- **H-trade-dir:** the wind's absorption of the drag error fails on a turn back only when the return reverses the
+  air velocity along the axis carrying the drag error; that depends on the wind direction against the corridor,
+  which differs between 92754 and 92757.
+- **H-corr:** the honest claim still loses on 92757 because the filter drops the calibration's drag–wind
+  correlation; carrying it would give the honest filter the set 1 %'s straight-leg gain without its return loss.
+- **H-size:** the honest claim on 92757 (4–8 %) is larger than its true calibration error, so it spends margin it
+  need not; on 92754 the claim and the error agree.
