@@ -53,7 +53,8 @@ M0 = struct('tilt_max', tan(pi/4), 'W', 1e9, 'T_cal', 40, 'horizon', 600, 'T_ext
     'va_max', 14.7, 'tol', 2, 'grid', 10, 'return_mode', 'none', 'oracles', false, 'reenter_max', 30, ...
     'shadow_only', true);   % W 1e9: no violation stop (all estimators logged to the horizon)
 syn = struct('calm', [0 0], 'steady2', [2 0], 'steady5', [5 0], 'dry02', [2 0.2], 'dry05', [2 0.5], ...
-    'dry10', [2 1.0], 'vk05', [2 0.5]);   % RANGE: [mean m/s, sigma_u m/s] (PLAN_ENV Section 3)
+    'dry10', [2 1.0], 'vk05', [2 0.5], ...   % RANGE: [mean m/s, sigma_u m/s] (PLAN_ENV Section 3)
+    'dry13', [13.4 1.6]);   % CHECK: stage DG2 diagnosis only, segment 92754's mean speed and mean axis sd (DG_criteria.md)
 od = fullfile(root, 'results', 'env');
 if ~exist(od, 'dir')
     mkdir(od);
@@ -189,7 +190,12 @@ for j = part:nparts:size(J, 1)
         Bk = load(fullfile(root, c.seg_bank));
         opt.wind_seg = struct('w', double(squeeze(Bk.segs_cms(sr.row, 1:2, :)))/100, 'fs', double(Bk.fs), ...
             'file', c.seg_bank, 'seg', sr.row);
-        model = [model '+' sr.vib];
+        if isfield(c, 'novib') && ~isempty(c.novib) && c.novib
+            % stage DG2 (DG_criteria.md; diagnosis only, never in a judged set): the segment's wind without its vibration
+            assert(~any(strcmp(set, {'s3', 'rn'})), 'env_run:novib', 'novib is a diagnosis switch');
+        else
+            model = [model '+' sr.vib];
+        end
     end
     for mpart = regexp(model, '\+', 'split')   % stage G1c: '+' combines models (e.g. 'sh08+vp085')
         mp = mpart{1};

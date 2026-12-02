@@ -35,3 +35,37 @@ The next step follows the label and is written before it runs:
 - M-struct → trace the consider rows through one step;
 - M-form → a drag-error model that matches the calibration's error (speed and axis);
 - M-law → freeze the law at the calibration.
+
+## Result (Octave, full simulation, 92754, half width 60, 2026-12-02): **M-struct**
+
+| id | drag after the calibration | claim | L\*100 / L\*200 [m] | NEES60 | law at the entry σ / T / q |
+|---|---|---|---|---|---|
+| A1 | calibrated (1.07 / 1.10 of the truth) | 1 % | 371 / 732 | 1.46 | 1.089 / 2.34 / 0.116 |
+| A2 | calibrated | 8 % | 231 / 352 | 7.56 | 1.089 / 2.34 / 0.116 |
+| A3 | **truth drag law** | 1 % | 372 / 752 | 1.43 | 1.083 / 2.34 / 0.117 |
+| A4 | **truth drag law** | 8 % | 230 / 403 | 5.57 | 1.083 / 2.34 / 0.117 |
+
+- **M-struct = true:** with no drag error at all, an 8 % claim halves L\*200 (752 → 403 m) and makes the filter over-confident (NEES60 1.43 → 5.57). An over-claim on an exact parameter can only make a correct consider filter more conservative. **The defect is in the filter, not in the drag.**
+- **M-form = false, M-law = false:** the law is the same under both claims.
+- Next, per the label: find what in the full filter turns a larger consider variance into a larger true error and a smaller reported one.
+
+## DG2 (written before flying): which part of the truth is needed for the defect
+
+All four: the truth drag oracle, half width 60, the debug log on, set `dg2`.
+
+| id | wind | vibration | claim |
+|---|---|---|---|
+| B1 | 92754's measured segment | **off** (`novib`, diagnosis switch) | 1 % |
+| B2 | same | off | 8 % |
+| B3 | **synthetic Dryden** at 92754's strength (`dry13`: 13.4 m/s mean, σ 1.6 m/s) | none | 1 % |
+| B4 | same | none | 8 % |
+
+**Labels (fixed now):**
+- **N-vib:** B2's L\*200 ≥ 0.85 × B1's and B2's NEES60 ≤ 2.1 → the defect needs the vibration.
+- **N-wind:** not N-vib, and B4's L\*200 ≥ 0.85 × B3's with B4's NEES60 ≤ 2.1 → it needs the measured wind (a wind-model mismatch).
+- **N-core:** B4 also fails (L\*200 < 0.85 × B3's or NEES60 > 2.1) → it lives in the filter with a matching truth.
+
+The next step follows the label:
+- N-vib → the vibration model's consider interaction;
+- N-wind → the wind-model mismatch with the consider scale;
+- N-core → a step-by-step trace of the consider rows in `wps_ekf_step_aug`.
