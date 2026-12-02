@@ -54,7 +54,8 @@ M0 = struct('tilt_max', tan(pi/4), 'W', 1e9, 'T_cal', 40, 'horizon', 600, 'T_ext
     'shadow_only', true);   % W 1e9: no violation stop (all estimators logged to the horizon)
 syn = struct('calm', [0 0], 'steady2', [2 0], 'steady5', [5 0], 'dry02', [2 0.2], 'dry05', [2 0.5], ...
     'dry10', [2 1.0], 'vk05', [2 0.5], ...   % RANGE: [mean m/s, sigma_u m/s] (PLAN_ENV Section 3)
-    'dry13', [13.4 1.6]);   % CHECK: stage DG2 diagnosis only, segment 92754's mean speed and mean axis sd (DG_criteria.md)
+    'dry13', [13.4 1.6], ... % CHECK: stage DG2 diagnosis only, segment 92754's mean speed and mean axis sd (DG_criteria.md)
+    'dry09', [9 1.6]);      % CHECK: stage DG2 revision 1, the strongest mean the synthetic run accepts (va_max 14.7 m/s)
 od = fullfile(root, 'results', 'env');
 if ~exist(od, 'dir')
     mkdir(od);

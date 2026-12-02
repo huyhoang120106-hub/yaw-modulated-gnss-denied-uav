@@ -69,3 +69,15 @@ The next step follows the label:
 - N-vib → the vibration model's consider interaction;
 - N-wind → the wind-model mismatch with the consider scale;
 - N-core → a step-by-step trace of the consider rows in `wps_ekf_step_aug`.
+
+## DG2 result, part 1, and revision 1 (2026-12-02)
+
+| id | wind | vibration | claim | L\*100 / L\*200 [m] | NEES60 |
+|---|---|---|---|---|---|
+| B1 | 92754 measured | off | 1 % | 372 / 752 | 1.43 |
+| B2 | 92754 measured | off | 8 % | 230 / 403 | 5.57 |
+
+- The vibration was applied in A3 / A4 (vehicle 5 of the low group; the logged errors differ by up to 0.8 m from B1 / B2), but it is small here, and L\* rounds to the same metres.
+- **N-vib = false:** without vibration the 8 % claim still halves L\*200 (403 vs 752) and NEES60 is 5.57. The defect does not need the vibration.
+- **B3 / B4 did not fly:** the synthetic `dry13` (13.4 m/s mean) is refused as infeasible by the run's synthetic-wind check (va_max 14.7 m/s).
+- **Revision 1:** B3 / B4 re-flown with `dry09` (9 m/s mean, σ 1.6 m/s), the strongest the check accepts. The labels are unchanged; N-wind / N-core are read from B3 / B4 at 9 m/s.
