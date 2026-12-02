@@ -88,3 +88,23 @@ A variant **PASSES** if all hold:
 - Half width 20 m (as flown), 40 m, 60 m; e2c on 92757 (strong) and 92651 (light); Octave, full simulation; set `cfamp<width>`. Diagnosis on 2 segments.
 - Logged: the calibration's ground-speed median / 95 %, calibrated / true drag, the claim, L\*100 / L\*200, NEES60, whether the controller stays feasible (`infeasible`).
 - No decision from 2 segments. If a wider figure-eight fixes 92757 without hurting 92651, it becomes a mission variant in the MATLAB CF data run, written into this file as revision 2 before that run.
+
+**F1 result (Octave, full simulation, e2c; 2 segments):**
+
+| segment | half width | ground speed median / 95 % [m/s] | calibrated / true drag (5 m/s) | claim | L\*100 / L\*200 [m] | NEES60 |
+|---|---|---|---|---|---|---|
+| 92757 strong | 20 | 2.8 / 7.2 | 0.68 / 0.61 | 0.37 / 0.68 | 73 / 91 | 5.25 |
+| 92757 strong | 40 | 5.2 / 13.7 | 0.94 / 0.92 | 0.07 / 0.07 | 115 / 241 | 5.69 |
+| 92757 strong | 60 | 6.5 / 19.3 | 0.99 / 0.88 | 0.04 / 0.08 | 128 / 297 | 4.11 |
+| 92651 light | 20 | 2.7 / 7.8 | 0.88 / 0.87 | 0.06 / 0.07 | 563 / 812 | 0.68 |
+| 92651 light | 40 | 5.1 / 14.2 | 0.93 / 0.95 | 0.03 / 0.03 | 794 / 1125 | 0.30 |
+| 92651 light | 60 | 7.4 / 15.4 | 0.97 / 1.01 | 0.05 / 0.02 | 755 / 953 | 0.11 |
+
+- The controller stayed feasible in all six.
+- A faster figure-eight fixes the calibration on 92757 (35 % → 1–12 %) and shrinks the claim (≤ 8 %), and helps 92651.
+- But 92757's L\*200 only rises 91 → 297 m, against e2k1's 991 m at width 20, and NEES60 stays 4–5.7: **a second defect, in how the filter uses the claim.**
+
+**F2, before flying (diagnosis, Octave, width 60):**
+- e2k1 on 92757: does a 1 % claim fly far once the drag is right?
+- e2c with `dbg_kdpath` 'nomeas' on 92757: is it still the measurement path?
+- e2c on 92754 and 92758: does the wider figure-eight hurt the segments that were fine?
