@@ -63,7 +63,7 @@ for im = 1:numel(nm)
     c.bank = nm(im);
     c.seg_table = tab;
     c.seg_bank = fullfile('data', 's3_wind.mat');
-    ycm = nargin >= 1 && any(strcmp(which, {'e2c', 'yc', 'ycd', 'ks', 'br'}));
+    ycm = nargin >= 1 && any(strcmp(which, {'e2c', 'yc', 'ycd', 'ks', 'br', 'cfa'}));   % cfa: stage CF method 2
     if nargin >= 1 && strcmp(which, 'rn')
         ycm = any(strcmp(nm{im}, {'e2c', 'e2k1', 'e2k8', 'e2bc'}));   % stage RN: the YC mission for the E2 YC family only
     end
