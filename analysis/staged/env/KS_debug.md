@@ -130,3 +130,17 @@ Measured wind, claim 1 %, position GNSS + tilt + bias. Mean NEES:
 - stage 1c left "the 20 Hz turbulence (not modelled, F1 dropped) and a residual of about ×2 that was not identified" behind E0-std's tilt over-confidence;
 - the filter's accelerometer R per 200 Hz sample is the datasheet white noise plus `acc_model_sigma` = 0.05 m/s². That value is tagged ASSUMPTION, without a source, and modelled as white;
 - PX4 EKF2 uses `EKF2_DRAG_NOISE` = 2.5 (m/s²)² by default (sd 1.58 m/s²).
+
+## The drag-measurement noise loosened (reduced model, measured wind, 200 Hz, 6 strong segments, claim 1 %)
+
+| accelerometer R per sample (sd) | NEES total wind | NEES bias | NEES velocity 30 s | position error 30 s after (median) | position NEES |
+|---|---|---|---|---|---|
+| 0.10 m/s² (about the current base) | 18.2 | 594 | 1.97 | 23.9 m | 1.79 |
+| 0.50 | 9.10 | 3.72 | 1.29 | **17.5 m** | 1.14 |
+| 1.58 (PX4 `EKF2_DRAG_NOISE` default) | 5.77 | **2.04** | 1.27 | 23.8 m | 1.03 |
+
+**Reading (reduced model, hypothesis for the full filter):**
+- Loosening the drag-measurement noise restores the bias's consistency.
+- At 0.5 m/s² it also flies more accurately.
+- The wind split stays over-confident, which is the remaining model mismatch.
+- **Proposed fix (a method and base-filter change; the user decides):** replace the unsourced `acc_model_sigma` = 0.05 (white) with a sourced value: PX4's drag-noise default, as a RANGE with 0.5 and 1.58 m/s². Apply it to the shared base, so every flyer uses it and E0-PX4 becomes truly PX4-like. Pre-register it, then re-fly everything in one MATLAB batch.
