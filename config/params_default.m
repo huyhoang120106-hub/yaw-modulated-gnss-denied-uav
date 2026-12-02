@@ -263,7 +263,12 @@ e.q_wbar = 0.01;                    % [m/s/sqrt(s)] ASSUMPTION: mean-wind random
 % temp_coef*dT over the outage (uniform draw, std bound/sqrt(3)).
 e.q_ba = p.imu.acc.temp_coef_bound/sqrt(3)*p.imu.temp.dT/sqrt(p.outage.duration);    % [m/s^2/sqrt(s)] SOURCE: computed from ICM Table 2 and p.imu.temp.dT
 e.q_bg = p.imu.gyro.temp_coef_bound/sqrt(3)*p.imu.temp.dT/sqrt(p.outage.duration);   % [rad/s/sqrt(s)] SOURCE: computed from ICM Table 1 and p.imu.temp.dT
-e.acc_model_sigma = 0.05;           % [m/s^2] ASSUMPTION: white error of the accelerometer model other than the drag coefficient (scale factor, cross-axis: 2% of ~2 m/s^2)
+e.acc_model_sigma = sqrt(2.5);      % [m/s^2] SOURCE: PX4 EKF2 EKF2_DRAG_NOISE default 2.5 (m/s^2)^2 (PX4-Autopilot params_drag.yaml,
+                                    % read 2026-11-17, LIT_competitors.md): the per-sample error of the drag-aided accelerometer
+                                    % model. Stage RN (user 2026-12-02, analysis/staged/env/RN_criteria.md): replaces the
+                                    % unsourced white 0.05, which made every filter hundreds of times over-confident in its
+                                    % bias under measured wind (KS_debug.md). Before RN: 0.05 (all results up to KS / BR)
+e.acc_model_sigma_range = [0.5 sqrt(2.5)];   % [m/s^2] RANGE: stage RN sensitivity (0.5 was the most accurate in the reduced model)
 e.drag_inverse_iter = 20;           % [-] ASSUMPTION: numerical, Newton iterations of P2D_DRAG_INVERSE
 q.est = e;
 % Gate 2 (PLAN.md). Criterion 2 is run with every gyro scale factor set to

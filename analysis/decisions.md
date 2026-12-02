@@ -605,3 +605,11 @@ The user: "bay xa hơn, và an toàn hơn, ít nguy hiểm hơn tiêu chí đây
   e2cf / KS (claimed uncertainty). The paper never states "the filter alone is X % better" without that ablation.
 - Optional, supplementary only (not run unless the user asks or a reviewer does): one competitor (VB(s)) with our
   calibration, to show that C2's calibration fix helps other filters too.
+
+## 2026-12-02: the drag-measurement noise of the shared base is fixed for every flyer (user)
+
+- User (AskUserQuestion): "Sửa nền cho tất cả (Recommended)".
+- The base filter's accelerometer model error, the unsourced white 0.05 m/s² per 200 Hz sample, becomes PX4's `EKF2_DRAG_NOISE` default 2.5 (m/s²)² (sd 1.58 m/s²). It is a RANGE parameter with 0.5 m/s² as the sensitivity case.
+- Why (`KS_debug.md`): in the reduced model with measured wind it made the bias up to about 600× over-confident. The PX4 value restores consistency. Stage 1c had left this residual unidentified.
+- Every flyer, ours and the competitors, uses it. E0-PX4 becomes closer to PX4. E0-std's tag `e0-std` is superseded by stage RN for this one value.
+- Every judged result before RN (up to KS / BR) came from the old base and is re-flown before use.
