@@ -1132,9 +1132,21 @@ for k = S.k + 1:k_end
                 % diagnosis only (KS anomaly): the wind-state increments of the prediction, the accelerometer update and
                 % the GNSS update, summed per second (S.env.dbg_inc rows: pred, acc, gnss x [mean(2); gust(2)])
                 x0 = S.bank(ib).x(13:16);
-                [S.bank(ib).x, S.bank(ib).P, ~, dg] = wps_ekf_step_aug(S.bank(ib).x, S.bank(ib).P, gyro, acc, mag, zg, ...
-                    S.bank(ib).e1.em, obR);
+                [S.bank(ib).x, S.bank(ib).P, ~, dg, trc] = wps_ekf_step_aug(S.bank(ib).x, S.bank(ib).P, gyro, acc, mag, ...
+                    zg, S.bank(ib).e1.em, obR);
                 inc = [dg(1:4) - x0; dg(5:8) - dg(1:4); dg(9:12) - dg(5:8)];
+                % stage DG trace (DG_criteria.md): per second, the summed accelerometer NIS and step count, and the
+                % summed velocity / wind increments of the accelerometer update, whole and through the consider channel
+                if ~isfield(S.env, 'dbg_tr')
+                    S.env.dbg_tr = zeros(15, 0);
+                end
+                jt = floor(k*dt);
+                if isempty(S.env.dbg_tr) || S.env.dbg_tr(1, end) ~= jt
+                    S.env.dbg_tr(:, end + 1) = [jt; zeros(14, 1)];
+                end
+                if all(isfinite(trc))
+                    S.env.dbg_tr(2:15, end) = S.env.dbg_tr(2:15, end) + [trc; 1];
+                end
                 if ~isfield(S.env, 'dbg_inc')
                     S.env.dbg_inc = zeros(13, 0);
                 end

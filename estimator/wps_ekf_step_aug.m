@@ -1,4 +1,4 @@
-function [x, P, nis, dg] = wps_ekf_step_aug(x, P, gyro, acc, zm, zg, em, o)
+function [x, P, nis, dg, tr] = wps_ekf_step_aug(x, P, gyro, acc, zm, zg, em, o)
 %WPS_EKF_STEP_AUG One step of E0 with the stage 1b states (33 states; analysis/staged/stage1b.md).
 %   As WPS_EKF_STEP (heading magnetometer, flight; no ground mode, no o.qc) for states 1:23,
 %   with o = WPS_EKF_CONSTS_AUG(em, o, a) and:
@@ -80,6 +80,7 @@ Phi(5:6, 20:21) = (-RS*r)*dt;
 Phi(5:6, o.ix_sg) = -[RS(:, 1)*wxy(1), RS(:, 1)*wxy(2), RS(:, 2)*wxy(1), RS(:, 2)*wxy(2)]*dt;
 Phi(7, 12) = (-(1 - x(19)))*dt;
 Phi(7, 19) = (-r)*dt;
+tr = NaN(13, 1);                   % stage DG trace (5th output): filled at the accelerometer update
 Qv = 0;
 sd = isfield(o, 'sd') && o.sd && ~ground;   % stage B2: strapdown velocity (EKF_SD_PREDICT); off: the drag model as before
 if sd
@@ -147,6 +148,18 @@ if ground
     res(nz + (1:2)) = -x(3:4);
     [x, P] = update(x, P, res, H, blkdiag(o.Ram, o.zupt_sigma^2*o.I2), o.I23, keep);
 else
+    if nargout > 4
+        % stage DG trace (diagnosis only): the accelerometer innovation's NIS, and the parts of the velocity and wind
+        % updates that come through the drag-scale columns of P (the consider channel) against the whole update
+        Sa = H*P*H.' + o.Ram;
+        Kf = (P*H.')/Sa;
+        Kc = (P(:, 22:23)*H(:, 22:23).')/Sa;
+        if ~isempty(keep)
+            Kf = Kf.*keep;
+            Kc = Kc.*keep;
+        end
+        tr = [res(1:2).'*(Sa(1:2, 1:2)\res(1:2)); Kf(3:4, :)*res; Kc(3:4, :)*res; Kf(13:16, :)*res; Kc(13:16, :)*res];
+    end
     [x, P] = update(x, P, res, H, o.Ram, o.I23, keep);
 end
 xa_dbg = x(13:16);                  % diagnosis only: after the accelerometer / magnetometer update
