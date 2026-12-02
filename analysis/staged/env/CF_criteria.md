@@ -157,3 +157,22 @@ The user chose "cách 2": the drone estimates and chooses the loop size itself.
 - **The mechanics work:** loops resized, flights complete, per-loop log.
 - **The decision signal does not.** The two-half claim jumps between loops (92754: 0.02 → 0.11 → 0.02 → 0.11), so 92754 never widens and ends 31 % off claiming 2 %, and 92757 stops at 45 m with y 20 % off.
 - **Next (the user's proposal, `decisions.md` 2026-12-02):** drive the loop size by the fit's Fisher information (the least-squares covariance of the drag coefficients, `sm_sig_ls`), predicted for the candidate widths from the current estimate. Written as revision 3 before it flies.
+
+## Fisher check on the method-2 flights (re-fits of the real data after each loop, 2026-12-02)
+
+Fisher (least-squares) relative standard error `sig_ls` against the true error, loop by loop:
+
+| segment, loop (half width) | calibrated / true drag (5 m/s) | two-half claim | Fisher sig_ls |
+|---|---|---|---|
+| 92757, 5 (45 m) | 1.01 / 1.20 | 0.06 / 0.02 | 0.018 / 0.022 |
+| 92754, 1 (20 m) | 1.02 / 1.33 | 0.11 / 0.15 | 0.066 / 0.071 |
+| 92754, 5 (20 m) | 1.07 / 1.31 | 0.02 / 0.02 | 0.034 / 0.037 |
+| 92758, 4 (30 m) | 0.95 / 0.91 | 0.04 / 0.04 | 0.041 / 0.062 |
+| 92651, 5 (30 m) | 0.92 / 0.93 | 0.02 / 0.04 | 0.014 / 0.017 |
+
+- Fisher is smoother than the two-half claim (it falls loop by loop), but it **also misses the large errors**: 92754 ends 31 % off at 3.7 %, 92757 20 % off at 2.2 %.
+- So the calibration error is a **bias**, not a lack of information: no variance (two-half, Fisher, profile) can see it.
+- With the true wind the same data give 0.99× (revision 1), so the bias enters through how the fit models the time-varying wind (blocks of 2 s held by E2's law).
+- **Fisher alone cannot size the loops** on these segments. Next, offline on the dumps, before any rule:
+  - a fit with fewer wind degrees of freedom (one mean wind per loop, gusts as noise);
+  - a wind smoothness taken from the law at the fit's own time scale.
