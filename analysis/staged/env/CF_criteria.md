@@ -200,3 +200,18 @@ Calibrated / true drag at 5 m/s (x / y), the same fit with the wind held in bloc
   - **V6**: one wind, and the claim floored at the Fisher (least-squares) error inflated for the residuals' autocorrelation. The gusts held as noise last several fixes; per axis × √((1 + r1) / (1 − r1)), r1 the residuals' lag-1 autocorrelation, capped at 0.99. Options `sm_sig_ls`, `sm_sig_ac` (off by default).
 - Choice order (simpler first): V7, V6, V2, V1, V3, V4, V5. The rules C-acc, C-keep, C-honest and C-useful are unchanged.
 - Method 2 (loop sizing) is kept out of the MATLAB CF data run. With one wind the loop size matters less; it returns, with a Fisher rule on V6's claim, only if V6 / V7 fail C-acc in strong wind.
+
+## The light-wind bias (92651; oracle from the debug log, diagnosis, 2026-12-02)
+
+Calibrated / true drag at 5 m/s (x / y), the same data:
+
+| fit | wind used | result |
+|---|---|---|
+| least squares, form M | the true wind, time-varying | 0.997 / 0.999 |
+| least squares, form M | the true MEAN wind, held constant | 0.995 / 0.961 |
+| V7 (one wind, estimated) | its own estimate −1.30 / −6.88 m/s (true mean −1.13 / −6.36) | 0.90 / 0.88 |
+
+- **The constant-wind assumption is fine:** with the true mean wind held constant the drag comes out right.
+- The ≈ 10 % low drag comes from **the estimated mean wind, ≈ 0.5 m/s too strong**. This is the same wind–drag trade-off as in strong wind, smaller.
+- **Errors-in-variables (gust noise in the regressor) is rejected:** it predicts only 1–3 % attenuation on these flights (`var(v_obs)` against the law's σ²).
+- V6's claim covers it (6.2 / 6.6 % against 11 / 6 %). Reducing it needs more speed diversity in the figure-eight. With V6's claim honest, a Fisher-information loop-size rule is now meaningful (method 2, revision 4 when it is written).
