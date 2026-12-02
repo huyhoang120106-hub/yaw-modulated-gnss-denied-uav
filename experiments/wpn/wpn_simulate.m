@@ -2738,7 +2738,7 @@ switch name
         post = 'mix';               % GNSS-phase likelihood, frozen at detection (ENV_MIX)
     case 'kdgm'                     % ENV1c (ours, A): mixture of the gust-model components, weights
         post = 'mix';               % from the GNSS-phase likelihood, frozen at detection (ENV_MIX)
-    case {'e1g', 'e1h', 'e1hg', 'e1hn', 'e1hr', 'e1hd', 'e1hdc', 'e1he', 'e1hdo_d', 'e1hdo_dwb', 'e1hdo_dg', 'e1i', 'e1j', 'e1k', 'e1ho_d', 'e1ho_w', 'e1ho_n', 'e1ho_a', 'e1ho_dw', 'e1ho_dwb', 'e1hqw3', 'e1hqw10', 'e1hqv3', 'e1hqv10', 'e1hqwv3', 'e2', 'e2d', 'e2o', 'e2oi', 'e2of', 'e2od', 'e2ow', 'e2s', 'e2r', 'e2m', 'e2c', 'e2cf', 'e2oy', 'e2k1', 'e2k4', 'e2k8', 'e2b1', 'e2b2', 'e2b8'}   % stage E1a (E1_gates.md, ours): E0-std (drag scale from calibration, held as
+    case {'e1g', 'e1h', 'e1hg', 'e1hn', 'e1hr', 'e1hd', 'e1hdc', 'e1he', 'e1hdo_d', 'e1hdo_dwb', 'e1hdo_dg', 'e1i', 'e1j', 'e1k', 'e1ho_d', 'e1ho_w', 'e1ho_n', 'e1ho_a', 'e1ho_dw', 'e1ho_dwb', 'e1hqw3', 'e1hqw10', 'e1hqv3', 'e1hqv10', 'e1hqwv3', 'e2', 'e2d', 'e2o', 'e2oi', 'e2of', 'e2od', 'e2ow', 'e2s', 'e2r', 'e2m', 'e2c', 'e2cf', 'e2oy', 'e2k1', 'e2k4', 'e2k8', 'e2b1', 'e2b2', 'e2b8', 'e2bc'}   % stage E1a (E1_gates.md, ours): E0-std (drag scale from calibration, held as
                                     % a consider state, as PX4 EKF2_BCOEF; user 2026-11-13) + gust intensity
                                     % measured online with the GNSS velocity and its own air velocity (block 2,
                                     % E1G_POST) + its own accelerometer white-noise estimate in the measurement
@@ -2821,7 +2821,7 @@ switch name
                 ob.e1.cal_sig_floor = true;
             end
         end
-        if any(strcmp(name, {'e2b1', 'e2b2', 'e2b8'}))
+        if any(strcmp(name, {'e2b1', 'e2b2', 'e2b8', 'e2bc'}))
             % stage BR (analysis/staged/env/BR_criteria.md): E2 YC with the claimed drag uncertainty 1 / 2 / 8 % (as KS)
             % and the accelerometer bias re-initialised from the calibration's own offset
             ob.e1.e2 = true;
@@ -2845,6 +2845,14 @@ switch name
             ob.e1.e2 = true;
             ob.e1.e2_obs = true;
             ob.e1.cal_method = 'sm';
+        end
+        if strcmp(name, 'e2bc')
+            % stage RN (analysis/staged/env/RN_criteria.md, revision 2): E2 YC (its own claimed drag uncertainty, no set
+            % value) with the accelerometer bias re-initialised from the calibration's own offset (as e2b*)
+            ob.e1.e2 = true;
+            ob.e1.e2_obs = true;
+            ob.e1.cal_method = 'sm';
+            ob.e1.cal_bias_reinit = true;
         end
         if strcmp(name, 'e2m')
             % stage DM (analysis/staged/env/DM_criteria.md): E2 v2 whose drag calibration may also choose PX4's MIXED form

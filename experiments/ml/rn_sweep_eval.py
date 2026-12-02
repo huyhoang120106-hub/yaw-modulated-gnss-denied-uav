@@ -1,12 +1,13 @@
 """Stage RN sweep (analysis/staged/env/RN_criteria.md, "Sweep"): no single value fixed in advance; curves first.
   (a) the base filter's drag-measurement model error, RNS_VALUES and RN's main value (PX4, sqrt(2.5) m/s^2),
-      for ours (e2k1) and the strongest competitor (vbt): lh_features_rn<100 x value>.csv and lh_features_rn.csv;
+      for ours (e2c, its own claim) and the strongest competitor (vbt): lh_features_rn<100 x value>.csv and lh_features_rn.csv;
   (b) the claimed drag uncertainty 1 / 2 / 4 / 8 % and E2 YC's own, on RN's main base: lh_features_rn.csv.
-Rules fixed before the run (logged; nothing is chosen on dev seeds, S7 chooses on calibration seeds):
-  ROBUST  e2k1 / vbt fair ratio CI lower > 1 at W 100 and 200 at EVERY value of (a)
+Rules fixed before the run (logged; no value is chosen: the main result uses PX4's sourced value and the filter's own
+  claim; the sweep is the sensitivity range reported in the paper):
+  ROBUST  e2c / vbt fair ratio CI lower > 1 at W 100 and 200 at EVERY value of (a)
   HONEST  rho(60) in [0.67, 1.5] in >= 2 of 3 classes (as RN), per flyer and value
-  BAND    the values of (a) where e2k1 is HONEST with fair danger <= 8 % at every W: the range S7 picks from
-  ADMIT   the claims of (b) that are HONEST: the range S7 picks from"""
+  BAND    the values of (a) where e2c is HONEST with fair danger <= 8 % at every W (PX4's value outside it: STOP)
+  ADMIT   the claims of (b) that are HONEST (the own claim outside it: STOP)"""
 import os
 import sys
 
@@ -20,7 +21,7 @@ from ap_predict import boot_ratio  # noqa: E402
 
 VALUES = (0.05, 0.25, 0.5, 1.0, 2.5)    # RANGE: as experiments/p2/rns_values.m
 MAIN = float(np.sqrt(2.5))              # SOURCE: PX4 EKF2_DRAG_NOISE default 2.5 (m/s^2)^2, RN's main base
-OURS, RIVAL = 'e2k1', 'vbt'
+OURS, RIVAL = 'e2c', 'vbt'
 CLAIMS = (('e2k1', '1 %'), ('e2cf', '2 %'), ('e2k4', '4 %'), ('e2k8', '8 %'), ('e2c', 'own'))
 
 
@@ -86,8 +87,10 @@ def main(main_csv='results/env/lh_features_rn.csv', sweep_dir='results/env', rep
     log(f'\nROBUST ({OURS} ahead of {RIVAL}, CI lower > 1 at W 100 and 200, every value): {robust}')
     log(f'BAND (values where {OURS} is HONEST and fair danger <= {100 * rn_eval.DANGER_FAIR:.0f} %): '
         + (', '.join(f'{v:.2f}' for v in band) or 'none') + ' m/s^2')
-    log(f'ADMIT (HONEST claims): {", ".join(admit) or "none"}. S7 chooses within BAND and ADMIT on calibration seeds.')
-    return robust, band, admit, pts
+    log(f'ADMIT (HONEST claims): {", ".join(admit) or "none"}')
+    stop = not any(abs(v - MAIN) < 1e-9 for v in band) or 'own' not in admit
+    log('PX4 value in BAND and own claim in ADMIT: ' + ('no -> STOP, to the user' if stop else 'yes'))
+    return robust, band, admit, pts, stop
 
 
 if __name__ == '__main__':

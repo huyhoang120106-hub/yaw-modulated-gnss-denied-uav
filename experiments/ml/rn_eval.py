@@ -3,10 +3,12 @@ From lh_features_rn.csv (`env_matlab_run('summaryrn')`, distances from the final
   per candidate ours c in CANDS: SAFE (fair danger <= 8 % at every W), ALL (W 100 and 200: LH's rule), DECISIVE (LH)
   HONEST(f)  rho(60) in [0.67, 1.5] in >= 2 of 3 classes, for every flyer (logged; the base fix's own check)
   CLAIM      strong wind, W 100 and 200: e2k1 / e2k8 CI lower > 1 (does the claimed drag uncertainty still matter)
-  BR         e2b1 / e2k1 >= 1.10 with CI lower > 1 at W 100 and 200, all and strong (non-entries count as failures)
-  OURS       among the candidates that are SAFE and ALL, the one with the largest smallest fair ratio at W 200;
-             frozen for S7 (none: STOP, to the user)
-Ablation (logged): E2 v2 -> E2 YC -> claim 1 % -> + BR, paired HL per class and W."""
+  OWN-SHORT  e2k1 / e2c CI lower > 1 at W 100 and 200, strong: a set 1 % beats the filter's own claim -> the own claim
+             is wrong; the fix is in how it is estimated, never a set value (revision 2)
+  BR         e2bc / e2c >= 1.10 with CI lower > 1 at W 100 and 200, all and strong (non-entries count as failures)
+  OURS       among the candidates (no set value: e2c, e2bc) that are SAFE and ALL, the one with the largest smallest
+             fair ratio at W 200; frozen for S7 (none: STOP, to the user)
+Ablation (logged): E2 v2 -> E2 YC -> + BR, paired HL per class and W; set claims 1 / 8 % as reference points."""
 import os
 import sys
 
@@ -18,13 +20,13 @@ import lh_eval  # noqa: E402
 from ap_predict import COMP  # noqa: E402
 from br_eval import pair  # noqa: E402
 
-CANDS = ['e2c', 'e2k1', 'e2b1']
-NAMES = {'e2o': 'E2 v2', 'e2c': 'E2 YC', 'e2k1': 'E2 YC claim 1 %', 'e2k8': 'E2 YC claim 8 %', 'e2b1': 'E2 YC 1 % + BR'}
+CANDS = ['e2c', 'e2bc']                         # revision 2: only flyers with no set value
+NAMES = {'e2o': 'E2 v2', 'e2c': 'E2 YC', 'e2k1': 'E2 YC claim 1 %', 'e2k8': 'E2 YC claim 8 %', 'e2bc': 'E2 YC + BR'}
 RHO_LO, RHO_HI = 0.67, 1.5      # CHECK: as V3's G-honest
 NEES_MEDIAN_2DOF = 1.386        # SOURCE: median of chi-square with 2 degrees of freedom
 DANGER_FAIR = 0.08              # CHECK: as LH
 BR_GAIN = 1.10                  # CHECK: as BR_criteria
-CHAIN = (('e2c', 'e2o'), ('e2k1', 'e2c'), ('e2b1', 'e2k1'))
+CHAIN = (('e2c', 'e2o'), ('e2bc', 'e2c'), ('e2k1', 'e2c'), ('e2k8', 'e2c'))
 
 
 def rho(d, f):
@@ -35,12 +37,12 @@ def rho(d, f):
 
 def main(csv='results/env/lh_features_rn.csv', reps=10, log=print):
     d = pd.read_csv(csv)
-    miss = [f for f in COMP + ['e2o'] + CANDS + ['e2k8'] if not (d.flyer == f).any()]
+    miss = [f for f in COMP + ['e2o'] + CANDS + ['e2k1', 'e2k8'] if not (d.flyer == f).any()]
     assert not miss and 'nees60' in d, f'missing flyers {miss} or nees60: run summaryrn'
     if 'dref' in d:
         assert d.dref.nunique() == 1, 'rows with different distance references'
     log('rho(60) light / moderate / strong, HONEST:')
-    for f in COMP + ['e2o'] + CANDS + ['e2k8']:
+    for f in COMP + ['e2o'] + CANDS + ['e2k1', 'e2k8']:
         r = rho(d, f)
         log(f'  {f:6s}: {r[0]:.2f} / {r[1]:.2f} / {r[2]:.2f}  {sum(RHO_LO <= x <= RHO_HI for x in r) >= 2}')
     log('\nAblation (paired HL of L*, CI; n, dropped, censored):')
@@ -50,8 +52,9 @@ def main(csv='results/env/lh_features_rn.csv', reps=10, log=print):
                 f'{a}/{b} {v[0]:.2f} [{v[1]:.2f}, {v[2]:.2f}] ({n})'
                 for (a, b) in CHAIN for v, n in [pair(d, a, b, W, c, fail_missing=True)]))
     claim = all(pair(d, 'e2k1', 'e2k8', W, 'strong')[0][1] > 1 for W in (100, 200))
+    short = all(pair(d, 'e2k1', 'e2c', W, 'strong')[0][1] > 1 for W in (100, 200))
     br = all(v[0] >= BR_GAIN and v[1] > 1 for W in (100, 200) for c in (None, 'strong')
-             for v in [pair(d, 'e2b1', 'e2k1', W, c, fail_missing=True)[0]])
+             for v in [pair(d, 'e2bc', 'e2c', W, c, fail_missing=True)[0]])
     lab = {}
     for c in CANDS:
         seeds, cl, res = lh_eval.evaluate(d, reps=reps, ours=c)
@@ -64,10 +67,12 @@ def main(csv='results/env/lh_features_rn.csv', reps=10, log=print):
                                      f'smallest fair ratio W200 {v["w200"]:.2f}' for c, v in lab.items()))
     ok = [c for c in CANDS if lab[c]['safe'] and lab[c]['all']]
     ours = max(ok, key=lambda c: lab[c]['w200']) if ok else None
-    log(f'CLAIM (e2k1 / e2k8, strong, W 100 and 200 CI lower > 1): {claim}; BR (e2b1 / e2k1 >= {BR_GAIN}): {br}')
+    log(f'CLAIM (e2k1 / e2k8, strong, W 100 and 200 CI lower > 1): {claim}; BR (e2bc / e2c >= {BR_GAIN}): {br}')
+    log(f'OWN-SHORT (a set 1 % beats the own claim, strong, W 100 and 200): {short}'
+        + (' -> the own claim is wrong: fix its estimation (no set value)' if short else ''))
     log(f'RN decision (RN_criteria.md): ' + (f'OURS = {ours} ({NAMES[ours]}), frozen for S7' if ours else
                                             'STOP: no candidate both safe and ahead of every competitor; to the user'))
-    return ours, lab, claim, br
+    return ours, lab, claim, br, short
 
 
 if __name__ == '__main__':

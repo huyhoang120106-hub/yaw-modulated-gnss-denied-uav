@@ -23,8 +23,8 @@ Every judged result before RN (S3 … KS / BR) used the old base and the pre-aud
 | e0p, iaer, iaert, vb, vbt | NM (as published) | competitors |
 | e2o | NM | E2 v2, ablation base |
 | e2c | YC | E2 YC, its own claimed drag uncertainty |
-| e2k1, e2k8 | YC | claim 1 % / 8 % (does the claim still matter) |
-| e2b1 | YC | claim 1 % + BR |
+| e2k1, e2k8 | YC | set claim 1 % / 8 %: reference points only, never ours |
+| e2bc | YC | E2 YC + BR (own claim, bias re-initialised from the calibration) |
 
 - File prefix `rn_` (the old `s3_` files stay).
 - Export: `env_matlab_run('summaryrn')` writes `lh_features_rn.csv`, with distances from the final entry (`dref` 'entry').
@@ -38,17 +38,18 @@ Every judged result before RN (S3 … KS / BR) used the old base and the pre-aud
 | **ALL(c)** | beats every competitor at W 100 and 200 (LH's rule: the smallest point ratio's CI lower bound > 1) |
 | **DECISIVE(c)** | LH's decisive label at W 200 (≥ 2 with CI lower > 1.5) |
 | **HONEST(f)** | ρ(60) in [0.67, 1.5] in ≥ 2 of 3 classes; reported for every flyer (the base fix's own check) |
-| **CLAIM** | strong wind, W 100 and 200: e2k1 / e2k8 CI lower > 1 |
-| **BR** | e2b1 / e2k1 ≥ 1.10 with CI lower > 1 at W 100 and 200, all and strong; a non-entry counts as a failure |
+| **CLAIM** | strong wind, W 100 and 200: e2k1 / e2k8 CI lower > 1 (logged) |
+| **OWN-SHORT** | strong wind, W 100 and 200: e2k1 / e2c CI lower > 1 — a set 1 % beats the filter's own claim, so the own claim is wrong; the fix goes into how it is estimated, never a set value |
+| **BR** | e2bc / e2c ≥ 1.10 with CI lower > 1 at W 100 and 200, all and strong; a non-entry counts as a failure |
 
-The candidates c are e2c, e2k1 and e2b1.
+The candidates c are e2c and e2bc: only flyers with no value set by us (revision 2).
 
 **Decision:**
 - **OURS** = among the candidates that are SAFE and ALL, the one with the largest smallest fair ratio at W 200. It is frozen for S7 (calibration seeds 94001–94600, the range of the claimed uncertainty and of the drag noise, then S8 test).
 - If no candidate is SAFE and ALL: STOP, to the user.
 
 **Logged:**
-- the ablation chain E2 v2 → E2 YC → claim 1 % → + BR, per W and in strong wind;
+- the ablation chain E2 v2 → E2 YC → + BR, per W and in strong wind, with the set claims 1 % / 8 % as reference points;
 - every flyer's ρ(60) and own-bound danger.
 
 ## Pilot
@@ -83,20 +84,28 @@ The user: "đừng fix 1 con số cố định, chạy theo chuỗi tham số r�
 
 **(a) Drag-measurement noise** (the base filter's white model error per 200 Hz sample, for every member of the run):
 - values 0.05 (the old base), 0.25, 0.5, 1.0, 2.5 m/s² (`rns_values.m`), plus RN's main 1.58 (PX4);
-- flyers e2k1 (ours, claim 1 %, YC) and vbt (VB(s), NM). 5 × 2 × 150 = 1500 flights;
+- flyers e2c (ours, its own claim, YC) and vbt (VB(s), NM). 5 × 2 × 150 = 1500 flights;
 - mechanism: cell field `ram_sd` → `opt.env.ram_sd` → each member's `ob.Ram(1:2,1:2)` = datasheet + ram_sd², set before the member starts (pre-loss and post-loss; E1g's vibration estimate is added on top as before; VB's adaptive R starts from it);
 - files `rn005_* … rn250_*`; export `env_matlab_run('summaryrns')` → `lh_features_rn005.csv … rn250.csv`.
 
-**(b) Claimed drag uncertainty** on the main base: e2cf (2 %) and e2k4 (4 %) added to RN's e2k1 (1 %), e2k8 (8 %) and e2c (own). 2 × 150 = 300 flights, prefix `rn_`.
+**(b) Claimed drag uncertainty** on the main base: e2cf (2 %) and e2k4 (4 %) added to RN's e2k1 (1 %), e2k8 (8 %) and e2c (own). A sensitivity curve: where the filter's own claim lies on it. 2 × 150 = 300 flights, prefix `rn_`.
 
 Jobs `rns_jobs.m`, `env_matlab_run('rns')`: 1800 flights, about 27 h, after RN's main run.
 
-Evaluator `python experiments/ml/rn_sweep_eval.py results/env/lh_features_rn.csv results/env` (planted test in `test_evaluators.py`). Logged per value: e2k1 / vbt fair ratio (all, strong) with CI, median L\*, fair and own-bound danger, ρ(60) per class, at W 20–200. Per claim: ρ(60), paired HL against e2k1 in strong wind.
+Evaluator `python experiments/ml/rn_sweep_eval.py results/env/lh_features_rn.csv results/env` (planted test in `test_evaluators.py`). Logged per value: e2c / vbt fair ratio (all, strong) with CI, median L\*, fair and own-bound danger, ρ(60) per class, at W 20–200. Per claim: ρ(60), paired HL against e2c in strong wind.
 
 | label | condition (fixed now) |
 |---|---|
-| **ROBUST** | e2k1 / vbt fair ratio CI lower > 1 at W 100 and 200 at every value of (a) (6 values) |
-| **BAND** | the values of (a) where e2k1 is HONEST (as above) and its fair danger ≤ 8 % at every W |
+| **ROBUST** | e2c / vbt fair ratio CI lower > 1 at W 100 and 200 at every value of (a) (6 values) |
+| **BAND** | the values of (a) where e2c is HONEST (as above) and its fair danger ≤ 8 % at every W |
 | **ADMIT** | the claims of (b) that are HONEST |
 
-S7 chooses the drag noise within BAND and the claim within ADMIT, on calibration seeds. If ROBUST is false, the paper states the range where the edge holds; nothing is re-tuned on dev seeds. If BAND is empty: STOP, to the user.
+No value is chosen (revision 2): the method uses PX4's sourced drag noise and its own claim; BAND and ADMIT check that both lie where the filter is honest. If PX4's value is outside BAND or the own claim outside ADMIT: STOP, to the user (the next step would be to estimate the drag noise in flight, with its own criteria). If ROBUST is false, the paper states the range where the edge holds; nothing is re-tuned.
+
+## Revision 2 (2026-12-02, before any RN flight)
+
+The user: "đặt 1 mức cố định để thuật toán của mình thắng thì chưa thuyết phục; tất cả đều ước lượng và bay thắng thì ổn hơn". So ours carries no value set by us:
+- candidates e2c (its own claimed drag uncertainty, from the calibration's standard error) and the new e2bc (e2c + BR); e2b1 is dropped from RN (1500 flights as before);
+- e2k1 / e2k8 stay as reference points; OWN-SHORT says whether the own claim must be fixed;
+- the drag-measurement noise is PX4's sourced value for every flyer; the sweep is a reported sensitivity range, ours = e2c.
+- Known against it (KS, old base): the own claim lost to every-competitor parity (fair ratio 0.78 / 0.99 at W 100 / 200, ρ(60) strong 2.72) while a set 1 % won (1.53 / 1.82). The RN pilot suggests the old base's over-confidence drove part of that; RN tests it.
