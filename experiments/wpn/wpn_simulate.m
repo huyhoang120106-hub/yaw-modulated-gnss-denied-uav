@@ -1257,6 +1257,10 @@ for k = S.k + 1:k_end
                     S.bank(ib).P(ix, :) = 0;
                     S.bank(ib).P(:, ix) = 0;
                     S.bank(ib).P(ix, ix) = S.bank(ib).e1.g.sig_floor_rel^2*eye(numel(ix));
+                    if isfield(S.bank(ib).e1.g, 'cal_sig_set') && isfinite(S.bank(ib).e1.g.cal_sig_set)
+                        % stage DG (DG_criteria.md; diagnosis): the truth drag with a set claimed uncertainty
+                        S.bank(ib).P(ix, ix) = S.bank(ib).e1.g.cal_sig_set^2*eye(numel(ix));
+                    end
                 end
             end
             if isfield(S.bank(ib).e1.g, 'reh_on') && S.bank(ib).e1.g.reh_on
