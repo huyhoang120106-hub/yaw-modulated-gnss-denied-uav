@@ -44,7 +44,9 @@ One page. Read it before anything else, then only what the task needs.
    large errors (CF V6/V7); B2 (strapdown) changes little (`B2_criteria.md`); KM (drag-scale uncertainty as
    accelerometer noise) makes e2c honest (NEES60 1.0–1.5) but in strong wind it flies about half as far straight as
    the set 1 % (`KM_criteria.md`); RQ (turn back, `RQ_criteria.md`) is **mixed**: on 92754 the honest claim returns
-   farther (264 vs 198 m at W 200), on 92757 the set 1 % does (543 vs 287 m). Open: H-trade-dir, H-corr, H-size.
+   farther (264 vs 198 m at W 200), on 92757 the set 1 % does (543 vs 287 m). RQ2 (8 segments, along / across):
+   **mixed**, the wind direction does not explain it; the two tie (within ~20 %) on 6 of 8, the set 1 % wins big on
+   92757 and 92777 where the honest one is also short straight. Open: H-straight, H-corr, H-chance.
 4. **Next MATLAB run:** `RUN_MATLAB.md` §49 (CF data, 300 flights, which are also RN's e2c / e2k1), then CF choice,
    pilot of e2cx, then §48 (RN + sweep). Still open: E0-std tilt over-confidence (shared); the bias drift after BR.
 5. **Then:** freeze ours, the paper's contribution draft (C1–C3), and the 3D port (six user decisions pending: `scratchpad` plan, `S5_port_plan_draft.md`).

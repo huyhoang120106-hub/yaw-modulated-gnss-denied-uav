@@ -88,3 +88,42 @@ corridor blows north (a tailwind on the way out); none blows south, so the head-
 | mixed | none of the above | chance or another cause; reported, STOP |
 
 W 100 and Lr / Lc are logged. Eight segments, one flight each: a diagnosis, not a reported result.
+
+## RQ2 result (Octave, full simulation, 2026-12-02): **mixed** → STOP
+
+Source: `results/env/rqQ{1..16}_seg_v5_tdb2a_Y0_cl{e2k1,e2c}_<seed>.mat`, `r.mis.mr.S.ret` (all 16 entered);
+calibration from `r.mis.mr.S.env.e1cal` (calibrated / true drag acceleration per axis, as `cf_refit` `ratio`).
+
+| segment | wind | set 1 %: Lc / Lr W 200 [m] | honest (e2c + KM): Lc / Lr W 200 [m] | Lr 1 % / honest | honest's drag error x, y @5 m/s | honest's claim x, y |
+|---|---|---|---|---|---|---|
+| 92754 | along 37° | 724 / 198 | 359 / 264 | 0.75 | +5 %, +6 % | 9.9 %, 9.1 % |
+| 92790 | along 16° | 1571 / 399 | 1509 / 448 | 0.89 | +5 %, +11 % | 7.9 %, 6.3 % |
+| 92758 | along 6° | 665 / 436 | 575 / 368 | 1.18 | +3 %, 0 % | 2.0 %, 6.6 % |
+| 92768 | along 13° | 898 / 330 | 900 / 324 | 1.02 | +3 %, −6 % | 2.0 %, 2.0 % |
+| 92757 | across 89° | 914 / 543 | 592 / 287 | 1.89 | −1 %, −9 % | 3.7 %, 4.7 % |
+| 92769 | across 85° | 397 / 93 | 376 / 88 | 1.06 | +19 %, +33 % (form L) | 3.3 %, 6.6 % |
+| 92761 | across 87° | 737 / 392 | 754 / 418 | 0.94 | −1 %, −1 % | 2.0 %, 2.0 % |
+| 92777 | across 89° | 1029 / 306 | 476 / 134 | 2.28 | +5 %, +3 % | 5.9 %, 2.8 % |
+
+W 100 (Lr, 1 % / honest): 92754 86 / 165, 92790 170 / 183, 92758 212 / 204, 92768 244 / 222, 92757 269 / 131,
+92769 71 / 70, 92761 228 / 245, 92777 277 / 74.
+
+- **D-dir:** along, honest ≥ 1 % on 2 of 4 (92754, 92790; needs 3); across, 1 % ≥ 1.15 × honest on 2 of 4 (92757,
+  92777; needs 3) → not met. **H-trade-dir is not supported.**
+- **D-1pct:** 1 % ≥ 1.15 × honest on 3 of 8 (92757, 92777, 92758; needs 6) → not met.
+- **D-honest:** honest ≥ 1 % on 3 of 8 (92754, 92790, 92761; needs 6) → not met. Two more are within the bisection
+  tolerance of 10 m (92768 6 m, 92769 5 m).
+- Sum of Lr at W 200 over the 8: set 1 % 2697 m, honest 2331 m. The gap comes from 92757 and 92777, where the honest
+  claim is also much shorter on the straight leg (Lc 592 vs 914, 476 vs 1029). On the other six the two are within
+  about 20 % of each other, both straight and back.
+- The share of the straight distance kept on a return (Lr / Lc) is about the same for both flyers on 7 of 8
+  segments; only 92754 shows the set 1 % losing its straight edge on the return.
+
+**Hypotheses (not tested; no fix made):**
+- **H-straight:** the honest claim's loss is not about turning back; it is the straight-leg gap of `KM_criteria.md`
+  on some segments (92757, 92777), carried into the return. Its cause is open.
+- **H-corr:** the honest filter drops the calibration's drag–wind correlation; on segments where that correlation is
+  strong (the claim of 4–6 % on one axis, against 2 % where the two tie: 92761, 92768) it loses wind information the set
+  1 % keeps by accident.
+- **H-chance:** one flight per turn depth; a gust at the turn decides a trial (non-monotone results were not seen,
+  but are not excluded).
