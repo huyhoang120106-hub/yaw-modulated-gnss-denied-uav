@@ -59,7 +59,7 @@ flowchart LR
 5. Speed pilot (`SPD_pilot.md`): faster helps every flyer; not ours.
 
 **Also pending:**
-- Re-check every Chen & Bai (CB) value in `config/params_default.m` against the paper's PDF. The user is to attach it; it has not arrived yet.
+- ~~Re-check every CB value against the PDF~~: done 2026-12-02, all match (`refs/README.md`).
 - References: `refs/references.bib` has 52 entries, all checked (`refs/CITATION_CHECK.txt`; audit in `analysis/staged/env/AUDIT_2026-11-29.md`).
 
 **Do not:**
