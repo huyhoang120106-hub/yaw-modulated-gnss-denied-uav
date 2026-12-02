@@ -1114,6 +1114,21 @@ for k = S.k + 1:k_end
                 elseif ib == C.main_bank && k == C.k_loss + round(60/dt)
                     S.env.akf60 = akf_snap(S.bank(ib).ak);
                 end
+            elseif isfield(S.bank(ib).e1.g, 'dbg_log') && S.bank(ib).e1.g.dbg_log && ib == C.main_bank
+                % diagnosis only (KS anomaly): the wind-state increments of the prediction, the accelerometer update and
+                % the GNSS update, summed per second (S.env.dbg_inc rows: pred, acc, gnss x [mean(2); gust(2)])
+                x0 = S.bank(ib).x(13:16);
+                [S.bank(ib).x, S.bank(ib).P, ~, dg] = wps_ekf_step_aug(S.bank(ib).x, S.bank(ib).P, gyro, acc, mag, zg, ...
+                    S.bank(ib).e1.em, obR);
+                inc = [dg(1:4) - x0; dg(5:8) - dg(1:4); dg(9:12) - dg(5:8)];
+                if ~isfield(S.env, 'dbg_inc')
+                    S.env.dbg_inc = zeros(13, 0);
+                end
+                js = floor(k*dt);
+                if isempty(S.env.dbg_inc) || S.env.dbg_inc(1, end) ~= js
+                    S.env.dbg_inc(:, end + 1) = [js; zeros(12, 1)];
+                end
+                S.env.dbg_inc(2:13, end) = S.env.dbg_inc(2:13, end) + inc;
             else
                 [S.bank(ib).x, S.bank(ib).P] = wps_ekf_step_aug(S.bank(ib).x, S.bank(ib).P, gyro, acc, mag, zg, ...
                     S.bank(ib).e1.em, obR);

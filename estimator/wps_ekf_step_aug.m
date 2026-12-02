@@ -1,4 +1,4 @@
-function [x, P, nis] = wps_ekf_step_aug(x, P, gyro, acc, zm, zg, em, o)
+function [x, P, nis, dg] = wps_ekf_step_aug(x, P, gyro, acc, zm, zg, em, o)
 %WPS_EKF_STEP_AUG One step of E0 with the stage 1b states (33 states; analysis/staged/stage1b.md).
 %   As WPS_EKF_STEP (heading magnetometer, flight; no ground mode, no o.qc) for states 1:23,
 %   with o = WPS_EKF_CONSTS_AUG(em, o, a) and:
@@ -94,6 +94,7 @@ x(17:18) = em.beta_a*x(17:18);
 x(o.ix_ea) = o.ea_a*x(o.ix_ea);
 P = Phi*P*Phi.' + o.Qd;
 P = (P + P.')/2;
+xp_dbg = x(13:16);                  % diagnosis only (4th output): the wind states after the prediction
 % --- accelerometer and magnetometer (WPR_MEAS 'accmag') -------------------------
 cp = cos(x(7));
 sn = sin(x(7));
@@ -141,6 +142,7 @@ if ground
 else
     [x, P] = update(x, P, res, H, o.Ram, o.I23, keep);
 end
+xa_dbg = x(13:16);                  % diagnosis only: after the accelerometer / magnetometer update
 nis = NaN;
 if ~isempty(zg)
     rg = zg - x(1:2) - x(17:18);
@@ -148,6 +150,9 @@ if ~isempty(zg)
         nis = rg.'*((o.Hg*P*o.Hg.' + em.R_gnss)\rg);
     end
     [x, P] = update(x, P, rg, o.Hg, em.R_gnss, o.I23, keep);
+end
+if nargout > 3
+    dg = [xp_dbg; xa_dbg; x(13:16)];   % diagnosis only (KS anomaly)
 end
 end
 
