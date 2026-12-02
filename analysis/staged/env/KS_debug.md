@@ -111,3 +111,22 @@ Structure: position GNSS + tilt + bias. The filter is given the law (σ, T, q) f
 - The measured wind alone makes the bias 5–10× over-confident, and the velocity about 1.8×.
 - It is a large part of the gap, but not the hundreds seen in the full filter.
 - The next mismatch tested is the real vibration replayed at 200 Hz.
+
+## Mismatch 2: the update rate and the real vibration (2026-12-02; reduced model, 6 strong segments, 200 Hz as the full filter)
+
+Measured wind, claim 1 %, position GNSS + tilt + bias. Mean NEES:
+
+| vibration | total wind at the loss | bias | velocity 30 s after |
+|---|---|---|---|
+| none (white sd 0.1) | 18.2 | **594** (median 305) | 1.97 |
+| real, replayed (6 mid vehicles; R from the white estimate, as E1G_PRE) | 2.14 | 6.75 | 1.89 |
+
+**Reading (hypothesis, strongly supported):**
+- At the IMU rate with a small white R, the measured wind makes the bias hundreds of times over-confident. At 50 Hz it was 28×.
+- The real vibration *reduces* it, because it raises R.
+- The dominant drag-measurement error is not white. It is slow and correlated: the real wind beyond the RW + GM model and the drag-form mismatch. The filter fuses 200 such samples a second as independent information.
+
+**This matches the project's own record:**
+- stage 1c left "the 20 Hz turbulence (not modelled, F1 dropped) and a residual of about ×2 that was not identified" behind E0-std's tilt over-confidence;
+- the filter's accelerometer R per 200 Hz sample is the datasheet white noise plus `acc_model_sigma` = 0.05 m/s². That value is tagged ASSUMPTION, without a source, and modelled as white;
+- PX4 EKF2 uses `EKF2_DRAG_NOISE` = 2.5 (m/s²)² by default (sd 1.58 m/s²).
