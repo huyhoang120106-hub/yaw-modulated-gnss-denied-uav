@@ -243,7 +243,8 @@ V1–V5 and V0 with 100 iterations equal V0 to within 0.004 in every column (`cf
 Hypotheses (not tested):
 - **H-speed:** the remaining error is the wind–drag trade-off of revision 1 (the drone's own speed small against the wind in a 20 m figure-eight); one wind removes the block freedom but not the trade-off of the mean. F1 (2 segments) showed a 60 m figure-eight cutting it; the CF data are all 20 m. Revision 3 kept method 2 / wider loops for exactly this case.
 - **H-ac:** V6's autocorrelation inflation under-covers in moderate wind (gust correlation longer than one lag).
-- RN's candidates e2cm / e2c60 already fly 60 m loops (V0 calibration); their drag error is not measured by CF. RN logs it per flight (`dc` fields), so RN can show it without a new run.
+- RN's candidates e2cm / e2c60 already fly 60 m loops (V0 calibration); their drag error is not measured by CF. RN's files carry each flight's calibration and the truth drag, so the drag error can be computed from them as
+  `cw_eval.m` does, without a new run (corrected 2026-12-03: the RN export itself has no truth-drag column).
 
 ## Revision 4 (2026-12-03, after the CF result, before any flight of it): 60 m figure-eight + one wind (`e2cmw`)
 
