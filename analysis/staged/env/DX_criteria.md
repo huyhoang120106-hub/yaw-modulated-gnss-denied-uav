@@ -147,3 +147,17 @@ Parts at t\* (honest flyer's time to 100 m), projected on the honest flyer's err
     cancel, i.e. the wind–drag correlation the filter carries. The set 1 % (Schmidt consider) keeps that channel; the
     honest flyer (KM inflate) closes it, so its wind estimate is left on its own (92777) or cancels less (92757).
   - **H-chance:** 2 losing segments of 8; the 6 ties may be the typical case.
+
+### Checks of H-corr on the DX2 rev. 2 logs (2026-12-03, existing logs, no flight; not a stage)
+
+- The filter's own drag–wind correlation at the entry is small for both flyers: |ρ(kd, wind)| ≤ 0.23 for the set 1 %
+  and ≤ 0.10 for the honest flyer (t = −1…60 s, all 4 segments); |ρ(kd, v)| ≤ 0.33 (honest). A missing correlation of
+  this size cannot explain a 2× distance gap → **H-corr is not supported**; not pursued.
+- The in-flight wind law at the final pass is nearly the same for both flyers (92757: σ 1.40 / 1.41 m/s, T 3.79 /
+  3.67 s; 92761, 92768 likewise); on 92777 T 6.76 / 5.23 s.
+- 92777, first 120 s after the entry: the true wind changes by about +1.6…1.9 N and +1.8…2.3 E m/s (unobservable
+  without GNSS); the set 1 %'s wind estimate moves +0.90 N, the honest flyer's −1.62 N (both from the accelerometer
+  update on the gust state, `env.dbg_inc`).
+- Reading (hypothesis): no single defect separates the flyers on the losing segments; the gap is how the
+  accelerometer update splits an unobservable wind change between wind and velocity, segment by segment. In RQ2 the
+  honest flyer also wins on 92754, 92790 and 92761 (W200 return 264 / 198, 448 / 399, 418 / 392 m). H-chance stays open.

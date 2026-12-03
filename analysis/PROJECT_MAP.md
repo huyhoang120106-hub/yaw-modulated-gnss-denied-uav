@@ -50,8 +50,8 @@ One page. Read it before anything else, then only what the task needs.
    DX / DX2 (`DX_criteria.md`, 2026-12-03): the split of the losing segments' error into wind vs air velocity is
    **invalid** (the parts miss the position error by 22–58 %; per-step integrals did not fix it). Rev. 2 adds the
    position moved by the updates: closure met (≤ 1.4e-4), labels **mixed** — 92777 is the honest flyer's wind error
-   alone; on 92757 the set 1 % cancels its (larger) wind error more. Hypothesis H-corr (carry the calibration's
-   wind–drag correlation). STOPPED, awaiting the user.
+   alone; on 92757 the set 1 % cancels its (larger) wind error more. H-corr checked on the logs: not supported (the
+   drag–wind correlation is small in both, ≤ 0.23). No single defect found; H-chance open. STOPPED, awaiting the user.
 4. **Next MATLAB run:** `RUN_MATLAB.md` §49 (CF data, 300 flights, which are also RN's e2c / e2k1), then CF choice,
    pilot of e2cx, then §48 (RN + sweep). Still open: E0-std tilt over-confidence (shared); the bias drift after BR.
 5. **Then:** freeze ours, the paper's contribution draft (C1–C3), and the 3D port (six user decisions pending: `scratchpad` plan, `S5_port_plan_draft.md`).
