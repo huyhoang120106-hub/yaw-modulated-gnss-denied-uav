@@ -1478,6 +1478,17 @@ for k = S.k + 1:k_end
                 S.env.Iw = S.env.Iw + (wh - wt)*dt;
                 S.env.Iwt = S.env.Iwt + (wt - S.env.wt0)*dt;
             end
+            if C.main_bank > 0 && isfield(S.bank(C.main_bank).e1, 'g') && isfield(S.bank(C.main_bank).e1.g, 'dbg_log') && ...
+                    S.bank(C.main_bank).e1.g.dbg_log
+                % diagnosis only (stage DX2 rev. 1): the same split for the flying member, integrated every step
+                % (1 Hz samples alias the gust response); logged as the last 4 rows of S.env.dbg
+                if ~isfield(S.env, 'dbgI')
+                    S.env.dbgI = zeros(4, 1);
+                end
+                xm = S.bank(C.main_bank).x;
+                whm = xm(13:14) + xm(15:16);
+                S.env.dbgI = S.env.dbgI + [(xm(3:4) - whm) - (S.xt(3:4) - wt); whm - wt]*dt;
+            end
         end
         S.env.psi_prev = S.xt(7);
         if C.env.tr_every > 0 && k < C.k_loss && mod(k, C.env.tr_every) == 0
@@ -1534,9 +1545,13 @@ for k = S.k + 1:k_end
                 Pb = S.bank(C.main_bank).P;
                 bat = ie.ba0(1:2) + ie.ca(1:2)*dT + S.bam + ie.Sa(1:2, 3)*f_body(3);
                 if ~isfield(S.env, 'dbg')
-                    S.env.dbg = zeros(1 + numel(idg) + numel(idg)^2 + 8, 0);
+                    S.env.dbg = zeros(1 + numel(idg) + numel(idg)^2 + 12, 0);
                 end
-                S.env.dbg(:, end + 1) = [k*dt - C.t_loss; xb(idg); reshape(Pb(idg, idg), [], 1); S.xt(1:4); C.wbar + S.wg; bat];
+                if ~isfield(S.env, 'dbgI')
+                    S.env.dbgI = zeros(4, 1);
+                end
+                S.env.dbg(:, end + 1) = [k*dt - C.t_loss; xb(idg); reshape(Pb(idg, idg), [], 1); S.xt(1:4); C.wbar + S.wg; bat; ...
+                    S.env.dbgI];   % last 4 rows: per-step integrals since t_loss, air-velocity error (2), wind error (2)
             end
             S.env.sw(:, end + 1) = [S.env.Ia; S.env.Iw; S.env.Iwt; S.x(13:14) + S.x(15:16) - C.wbar - S.wg; ...
                 S.x(1:2) - S.xt(1:2)];   % stage ENV-H (10 rows)

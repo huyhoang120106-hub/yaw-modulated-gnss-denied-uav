@@ -3,7 +3,9 @@ function T = dx2_rq(fh, f1, Wh)
 %   into the wind-error and the air-velocity-error parts, from the state log (env.dbg, e1over.dbg_log; truth used
 %   for evaluation only). fh / f1: the honest / set 1 % flight files on one segment; Wh [m]: the error level.
 %   env.dbg rows: t; x(idg), idg = [1:4, 8:9, 13:16, 22:25] (p, v, b_a, wind mean, gust, drag scale, e_a); P(idg, idg)
-%   (196); truth p, v (4); truth wind (2); truth effective accelerometer bias (2).
+%   (196); truth p, v (4); truth wind (2); truth effective accelerometer bias (2); revision 1: per-step integrals since
+%   t_loss of the air-velocity error (2) and the wind error (2). Revision 1 uses these (the 1 Hz samples alias the gust
+%   response and did not close on the position error); T.clos = |Iw + Ia - (ep(t*) - ep(0))|/|ep(t*) - ep(0)| per flyer.
 H = rd(fh);
 O = rd(f1);
 k = find(H.en >= Wh, 1);
@@ -14,7 +16,7 @@ ts = H.t(k);
 u = H.ep(k, :)/max(norm(H.ep(k, :)), eps);   % the honest flyer's error direction at t*
 T = struct('ts', ts, 'eh', H.ep(k, :)*u.', 'Iw_h', at(H, ts)*u.', 'Ia_h', at(H, ts, 1)*u.', ...
     'e1', at(O, ts, 2)*u.', 'Iw_1', at(O, ts)*u.', 'Ia_1', at(O, ts, 1)*u.', ...
-    'ewh0', H.ew(1, :), 'ew10', O.ew(1, :), 'dbh0', H.db(1, :), 'db10', O.db(1, :), 'kdh0', H.kd(1, :), 'kd10', O.kd(1, :));
+    'clos', [H.clos, O.clos], 'ewh0', H.ew(1, :), 'ew10', O.ew(1, :), 'dbh0', H.db(1, :), 'db10', O.db(1, :), 'kdh0', H.kd(1, :), 'kd10', O.kd(1, :));
 end
 
 function v = at(F, ts, which)
@@ -44,13 +46,17 @@ x = D(2:15, :).';
 nP = 14^2;
 tr = D(15 + nP + (1:8), :).';
 F.ep = x(:, 1:2) - tr(:, 1:2);
-ev = x(:, 3:4) - tr(:, 3:4);
 F.ew = (x(:, 7:8) + x(:, 9:10)) - tr(:, 5:6);
-ea = ev - F.ew;                       % air-velocity error
-dt = [0; diff(F.t)];
-F.Iw = cumsum(F.ew.*dt);
-F.Ia = cumsum(ea.*dt);
+I = D(end - 3:end, :).';
+F.Ia = I(:, 1:2) - I(1, 1:2);
+F.Iw = I(:, 3:4) - I(1, 3:4);
 F.en = sqrt(sum(F.ep.^2, 2));
+k = find(F.en >= 100, 1);
+if isempty(k)
+    k = numel(F.t);
+end
+dp = F.ep(k, :) - F.ep(1, :);
+F.clos = norm(F.Iw(k, :) + F.Ia(k, :) - dp)/max(norm(dp), eps);
 F.db = x(:, 5:6) - tr(:, 7:8);
 F.kd = x(:, 11:12);
 end

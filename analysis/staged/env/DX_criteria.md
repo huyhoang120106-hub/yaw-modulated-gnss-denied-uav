@@ -68,3 +68,16 @@ run's numbers are void. No threshold changed.
 | **W-wind** | honest \|Iw(t\*)\| ≥ 2 × set 1 %'s, and Iw ≥ 0.6 of the honest error at t\* | the wind estimate is the culprit → H-corr fix (carry the calibration's drag–wind correlation) |
 | **W-air** | honest \|Ia(t\*)\| ≥ 2 × set 1 %'s, and Ia ≥ 0.6 of the honest error at t\* | the air velocity (drag / tilt / bias) is the culprit → split it further (bias, drag scale) |
 | mixed | otherwise | reported, STOP |
+
+### DX2 revision 1 (2026-12-03, after the 8 flights, before any label was applied)
+
+- Validity check, run before labelling: the velocity-error integral from the 1 Hz log samples does not close on the
+  position error. Δep vs ∫(v̂ − v) to the time at 100 m (N / E, m): 92757 set 1 % 94.6 / 29.4 vs 101.2 / 85.2;
+  92768 set 1 % −85.5 / −58.7 vs −109.0 / −114.1. Cause seen in the trace: the true velocity swings by up to 3 m/s
+  within a second (gust response), so 1 Hz samples alias. The DX2 integrals (same 1 Hz sampling) are therefore not
+  used and no label is read from them.
+- Fix (diagnosis only, `dbg_log`): `wpn_simulate` integrates the flying member's air-velocity and wind errors every
+  step from t_loss (as ENV-H does for E0) and appends them as the last 4 rows of `env.dbg`; `dx2_rq` uses these.
+- Added validity bar, fixed before the re-flight: closure |Iw + Ia − Δep|/|Δep| ≤ 0.10 for every flight at its own
+  time to 100 m; otherwise the split is invalid → reported, STOP. Labels and thresholds unchanged.
+- Re-flight: the same 8 flights (same seeds and settings), set `dx` again.
