@@ -244,3 +244,27 @@ Hypotheses (not tested):
 - **H-speed:** the remaining error is the wind–drag trade-off of revision 1 (the drone's own speed small against the wind in a 20 m figure-eight); one wind removes the block freedom but not the trade-off of the mean. F1 (2 segments) showed a 60 m figure-eight cutting it; the CF data are all 20 m. Revision 3 kept method 2 / wider loops for exactly this case.
 - **H-ac:** V6's autocorrelation inflation under-covers in moderate wind (gust correlation longer than one lag).
 - RN's candidates e2cm / e2c60 already fly 60 m loops (V0 calibration); their drag error is not measured by CF. RN logs it per flight (`dc` fields), so RN can show it without a new run.
+
+## Revision 4 (2026-12-03, after the CF result, before any flight of it): 60 m figure-eight + one wind (`e2cmw`)
+
+The user (2026-12-03): "chọn vòng 60 m … và gió là hằng số", after the literature check (one steady wind over the
+calibration manoeuvre is the standard flight-test assumption: Taylor, AIAA AFM 2012, doi 10.2514/6.2012-4410; Cho et
+al., IEEE TAES 47(1) 2011, doi 10.1109/TAES.2011.5705663; Hattenberger et al., IMAV 2022, who also report its limit:
+gusts during a one-minute square).
+
+- **Flyer `e2cmw`** = e2cm (KM claim, 60 m figure-eight, RN revision 3) with the calibration's wind held as one
+  unknown for the window (CF V7; `g.sm_blk = g.sm_blk_one`, NUMERIC 1e4 s, longer than any window). The flight filter
+  is unchanged (it still tracks the wind after the loss). Test: `tests/test_e1g_dragfit_sm_onewind.m`.
+- **Pilot:** Octave, full simulation, e2cmw on PV's 8 segments (92754 92757 92790 92769 92758 92761 92768 92777), set
+  `cw`; 8 flights. Paired with e2cm on the same segments (PV's honest files, identical to e2cm: RN pilot, 92754).
+- **Logged** (`experiments/p2/cw_eval.m`): calibrated / true drag at 5 m/s, error e, claim, the calibration's ground
+  speed median / 95 %, its duration, the figure-eight footprint (120 m × 60 m for both), the feasibility flag,
+  L\*100 / L\*200, NEES60.
+- **Rules (fixed now):**
+  - **STOP-mechanics** if any e2cmw flight does not complete, does not enter, or is infeasible.
+  - **TO-RN** if e2cmw's median e ≤ e2cm's AND its count with e > 0.15 ≤ e2cm's (8 segments). Then e2cmw joins RN
+    as a candidate (cells, export, `rn_eval.py`), written as RN revision 4 before the MATLAB run.
+  - **STOP-drag** otherwise: hypotheses only, to the user.
+  - L\* and NEES60 are logged only (8 segments, one seed each); RN on 150 segments judges distance and honesty.
+- e2cm's own numbers at 60 m (dry run of `cw_eval.m` before any e2cmw flight): median e 0.062, e > 0.15 on 1/8
+  (92769: 1.19 / 1.33), so the 60 m loop alone already brings most of the gain over the 20 m loops of the CF data.
