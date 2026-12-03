@@ -103,6 +103,7 @@ x(o.ix_ea) = o.ea_a*x(o.ix_ea);
 P = Phi*P*Phi.' + o.Qd + Qv;
 P = (P + P.')/2;
 xp_dbg = x(13:16);                  % diagnosis only (4th output): the wind states after the prediction
+pp_dbg = x(1:2);                    % diagnosis only (stage DX2 rev. 2): the position after the prediction
 % --- accelerometer and magnetometer (WPR_MEAS 'accmag') -------------------------
 cp = cos(x(7));
 sn = sin(x(7));
@@ -172,6 +173,7 @@ else
     [x, P] = update(x, P, res, H, Rm, o.I23, keep);
 end
 xa_dbg = x(13:16);                  % diagnosis only: after the accelerometer / magnetometer update
+pa_dbg = x(1:2);
 nis = NaN;
 if ~isempty(zg)
     rg = zg - x(1:2) - x(17:18);
@@ -181,7 +183,7 @@ if ~isempty(zg)
     [x, P] = update(x, P, rg, o.Hg, em.R_gnss, o.I23, keep);
 end
 if nargout > 3
-    dg = [xp_dbg; xa_dbg; x(13:16)];   % diagnosis only (KS anomaly)
+    dg = [xp_dbg; xa_dbg; x(13:16); pp_dbg; pa_dbg; x(1:2)];   % diagnosis only (KS anomaly; rows 13:18 stage DX2 rev. 2)
 end
 end
 

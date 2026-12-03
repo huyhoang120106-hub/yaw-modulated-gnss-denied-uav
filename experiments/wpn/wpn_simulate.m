@@ -1135,6 +1135,12 @@ for k = S.k + 1:k_end
                 [S.bank(ib).x, S.bank(ib).P, ~, dg, trc] = wps_ekf_step_aug(S.bank(ib).x, S.bank(ib).P, gyro, acc, mag, ...
                     zg, S.bank(ib).e1.em, obR);
                 inc = [dg(1:4) - x0; dg(5:8) - dg(1:4); dg(9:12) - dg(5:8)];
+                % stage DX2 rev. 2: the position moved by the accelerometer / magnetometer update and by the GNSS
+                % update, summed every step (S.env.dbgU, logged as the last 2 x 2 rows of S.env.dbg)
+                if ~isfield(S.env, 'dbgU')
+                    S.env.dbgU = zeros(4, 1);
+                end
+                S.env.dbgU = S.env.dbgU + [dg(15:16) - dg(13:14); dg(17:18) - dg(15:16)];
                 % stage DG trace (DG_criteria.md): per second, the summed accelerometer NIS and step count, and the
                 % summed velocity / wind increments of the accelerometer update, whole and through the consider channel
                 if ~isfield(S.env, 'dbg_tr')
@@ -1545,13 +1551,17 @@ for k = S.k + 1:k_end
                 Pb = S.bank(C.main_bank).P;
                 bat = ie.ba0(1:2) + ie.ca(1:2)*dT + S.bam + ie.Sa(1:2, 3)*f_body(3);
                 if ~isfield(S.env, 'dbg')
-                    S.env.dbg = zeros(1 + numel(idg) + numel(idg)^2 + 12, 0);
+                    S.env.dbg = zeros(1 + numel(idg) + numel(idg)^2 + 16, 0);
                 end
                 if ~isfield(S.env, 'dbgI')
                     S.env.dbgI = zeros(4, 1);
                 end
+                if ~isfield(S.env, 'dbgU')
+                    S.env.dbgU = zeros(4, 1);
+                end
                 S.env.dbg(:, end + 1) = [k*dt - C.t_loss; xb(idg); reshape(Pb(idg, idg), [], 1); S.xt(1:4); C.wbar + S.wg; bat; ...
-                    S.env.dbgI];   % last 4 rows: per-step integrals since t_loss, air-velocity error (2), wind error (2)
+                    S.env.dbgI; S.env.dbgU];   % rows end-7:end-4: per-step integrals since t_loss, air-velocity error (2),
+                                               % wind error (2); last 4 rows: position moved by the acc/mag update (2), GNSS (2)
             end
             S.env.sw(:, end + 1) = [S.env.Ia; S.env.Iw; S.env.Iwt; S.x(13:14) + S.x(15:16) - C.wbar - S.wg; ...
                 S.x(1:2) - S.xt(1:2)];   % stage ENV-H (10 rows)

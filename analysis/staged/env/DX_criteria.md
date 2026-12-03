@@ -100,3 +100,23 @@ run's numbers are void. No threshold changed.
   logged truth position (integration scheme).
 - Seen, not a label (split invalid): on 92777 the honest flyer's wind-error integral alone matches its error
   (101.5 of 101.5 m), the set 1 %'s is near zero; on 92757 both flyers' wind integrals are similar.
+
+### DX2 revision 2 (2026-12-03, before the re-flight)
+
+- Why: the filter's position also moves at each measurement update (K_p × innovation, through the position–velocity
+  covariance), which no velocity integral contains (hypothesis (a) above). The truth integrates p with the same
+  sub-step velocity (`wpn_truth_step`, semi-implicit Euler), so (b) can only be a small term.
+- Change (diagnosis only, `dbg_log`): `wps_ekf_step_aug` returns the position after the prediction, after the
+  accelerometer / magnetometer update and after the GNSS update (4th output rows 13:18; test `tests/test_dg_pos.m`);
+  `wpn_simulate` sums the two update moves every step (last 4 rows of `env.dbg`); `dx2_rq` adds U = the position moved
+  by all updates since the entry (Ug = the GNSS part, expected 0 after the entry).
+- Closure bar (unchanged level): |Iw + Ia + U − Δep|/|Δep| ≤ 0.10 for every flight at its own time to 100 m;
+  otherwise invalid → reported, STOP.
+- Labels: W-wind and W-air as written; one label added for the new part, same form:
+
+| label | condition (both losing segments) | reading → next |
+|---|---|---|
+| **W-upd** | honest \|U(t\*)\| ≥ 2 × set 1 %'s, and U ≥ 0.6 of the honest error at t\* | the accelerometer update drags the position through the p–v covariance → fix the update's cross-covariance (H-corr form) |
+
+- More than one label met → the one with the largest share of the honest error. None → mixed, STOP.
+- Re-flight: the same 8 flights (same seeds and settings), set `dx`.
