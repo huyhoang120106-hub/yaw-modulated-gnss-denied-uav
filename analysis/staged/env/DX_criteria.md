@@ -140,7 +140,7 @@ Parts at t\* (honest flyer's time to 100 m), projected on the honest flyer's err
   - 92777: the honest flyer's error is its wind error alone; the set 1 %'s wind error stays near zero.
   - 92757: both flyers carry a large wind error (the set 1 %'s is larger); the set 1 % loses less because its
     air-velocity and update parts cancel more of it (net −181.4 vs −96.9 m).
-  - In 7 of 8 flights the wind part and the air-velocity part have opposite signs; a per-part comparison is unstable
+  - In 6 of 8 flights (all but 92761) the wind part and the air-velocity part have opposite signs; a per-part comparison is unstable
     when the parts are large and cancel (92768 ties with very different parts).
 - Hypotheses only (not tested):
   - **H-corr (both losing segments):** what decides the distance is how well the wind error and the air-velocity error
