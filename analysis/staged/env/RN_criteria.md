@@ -171,3 +171,25 @@ are pending: e2cm20 and e2c60 on PV's 7 other segments (92757, 92790, 92769, 927
 `rn3p`; 14 flights. With PV's e2cm (= `pv` / DX2 honest files) and the 92754 pilot this gives the 2 × 2's last three
 cells on 8 segments. Logged: L\*100 / L\*200, NEES60, per flyer and segment; e2cm20 / e2cm and e2cm / e2c60 per
 segment. Nothing is chosen from it; RN on 150 segments decides.
+
+**Revision 3 preview result (2026-12-03; Octave, 14 flights + PV's e2cm files; `experiments/p2/rn3p_eval.m`;
+diagnosis, nothing chosen).** L\*100 / L\*200 [m] and NEES60 per segment; best competitor = max of e0p, iaer, vbt.
+
+| seg | L100 e2cm / e2cm20 / e2c60 / best | L200 e2cm / e2cm20 / e2c60 / best | NEES60 e2cm / e2cm20 / e2c60 |
+|---|---|---|---|
+| 92754 | 258.8 / 402.4 / 210.6 / 164.2 | 362.6 / 754.4 / 337.3 / 283.2 | 1.42 / 1.35 / 9.17 |
+| 92757 | 367.0 / 299.7 / 128.6 / 98.4 | 600.7 / 602.3 / 298.1 / 234.8 | 1.05 / 0.85 / 4.11 |
+| 92790 | 1509.0 / 1536.3 / 340.7 / 200.4 | 1509.0 / 1536.3 / 503.2 / 345.8 | 0.06 / 0.03 / 1.44 |
+| 92769 | 254.1 / 178.3 / 191.5 / 223.8 | 384.4 / 266.7 / 304.9 / 366.3 | 6.47 / 2.29 / 14.03 |
+| 92758 | 385.6 / 447.6 / 475.2 / 135.9 | 586.0 / 681.7 / 1155.0 / 282.1 | 0.36 / 0.18 / 0.28 |
+| 92761 | 448.5 / 489.5 / 231.8 / 110.9 | 754.7 / 807.4 / 579.3 / 191.4 | 1.35 / 1.49 / 1.71 |
+| 92768 | 755.5 / 760.2 / 751.7 / 229.3 | 915.2 / 918.6 / 901.0 / 615.4 | 0.19 / 0.16 / 0.21 |
+| 92777 | 301.1 / 287.1 / 177.6 / 337.3 | 482.3 / 504.1 / 219.4 / 454.2 | 2.62 / 2.92 / 3.14 |
+
+- KM vs Schmidt (both 60 m), e2cm / e2c60: median 1.51 (W100), 1.28 (W200), > 1 on 7/8 at both; NEES60 <= 2.1 on
+  6/8 vs 4/8. KM is the better claim form here.
+- Loop width under KM, e2cm20 / e2cm: median 1.01 (W100), 1.03 (W200); > 1 on 5/8 and 7/8. No clear difference.
+- Each against the best competitor: e2cm 7/8 (median 3.07) at W100, 8/8 (1.78) at W200; e2cm20 6/8 (3.17), 7/8
+  (2.49); e2c60 6/8 (1.50), 6/8 (1.36). e2cm20's W200 loss is 92769 (266.7 vs 366.3), the segment where e2cm is
+  over-confident (NEES60 6.47).
+- Eight segments, one seed each: RN on 150 segments decides; e2cm and e2cm20 both stay candidates.

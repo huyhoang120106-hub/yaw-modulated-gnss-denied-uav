@@ -59,7 +59,9 @@ One page. Read it before anything else, then only what the task needs.
    RN revision 3 (`RN_criteria.md`, 2026-12-03): e2cm (honest KM claim, 60 m) as a proper flyer + the 2 × 2 ablation
    (claim form × loop width: e2c, e2c60, e2cm20, e2cm) on our side; competitors as published (decision 2026-12-01);
    label KM = e2cm / e2c60. Candidates e2c, e2bc, e2cm, e2cm20. Pilot on 92754 PASS (e2cm reproduces PV exactly;
-   e2cm20 754 m vs e2cm 363 m there). **Next: the user runs §49 then §48 (RN 1950 flights, about 30 h).**
+   e2cm20 754 m vs e2cm 363 m there). Preview on PV's 8 segments (`rn3p_eval.m`, diagnosis): KM beats Schmidt
+   at 60 m (e2cm / e2c60 median 1.28 at W200, 7/8; NEES60 ok 6/8 vs 4/8); loop 20 vs 60 m under KM ≈ equal (1.03).
+   **Next: the user runs §49 (started 2026-12-03) then §48 (RN 1950 flights, about 30 h).**
 4. **Next MATLAB run:** `RUN_MATLAB.md` §49 (CF data, 300 flights, which are also RN's e2c / e2k1), then CF choice,
    pilot of e2cx, then §48 (RN + sweep). Still open: E0-std tilt over-confidence (shared); the bias drift after BR.
 5. **Then:** freeze ours, the paper's contribution draft (C1–C3), and the 3D port (six user decisions pending: `scratchpad` plan, `S5_port_plan_draft.md`).
