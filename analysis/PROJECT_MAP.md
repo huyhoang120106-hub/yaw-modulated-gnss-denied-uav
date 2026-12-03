@@ -47,6 +47,9 @@ One page. Read it before anything else, then only what the task needs.
    farther (264 vs 198 m at W 200), on 92757 the set 1 % does (543 vs 287 m). RQ2 (8 segments, along / across):
    **mixed**, the wind direction does not explain it; the two tie (within ~20 %) on 6 of 8, the set 1 % wins big on
    92757 and 92777 where the honest one is also short straight. Open: H-straight, H-corr, H-chance.
+   DX / DX2 (`DX_criteria.md`, 2026-12-03): the split of the losing segments' error into wind vs air velocity is
+   **invalid** (the parts miss the position error by 22–58 %; per-step integrals did not fix it). Hypothesis: the
+   updates move the position through the p–v covariance; the split needs that third term. STOPPED, awaiting the user.
 4. **Next MATLAB run:** `RUN_MATLAB.md` §49 (CF data, 300 flights, which are also RN's e2c / e2k1), then CF choice,
    pilot of e2cx, then §48 (RN + sweep). Still open: E0-std tilt over-confidence (shared); the bias drift after BR.
 5. **Then:** freeze ours, the paper's contribution draft (C1–C3), and the 3D port (six user decisions pending: `scratchpad` plan, `S5_port_plan_draft.md`).

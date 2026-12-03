@@ -81,3 +81,22 @@ run's numbers are void. No threshold changed.
 - Added validity bar, fixed before the re-flight: closure |Iw + Ia − Δep|/|Δep| ≤ 0.10 for every flight at its own
   time to 100 m; otherwise the split is invalid → reported, STOP. Labels and thresholds unchanged.
 - Re-flight: the same 8 flights (same seeds and settings), set `dx` again.
+
+### DX2 rev. 1 result (re-flight, per-step integrals): **split invalid** (closure bar failed) → STOP
+
+| segment | closure honest / set 1 % (bar ≤ 0.10) | honest Iw / Ia / error at t\* [m] | set 1 % Iw / Ia / error at t\* [m] |
+|---|---|---|---|
+| 92757 (loses) | 0.26 / 0.58 | 195.4 / −72.0 / 101.0 | 241.5 / −136.7 / 62.6 |
+| 92777 (loses) | 0.23 / 0.34 | 101.5 / −3.8 / 101.5 | 2.8 / −15.1 / −34.8 |
+| 92761 (ties) | 0.23 / 0.30 | 69.9 / 52.4 / 103.0 | 92.7 / 46.6 / 118.3 |
+| 92768 (ties) | 0.56 / 0.57 | 268.3 / −114.2 / 101.9 | 163.8 / −2.0 / 107.8 |
+
+- No flight meets the closure bar → the split is invalid, no label is read (as fixed before the re-flight).
+- Revision 1's cause was wrong: the per-step integrals are within a few metres of the 1 Hz ones (92757 honest Iw
+  195.4 vs 196.5), so aliasing is not why the parts miss the position error.
+- Hypotheses only (not tested): (a) the measurement updates move the position estimate directly through the
+  position–velocity covariance (K_p × innovation), a term that ∫(v̂ − v) does not contain; the split needs a third
+  part, the summed position corrections of the updates; (b) the logged truth velocity is not the derivative of the
+  logged truth position (integration scheme).
+- Seen, not a label (split invalid): on 92777 the honest flyer's wind-error integral alone matches its error
+  (101.5 of 101.5 m), the set 1 %'s is near zero; on 92757 both flyers' wind integrals are similar.
