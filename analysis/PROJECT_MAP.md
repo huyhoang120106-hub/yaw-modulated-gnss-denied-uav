@@ -63,7 +63,9 @@ One page. Read it before anything else, then only what the task needs.
    at 60 m (e2cm / e2c60 median 1.28 at W200, 7/8; NEES60 ok 6/8 vs 4/8); loop 20 vs 60 m under KM ≈ equal (1.03).
    CF (§49, 150 segments, 2026-12-03): **FAIL**, no variant passes (`CF_criteria.md` result). One wind (V7) halves the
    strong-wind median drag error (0.214 → 0.119) but 40 % stay > 15 % off; V6's claim covers 0.86–0.96 at 13.5 %.
-   STOPPED, awaiting the user: method 2 / wider loops (H-speed), or go to §48 RN with the current candidates.
+   Revision 4 (e2cmw = e2cm + one wind, 8 segments): **STOP-drag**. At 60 m the 2 s-block fit is already good
+   (median drag error 0.062, e2cm) and one wind is not better (0.081; L* equal). STOPPED, awaiting the user: §48 RN
+   as revision 3 (e2cm etc.) is the natural next run.
 4. **Next MATLAB run:** `RUN_MATLAB.md` §49 (CF data, 300 flights, which are also RN's e2c / e2k1), then CF choice,
    pilot of e2cx, then §48 (RN + sweep). Still open: E0-std tilt over-confidence (shared); the bias drift after BR.
 5. **Then:** freeze ours, the paper's contribution draft (C1–C3), and the 3D port (six user decisions pending: `scratchpad` plan, `S5_port_plan_draft.md`).

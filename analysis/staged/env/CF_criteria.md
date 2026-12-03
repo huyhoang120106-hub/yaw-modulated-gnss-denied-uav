@@ -268,3 +268,29 @@ gusts during a one-minute square).
   - L\* and NEES60 are logged only (8 segments, one seed each); RN on 150 segments judges distance and honesty.
 - e2cm's own numbers at 60 m (dry run of `cw_eval.m` before any e2cmw flight): median e 0.062, e > 0.15 on 1/8
   (92769: 1.19 / 1.33), so the 60 m loop alone already brings most of the gain over the 20 m loops of the CF data.
+
+## Revision 4 result (2026-12-03; Octave, 8 e2cmw flights, set `cw`; `cw_eval.m`)
+
+| seg | drag cal / true 5 m/s, e2cm → e2cmw | e, e2cm → e2cmw | claim | L\*200 [m] | NEES60 |
+|---|---|---|---|---|---|
+| 92754 | 1.05 / 1.06 → 1.11 / 1.03 | 0.060 → 0.111 | 0.099 → 0.096 | 360 → 357 | 1.42 → 1.63 |
+| 92757 | 0.99 / 0.91 → 1.01 / 1.00 | 0.086 → 0.012 | 0.047 → 0.026 | 599 → 921 | 1.05 → 0.76 |
+| 92790 | 1.05 / 1.11 → 1.00 / 1.07 | 0.107 → 0.073 | 0.079 → 0.046 | 1509 → 1511 | 0.06 → 0.05 |
+| 92769 | 1.19 / 1.33 → 1.21 / 1.38 | 0.331 → 0.377 | 0.066 → 0.029 | 379 → 392 | 6.47 → 6.58 |
+| 92758 | 1.03 / 1.00 → 1.02 / 0.99 | 0.026 → 0.019 | 0.066 → 0.042 | 583 → 526 | 0.36 → 0.44 |
+| 92761 | 0.99 / 0.99 → 1.09 / 1.02 | 0.008 → 0.089 | 0.020 → 0.020 | 755 → 758 | 1.35 → 1.37 |
+| 92768 | 1.03 / 0.94 → 1.06 / 1.00 | 0.064 → 0.055 | 0.020 → 0.021 | 910 → 908 | 0.19 → 0.18 |
+| 92777 | 1.05 / 1.03 → 1.20 / 0.85 | 0.048 → 0.197 | 0.059 → 0.020 | 477 → 475 | 2.62 → 2.78 |
+
+- All 8 flown, entered and feasible (calibration 195 s, 105 s on 92754; ground speed median 5.7–7.5 m/s, 95 % 14–20).
+- Median e: e2cm 0.062, e2cmw 0.081; e > 0.15: 1/8 vs 2/8. **Label STOP-drag** (rule: e2cmw not worse on both).
+- Logged: L\* e2cmw / e2cm median 1.00 at W100 and W200 (> 1 on 4/8); NEES60 ≤ 2.1 on 6/8 for both. e2cmw's claim is
+  smaller where it is worse (92777: e 0.197, claim 0.020).
+- **STOPPED, to the user.** e2cmw does not join RN.
+
+Hypotheses (not tested):
+- **H-window:** at 60 m the drone's own speed already separates wind from drag (median e 0.062 with 2 s blocks, against
+  0.214 for the 20 m loops of the CF data); one wind then forces the mean wind's real change over the 195 s window
+  (3.3 min, longer than the "1–2 min" of the literature's manoeuvres) into the drag. One wind helped at 20 m, where the
+  2 s blocks' freedom was the larger error.
+- 92769 is off under both (1.2 / 1.35): its error is not the wind model; open.
