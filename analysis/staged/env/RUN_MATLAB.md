@@ -813,9 +813,9 @@ r = runtests('tests'); bad = {r(~[r.Passed]).Name}
 assert(all(startsWith(bad, 'test_e1g_dragfit_sm')), 'unit tests failed: send me the output');
 delete(gcp('nocreate')); parpool('Processes', 8);
 pctRunOnAll warning('off', 'MATLAB:nearlySingularMatrix');
-env_matlab_run('rn')          % main: 1500 flights, about 23 h
+env_matlab_run('rn')          % main: 1950 flights (revision 3: + e2cm, e2c60, e2cm20), about 30 h
 env_matlab_run('summaryrn')
-env_matlab_run('rns')         % sweep: 1800 flights, about 27 h
+env_matlab_run('rns')         % sweep: 1800 flights (ours = e2cm since revision 3), about 27 h
 env_matlab_run('summaryrns')
 ```
 Each `env_matlab_run` line can be stopped and restarted with the same command (finished flights are skipped). Send me
