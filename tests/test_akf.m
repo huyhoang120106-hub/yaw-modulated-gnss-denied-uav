@@ -24,7 +24,9 @@ P = 1e-2*eye(o.n);
 gy = [0.01; -0.02; 0.05];
 ac = [-0.3; 0.1];
 zg = [0.5; -0.3];
-sa = 0.85;                          % [m/s^2] per-sample white noise, the 0.85 vibration level
+sa = 2*sqrt(max(o.Ram([1 5])));     % [m/s^2] per-sample white noise, 4 x the default R (stage RN made the default
+                                    % PX4's drag noise, 2.5 (m/s^2)^2, above the old 0.85 m/s^2 level: the test must
+                                    % stay informative)
 xs = zeros(o.n, 1);                 % level hover, still air (shared by the sections: MATLAB runs each section
 xs(22:23) = 1;                      % with only the code before the first section)
 s = struct('mode', 'iaer', 'N_am', 20, 'N_g', 20, 'N_q', 40, 'rho_am', 1, 'rho_g', 1, 'n_iter', 2, ...

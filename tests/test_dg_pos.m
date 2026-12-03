@@ -25,9 +25,10 @@ P(22:23, 22:23) = 0;
 gy = [0.01; -0.02; 0.05];
 ac = [-2.1; 0.6];
 oi = o; oi.e1 = struct('kd_meas', 'inflate');
+[x1, ~, ~, dg] = wps_ekf_step_aug(x, P, gy, ac, 0.3, [], em, o);   % no fix (shared: MATLAB runs each section
+                                    % with only this preamble)
 
 %% (1) no GNSS fix
-[x1, ~, ~, dg] = wps_ekf_step_aug(x, P, gy, ac, 0.3, [], em, o);
 assert(numel(dg) == 18, 'dg must have 18 rows');
 assert(max(abs(dg(17:18) - x1(1:2))) < 1e-12, 'dg(17:18) must be the returned position');
 assert(max(abs(dg(17:18) - dg(15:16))) < 1e-12, 'no GNSS fix: the GNSS update must not move the position');
