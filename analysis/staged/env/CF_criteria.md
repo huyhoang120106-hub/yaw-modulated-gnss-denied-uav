@@ -215,3 +215,32 @@ Calibrated / true drag at 5 m/s (x / y), the same data:
 - The ≈ 10 % low drag comes from **the estimated mean wind, ≈ 0.5 m/s too strong**. This is the same wind–drag trade-off as in strong wind, smaller.
 - **Errors-in-variables (gust noise in the regressor) is rejected:** it predicts only 1–3 % attenuation on these flights (`var(v_obs)` against the law's σ²).
 - V6's claim covers it (6.2 / 6.6 % against 11 / 6 %). Reducing it needs more speed diversity in the figure-eight. With V6's claim honest, a Fisher-information loop-size rule is now meaningful (method 2, revision 4 when it is written).
+
+## Result (2026-12-03; the user's MATLAB, 300 flights at 65098f2 / bdf7a2d, `cf_refit.csv`; `experiments/ml/cf_eval.py`)
+
+150 segments (50 per class), every fit converged (`ok` = 1 for all 1350 rows). The calibration is the 20 m figure-eight's.
+
+| variant | class | median e | share e > 15 % | e > 30 % | median claim | coverage (e ≤ 2 s) |
+|---|---|---|---|---|---|---|
+| V0 (as flown) | light / moderate / strong | 0.036 / 0.118 / 0.214 | 0.00 / 0.34 / 0.58 | 0.00 / 0.10 / 0.30 | 0.020 / 0.054 / 0.078 | 0.72 / 0.52 / 0.60 |
+| V7 (one wind) | light / moderate / strong | 0.031 / 0.103 / 0.119 | 0.00 / 0.32 / 0.40 | 0.00 / 0.06 / 0.16 | 0.021 / 0.046 / 0.066 | 0.84 / 0.48 / 0.58 |
+| V6 (one wind + Fisher·AC claim) | light / moderate / strong | 0.031 / 0.103 / 0.119 | 0.00 / 0.32 / 0.40 | 0.00 / 0.06 / 0.16 | 0.041 / 0.111 / 0.135 | 0.96 / 0.86 / 0.90 |
+
+V1–V5 and V0 with 100 iterations equal V0 to within 0.004 in every column (`cf_eval.py` output).
+
+| rule | V7 | V6 | V1–V5 |
+|---|---|---|---|
+| C-acc (strong e > 15 % ≤ 0.15 and ≤ V0's / 2 = 0.29) | FAIL (0.40) | FAIL (0.40) | FAIL (0.58) |
+| C-keep | PASS | PASS | PASS |
+| C-honest (coverage ≥ 0.90 every class) | FAIL (0.48 moderate) | FAIL (0.86 moderate) | FAIL |
+| C-useful (strong median claim ≤ 0.10) | PASS (0.066) | FAIL (0.135) | PASS |
+
+**CF: FAIL — no variant passes. STOPPED, to the user.** No `e2cx`.
+
+- What one wind did: strong-wind median error 0.214 → 0.119 and the share off by more than 30 % 0.30 → 0.16 (the wind-block series' finding holds on 150 segments), but 40 % of strong segments stay more than 15 % off.
+- V6's claim nearly covers (0.86 / 0.90 in moderate / strong) but at a median 13.5 % in strong wind, too large to be useful.
+
+Hypotheses (not tested):
+- **H-speed:** the remaining error is the wind–drag trade-off of revision 1 (the drone's own speed small against the wind in a 20 m figure-eight); one wind removes the block freedom but not the trade-off of the mean. F1 (2 segments) showed a 60 m figure-eight cutting it; the CF data are all 20 m. Revision 3 kept method 2 / wider loops for exactly this case.
+- **H-ac:** V6's autocorrelation inflation under-covers in moderate wind (gust correlation longer than one lag).
+- RN's candidates e2cm / e2c60 already fly 60 m loops (V0 calibration); their drag error is not measured by CF. RN logs it per flight (`dc` fields), so RN can show it without a new run.

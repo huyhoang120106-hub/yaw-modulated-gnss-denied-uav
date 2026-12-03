@@ -61,7 +61,9 @@ One page. Read it before anything else, then only what the task needs.
    label KM = e2cm / e2c60. Candidates e2c, e2bc, e2cm, e2cm20. Pilot on 92754 PASS (e2cm reproduces PV exactly;
    e2cm20 754 m vs e2cm 363 m there). Preview on PV's 8 segments (`rn3p_eval.m`, diagnosis): KM beats Schmidt
    at 60 m (e2cm / e2c60 median 1.28 at W200, 7/8; NEES60 ok 6/8 vs 4/8); loop 20 vs 60 m under KM ≈ equal (1.03).
-   **Next: the user runs §49 (started 2026-12-03) then §48 (RN 1950 flights, about 30 h).**
+   CF (§49, 150 segments, 2026-12-03): **FAIL**, no variant passes (`CF_criteria.md` result). One wind (V7) halves the
+   strong-wind median drag error (0.214 → 0.119) but 40 % stay > 15 % off; V6's claim covers 0.86–0.96 at 13.5 %.
+   STOPPED, awaiting the user: method 2 / wider loops (H-speed), or go to §48 RN with the current candidates.
 4. **Next MATLAB run:** `RUN_MATLAB.md` §49 (CF data, 300 flights, which are also RN's e2c / e2k1), then CF choice,
    pilot of e2cx, then §48 (RN + sweep). Still open: E0-std tilt over-confidence (shared); the bias drift after BR.
 5. **Then:** freeze ours, the paper's contribution draft (C1–C3), and the 3D port (six user decisions pending: `scratchpad` plan, `S5_port_plan_draft.md`).
