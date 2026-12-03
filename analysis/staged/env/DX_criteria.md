@@ -28,3 +28,43 @@ Written 2026-12-03, before any DX evaluation. The user: "làm đi" (read the log
 | unclear | neither | → the same diagnosis re-flight |
 
 The tie segments (92761, 92768) are reported beside them as controls. Logging and fit only; no threshold changed after.
+
+**Revision 1 (2026-12-03, a script bug, before any label was read):** the first run fitted from the first loss, but
+the env log covers the whole relearn mission (out, back into GNSS for the calibration, out again). The window now
+starts at the final entry into the denied zone (`mr.t_entry`); "at the loss" below means at that entry. The first
+run's numbers are void. No threshold changed.
+- `env.ewl` is logged at the first loss, not at the final entry, so it does not measure the hand-over. The X-hand
+  wind condition uses the fitted error rate s at the entry instead (|s| honest ≥ 2 × |s| set 1 %), the same quantity
+  (a constant velocity error from the start).
+
+## DX result (logs of the RQ flights, revision 1 window): **unclear** → the diagnosis re-flight (DX2)
+
+| segment | flyer | T to 100 m [s] | linear share | quadratic share | s N / E [m/s] | NEES60 |
+|---|---|---|---|---|---|---|
+| 92757 (loses) | set 1 % | 202 | 1.46 | 1.57 | −0.29 / 0.69 | 0.3 |
+| 92757 (loses) | honest | 122 | 0.48 | 0.36 | −0.06 / 0.40 | 0.8 |
+| 92777 (loses) | set 1 % | 186 | 2.63 | 3.34 | 1.39 / −0.30 | 0.1 |
+| 92777 (loses) | honest | 76 | 1.29 | 1.58 | −0.35 / −1.69 | 2.6 |
+| 92761 (ties) | set 1 % / honest | 165 / 168 | 0.89 / 0.85 | 0.64 / 0.65 | 0.54 / −0.13, 0.50 / −0.17 | 1.4 / 1.3 |
+| 92768 (ties) | set 1 % / honest | 162 / 164 | 0.63 / 0.70 | 1.33 / 1.41 | 0.26 / 0.29, 0.31 / 0.30 | 0.2 / 0.2 |
+
+- X-hand: 92757 linear share 0.48 < 0.7 → not met. X-drift: 92757 quadratic share 0.36 < 0.5 → not met. → **unclear**.
+- Shares above 1 mean the two parts cancel: the error is not a clean polynomial (gusts), so this split is weak.
+- Seen (not a label): on both losing segments the honest flyer's error grows mostly east, the wind's direction
+  there (both across-wind segments), and it reaches 100 m 1.7–2.4× sooner than the set 1 %. On the tie segments the
+  two flyers' errors are nearly identical.
+
+## DX2: the diagnosis re-flight with the state log (written 2026-12-03, before any DX2 flight)
+
+- 8 flights, set `dx`: both flyers (e2k1; e2c + KM) on 92757, 92777 (losing) and 92761, 92768 (ties); the RQ settings
+  (half width 60) with the state log on (`e1over.dbg_log`, diagnosis only), straight leg only (no return trials).
+- Script `experiments/p2/dx2_rq.m`: from the final entry, the flyer's ground-velocity error split into the wind error
+  (estimated mean + gust − true wind) and the air-velocity error (the rest: drag, tilt, bias), each integrated from
+  the entry. At t\* = the honest flyer's time to 100 m on that segment, both flyers' integrals are projected on the
+  honest flyer's error direction. Also logged: the accelerometer bias error and the drag scale at the entry.
+
+| label | condition (both losing segments) | reading → next |
+|---|---|---|
+| **W-wind** | honest \|Iw(t\*)\| ≥ 2 × set 1 %'s, and Iw ≥ 0.6 of the honest error at t\* | the wind estimate is the culprit → H-corr fix (carry the calibration's drag–wind correlation) |
+| **W-air** | honest \|Ia(t\*)\| ≥ 2 × set 1 %'s, and Ia ≥ 0.6 of the honest error at t\* | the air velocity (drag / tilt / bias) is the culprit → split it further (bias, drag scale) |
+| mixed | otherwise | reported, STOP |
