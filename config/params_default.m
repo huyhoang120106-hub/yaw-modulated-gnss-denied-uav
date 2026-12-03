@@ -268,7 +268,7 @@ e.acc_model_sigma = sqrt(2.5);      % [m/s^2] SOURCE: PX4 EKF2 EKF2_DRAG_NOISE d
                                     % model. Stage RN (user 2026-12-02, analysis/staged/env/RN_criteria.md): replaces the
                                     % unsourced white 0.05, which made every filter hundreds of times over-confident in its
                                     % bias under measured wind (KS_debug.md). Before RN: 0.05 (all results up to KS / BR)
-e.acc_model_sigma_range = [0.5 sqrt(2.5)];   % [m/s^2] RANGE: stage RN sensitivity (0.5 was the most accurate in the reduced model)
+e.acc_model_sigma_range = [0.5 sqrt(2.5)];   % [m/s^2] RANGE / NO_SOURCE (a swept sensitivity range): stage RN (0.5 was the most accurate in the reduced model)
 e.drag_inverse_iter = 20;           % [-] ASSUMPTION: numerical, Newton iterations of P2D_DRAG_INVERSE
 q.est = e;
 % Gate 2 (PLAN.md). Criterion 2 is run with every gyro scale factor set to
