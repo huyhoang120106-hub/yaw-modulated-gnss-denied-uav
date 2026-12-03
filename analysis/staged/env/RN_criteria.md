@@ -109,3 +109,43 @@ The user: "đặt 1 mức cố định để thuật toán của mình thắng t
 - e2k1 / e2k8 stay as reference points; OWN-SHORT says whether the own claim must be fixed;
 - the drag-measurement noise is PX4's sourced value for every flyer; the sweep is a reported sensitivity range, ours = e2c.
 - Known against it (KS, old base): the own claim lost to every-competitor parity (fair ratio 0.78 / 0.99 at W 100 / 200, ρ(60) strong 2.72) while a set 1 % won (1.53 / 1.82). The RN pilot suggests the old base's over-confidence drove part of that; RN tests it.
+
+## Revision 3 (2026-12-03, before any RN flight in MATLAB)
+
+Why: PV (`PV_criteria.md`) labelled the honest flyer **PV-lead** (W 200 farther than e0p / iaer / vbt on 8/8 dev
+segments, median ×1.78; NEES60 ≤ 2.1 on 6/8). The user: "làm đi". That flyer was flown with a diagnosis switch
+(`e1over`), so RN gets it as a proper flyer, and the share of the mission vs the filter is measured ON OUR SIDE
+(`decisions.md` 2026-12-01: the competitors stay as published; nothing of ours is given to them).
+
+**New flyers** (each 150 dev segments, YC mission; `wpn_simulate` member setup, `s3_cells('rn')`):
+
+| flyer | claimed drag uncertainty | carried as | figure-eight half width |
+|---|---|---|---|
+| e2c (as before) | own (calibration's standard error) | Schmidt consider state | 20 m |
+| **e2c60** | own | Schmidt | 60 m |
+| **e2cm20** | own | accelerometer noise (KM, `kd_meas` 'inflate') | 20 m |
+| **e2cm** | own | KM | 60 m |
+
+- 60 m is a CHECK value: the widest figure-eight flown feasible (CF F1), the safety cap of CF method 2, and PV's
+  setting. Not tuned on test data; per `decisions.md` 2026-12-03 a set mission value is allowed when realistic.
+  The self-sized loop (CF method 2 / Fisher) stays open and, if it comes, is a later ablation row.
+- RN main: 1500 + 450 = **1950 flights**, about 30 h at 66 per hour.
+- Sweep (a) flies **e2cm** instead of e2c (ours is expected to be e2cm after PV); sweep (b) adds the row 'own KM'
+  (e2cm, from the main run). The sweep's STOP rule reads ours' claim ('own KM'). If RN picks another flyer as OURS,
+  its sweep is flown after, with its own note.
+
+**Rules added (fixed now):**
+- Candidates: e2c, e2bc, **e2cm** (no value set by us besides the CHECK mission width). OURS as before (SAFE and ALL,
+  largest smallest fair ratio at W 200).
+- **KM**: e2cm / e2c60 paired HL CI lower > 1 at W 200, all classes — the honest claim form wins at the same 60 m
+  mission, so the gain is the filter's and not only the mission's (logged; it is the separating row the paper needs).
+- Logged: the 2 × 2 (e2c, e2c60, e2cm20, e2cm), paired HL per W and class: e2c60 / e2c (width under Schmidt),
+  e2cm20 / e2c (form at 20 m), e2cm / e2c60 (form at 60 m), e2cm / e2cm20 (width under KM), e2cm / e2c.
+- Evaluators: `rn_eval.py` (KM label, candidates, chain), `rn_sweep_eval.py` (OURS = e2cm); planted tests in
+  `test_evaluators.py` pass (e2cm best → OURS; e2cm at e2c60's level → KM false).
+
+**Pilot before MATLAB (Octave, mechanics, set `rn3p`, segment 92754):**
+- e2cm must reproduce PV's honest flight on 92754 (`pv_..._cle2c_92754`, flown as e2c + `e1over` inflate + 60 m):
+  L\*100 / L\*200 / NEES60 = 258.8 / 362.6 / 1.42, equal within 0.5 m / 0.01. Else STOP: the proper flyer is not
+  the one PV measured.
+- e2c60 and e2cm20 complete without error (numbers logged, not judged).

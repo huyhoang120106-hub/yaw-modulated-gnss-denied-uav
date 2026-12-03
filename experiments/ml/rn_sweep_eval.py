@@ -1,13 +1,13 @@
 """Stage RN sweep (analysis/staged/env/RN_criteria.md, "Sweep"): no single value fixed in advance; curves first.
   (a) the base filter's drag-measurement model error, RNS_VALUES and RN's main value (PX4, sqrt(2.5) m/s^2),
-      for ours (e2c, its own claim) and the strongest competitor (vbt): lh_features_rn<100 x value>.csv and lh_features_rn.csv;
+      for ours (e2cm since revision 3; was e2c, its own claim) and the strongest competitor (vbt): lh_features_rn<100 x value>.csv and lh_features_rn.csv;
   (b) the claimed drag uncertainty 1 / 2 / 4 / 8 % and E2 YC's own, on RN's main base: lh_features_rn.csv.
 Rules fixed before the run (logged; no value is chosen: the main result uses PX4's sourced value and the filter's own
   claim; the sweep is the sensitivity range reported in the paper):
-  ROBUST  e2c / vbt fair ratio CI lower > 1 at W 100 and 200 at EVERY value of (a)
+  ROBUST  e2cm / vbt fair ratio CI lower > 1 at W 100 and 200 at EVERY value of (a)
   HONEST  rho(60) in [0.67, 1.5] in >= 2 of 3 classes (as RN), per flyer and value
-  BAND    the values of (a) where e2c is HONEST with fair danger <= 8 % at every W (PX4's value outside it: STOP)
-  ADMIT   the claims of (b) that are HONEST (the own claim outside it: STOP)"""
+  BAND    the values of (a) where e2cm is HONEST with fair danger <= 8 % at every W (PX4's value outside it: STOP)
+  ADMIT   the claims of (b) that are HONEST (ours' claim, 'own KM', outside it: STOP)"""
 import os
 import sys
 
@@ -21,8 +21,9 @@ from ap_predict import boot_ratio  # noqa: E402
 
 VALUES = (0.05, 0.25, 0.5, 1.0, 2.5)    # RANGE: as experiments/p2/rns_values.m
 MAIN = float(np.sqrt(2.5))              # SOURCE: PX4 EKF2_DRAG_NOISE default 2.5 (m/s^2)^2, RN's main base
-OURS, RIVAL = 'e2c', 'vbt'
-CLAIMS = (('e2k1', '1 %'), ('e2cf', '2 %'), ('e2k4', '4 %'), ('e2k8', '8 %'), ('e2c', 'own'))
+OURS, RIVAL = 'e2cm', 'vbt'            # revision 3: ours = e2cm (PV-lead); was e2c
+CLAIMS = (('e2k1', '1 %'), ('e2cf', '2 %'), ('e2k4', '4 %'), ('e2k8', '8 %'), ('e2c', 'own'), ('e2cm', 'own KM'))
+OWN = 'own KM'                          # the claim ours uses (revision 3)
 
 
 def honest(r):
@@ -88,7 +89,7 @@ def main(main_csv='results/env/lh_features_rn.csv', sweep_dir='results/env', rep
     log(f'BAND (values where {OURS} is HONEST and fair danger <= {100 * rn_eval.DANGER_FAIR:.0f} %): '
         + (', '.join(f'{v:.2f}' for v in band) or 'none') + ' m/s^2')
     log(f'ADMIT (HONEST claims): {", ".join(admit) or "none"}')
-    stop = not any(abs(v - MAIN) < 1e-9 for v in band) or 'own' not in admit
+    stop = not any(abs(v - MAIN) < 1e-9 for v in band) or OWN not in admit
     log('PX4 value in BAND and own claim in ADMIT: ' + ('no -> STOP, to the user' if stop else 'yes'))
     return robust, band, admit, pts, stop
 

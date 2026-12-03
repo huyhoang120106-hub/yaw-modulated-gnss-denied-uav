@@ -20,13 +20,14 @@ if nargin >= 1 && strcmp(which, 'extra')
 elseif nargin >= 1 && strcmp(which, 'e2o')
     nm = {'e2o'};                   % stage S3b (after S3's G1 FAIL; the user chose PLAN_v5 Section 8 option b)
 elseif nargin >= 1 && strcmp(which, 'rn')
-    nm = {'e0p', 'iaer', 'iaert', 'vb', 'vbt', 'e2o', 'e2c', 'e2k1', 'e2k8', 'e2bc'};   % stage RN (RN_criteria.md): every flyer
+    nm = {'e0p', 'iaer', 'iaert', 'vb', 'vbt', 'e2o', 'e2c', 'e2k1', 'e2k8', 'e2bc', 'e2cm', 'e2c60', 'e2cm20'};   % stage RN (RN_criteria.md): every flyer
+                                    % (revision 3: + e2cm, e2c60, e2cm20, the 2 x 2 of claim form x figure-eight width)
                                     % re-flown on the fixed base; the competitors and E2 v2 on the NM mission as before, the
                                     % E2 YC family on the YC mission (set per flyer below)
 elseif nargin >= 1 && strcmp(which, 'cfa')
     nm = {'e2c'};                   % stage CF method 2: E2 YC with the self-sized figure-eight (CF_criteria.md, revision 2)
 elseif nargin >= 1 && strcmp(which, 'rns')
-    nm = {'e2c', 'vbt'};            % stage RN sweep: ours (its own claim) and the strongest competitor, drag noise swept (RNS_JOBS)
+    nm = {'e2cm', 'vbt'};           % stage RN sweep: ours (revision 3: e2cm, the PV-lead flyer) and the strongest competitor, drag noise swept (RNS_JOBS)
 elseif nargin >= 1 && strcmp(which, 'rnc')
     nm = {'e2cf', 'e2k4'};          % stage RN sweep: the claimed drag uncertainty 2 / 4 % on the fixed base (with RN's 1 / 8 % / own)
 elseif nargin >= 1 && strcmp(which, 'br')
@@ -65,7 +66,7 @@ for im = 1:numel(nm)
     c.seg_bank = fullfile('data', 's3_wind.mat');
     ycm = nargin >= 1 && any(strcmp(which, {'e2c', 'yc', 'ycd', 'ks', 'br', 'cfa'}));   % cfa: stage CF method 2
     if nargin >= 1 && strcmp(which, 'rn')
-        ycm = any(strcmp(nm{im}, {'e2c', 'e2k1', 'e2k8', 'e2bc'}));   % stage RN: the YC mission for the E2 YC family only
+        ycm = any(strcmp(nm{im}, {'e2c', 'e2k1', 'e2k8', 'e2bc', 'e2cm', 'e2c60', 'e2cm20'}));   % stage RN: the YC mission for the E2 YC family only
     end
     if nargin >= 1 && any(strcmp(which, {'rns', 'rnc'}))
         ycm = ~strcmp(nm{im}, 'vbt');   % the E2 YC family on the YC mission, the competitor on NM (as published)
@@ -75,6 +76,10 @@ for im = 1:numel(nm)
         c.relearn.f8_amp = 20;      % [m] CHECK: stage YC, the calibration figure-eight's half width (the planted test's
                                     % passing variant, DM_criteria.md; the designed one is 10 m)
         c.relearn.cal_all = true;   % stage YC: calibrate on all figure-eight loops
+        if any(strcmp(nm{im}, {'e2cm', 'e2c60'}))
+            c.relearn.f8_amp = 60;  % [m] CHECK: stage RN revision 3, the widest figure-eight flown feasible (CF F1; the
+                                    % safety cap of CF method 2), as PV's honest flyer (PV_criteria.md)
+        end
     end
     if nargin >= 1 && strcmp(which, 'cfa')
         % stage CF method 2 (the user 2026-12-02: "để nó tự ước lượng và chọn cỡ vòng"): the first loop as YC's, each

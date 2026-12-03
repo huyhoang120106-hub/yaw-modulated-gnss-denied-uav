@@ -1,0 +1,27 @@
+% test_rn3_cells: stage RN revision 3 (analysis/staged/env/RN_criteria.md) - the 2 x 2 flyers e2c / e2c60 / e2cm20 /
+% e2cm are in s3_cells('rn') on the YC mission with the stated figure-eight half widths, and the sweep flies e2cm.
+% Script-based (runs in Octave with run). Run: addpath('checks'); add_project_paths; runtests('tests/test_rn3_cells.m')
+root = add_project_paths();
+addpath(fullfile(root, 'experiments', 'p2'));
+[conds, seeds] = s3_cells('rn');
+nm = {conds.main};
+want = {'e2c', 20; 'e2c60', 60; 'e2cm20', 20; 'e2cm', 60};
+for i = 1:size(want, 1)
+    k = find(strcmp(nm, want{i, 1}));
+    assert(numel(k) == 1, 'test_rn3_cells: %s not exactly once in s3_cells(''rn'')', want{i, 1});
+    c = conds(k);
+    assert(isfield(c, 'relearn') && isfield(c.relearn, 'f8_yaw') && c.relearn.f8_yaw, ...
+        'test_rn3_cells: %s not on the YC mission', want{i, 1});
+    assert(c.relearn.f8_amp == want{i, 2}, 'test_rn3_cells: %s half width %g, want %g', want{i, 1}, ...
+        c.relearn.f8_amp, want{i, 2});
+    assert(~isfield(c, 'e1over') || isempty(c.e1over), 'test_rn3_cells: %s uses a diagnosis switch', want{i, 1});
+end
+assert(numel(nm) == 13, 'test_rn3_cells: RN has %d flyers, want 13', numel(nm));
+assert(numel(seeds) == 150, 'test_rn3_cells: %d segments, want 150', numel(seeds));
+cs = s3_cells('rns');
+assert(isequal(sort({cs.main}), sort({'e2cm', 'vbt'})), 'test_rn3_cells: the sweep flies e2cm and vbt');
+assert(cs(strcmp({cs.main}, 'e2cm')).relearn.f8_amp == 60, 'test_rn3_cells: sweep e2cm half width');
+k = strcmp({cs.main}, 'vbt');
+assert(~isfield(cs(k), 'relearn') || ~isfield(cs(k).relearn, 'f8_yaw') || isempty(cs(k).relearn.f8_yaw) ...
+    || ~cs(k).relearn.f8_yaw, 'test_rn3_cells: vbt must fly NM as published');
+disp('test_rn3_cells: pass');

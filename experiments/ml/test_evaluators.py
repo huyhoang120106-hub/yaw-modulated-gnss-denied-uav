@@ -25,7 +25,7 @@ from ap_predict import COMP  # noqa: E402
 
 MULT = {'e0p': 0.5, 'iaer': 1.0, 'iaert': 1.0, 'vb': 1.0, 'vbt': 1.0, 'e2o': 1.3, 'e2c': 1.35, 'e2k8': 1.0,
         'e2k4': 1.3, 'e2cf': 1.6, 'e2k1': 1.8, 'e2b1': 2.2, 'e2b2': 2.0, 'e2b8': 1.2, 'e2od': 1.8, 'e2ow': 1.0,
-        'e2oi': 1.9, 'e2oy': 1.4, 'e2bc': 2.2}
+        'e2oi': 1.9, 'e2oy': 1.4, 'e2bc': 2.2, 'e2cm': 2.0, 'e2c60': 1.5, 'e2cm20': 1.6}
 
 
 def planted(n=60, seed=5, drop=()):
@@ -106,31 +106,42 @@ def main():
         assert gd and not gg and nl, (gd, gg, nl)
         # RN: e2bc (2.2) has the largest W 200 ratio among the safe, ahead-of-all candidates; claim matters (1.8 / 1.0);
         # e2bc / e2c = 1.63 -> BR; a set 1 % (1.8) beats the own claim (1.35) -> OWN-SHORT
-        (ours, lab, claim, br, short), _ = quiet(rn_eval.main, f, 2)
-        assert ours == 'e2bc' and claim and br and short, (ours, claim, br, short)
-        # RN sweep: e2c 1.35x vbt at every value -> ROBUST; at 0.05 m/s^2 e2c over-confident (nees x 20) -> out of BAND.
+        # revision 3: e2cm / e2c60 = 2.0 / 1.5 -> KM
+        (ours, lab, claim, br, short, km), _ = quiet(rn_eval.main, f, 2)
+        assert ours == 'e2bc' and claim and br and short and km, (ours, claim, br, short, km)
+        # ... with e2cm at 2.5 (above e2bc's 2.2) it is OURS; with e2cm at e2c60's level, KM is false
+        for m, want_ours, want_km in ((2.5 / 2.0, 'e2cm', True), (1.5 / 2.0, 'e2bc', False)):
+            dk = d.copy()
+            cols = [c for c in dk.columns if c[:1] == 'L' or c.startswith('ds')]
+            dk.loc[dk.flyer == 'e2cm', cols] *= m
+            fk = os.path.join(td, 'lh_km.csv')
+            dk.to_csv(fk, index=False)
+            (ours_k, _, _, _, _, km_k), _ = quiet(rn_eval.main, fk, 2)
+            assert ours_k == want_ours and km_k == want_km, (m, ours_k, km_k)
+        # RN sweep (ours = e2cm since revision 3): e2cm 2.0x vbt at every value -> ROBUST; at 0.05 m/s^2 e2cm
+        # over-confident (nees x 20) -> out of BAND.
         # NEES set to chi-square(2)'s median (rho = 1) so HONEST does not hang on the random draws
         dh = d.copy()
         dh['nees60'] = rn_sweep_eval.rn_eval.NEES_MEDIAN_2DOF
         f = os.path.join(td, 'lh_rn.csv')
         dh.to_csv(f, index=False)
         for v in rn_sweep_eval.VALUES:
-            dv = dh[dh.flyer.isin(['e2c', 'vbt'])].copy()
+            dv = dh[dh.flyer.isin([rn_sweep_eval.OURS, 'vbt'])].copy()
             if v == 0.05:
-                dv.loc[dv.flyer == 'e2c', 'nees60'] *= 20
+                dv.loc[dv.flyer == rn_sweep_eval.OURS, 'nees60'] *= 20
             dv.to_csv(os.path.join(td, f'lh_features_rn{round(100 * v):03d}.csv'), index=False)
         (robust, band, admit, _, stop), _ = quiet(rn_sweep_eval.main, f, td, 2)
         assert robust and not stop and 0.05 not in band and len(band) == len(rn_sweep_eval.VALUES), (robust, band)
-        assert set(admit) == {'1 %', '2 %', '4 %', '8 %', 'own'}, admit
-        # ... and with e2c behind vbt at one value (0.5x) -> not ROBUST
-        dv = dh[dh.flyer.isin(['e2c', 'vbt'])].copy()
+        assert set(admit) == {'1 %', '2 %', '4 %', '8 %', 'own', 'own KM'}, admit
+        # ... and with ours behind vbt at one value (0.5x) -> not ROBUST
+        dv = dh[dh.flyer.isin([rn_sweep_eval.OURS, 'vbt'])].copy()
         cols = [c for c in dv.columns if c[:1] == 'L' or c.startswith('ds')]
-        dv.loc[dv.flyer == 'e2c', cols] *= 0.5 / 1.35
+        dv.loc[dv.flyer == rn_sweep_eval.OURS, cols] *= 0.5 / MULT[rn_sweep_eval.OURS]
         dv.to_csv(os.path.join(td, 'lh_features_rn100.csv'), index=False)
         (robust2, _, _, _, _), _ = quiet(rn_sweep_eval.main, f, td, 2)
-        assert not robust2, 'RN sweep: e2c behind vbt at one value must break ROBUST'
-        # ... and with e2c over-confident at PX4's value (the main file) -> STOP
-        dh.loc[dh.flyer == 'e2c', 'nees60'] *= 20
+        assert not robust2, 'RN sweep: ours behind vbt at one value must break ROBUST'
+        # ... and with ours over-confident at PX4's value (the main file) -> STOP
+        dh.loc[dh.flyer == rn_sweep_eval.OURS, 'nees60'] *= 20
         dh.to_csv(f, index=False)
         (_, _, _, _, stop3), _ = quiet(rn_sweep_eval.main, f, td, 2)
         assert stop3, 'RN sweep: PX4 value outside BAND must STOP'

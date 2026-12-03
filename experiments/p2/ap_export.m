@@ -42,7 +42,7 @@ root = add_project_paths();
 addpath(fullfile(root, 'checks'));
 [conds, seeds] = s3_cells();
 tab = conds(1).seg_table;
-fl = {'e2o', 'e2', 'e0p', 'iaer', 'iaert', 'vb', 'vbt', 'e2s', 'e2r', 'e2oi', 'e2of', 'e2od', 'e2ow', 'e2m', 'e2c', 'e2cf', 'e2oy', 'e2k1', 'e2k4', 'e2k8', 'e2b1', 'e2b2', 'e2b8', 'e2bc'};   % e2b* (BR), e2k* (KS), e2cf / e2oy (YD), e2s (V3), e2r (V4), e2oi / e2of (OB), e2od / e2ow (OS), e2m (DM), e2c (YC): read where present
+fl = {'e2o', 'e2', 'e0p', 'iaer', 'iaert', 'vb', 'vbt', 'e2s', 'e2r', 'e2oi', 'e2of', 'e2od', 'e2ow', 'e2m', 'e2c', 'e2cf', 'e2oy', 'e2k1', 'e2k4', 'e2k8', 'e2b1', 'e2b2', 'e2b8', 'e2bc', 'e2cm', 'e2c60', 'e2cm20'};   % e2cm* / e2c60 (RN rev. 3), e2b* (BR), e2k* (KS), e2cf / e2oy (YD), e2s (V3), e2r (V4), e2oi / e2of (OB), e2od / e2ow (OS), e2m (DM), e2c (YC): read where present
 CHI2_95 = 5.991;                    % SOURCE: chi-square, 2 degrees of freedom, 95 % quantile
 CF = 0.5:0.1:4;                     % CHECK: the own-bound scales exported
 fid = fopen(fout, 'w');
