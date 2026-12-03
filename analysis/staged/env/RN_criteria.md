@@ -165,3 +165,9 @@ segments, median ×1.78; NEES60 ≤ 2.1 on 6/8). The user: "làm đi". That flye
 - **Added before any RN flight:** e2cm20 is a candidate too (its only set value is YC's 20 m, a CHECK as before).
   Candidates: e2c, e2bc, e2cm, e2cm20. Prompted by this one segment; the choice among candidates is on dev, the
   judged number stays S8's.
+
+**Revision 3 preview (Octave, diagnosis, not judged; written before its flights, 2026-12-03).** While MATLAB runs
+are pending: e2cm20 and e2c60 on PV's 7 other segments (92757, 92790, 92769, 92758, 92761, 92768, 92777), set
+`rn3p`; 14 flights. With PV's e2cm (= `pv` / DX2 honest files) and the 92754 pilot this gives the 2 × 2's last three
+cells on 8 segments. Logged: L\*100 / L\*200, NEES60, per flyer and segment; e2cm20 / e2cm and e2cm / e2c60 per
+segment. Nothing is chosen from it; RN on 150 segments decides.
