@@ -120,3 +120,30 @@ run's numbers are void. No threshold changed.
 
 - More than one label met → the one with the largest share of the honest error. None → mixed, STOP.
 - Re-flight: the same 8 flights (same seeds and settings), set `dx`.
+
+### DX2 rev. 2 result (re-flight, three parts): closure **met** (≤ 1.4e-4 on all 8); labels: **mixed** → STOP
+
+Parts at t\* (honest flyer's time to 100 m), projected on the honest flyer's error direction [m]:
+
+| segment | t\* [s] | honest: error / Iw / Ia / U | set 1 %: error / Iw / Ia / U |
+|---|---|---|---|
+| 92757 (loses) | 122 | 101.0 / 195.4 / −72.0 / −24.9 | 62.6 / 241.5 / −136.7 / −44.7 |
+| 92777 (loses) | 76 | 101.5 / 101.5 / −3.8 / 5.1 | −34.8 / 2.8 / −15.1 / −23.2 |
+| 92761 (ties) | 168 | 103.0 / 69.9 / 52.4 / −22.8 | 118.3 / 92.7 / 46.6 / −24.5 |
+| 92768 (ties) | 164 | 101.9 / 268.3 / −114.2 / −50.4 | 107.8 / 163.8 / −2.0 / −52.3 |
+
+(Ug, the GNSS part, is |Ug| ≤ 0.2 m everywhere, as expected after the entry; U is the accelerometer update's part.)
+
+- W-wind: 92777 met (101.5 ≥ 2 × 2.8; 101.5 ≥ 0.6 × 101.5); 92757 not (195.4 < 2 × 241.5). W-air: 92757 not
+  (72.0 < 2 × 136.7). W-upd: 92757 not (24.9 < 2 × 44.7). → **mixed**.
+- Seen (not a label):
+  - 92777: the honest flyer's error is its wind error alone; the set 1 %'s wind error stays near zero.
+  - 92757: both flyers carry a large wind error (the set 1 %'s is larger); the set 1 % loses less because its
+    air-velocity and update parts cancel more of it (net −181.4 vs −96.9 m).
+  - In 7 of 8 flights the wind part and the air-velocity part have opposite signs; a per-part comparison is unstable
+    when the parts are large and cancel (92768 ties with very different parts).
+- Hypotheses only (not tested):
+  - **H-corr (both losing segments):** what decides the distance is how well the wind error and the air-velocity error
+    cancel, i.e. the wind–drag correlation the filter carries. The set 1 % (Schmidt consider) keeps that channel; the
+    honest flyer (KM inflate) closes it, so its wind estimate is left on its own (92777) or cancels less (92757).
+  - **H-chance:** 2 losing segments of 8; the 6 ties may be the typical case.
