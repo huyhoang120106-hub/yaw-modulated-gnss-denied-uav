@@ -149,3 +149,19 @@ segments, median ×1.78; NEES60 ≤ 2.1 on 6/8). The user: "làm đi". That flye
   L\*100 / L\*200 / NEES60 = 258.8 / 362.6 / 1.42, equal within 0.5 m / 0.01. Else STOP: the proper flyer is not
   the one PV measured.
 - e2c60 and e2cm20 complete without error (numbers logged, not judged).
+
+**Revision 3 pilot result (Octave, 2026-12-03, segment 92754, set `rn3p`): PASS.**
+
+| flyer | L\*100 / L\*200 [m] | NEES60 | claim x / y |
+|---|---|---|---|
+| e2cm | 258.8 / 362.6 | 1.42 | 0.099 / 0.091 |
+| e2c60 | 210.6 / 337.3 | 9.17 | 0.073 / 0.096 |
+| e2cm20 | 402.4 / 754.4 | 1.35 | 0.074 / 0.109 |
+
+- e2cm equals PV's honest flight on 92754 (258.8 / 362.6 / 1.42): the proper flyer is the one PV measured.
+- e2c60 and e2cm20 complete without error.
+- Seen, not judged (one segment): at 60 m the KM form is honest where Schmidt is not (1.42 vs 9.17), and e2cm20 flies
+  twice as far as e2cm here. So the 60 m loop is not clearly better under KM.
+- **Added before any RN flight:** e2cm20 is a candidate too (its only set value is YC's 20 m, a CHECK as before).
+  Candidates: e2c, e2bc, e2cm, e2cm20. Prompted by this one segment; the choice among candidates is on dev, the
+  judged number stays S8's.

@@ -6,7 +6,7 @@ From lh_features_rn.csv (`env_matlab_run('summaryrn')`, distances from the final
   OWN-SHORT  e2k1 / e2c CI lower > 1 at W 100 and 200, strong: a set 1 % beats the filter's own claim -> the own claim
              is wrong; the fix is in how it is estimated, never a set value (revision 2)
   BR         e2bc / e2c >= 1.10 with CI lower > 1 at W 100 and 200, all and strong (non-entries count as failures)
-  OURS       among the candidates (no set value: e2c, e2bc, e2cm) that are SAFE and ALL, the one with the largest
+  OURS       among the candidates (no set value: e2c, e2bc, e2cm, e2cm20) that are SAFE and ALL, the one with the largest
              smallest fair ratio at W 200; frozen for S7 (none: STOP, to the user)
   KM         e2cm / e2c60 CI lower > 1 at W 200, all (revision 3: the honest claim form beats Schmidt at the same 60 m
              figure-eight, i.e. the gain is the filter's, not only the mission's)
@@ -23,7 +23,7 @@ import lh_eval  # noqa: E402
 from ap_predict import COMP  # noqa: E402
 from br_eval import pair  # noqa: E402
 
-CANDS = ['e2c', 'e2bc', 'e2cm']                 # revision 2: only flyers with no set value; revision 3: + e2cm
+CANDS = ['e2c', 'e2bc', 'e2cm', 'e2cm20']       # revision 2: only flyers with no set value; revision 3: + e2cm, e2cm20
 NAMES = {'e2o': 'E2 v2', 'e2c': 'E2 YC', 'e2k1': 'E2 YC claim 1 %', 'e2k8': 'E2 YC claim 8 %', 'e2bc': 'E2 YC + BR',
          'e2cm': 'E2 YC KM 60 m', 'e2c60': 'E2 YC 60 m', 'e2cm20': 'E2 YC KM'}
 RHO_LO, RHO_HI = 0.67, 1.5      # CHECK: as V3's G-honest
@@ -42,12 +42,12 @@ def rho(d, f):
 
 def main(csv='results/env/lh_features_rn.csv', reps=10, log=print):
     d = pd.read_csv(csv)
-    miss = [f for f in COMP + ['e2o'] + CANDS + ['e2k1', 'e2k8', 'e2c60', 'e2cm20'] if not (d.flyer == f).any()]
+    miss = [f for f in COMP + ['e2o'] + CANDS + ['e2k1', 'e2k8', 'e2c60'] if not (d.flyer == f).any()]
     assert not miss and 'nees60' in d, f'missing flyers {miss} or nees60: run summaryrn'
     if 'dref' in d:
         assert d.dref.nunique() == 1, 'rows with different distance references'
     log('rho(60) light / moderate / strong, HONEST:')
-    for f in COMP + ['e2o'] + CANDS + ['e2k1', 'e2k8', 'e2c60', 'e2cm20']:
+    for f in COMP + ['e2o'] + CANDS + ['e2k1', 'e2k8', 'e2c60']:
         r = rho(d, f)
         log(f'  {f:6s}: {r[0]:.2f} / {r[1]:.2f} / {r[2]:.2f}  {sum(RHO_LO <= x <= RHO_HI for x in r) >= 2}')
     log('\nAblation (paired HL of L*, CI; n, dropped, censored):')
