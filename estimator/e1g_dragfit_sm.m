@@ -31,7 +31,7 @@ function cal = e1g_dragfit_sm(U, PSI, A, g, law, Tspan, w0, sa)
 n = size(U, 2);
 cal = struct('ok', false, 'form', '', 'c', [NaN; NaN], 'b', [NaN; NaN], 'w', [NaN; NaN], ...
     'sig_rel', [NaN; NaN], 'rmse_hold', [NaN, NaN, NaN], 'n', n, 'sig_b', [NaN; NaN], 'prof', [], 'sig_ls', [NaN; NaN], ...
-    'ac', [NaN; NaN]);
+    'ac', [NaN; NaN], 'cost', NaN);
 if n < g.n_min_cal || isempty(law) || ~all(isfinite([law.sig, law.T, law.q]))
     return;
 end
@@ -108,6 +108,7 @@ c0 = effc(th, form, g.sm_vref);
 cal.sig_rel = max(abs(ce(:, 1, qb) - ce(:, 2, qb))./(2*c0), g.sig_floor_rel);
 cal.rmse_hold = rh;
 [rf, Jf] = res(th, U, PSI, A, blk, K, form, sw, true(1, n), sa, g.sm_eps);
+cal.cost = rf.'*rf;                 % the final fit's cost (logged; stage CF test: multi-start never raises it)
 s2 = rf.'*rf/max(numel(rf) - numel(th), 1);   % residual variance factor of the final fit
 Cth = s2*pinv(Jf.'*Jf);             % least-squares covariance of the final fit
 % stage CF: the effective coefficient's least-squares (inverse Fisher information) relative standard error, per axis

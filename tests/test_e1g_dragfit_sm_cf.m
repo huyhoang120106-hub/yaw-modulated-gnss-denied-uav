@@ -30,11 +30,16 @@ c_def = e1g_dragfit_sm(vg, psi, A, g, law, t, [5; 0], 0.1);
 c_old = e1g_dragfit_sm(vg, psi, A, g0, law, t, [5; 0], 0.1);
 assert(c_def.ok && isequal(c_def.c, c_old.c) && isequal(c_def.sig_rel, c_old.sig_rel) && isempty(c_def.prof), ...
     'defaults must give the fit as before');
-% (2) multiple starts: the final fit's cost is not higher (compared through the holdout RMSE of the chosen form)
+% (2) multiple starts: with the starts including 1 (the single start), the final fit's cost is not higher, for the
+% same chosen form (the holdout RMSE is out of sample and carries no such guarantee: MATLAB, 2026-12-03)
 gm = g; gm.sm_starts = [0.5 1 2];
 c_ms = e1g_dragfit_sm(vg, psi, A, gm, law, t, [5; 0], 0.1);
-assert(c_ms.ok, 'multi-start fit failed');
-assert(min(c_ms.rmse_hold) <= min(c_def.rmse_hold) + 1e-9, 'multi-start holdout worse than one start');
+assert(c_ms.ok && isfinite(c_ms.cost) && isfinite(c_def.cost), 'multi-start fit failed');
+if strcmp(c_ms.form, c_def.form)
+    assert(c_ms.cost <= c_def.cost*(1 + 1e-9) + 1e-12, 'multi-start final cost above one start''s');
+else
+    fprintf('test_e1g_dragfit_sm_cf: forms differ (%s / %s), cost comparison not applicable\n', c_ms.form, c_def.form);
+end
 % (3) least-squares floor and profile never lower sig_rel; the profile is logged
 gl = g; gl.sm_sig_ls = true;
 c_ls = e1g_dragfit_sm(vg, psi, A, gl, law, t, [5; 0], 0.1);

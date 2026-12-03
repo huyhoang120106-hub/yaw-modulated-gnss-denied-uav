@@ -31,8 +31,8 @@ for is = 1:numel(seeds)
     end
 end
 S = ob_summary(od);
-assert(all(abs(S.R1(:, :, 1) - 2.5) < 0.15), 'R1 should be about 2.5');
-assert(all(abs(S.R2(:, :, 1) - 2.5/1.2) < 0.15), 'R2 should be about 2.08');
+assert(all(reshape(abs(S.R1(:, :, 1) - 2.5) < 0.15, [], 1)), 'R1 should be about 2.5');   % scalar condition (MATLAB)
+assert(all(reshape(abs(S.R2(:, :, 1) - 2.5/1.2) < 0.15, [], 1)), 'R2 should be about 2.08');
 assert(isequal(S.labels(:).', [0 6 0 0]), 'labels C B A D should be 0 6 0 0');
 assert(strncmp(S.decision, 'B:', 2), 'decision should be B');
 assert(all(S.censored(:, 2, 1) == 0) && all(S.censored(:, 2, 2) == 1), 'O-full censored at W 50 only');
