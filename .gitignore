@@ -9,3 +9,4 @@ data/wfip2/sample/*
 __pycache__/
 figures/*.png
 refs/pdf/
+tests/tmpiso_*.m

@@ -3,10 +3,13 @@ root = fileparts(fileparts(mfilename('fullpath')));
 addpath(fullfile(root, 'bound'));
 addpath(fullfile(root, 'wind'));
 addpath(fullfile(root, 'experiments'));
-%% T1: OU closed form = augmented Lyapunov; asymptotes
+% shared by the sections (matlab.unittest runs each section with this preamble only)
 sigma = 0.8;
-tau = 20;
 t = [0.5 2 10 40 150];
+L = 116;
+V = 6;
+%% T1: OU closed form = augmented Lyapunov; asymptotes
+tau = 20;
 A = [-1/tau 0; 1 0];
 Q = [2*sigma^2/tau 0; 0 0];
 for i = 1:numel(t)
@@ -19,8 +22,6 @@ assert(abs(a1_floor_ou(sigma, tau, ts)/(2*sigma^2/(3*tau)*ts^3) - 1) < 0.01);
 tl = 1e3*tau;
 assert(abs(a1_floor_ou(sigma, tau, tl)/(2*sigma^2*tau*tl) - 1) < 0.01);
 %% T1b: the Dryden along-wind floor equals the OU floor with tau = L/V
-L = 116;
-V = 6;
 F = a1_floor_dryden(sigma, L, V, t);
 for i = 1:numel(t)
     assert(abs(F(1, 1, i)/a1_floor_ou(sigma, L/V, t(i)) - 1) < 1e-6);

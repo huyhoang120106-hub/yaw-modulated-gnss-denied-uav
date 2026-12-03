@@ -20,6 +20,7 @@ ss.full_tau = [0 3 6];
 ss.p2_T = [15 25 60];
 ss.h1_lead = 20;
 opt = struct('t_loss', 30.0031, 't_draw', 40);
+ests = wps_ests({'E0', 'A1'}, qc);   % shared by the Branching and Landing sections
 
 %% Settings cite a source; seeds disjoint from every earlier set; rank 298 of 300
 [untagged, n_values] = param_source_tags(fullfile(root, 'experiments', 'wps', 'wps_params.m'));
@@ -83,7 +84,6 @@ assert(max(abs(o.pol.est.A1.Ppp(:) - reshape(El.A1.Ppp(:, :, j), [], 1))) < 1e-9
 
 %% Branching: every policy equals its separate run bit for bit; P2 with T >= t_det = P1
 pols = wps_policies(ss);
-ests = wps_ests({'E0', 'A1'}, qc);
 B = wps_simulate(pg, wg, ss, 70003, pols, ests, opt);
 assert(abs(B.t_loss - 6001*0.005) < 1e-12 && abs(B.t_det - 30.2) < 1e-9);
 for i = [1 2 3 5 6 7 10]
