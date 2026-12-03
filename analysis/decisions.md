@@ -628,3 +628,12 @@ The user: "bay xa hơn, và an toàn hơn, ít nguy hiểm hơn tiêu chí đây
   - P_k only vs the joint covariance;
   - a set wind law vs E2;
   - a fixed stop / PX4 rule vs the safety map.
+
+## 2026-12-03 — set values allowed when realistic (user)
+
+- The user: "ko cần cố định tự ước lượng toàn bài đâu, tùy theo nó hợp lý và thực tế hay ko thôi". Not every value
+  must be estimated in flight; a set value is allowed when it is realistic (sourced, or tuned on calibration data
+  only, as PX4's EKF2_DRAG_NOISE), never tuned on test data or chosen because it wins.
+- Consequence for the drag-scale claim: 1 % is not realistic here (the drone's own calibration errs by up to 9 %,
+  RQ / `RQ_criteria.md`); a realistic set value (8 %, Schmidt, truth drag) halved L\*200 (403 vs 752 m, NEES60 5.57,
+  `KM_criteria.md` K1). H-corr (contribution item 3 above) stays the next test.
