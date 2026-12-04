@@ -304,7 +304,8 @@ for j = part:nparts:size(J, 1)
     t0 = tic;
     pc = p;
     if isfield(c, 'q_wbar') && ~isempty(c.q_wbar)
-        pc.e.q_wbar = c.q_wbar;     % stage RN revision 10: the filters' mean-wind random walk for this cell (kept in r.cond)
+        assert(isfield(pc.proto2d.est, 'q_wbar'), 'env_run:q_wbar', 'p.proto2d.est.q_wbar missing');   % read by P2D_EKF_MODEL
+        pc.proto2d.est.q_wbar = c.q_wbar;   % stage RN revision 10: the filters' mean-wind random walk for this cell (kept in r.cond)
     end
     r = wpn_simulate(pc, w, n, sd, 'test', opt);
     r.wall = toc(t0);
