@@ -27,8 +27,8 @@ elseif nargin >= 1 && strcmp(which, 'rn')
                                     % E2 YC family on the YC mission (set per flyer below)
 elseif nargin >= 1 && strcmp(which, 'rnw')
     nm = {'e0p', 'iaer', 'iaert', 'vb', 'vbt', 'e2o'};   % stage RN revision 5 (the user 2026-12-04: "cho cách thuật toán kia
-                                    % chạy rộng ra"): the competitors and E2 v2 on the NM mission with the 60 m figure-eight
-                                    % (heading held, own last-loop calibration as published); files rnw_*
+                                    % chạy rộng ra"; "sao ko cho nó quay đầu"): the competitors and E2 v2 on OUR flight path
+                                    % (60 m figure-eight with its heading changes), own last-loop calibration as published; files rnw_*
 elseif nargin >= 1 && strcmp(which, 'cfa')
     nm = {'e2c'};                   % stage CF method 2: E2 YC with the self-sized figure-eight (CF_criteria.md, revision 2)
 elseif nargin >= 1 && strcmp(which, 'rns')
@@ -87,8 +87,9 @@ for im = 1:numel(nm)
         end
     end
     if nargin >= 1 && strcmp(which, 'rnw')
-        c.relearn.f8_amp = 60;      % [m] CHECK: stage RN revision 5, the same half width as e2cm / e0cm (the only change
-                                    % from NM: no heading changes, no all-loop calibration, those stay ours)
+        c.relearn.f8_amp = 60;      % [m] CHECK: stage RN revision 5, the same half width as e2cm / e0cm
+        c.relearn.f8_yaw = true;    % revision 5b: the same heading changes as e2cm / e0cm (the path is shared; the
+                                    % all-loop calibration, E2's law and the KM claim stay ours)
     end
     if nargin >= 1 && strcmp(which, 'cfa')
         % stage CF method 2 (the user 2026-12-02: "để nó tự ước lượng và chọn cỡ vòng"): the first loop as YC's, each

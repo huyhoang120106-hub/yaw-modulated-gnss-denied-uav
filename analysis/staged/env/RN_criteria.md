@@ -250,3 +250,11 @@ law and the KM claim stay ours.
 **Pilot before the MATLAB run:** vbt and e2o at 60 m on 92754 (Octave): complete, feasible (no infeasible flag),
 enter; their calibration window spans the 60 m loop (ground speed logged); L\* and NEES60 logged. A flight that is
 infeasible or does not enter: STOP, to the user (hypotheses only).
+
+### Revision 5b (same day, before any rnw flight finished): the heading changes too (the user: "sao ko cho nó quay đầu")
+
+- `rnw` flies OUR path exactly: the 60 m figure-eight WITH its heading changes (`f8_yaw`), as e2cm / e0cm. Only the
+  calibration (each its own, last loop), the filter and the claim differ. `test_rn3_cells` checks it.
+- The Octave pilots started without the heading changes were stopped before they finished; they are discarded.
+- WIDE(f) now reads "our path against NM"; METHOD60 is e2o against every competitor on our path. Flight count and
+  the other rules: as revision 5. Pilot: as revision 5 (vbt and e2o on 92754, now with the heading changes).

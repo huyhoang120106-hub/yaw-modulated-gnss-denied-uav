@@ -14,12 +14,13 @@ From lh_features_rn.csv (`env_matlab_run('summaryrn')`, distances from the final
              mission, calibration, claim and noise awareness). OURS needs LAW; without it: STOP (the win is not E2's)
   METHOD     e2o against EVERY competitor on the SAME mission (NM), LH's ALL rule at W 100 and 200 (revision 4; logged
              and reported: our estimator alone under the competitors' own conditions)
-Revision 5 (the user 2026-12-04: "cho cách thuật toán kia chạy rộng ra"): the competitors and E2 v2 also fly the 60 m
-  figure-eight (lh_features_rnw.csv, files rnw_*; flyers renamed <f>60 here). Every rule against "every competitor"
+Revision 5 / 5b (the user 2026-12-04: "cho cách thuật toán kia chạy rộng ra", "sao ko cho nó quay đầu"): the
+  competitors and E2 v2 also fly OUR path, the 60 m figure-eight with its heading changes, each with its own calibration
+  (lh_features_rnw.csv, files rnw_*; flyers renamed <f>60 here). Every rule against "every competitor"
   (OURS's ALL and smallest fair ratio) now runs against all TEN competitor flights (5 on NM + the same 5 at 60 m): the
   competitor keeps its better mission, per W, as the smallest ratio picks it.
-  METHOD60   e2o60 against every competitor at 60 m, LH's ALL rule at W 100 and 200 (logged and reported)
-  WIDE(f)    f60 / f, paired HL per W (logged: what the wide loop alone gives each flyer)
+  METHOD60   e2o60 against every competitor on our path, LH's ALL rule at W 100 and 200 (logged and reported)
+  WIDE(f)    f60 / f, paired HL per W (logged: what our path gives each flyer)
 Ablation (logged): E2 v2 -> E2 YC -> + BR, paired HL per class and W; set claims 1 / 8 % as reference points;
   revision 3: the 2 x 2 claim form (Schmidt / KM) x figure-eight half width (20 / 60 m): e2c, e2c60, e2cm20, e2cm."""
 import os
@@ -83,7 +84,7 @@ def main(csv='results/env/lh_features_rn.csv', reps=10, log=print, csvw=None):
             log(f'  W {W} {c or "all":6s}: ' + '; '.join(
                 f'{a}/{b} {v[0]:.2f} [{v[1]:.2f}, {v[2]:.2f}] ({n})'
                 for (a, b) in CHAIN for v, n in [pair(d, a, b, W, c, fail_missing=True)]))
-    log('\nWIDE (f60 / f: the 60 m figure-eight alone, paired HL of L*, CI; n):')
+    log('\nWIDE (f60 / f: our path, 60 m figure-eight with heading changes, against NM; paired HL of L*, CI; n):')
     for W in (100, 200):
         log(f'  W {W}: ' + '; '.join(f'{f} {v[0]:.2f} [{v[1]:.2f}, {v[2]:.2f}] ({n})'
                                      for f in COMP + ['e2o'] for v, n in [pair(d, f + '60', f, W, None, fail_missing=True)]))
@@ -97,7 +98,7 @@ def main(csv='results/env/lh_features_rn.csv', reps=10, log=print, csvw=None):
     out = lh_eval.report(seeds, cl, res, log=log, ours='e2o', name=NAMES['e2o'] + ' (METHOD: same mission)', decide=False)
     method = out['labels'][100]['all'] and out['labels'][200]['all']
     seeds, cl, res = lh_eval.evaluate(d, reps=reps, ours='e2o60', comp=COMP60)
-    out = lh_eval.report(seeds, cl, res, log=log, ours='e2o60', name=NAMES['e2o60'] + ' (METHOD60: same 60 m mission)',
+    out = lh_eval.report(seeds, cl, res, log=log, ours='e2o60', name=NAMES['e2o60'] + ' (METHOD60: our path)',
                          decide=False, comp=COMP60)
     method60 = out['labels'][100]['all'] and out['labels'][200]['all']
     lab = {}
@@ -118,7 +119,7 @@ def main(csv='results/env/lh_features_rn.csv', reps=10, log=print, csvw=None):
     log(f'KM (e2cm / e2c60, W 200, all, CI lower > 1; the claim form, not only the 60 m mission): {km}')
     log(f'LAW (e2cm / e0cm, W 200, all, CI lower > 1; E2\'s law against the same system without it): {law}')
     log(f'METHOD (e2o beats every competitor on their own mission, W 100 and 200): {method}')
-    log(f'METHOD60 (e2o60 beats every competitor on the 60 m mission, W 100 and 200): {method60}')
+    log(f'METHOD60 (e2o60 beats every competitor on our path, W 100 and 200): {method60}')
     log(f'OWN-SHORT (a set 1 % beats the own claim, strong, W 100 and 200): {short}'
         + (' -> the own claim is wrong: fix its estimation (no set value)' if short else ''))
     log(f'RN decision (RN_criteria.md): ' + (f'OURS = {ours} ({NAMES[ours]}), frozen for S7' if ours else

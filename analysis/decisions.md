@@ -643,6 +643,7 @@ The user: "bay xa hơn, và an toàn hơn, ít nguy hiểm hơn tiêu chí đây
 - User: "thì m cho cách thuật toán kia chạy rộng ra là đc" (after the comparison audit: ours flew the 60 m loop, the
   competitors only the 10 m one).
 - Narrows 2026-12-01 ("what is ours is not given to the competitors"): the loop width is mission geometry, given to
-  every flyer. Still ours only: heading changes in the loop, the all-loop smoothing calibration, E2's law, the KM claim.
-- RN revision 5 (`RN_criteria.md`): set `rnw` (the five competitors and E2 v2 at 60 m); OURS must beat all ten
+  every flyer. Then the user: "sao ko cho nó quay đầu": the heading changes too, so the competitors fly our whole path.
+  Still ours only: the all-loop smoothing calibration, E2's law, the KM claim.
+- RN revision 5 / 5b (`RN_criteria.md`): set `rnw` (the five competitors and E2 v2 on our path); OURS must beat all ten
   competitor flights (each keeps its better mission); METHOD60 and WIDE logged.
