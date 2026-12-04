@@ -637,3 +637,12 @@ The user: "bay xa hơn, và an toàn hơn, ít nguy hiểm hơn tiêu chí đây
 - Consequence for the drag-scale claim: 1 % is not realistic here (the drone's own calibration errs by up to 9 %,
   RQ / `RQ_criteria.md`); a realistic set value (8 %, Schmidt, truth drag) halved L\*200 (403 vs 752 m, NEES60 5.57,
   `KM_criteria.md` K1). H-corr (contribution item 3 above) stays the next test.
+
+## 2026-12-04 — the competitors also fly the wide figure-eight (user)
+
+- User: "thì m cho cách thuật toán kia chạy rộng ra là đc" (after the comparison audit: ours flew the 60 m loop, the
+  competitors only the 10 m one).
+- Narrows 2026-12-01 ("what is ours is not given to the competitors"): the loop width is mission geometry, given to
+  every flyer. Still ours only: heading changes in the loop, the all-loop smoothing calibration, E2's law, the KM claim.
+- RN revision 5 (`RN_criteria.md`): set `rnw` (the five competitors and E2 v2 at 60 m); OURS must beat all ten
+  competitor flights (each keeps its better mission); METHOD60 and WIDE logged.

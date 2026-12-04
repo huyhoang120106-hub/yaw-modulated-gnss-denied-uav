@@ -14,6 +14,12 @@ From lh_features_rn.csv (`env_matlab_run('summaryrn')`, distances from the final
              mission, calibration, claim and noise awareness). OURS needs LAW; without it: STOP (the win is not E2's)
   METHOD     e2o against EVERY competitor on the SAME mission (NM), LH's ALL rule at W 100 and 200 (revision 4; logged
              and reported: our estimator alone under the competitors' own conditions)
+Revision 5 (the user 2026-12-04: "cho cách thuật toán kia chạy rộng ra"): the competitors and E2 v2 also fly the 60 m
+  figure-eight (lh_features_rnw.csv, files rnw_*; flyers renamed <f>60 here). Every rule against "every competitor"
+  (OURS's ALL and smallest fair ratio) now runs against all TEN competitor flights (5 on NM + the same 5 at 60 m): the
+  competitor keeps its better mission, per W, as the smallest ratio picks it.
+  METHOD60   e2o60 against every competitor at 60 m, LH's ALL rule at W 100 and 200 (logged and reported)
+  WIDE(f)    f60 / f, paired HL per W (logged: what the wide loop alone gives each flyer)
 Ablation (logged): E2 v2 -> E2 YC -> + BR, paired HL per class and W; set claims 1 / 8 % as reference points;
   revision 3: the 2 x 2 claim form (Schmidt / KM) x figure-eight half width (20 / 60 m): e2c, e2c60, e2cm20, e2cm."""
 import os
@@ -27,9 +33,13 @@ import lh_eval  # noqa: E402
 from ap_predict import COMP  # noqa: E402
 from br_eval import pair  # noqa: E402
 
+COMP60 = [f + '60' for f in COMP]   # revision 5: the competitors on the 60 m figure-eight
+COMP_ALL = COMP + COMP60
+
 CANDS = ['e2c', 'e2bc', 'e2cm', 'e2cm20']       # revision 2: only flyers with no set value; revision 3: + e2cm, e2cm20
 NAMES = {'e2o': 'E2 v2', 'e2c': 'E2 YC', 'e2k1': 'E2 YC claim 1 %', 'e2k8': 'E2 YC claim 8 %', 'e2bc': 'E2 YC + BR',
-         'e2cm': 'E2 YC KM 60 m', 'e2c60': 'E2 YC 60 m', 'e2cm20': 'E2 YC KM', 'e0cm': 'E0 on our mission (ablation)'}
+         'e2cm': 'E2 YC KM 60 m', 'e2c60': 'E2 YC 60 m', 'e2cm20': 'E2 YC KM', 'e0cm': 'E0 on our mission (ablation)',
+         'e2o60': 'E2 v2 60 m'}
 RHO_LO, RHO_HI = 0.67, 1.5      # CHECK: as V3's G-honest
 NEES_MEDIAN_2DOF = 1.386        # SOURCE: median of chi-square with 2 degrees of freedom
 DANGER_FAIR = 0.08              # CHECK: as LH
@@ -46,14 +56,25 @@ def rho(d, f):
             for c in ('light', 'moderate', 'strong')]
 
 
-def main(csv='results/env/lh_features_rn.csv', reps=10, log=print):
+def load(csv, csvw):
+    """RN's table and revision 5's 60 m table (its flyers renamed <f>60), stacked."""
     d = pd.read_csv(csv)
-    miss = [f for f in COMP + ['e2o'] + CANDS + EXTRA if not (d.flyer == f).any()]
+    dw = pd.read_csv(csvw)
+    assert set(dw.flyer) <= set(COMP + ['e2o']), f'unexpected flyers in {csvw}: {sorted(set(dw.flyer))}'
+    dw['flyer'] = dw.flyer + '60'
+    assert not set(dw.flyer) & set(d.flyer), 'a 60 m flyer name is already in the NM table'
+    return pd.concat([d, dw], ignore_index=True)
+
+
+def main(csv='results/env/lh_features_rn.csv', reps=10, log=print, csvw=None):
+    csvw = csvw or os.path.join(os.path.dirname(csv), 'lh_features_rnw.csv')
+    d = load(csv, csvw)
+    miss = [f for f in COMP_ALL + ['e2o', 'e2o60'] + CANDS + EXTRA if not (d.flyer == f).any()]
     assert not miss and 'nees60' in d, f'missing flyers {miss} or nees60: run summaryrn'
     if 'dref' in d:
         assert d.dref.nunique() == 1, 'rows with different distance references'
     log('rho(60) light / moderate / strong, HONEST:')
-    for f in COMP + ['e2o'] + CANDS + EXTRA:
+    for f in COMP_ALL + ['e2o', 'e2o60'] + CANDS + EXTRA:
         r = rho(d, f)
         log(f'  {f:6s}: {r[0]:.2f} / {r[1]:.2f} / {r[2]:.2f}  {sum(RHO_LO <= x <= RHO_HI for x in r) >= 2}')
     log('\nAblation (paired HL of L*, CI; n, dropped, censored):')
@@ -62,6 +83,10 @@ def main(csv='results/env/lh_features_rn.csv', reps=10, log=print):
             log(f'  W {W} {c or "all":6s}: ' + '; '.join(
                 f'{a}/{b} {v[0]:.2f} [{v[1]:.2f}, {v[2]:.2f}] ({n})'
                 for (a, b) in CHAIN for v, n in [pair(d, a, b, W, c, fail_missing=True)]))
+    log('\nWIDE (f60 / f: the 60 m figure-eight alone, paired HL of L*, CI; n):')
+    for W in (100, 200):
+        log(f'  W {W}: ' + '; '.join(f'{f} {v[0]:.2f} [{v[1]:.2f}, {v[2]:.2f}] ({n})'
+                                     for f in COMP + ['e2o'] for v, n in [pair(d, f + '60', f, W, None, fail_missing=True)]))
     claim = all(pair(d, 'e2k1', 'e2k8', W, 'strong')[0][1] > 1 for W in (100, 200))
     short = all(pair(d, 'e2k1', 'e2c', W, 'strong')[0][1] > 1 for W in (100, 200))
     br = all(v[0] >= BR_GAIN and v[1] > 1 for W in (100, 200) for c in (None, 'strong')
@@ -71,10 +96,14 @@ def main(csv='results/env/lh_features_rn.csv', reps=10, log=print):
     seeds, cl, res = lh_eval.evaluate(d, reps=reps, ours='e2o')
     out = lh_eval.report(seeds, cl, res, log=log, ours='e2o', name=NAMES['e2o'] + ' (METHOD: same mission)', decide=False)
     method = out['labels'][100]['all'] and out['labels'][200]['all']
+    seeds, cl, res = lh_eval.evaluate(d, reps=reps, ours='e2o60', comp=COMP60)
+    out = lh_eval.report(seeds, cl, res, log=log, ours='e2o60', name=NAMES['e2o60'] + ' (METHOD60: same 60 m mission)',
+                         decide=False, comp=COMP60)
+    method60 = out['labels'][100]['all'] and out['labels'][200]['all']
     lab = {}
     for c in CANDS:
-        seeds, cl, res = lh_eval.evaluate(d, reps=reps, ours=c)
-        out = lh_eval.report(seeds, cl, res, log=log, ours=c, name=NAMES[c], decide=False)
+        seeds, cl, res = lh_eval.evaluate(d, reps=reps, ours=c, comp=COMP_ALL)
+        out = lh_eval.report(seeds, cl, res, log=log, ours=c, name=NAMES[c], decide=False, comp=COMP_ALL)
         safe = all(res[(c, W)]['acc'][res[(c, W)]['fair']]['g'].mean() <= DANGER_FAIR for W in lh_eval.WV)
         alll = out['labels'][100]['all'] and out['labels'][200]['all']
         lab[c] = {'safe': safe, 'all': alll, 'decisive': out['labels'][200]['decisive'],
@@ -89,12 +118,13 @@ def main(csv='results/env/lh_features_rn.csv', reps=10, log=print):
     log(f'KM (e2cm / e2c60, W 200, all, CI lower > 1; the claim form, not only the 60 m mission): {km}')
     log(f'LAW (e2cm / e0cm, W 200, all, CI lower > 1; E2\'s law against the same system without it): {law}')
     log(f'METHOD (e2o beats every competitor on their own mission, W 100 and 200): {method}')
+    log(f'METHOD60 (e2o60 beats every competitor on the 60 m mission, W 100 and 200): {method60}')
     log(f'OWN-SHORT (a set 1 % beats the own claim, strong, W 100 and 200): {short}'
         + (' -> the own claim is wrong: fix its estimation (no set value)' if short else ''))
     log(f'RN decision (RN_criteria.md): ' + (f'OURS = {ours} ({NAMES[ours]}), frozen for S7' if ours else
                                             'STOP: no candidate both safe and ahead of every competitor, or LAW '
                                             'false (the win is not E2\'s law); to the user'))
-    return ours, lab, claim, br, short, km, law, method
+    return ours, lab, claim, br, short, km, law, method, method60
 
 
 if __name__ == '__main__':

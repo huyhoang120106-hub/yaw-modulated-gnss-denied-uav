@@ -74,35 +74,38 @@ def evaluate(df, reps=10, ours=OURS, comp=None):
     return seeds, cls, res
 
 
-def report(seeds, cls, res, log=print, ours=OURS, name=None, decide=True):
-    """name: our flyer's label (default its NAMES entry); decide False: no LH decision line (other stages)."""
+def report(seeds, cls, res, log=print, ours=OURS, name=None, decide=True, comp=None):
+    """name: our flyer's label (default its NAMES entry); decide False: no LH decision line (other stages);
+    comp: the competitors (default COMP, as EVALUATE; stage RN revision 5 adds their 60 m flights)."""
+    comp = COMP if comp is None else comp
     nm = name or NAMES.get(ours, ours)
     OURS_ = ours
-    log(f'LH: {len(seeds)} segments common to {nm} and the five competitors; W = {WV}')
+    NAMES_ = {f: NAMES.get(f, NAMES.get(f[:-2], f) + ' 60m' if f.endswith('60') else f) for f in comp}
+    log(f'LH: {len(seeds)} segments common to {nm} and the {len(comp)} competitors; W = {WV}')
     out = {}
     for W in WV:
         log(f'\nW {W} m: flyer | median L* [m] | own bound: mean S [m], danger % | cal: S, danger % | fixed: S, danger %')
-        for f in [OURS_] + COMP:
+        for f in [OURS_] + comp:
             a = res[(f, W)]['acc']
-            log(f'  {(nm if f == OURS_ else NAMES[f]):9s} | {np.median(res[(f, W)]["L"]):6.0f} | {a["own"]["S"].mean():6.1f} {100 * a["own"]["g"].mean():5.1f} | '
+            log(f'  {(nm if f == OURS_ else NAMES_[f]):9s} | {np.median(res[(f, W)]["L"]):6.0f} | {a["own"]["S"].mean():6.1f} {100 * a["own"]["g"].mean():5.1f} | '
                 f'{a["cal"]["S"].mean():6.1f} {100 * a["cal"]["g"].mean():5.1f} | {a["fixed"]["S"].mean():6.1f} {100 * a["fixed"]["g"].mean():5.1f}')
         o = res[(OURS_, W)]
         so = o['acc'][o['fair']]['S']
         rf, rs = [], []
-        for f in COMP:
+        for f in comp:
             c = res[(f, W)]
             rf.append((f, boot_ratio(so, c['acc'][c['fair']]['S'])))
             rs.append((f, boot_ratio(np.maximum(o['acc']['own']['S'], 1e-9), np.maximum(c['acc']['own']['S'], 1e-9))))
         wf = min(rf, key=lambda x: x[1][0])
         ws = min(rs, key=lambda x: x[1][0])
-        log(f'  fair (best of cal / fixed), {nm} / each: ' + '; '.join(f'{NAMES[f]} {r[0]:.2f} [{r[1]:.2f}, {r[2]:.2f}]' for f, r in rf))
-        log(f'  own bound (as shipped), {nm} / each:   ' + '; '.join(f'{NAMES[f]} {r[0]:.2f} [{r[1]:.2f}, {r[2]:.2f}]' for f, r in rs))
+        log(f'  fair (best of cal / fixed), {nm} / each: ' + '; '.join(f'{NAMES_[f]} {r[0]:.2f} [{r[1]:.2f}, {r[2]:.2f}]' for f, r in rf))
+        log(f'  own bound (as shipped), {nm} / each:   ' + '; '.join(f'{NAMES_[f]} {r[0]:.2f} [{r[1]:.2f}, {r[2]:.2f}]' for f, r in rs))
         dg_o = o['acc']['own']['g'].mean()
-        dg_c = [res[(f, W)]['acc']['own']['g'].mean() for f in COMP]
+        dg_c = [res[(f, W)]['acc']['own']['g'].mean() for f in comp]
         out[W] = {'fair_min': wf, 'own_min': ws, 'danger_fair': o['acc'][o['fair']]['g'].mean(), 'danger_own': dg_o,
                   'danger_own_comp': dg_c}
-        log(f'  -> smallest fair ratio {wf[1][0]:.2f} [{wf[1][1]:.2f}, {wf[1][2]:.2f}] ({NAMES[wf[0]]}); smallest own-bound ratio '
-            f'{ws[1][0]:.2f} [{ws[1][1]:.2f}, {ws[1][2]:.2f}] ({NAMES[ws[0]]}); {nm} danger fair {100 * out[W]["danger_fair"]:.1f} %, '
+        log(f'  -> smallest fair ratio {wf[1][0]:.2f} [{wf[1][1]:.2f}, {wf[1][2]:.2f}] ({NAMES_[wf[0]]}); smallest own-bound ratio '
+            f'{ws[1][0]:.2f} [{ws[1][1]:.2f}, {ws[1][2]:.2f}] ({NAMES_[ws[0]]}); {nm} danger fair {100 * out[W]["danger_fair"]:.1f} %, '
             f'own {100 * dg_o:.1f} % vs competitors {np.round(100 * np.array(dg_c), 1).tolist()} %')
         for cname in ['light', 'moderate', 'strong']:
             k = cls == cname

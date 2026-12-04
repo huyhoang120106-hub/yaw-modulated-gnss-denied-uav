@@ -196,7 +196,7 @@ for j = part:nparts:size(J, 1)
             'file', c.seg_bank, 'seg', sr.row);
         if isfield(c, 'novib') && ~isempty(c.novib) && c.novib
             % stage DG2 (DG_criteria.md; diagnosis only, never in a judged set): the segment's wind without its vibration
-            assert(~any(strcmp(set, {'s3', 'rn'})), 'env_run:novib', 'novib is a diagnosis switch');
+            assert(~any(strcmp(set, {'s3', 'rn', 'rnw'})), 'env_run:novib', 'novib is a diagnosis switch');
         else
             model = [model '+' sr.vib];
         end

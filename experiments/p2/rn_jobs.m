@@ -4,4 +4,7 @@ function rn_jobs(part, nparts)
 %   results/env/rn_seg_v5_tdb2a_Y0_cl<flyer>_<seed>.mat (a new prefix: the old s3_* files stay as they were).
 [conds, seeds, e_stop] = s3_cells('rn');
 env_run(part, nparts, 'rn', conds, seeds, {}, e_stop, [], []);
+% revision 5 (RN_criteria.md): the competitors and E2 v2 with the 60 m figure-eight, files rnw_seg_v5_tdb2a_Y0_cl<flyer>_<seed>.mat
+[conds, seeds, e_stop] = s3_cells('rnw');
+env_run(part, nparts, 'rnw', conds, seeds, {}, e_stop, [], []);
 end

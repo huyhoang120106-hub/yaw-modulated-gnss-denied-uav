@@ -26,7 +26,19 @@ from ap_predict import COMP  # noqa: E402
 MULT = {'e0p': 0.5, 'iaer': 1.0, 'iaert': 1.0, 'vb': 1.0, 'vbt': 1.0, 'e2o': 1.3, 'e2c': 1.35, 'e2k8': 1.0,
         'e2k4': 1.3, 'e2cf': 1.6, 'e2k1': 1.8, 'e2b1': 2.2, 'e2b2': 2.0, 'e2b8': 1.2, 'e2od': 1.8, 'e2ow': 1.0,
         'e2oi': 1.9, 'e2oy': 1.4, 'e2bc': 2.2, 'e2cm': 2.0, 'e2c60': 1.5, 'e2cm20': 1.6,
-        'e0cm': 1.4}
+        'e0cm': 1.4, 'e0p60': 0.6, 'iaer60': 1.2, 'iaert60': 1.2, 'vb60': 1.2, 'vbt60': 1.2, 'e2o60': 1.5}
+W60 = ['e0p60', 'iaer60', 'iaert60', 'vb60', 'vbt60', 'e2o60']   # RN revision 5: the 60 m flights (file rnw)
+
+
+def rn_files(d, td, name):
+    """RN's two tables as summaryrn writes them: NM flyers in <name>, the 60 m ones (names without 60) in
+    lh_features_rnw.csv next to it."""
+    f = os.path.join(td, name)
+    d[~d.flyer.isin(W60)].to_csv(f, index=False)
+    dw = d[d.flyer.isin(W60)].copy()
+    dw['flyer'] = dw.flyer.str[:-2]
+    dw.to_csv(os.path.join(td, 'lh_features_rnw.csv'), index=False)
+    return f
 
 
 def planted(n=60, seed=5, drop=()):
@@ -108,29 +120,35 @@ def main():
         # RN: e2bc (2.2) has the largest W 200 ratio among the safe, ahead-of-all candidates; claim matters (1.8 / 1.0);
         # e2bc / e2c = 1.63 -> BR; a set 1 % (1.8) beats the own claim (1.35) -> OWN-SHORT
         # revision 3: e2cm / e2c60 = 2.0 / 1.5 -> KM
-        (ours, lab, claim, br, short, km, law, method), _ = quiet(rn_eval.main, f, 2)
-        assert ours == 'e2bc' and claim and br and short and km and law and method, (ours, claim, br, short, km, law, method)
+        (ours, lab, claim, br, short, km, law, method, m60), _ = quiet(rn_eval.main, rn_files(d, td, 'lh_rn0.csv'), 2)
+        assert ours == 'e2bc' and claim and br and short and km and law and method and m60, (ours, claim, br, short, km, law, method, m60)
+        assert abs(lab['e2bc']['w200'] - 2.2 / 1.2) < 0.1, lab['e2bc']   # the smallest ratio is against a 60 m competitor
         # ... with e2cm at 2.5 (above e2bc's 2.2) it is OURS; with e2cm at e2c60's level, KM is false
         for m, want_ours, want_km in ((2.5 / 2.0, 'e2cm', True), (1.5 / 2.0, 'e2bc', False)):
             dk = d.copy()
             cols = [c for c in dk.columns if c[:1] == 'L' or c.startswith('ds')]
             dk.loc[dk.flyer == 'e2cm', cols] *= m
-            fk = os.path.join(td, 'lh_km.csv')
-            dk.to_csv(fk, index=False)
-            (ours_k, _, _, _, _, km_k, _, _), _ = quiet(rn_eval.main, fk, 2)
+            fk = rn_files(dk, td, 'lh_km.csv')
+            (ours_k, _, _, _, _, km_k, _, _, _), _ = quiet(rn_eval.main, fk, 2)
             assert ours_k == want_ours and km_k == want_km, (m, ours_k, km_k)
         # revision 4: e0cm at e2cm's level -> LAW false -> no OURS; e2o below the competitors -> METHOD false (logged)
-        for fl, m, want in (('e0cm', 2.0 / 1.4, 'law'), ('e2o', 0.8 / 1.3, 'method')):
+        # revision 5: e2o60 below the 60 m competitors -> METHOD60 false (logged); the 60 m competitors above every
+        # candidate -> no OURS
+        for fl, m, want in (('e0cm', 2.0 / 1.4, 'law'), ('e2o', 0.8 / 1.3, 'method'), ('e2o60', 1.0 / 1.5, 'm60'),
+                            (('iaer60', 'iaert60', 'vb60', 'vbt60'), 3.0 / 1.2, 'wide')):
             dk = d.copy()
             cols = [c for c in dk.columns if c[:1] == 'L' or c.startswith('ds')]
-            dk.loc[dk.flyer == fl, cols] *= m
-            fk = os.path.join(td, 'lh_law.csv')
-            dk.to_csv(fk, index=False)
-            (ours_k, _, _, _, _, _, law_k, method_k), _ = quiet(rn_eval.main, fk, 2)
+            dk.loc[dk.flyer.isin([fl] if isinstance(fl, str) else fl), cols] *= m
+            fk = rn_files(dk, td, 'lh_law.csv')
+            (ours_k, _, _, _, _, _, law_k, method_k, m60_k), _ = quiet(rn_eval.main, fk, 2)
             if want == 'law':
-                assert ours_k is None and not law_k and method_k, (ours_k, law_k, method_k)
+                assert ours_k is None and not law_k and method_k and m60_k, (ours_k, law_k, method_k, m60_k)
+            elif want == 'method':
+                assert ours_k == 'e2bc' and law_k and not method_k and m60_k, (ours_k, law_k, method_k, m60_k)
+            elif want == 'm60':
+                assert ours_k == 'e2bc' and law_k and method_k and not m60_k, (ours_k, law_k, method_k, m60_k)
             else:
-                assert ours_k == 'e2bc' and law_k and not method_k, (ours_k, law_k, method_k)
+                assert ours_k is None and law_k and method_k and not m60_k, (ours_k, law_k, method_k, m60_k)
         # RN sweep (ours = e2cm since revision 3): e2cm 2.0x vbt at every value -> ROBUST; at 0.05 m/s^2 e2cm
         # over-confident (nees x 20) -> out of BAND.
         # NEES set to chi-square(2)'s median (rho = 1) so HONEST does not hang on the random draws

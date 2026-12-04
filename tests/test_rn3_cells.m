@@ -1,6 +1,7 @@
 % test_rn3_cells: stage RN revisions 3-4 (analysis/staged/env/RN_criteria.md) - the 2 x 2 flyers e2c / e2c60 / e2cm20 /
 % e2cm and the ablation e0cm are in s3_cells('rn') on the YC mission with the stated figure-eight half widths, the
-% competitors and e2o fly NM, and the sweep flies e2cm.
+% competitors and e2o fly NM, and the sweep flies e2cm. Revision 5: s3_cells('rnw') flies the same competitors and e2o
+% with the 60 m figure-eight and nothing else changed (no heading changes, no all-loop calibration).
 % Script-based (runs in Octave with run). Run: addpath('checks'); add_project_paths; runtests('tests/test_rn3_cells.m')
 root = add_project_paths();
 addpath(fullfile(root, 'experiments', 'p2'));
@@ -25,6 +26,21 @@ for f = {'e0p', 'iaer', 'iaert', 'vb', 'vbt', 'e2o'}
         'test_rn3_cells: %s must fly NM', f{1});
 end
 assert(numel(seeds) == 150, 'test_rn3_cells: %d segments, want 150', numel(seeds));
+[cw, sw] = s3_cells('rnw');
+fw = {'e0p', 'iaer', 'iaert', 'vb', 'vbt', 'e2o'};
+assert(isequal(sort({cw.main}), sort(fw)), 'test_rn3_cells: rnw flies the competitors and e2o');
+assert(isequal(sw, seeds), 'test_rn3_cells: rnw on the same segments and seeds');
+for f = fw
+    a = cw(strcmp({cw.main}, f{1}));
+    b = conds(strcmp(nm, f{1}));
+    assert(a.relearn.f8_amp == 60, 'test_rn3_cells: rnw %s half width %g, want 60', f{1}, a.relearn.f8_amp);
+    if isfield(b.relearn, 'f8_amp')
+        a.relearn.f8_amp = b.relearn.f8_amp;
+    else
+        a.relearn = rmfield(a.relearn, 'f8_amp');   % NM's default half width (the trajectory's, 10 m)
+    end
+    assert(isequal(a, b), 'test_rn3_cells: rnw %s differs from its NM flight in more than the half width', f{1});
+end
 cs = s3_cells('rns');
 assert(isequal(sort({cs.main}), sort({'e2cm', 'vbt'})), 'test_rn3_cells: the sweep flies e2cm and vbt');
 assert(cs(strcmp({cs.main}, 'e2cm')).relearn.f8_amp == 60, 'test_rn3_cells: sweep e2cm half width');

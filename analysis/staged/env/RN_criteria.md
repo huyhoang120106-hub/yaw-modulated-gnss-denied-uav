@@ -225,3 +225,28 @@ The competitors stay as published (decision 2026-12-01); the isolation is done o
 
 **Pilot before the MATLAB run:** e0cm on 92754 (Octave): completes and enters; its law is logged; its calibration
 equals e2cm's within the run-to-run difference of the GNSS phase; L\* and NEES60 logged.
+
+## Revision 5 (2026-12-04, before the MATLAB run): the competitors also fly the 60 m figure-eight (the user: "cho cách thuật toán kia chạy rộng ra")
+
+**Why.** Revision 4's competitors fly only the 10 m figure-eight, ours the 60 m one. The wide loop gives a wider
+airspeed band to every drag calibration (CF: the 60 m loop alone takes e2cm's drag error from 0.214 to 0.062), so a
+competitor could gain from it too. The user now asks to give it to them. This narrows the 2026-12-01 decision: the
+loop width is mission geometry, not ours; the heading changes in the loop, the all-loop smoothing calibration, E2's
+law and the KM claim stay ours.
+
+**Added (fixed now):**
+- **Set `rnw`** (`s3_cells('rnw')`, files `rnw_seg_v5_tdb2a_Y0_cl<flyer>_<seed>.mat`): e0p, iaer, iaert, vb, vbt and
+  e2o on the NM mission with the figure-eight half width 60 m (as e2cm / e0cm), nothing else changed (heading held,
+  own last-loop calibration). `test_rn3_cells` checks that each rnw flight differs from its NM flight only in the
+  half width. 6 x 150 = 900 flights more: 3000 in all, 2700 left, about 40 h with 8 workers.
+- **Every competitor = ten flights.** OURS's ALL and smallest fair ratio run against the five competitors on NM AND
+  the same five at 60 m (`rn_eval.py` COMP_ALL): each competitor keeps its better mission, per W.
+- **METHOD60** (logged, reported whatever it gives) = e2o at 60 m against every competitor at 60 m, LH's ALL rule
+  at W 100 and 200. METHOD (NM) stays.
+- **WIDE(f)** (logged) = f at 60 m / f on NM, paired HL at W 100 and 200, for each competitor and e2o.
+- `summaryrn` also writes `lh_features_rnw.csv`; `rn_eval.py` reads it from the same folder.
+- LAW, KM, CLAIM, BR, OWN-SHORT, HONEST: unchanged.
+
+**Pilot before the MATLAB run:** vbt and e2o at 60 m on 92754 (Octave): complete, feasible (no infeasible flag),
+enter; their calibration window spans the 60 m loop (ground speed logged); L\* and NEES60 logged. A flight that is
+infeasible or does not enter: STOP, to the user (hypotheses only).
