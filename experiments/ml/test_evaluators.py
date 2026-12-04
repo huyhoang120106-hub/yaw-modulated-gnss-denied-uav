@@ -28,7 +28,8 @@ MULT = {'e0p': 0.5, 'iaer': 1.0, 'iaert': 1.0, 'vb': 1.0, 'vbt': 1.0, 'e2o': 1.3
         'e2oi': 1.9, 'e2oy': 1.4, 'e2bc': 2.2, 'e2cm': 2.0, 'e2c60': 1.5, 'e2cm20': 1.6,
         'e0cm': 1.4, 'e0p60': 0.6, 'iaer60': 1.2, 'iaert60': 1.2, 'vb60': 1.2, 'vbt60': 1.2, 'e2o60': 1.5,
         'iaer60m05': 1.1, 'iaert60m05': 1.1, 'vb60m05': 1.1, 'vbt60m05': 1.1,
-        'iaer60m2': 1.25, 'iaert60m2': 1.25, 'vb60m2': 1.25, 'vbt60m2': 1.25}
+        'iaer60m2': 1.25, 'iaert60m2': 1.25, 'vb60m2': 1.25, 'vbt60m2': 1.25,
+        'e0pq5': 0.55, 'e0p60q5': 0.65, 'e0cmq5': 1.3}
 
 
 def rn_files(d, td, name):
@@ -142,7 +143,9 @@ def main():
         # candidate -> no OURS; revision 7: one tuned competitor (vbt, memory x 2) above e2cm -> no OURS
         for fl, m, want in (('e0cm', 2.0 / 1.4, 'law'), ('e2o', 0.8 / 1.3, 'method'), ('e2o60', 1.0 / 1.5, 'm60'),
                             (('iaer60', 'iaert60', 'vb60', 'vbt60'), 3.0 / 1.2, 'wide'),
-                            ('vbt60m2', 2.6 / 1.25, 'tuned'), ('e0cm', 2.0 / 1.4, 'calm')):
+                            ('vbt60m2', 2.6 / 1.25, 'tuned'), ('e0cm', 2.0 / 1.4, 'calm'),
+                            ('e0cmq5', 2.0 / 1.3, 'law'),        # revision 10: LAW must also hold against e0cm at PX4's q
+                            ('e0p60q5', 2.6 / 0.65, 'tuned')):   # ... and e0p at PX4's q is a competitor flight
             dk = d.copy()
             cols = [c for c in dk.columns if c[:1] == 'L' or c.startswith('ds')]
             dk.loc[dk.flyer.isin([fl] if isinstance(fl, str) else fl), cols] *= m
@@ -155,7 +158,9 @@ def main():
             fk = rn_files(dk, td, 'lh_law.csv')
             (ours_k, _, _, _, _, _, law_k, method_k, m60_k), _ = quiet(rn_eval.main, fk, 2)
             if want == 'law':
-                assert ours_k is None and not law_k and method_k and m60_k, (ours_k, law_k, method_k, m60_k)
+                assert ours_k is None and not law_k and method_k and m60_k, (fl, ours_k, law_k, method_k, m60_k)
+            elif want == 'tuned' and fl == 'e0p60q5':
+                assert ours_k is None and law_k and method_k and not m60_k, (fl, ours_k, law_k, method_k, m60_k)
             elif want == 'method':
                 assert ours_k == 'e2cm' and law_k and not method_k and m60_k, (ours_k, law_k, method_k, m60_k)
             elif want == 'm60':

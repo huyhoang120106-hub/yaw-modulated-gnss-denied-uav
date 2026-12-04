@@ -373,3 +373,24 @@ L\* only (accuracy). Now (`rn_eval.py`):
 - **LAW-ACC**: L\* e2cm / e0cm paired HL at W 200, all, CI upper > 1 (not significantly worse).
 - **LAW = LAW-SAFE and LAW-ACC**; OURS still needs LAW. Planted test: e0cm as accurate as e2cm but over-confident
   gives LAW true; e0cm equal in both gives LAW false (`test_evaluators.py`).
+
+## Revision 10 (2026-12-04, before the MATLAB run): E0's wind random walk at PX4's default too (the user: "Bay cả hai giá trị")
+
+**Why.** Every flyer's base mean-wind random walk is `params_default` e.q_wbar = 0.01 m/s/√s, tagged ASSUMPTION (no
+source; CLAUDE.md: no unsourced single value). PX4's EKF2_WIND_NSD default is 0.05 (m/s²)/√Hz, "when unaided, the wind
+estimate uncertainty (1-sigma) increases by this amount every second" (refs PX4d; `EK_audit.md`), five times larger.
+With 0.01 the E0 flyers (e0p, e0cm) may be over-confident by construction, which would make LAW and the wins over e0p
+easier than they are. Found on re-reading the risk, before any RN result.
+
+**Change (fixed now).**
+- Sets `rnq` (e0p on NM, e0cm on our mission) and `rnqw` (e0p on our path, as rnw), q = 0.05 (SOURCE as above), files
+  r4q_* / r4qw_*; everything else as their rn / rnw flights (`test_rn3_cells.m`). +450 flights (4650 in all).
+- Flyers in `rn_eval.py`: e0pq5, e0p60q5 (competitor flights: in COMP_ALL, METHOD's and METHOD60's sets; each
+  competitor keeps its better q), e0cmq5 (ablation).
+- **LAW (both parts, revision 9) must hold against e0cm AND e0cmq5.** OURS still needs LAW.
+- Ablation chain (logged): + e2cm / e0cmq5, e0cmq5 / e0cm, e0pq5 / e0p, e0p60q5 / e0p60.
+- The base q of the other flyers is unchanged (E2 replaces it with its law; the AKF competitors adapt their noise).
+  The 0.01 default stays in `params_default` as a reported value of the range {0.01, 0.05}; the paper reports both.
+
+**Pilot before the MATLAB run (Octave, 92754, mechanics only):** e0cm and e0cmq5 with 4 loops: both complete and
+enter; the q used is in r.cond; logged: L*100 / L*200, NEES60. One segment decides nothing.

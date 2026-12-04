@@ -5,6 +5,11 @@ function rn_jobs(part, nparts)
 % revision 8 (4 loops for every flyer): new file prefixes r4* (the rn* files flew the settling rule and are not used)
 [conds, seeds, e_stop] = s3_cells('rn');
 env_run(part, nparts, 'r4', conds, seeds, {}, e_stop, [], []);
+% revision 10: e0p (NM mission and our path) and e0cm with q at PX4's default, files r4q_* / r4qw_*
+for set = {'rnq', 'rnqw'}
+    [conds, seeds, e_stop] = s3_cells(set{1});
+    env_run(part, nparts, strrep(set{1}, 'rn', 'r4'), conds, seeds, {}, e_stop, [], []);
+end
 % revision 5 (RN_criteria.md): the competitors and E2 v2 with the 60 m figure-eight, files rnw_seg_v5_tdb2a_Y0_cl<flyer>_<seed>.mat
 [conds, seeds, e_stop] = s3_cells('rnw');
 env_run(part, nparts, 'r4w', conds, seeds, {}, e_stop, [], []);

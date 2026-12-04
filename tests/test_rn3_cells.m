@@ -2,6 +2,7 @@
 % e2cm and the ablation e0cm are in s3_cells('rn') on the YC mission with the stated figure-eight half widths, the
 % competitors and e2o fly NM, and the sweep flies e2cm. Revision 5 / 5b: s3_cells('rnw') flies the same competitors and
 % e2o on our flight path (60 m figure-eight with heading changes) and nothing else changed (no all-loop calibration).
+% Revision 10: rnq / rnqw differ from their rn / rnw flights only in the wind random walk q (PX4's 0.05).
 % Script-based (runs in Octave with run). Run: addpath('checks'); add_project_paths; runtests('tests/test_rn3_cells.m')
 root = add_project_paths();
 addpath(fullfile(root, 'experiments', 'p2'));
@@ -60,8 +61,21 @@ for st = {'rnt05', 'rnt2'}
         assert(isequal(a, b), 'test_rn3_cells: %s %s differs from its rnw flight in more than the memory', st{1}, a.main);
     end
 end
+% revision 10: e0p / e0cm (rnq) and e0p on our path (rnqw) with PX4's wind q 0.05, otherwise as their rn / rnw flights
+for st = {'rnq', 'rnqw'}
+    [cq, sq] = s3_cells(st{1});
+    if strcmp(st{1}, 'rnq'), fq = {'e0p', 'e0cm'}; ref = conds; else, fq = {'e0p'}; ref = cw; end
+    assert(isequal(sort({cq.main}), sort(fq)) && isequal(sq, seeds), 'test_rn3_cells: %s flyers or seeds', st{1});
+    for k = 1:numel(cq)
+        a = cq(k);
+        assert(a.q_wbar == 0.05, 'test_rn3_cells: %s %s q %g, want 0.05', st{1}, a.main, a.q_wbar);
+        b = ref(strcmp({ref.main}, a.main));
+        assert(isequal(rmfield(a, 'q_wbar'), b), 'test_rn3_cells: %s %s differs from its flight in more than q', st{1}, a.main);
+    end
+end
+assert(~isfield(conds, 'q_wbar') && ~isfield(cw, 'q_wbar'), 'test_rn3_cells: rn / rnw keep the base q');
 % revision 8: every RN flyer flies 4 loops (same entry time on a segment, same wind)
-for st = {'rn', 'rnw', 'rnt05', 'rnt2', 'rns', 'rnc'}
+for st = {'rn', 'rnw', 'rnt05', 'rnt2', 'rns', 'rnc', 'rnq', 'rnqw'}
     cc = s3_cells(st{1});
     for k = 1:numel(cc)
         assert(isequal(cc(k).relearn.loops, [4 4]), 'test_rn3_cells: %s %s flies %s loops, want [4 4]', st{1}, ...

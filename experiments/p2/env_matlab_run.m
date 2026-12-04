@@ -218,6 +218,8 @@ switch stage
         ap_export([], fullfile('results', 'env', 'lh_features_rnw.csv'), [20 50 100 200], 'entry', 'r4w');     % revision 5
         ap_export([], fullfile('results', 'env', 'lh_features_rnt05.csv'), [20 50 100 200], 'entry', 'r4t05'); % revision 7
         ap_export([], fullfile('results', 'env', 'lh_features_rnt2.csv'), [20 50 100 200], 'entry', 'r4t2');   % revision 7
+        ap_export([], fullfile('results', 'env', 'lh_features_rnq.csv'), [20 50 100 200], 'entry', 'r4q');     % revision 10
+        ap_export([], fullfile('results', 'env', 'lh_features_rnqw.csv'), [20 50 100 200], 'entry', 'r4qw');   % revision 10
     case 'br'
         flights(@br_jobs, manual, part, nparts);      % stage BR (analysis/staged/env/BR_criteria.md); then 'summarybr'
     case 'summarybr'

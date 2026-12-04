@@ -33,6 +33,13 @@ elseif nargin >= 1 && any(strcmp(which, {'rnt05', 'rnt2'}))
     nm = {'iaer', 'iaert', 'vb', 'vbt'};   % stage RN revision 7 (the user 2026-12-04, "Cả 4"): the noise-adaptive
                                     % competitors on our path (as rnw) with their memory x 0.5 / x 2 (AKF_MEMORY), so each
                                     % keeps its best of three memories, chosen on these dev segments as ours was; files rnt05_* / rnt2_*
+elseif nargin >= 1 && strcmp(which, 'rnq')
+    nm = {'e0p', 'e0cm'};           % stage RN revision 10 (the user 2026-12-04, "Bay cả hai giá trị"): E0's mean-wind random
+                                    % walk at PX4's default EKF2_WIND_NSD instead of the unsourced 0.01; e0p on the NM mission,
+                                    % e0cm on ours (per flyer below); each competitor keeps its better q, LAW must hold against
+                                    % both e0cm; files r4q_*
+elseif nargin >= 1 && strcmp(which, 'rnqw')
+    nm = {'e0p'};                   % stage RN revision 10: e0p on our path (as rnw) with q at PX4's default; files r4qw_*
 elseif nargin >= 1 && strcmp(which, 'cfa')
     nm = {'e2c'};                   % stage CF method 2: E2 YC with the self-sized figure-eight (CF_criteria.md, revision 2)
 elseif nargin >= 1 && strcmp(which, 'rns')
@@ -74,7 +81,7 @@ for im = 1:numel(nm)
     c.seg_table = tab;
     c.seg_bank = fullfile('data', 's3_wind.mat');
     ycm = nargin >= 1 && any(strcmp(which, {'e2c', 'yc', 'ycd', 'ks', 'br', 'cfa'}));   % cfa: stage CF method 2
-    if nargin >= 1 && strcmp(which, 'rn')
+    if nargin >= 1 && any(strcmp(which, {'rn', 'rnq'}))   % rnq: revision 10 (e0cm on our mission, e0p on NM, as in rn)
         ycm = any(strcmp(nm{im}, {'e2c', 'e2k1', 'e2k8', 'e2bc', 'e2cm', 'e2c60', 'e2cm20', 'e0cm'}));   % stage RN: the YC mission for the E2 YC family only
     end
     if nargin >= 1 && any(strcmp(which, {'rns', 'rnc'}))
@@ -90,7 +97,7 @@ for im = 1:numel(nm)
                                     % safety cap of CF method 2), as PV's honest flyer (PV_criteria.md)
         end
     end
-    if nargin >= 1 && any(strcmp(which, {'rn', 'rnw', 'rnt05', 'rnt2', 'rns', 'rnc'}))
+    if nargin >= 1 && any(strcmp(which, {'rn', 'rnw', 'rnt05', 'rnt2', 'rns', 'rnc', 'rnq', 'rnqw'}))
         c.relearn.loops = [4 4];    % [-] CHECK: stage RN revision 8 (the user 2026-12-04): every flyer flies 4 figure-eight
                                     % loops (the NM rule's largest), so on one segment all enter at about the same time and
                                     % meet the same wind; the settling rule (2-4 loops on the flyer's own wind estimate)
@@ -99,7 +106,12 @@ for im = 1:numel(nm)
     if nargin >= 1 && any(strcmp(which, {'rnt05', 'rnt2'}))
         c.akf_mem = str2double(strrep(which(4:end), '05', '0.5'));   % [-] CHECK: RN revision 7, memory x 0.5 / x 2
     end
-    if nargin >= 1 && any(strcmp(which, {'rnw', 'rnt05', 'rnt2'}))
+    if nargin >= 1 && any(strcmp(which, {'rnq', 'rnqw'}))
+        c.q_wbar = 0.05;            % [m/s/sqrt(s)] SOURCE: PX4 EKF2_WIND_NSD default 0.05 (m/s^2)/sqrt(Hz), "when unaided, the
+                                    % wind estimate uncertainty (1-sigma) increases by this amount every second" (refs PX4d,
+                                    % EK_audit.md); replaces params_default e.q_wbar (0.01, ASSUMPTION) for this set only
+    end
+    if nargin >= 1 && any(strcmp(which, {'rnw', 'rnt05', 'rnt2', 'rnqw'}))
         c.relearn.f8_amp = 60;      % [m] CHECK: stage RN revision 5, the same half width as e2cm / e0cm
         c.relearn.f8_yaw = true;    % revision 5b: the same heading changes as e2cm / e0cm (the path is shared; the
                                     % all-loop calibration, E2's law and the KM claim stay ours)

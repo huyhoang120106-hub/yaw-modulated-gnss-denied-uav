@@ -199,7 +199,7 @@ for j = part:nparts:size(J, 1)
             'file', c.seg_bank, 'seg', sr.row);
         if isfield(c, 'novib') && ~isempty(c.novib) && c.novib
             % stage DG2 (DG_criteria.md; diagnosis only, never in a judged set): the segment's wind without its vibration
-            assert(~any(strcmp(set, {'s3', 'rn', 'rnw', 'rnt05', 'rnt2'})) && ~strncmp(set, 'r4', 2), 'env_run:novib', ...
+            assert(~any(strcmp(set, {'s3', 'rn', 'rnw', 'rnt05', 'rnt2', 'rnq', 'rnqw'})) && ~strncmp(set, 'r4', 2), 'env_run:novib', ...
                 'novib is a diagnosis switch');
         else
             model = [model '+' sr.vib];
@@ -302,7 +302,11 @@ for j = part:nparts:size(J, 1)
     end
     opt.mission = M;
     t0 = tic;
-    r = wpn_simulate(p, w, n, sd, 'test', opt);
+    pc = p;
+    if isfield(c, 'q_wbar') && ~isempty(c.q_wbar)
+        pc.e.q_wbar = c.q_wbar;     % stage RN revision 10: the filters' mean-wind random walk for this cell (kept in r.cond)
+    end
+    r = wpn_simulate(pc, w, n, sd, 'test', opt);
     r.wall = toc(t0);
     r.cond = c;
     r.bank = opt.env.bank;

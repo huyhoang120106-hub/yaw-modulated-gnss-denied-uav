@@ -27,6 +27,10 @@ Revision 9 (2026-12-04, the user: "Kiểm cả hai"): LAW tests what E2 claims, 
              AND e2cm's own-bound danger <= 10 % (lh_eval.DANGER_OWN)
   LAW-ACC    L*: e2cm / e0cm paired HL at W 200, all, CI UPPER > 1 (not significantly worse in accuracy)
   LAW = LAW-SAFE and LAW-ACC (replaces revision 4's L*-only LAW; OURS still needs LAW). Both parts logged.
+Revision 10 (2026-12-04, the user: "Bay cả hai giá trị"): E0's mean-wind random walk q was an unsourced 0.01; PX4's
+  default EKF2_WIND_NSD is 0.05. e0p (NM and our path) and e0cm also fly with q 0.05 (lh_features_rnq.csv,
+  lh_features_rnqw.csv; flyers e0pq5, e0p60q5, e0cmq5). Each competitor keeps its better q (both in COMP_ALL, METHOD's
+  and METHOD60's sets); LAW (both parts) must hold against e0cm AND e0cmq5.
 Revision 7 (2026-12-04, the user: "Cả 4"):
   OURS is frozen to e2cm BEFORE any RN result: OURS = e2cm if SAFE, ALL and LAW, else STOP (to the user). The other
   candidates are logged as ablation only (no pick of the best on dev).
@@ -51,14 +55,18 @@ from br_eval import pair  # noqa: E402
 
 COMP60 = [f + '60' for f in COMP]   # revision 5: the competitors on our path (60 m figure-eight, heading changes)
 ADAPT = ['iaer', 'iaert', 'vb', 'vbt']   # revision 7: the competitors with a memory to tune
-EXTRA_SETS = {'rnw': ('60', COMP + ['e2o']), 'rnt05': ('60m05', ADAPT), 'rnt2': ('60m2', ADAPT)}   # file set: (suffix, flyers)
-COMP_ALL = COMP + COMP60 + [f + s for s in ('60m05', '60m2') for f in ADAPT]
+EXTRA_SETS = {'rnw': ('60', COMP + ['e2o']), 'rnt05': ('60m05', ADAPT), 'rnt2': ('60m2', ADAPT),
+              'rnq': ('q5', ['e0p', 'e0cm']), 'rnqw': ('60q5', ['e0p'])}   # file set: (suffix, flyers); rnq*: revision 10
+COMP_NM = COMP + ['e0pq5']          # revision 10: e0p also at PX4's q (each keeps its better q)
+COMP60_ALL = COMP60 + ['e0p60q5']
+COMP_ALL = COMP_NM + COMP60_ALL + [f + s for s in ('60m05', '60m2') for f in ADAPT]
+E0CM = ['e0cm', 'e0cmq5']           # revision 10: LAW must hold against both
 FROZEN = 'e2cm'                     # revision 7: OURS, fixed before any RN result
 
 CANDS = ['e2c', 'e2bc', 'e2cm', 'e2cm20']       # revision 2: only flyers with no set value; revision 3: + e2cm, e2cm20
 NAMES = {'e2o': 'E2 v2', 'e2c': 'E2 YC', 'e2k1': 'E2 YC claim 1 %', 'e2k8': 'E2 YC claim 8 %', 'e2bc': 'E2 YC + BR',
          'e2cm': 'E2 YC KM 60 m', 'e2c60': 'E2 YC 60 m', 'e2cm20': 'E2 YC KM', 'e0cm': 'E0 on our mission (ablation)',
-         'e2o60': 'E2 v2 60 m'}
+         'e2o60': 'E2 v2 60 m', 'e0cmq5': 'E0 on our mission, PX4 wind q (ablation)'}
 RHO_LO, RHO_HI = 0.67, 1.5      # CHECK: as V3's G-honest
 NEES_MEDIAN_2DOF = 1.386        # SOURCE: median of chi-square with 2 degrees of freedom
 DANGER_FAIR = 0.08              # CHECK: as LH
@@ -66,8 +74,9 @@ BR_GAIN = 1.10                  # CHECK: as BR_criteria
 CHAIN = (('e2c', 'e2o'), ('e2bc', 'e2c'), ('e2k1', 'e2c'), ('e2k8', 'e2c'),
          ('e2c60', 'e2c'), ('e2cm20', 'e2c'), ('e2cm', 'e2c60'), ('e2cm', 'e2cm20'), ('e2cm', 'e2c'),
          ('e2cm', 'e0cm'), ('e2o', 'e0p'),   # revision 4: E2's law alone (our mission), and on the competitors' mission
-         ('e2c60', 'e2o60'), ('e0cm', 'e0p60'))   # revision 6: our calibration + claim on our path, for E2 and for E0
-EXTRA = ['e2k1', 'e2k8', 'e2c60', 'e0cm']
+         ('e2c60', 'e2o60'), ('e0cm', 'e0p60'),   # revision 6: our calibration + claim on our path, for E2 and for E0
+         ('e2cm', 'e0cmq5'), ('e0cmq5', 'e0cm'), ('e0pq5', 'e0p'), ('e0p60q5', 'e0p60'))   # revision 10: PX4's wind q
+EXTRA = ['e2k1', 'e2k8', 'e2c60', 'e0cm', 'e0cmq5']
 
 
 def rho(d, f):
@@ -102,7 +111,7 @@ def main(csv='results/env/lh_features_rn.csv', reps=10, log=print):
     G = day_groups()
     assert set(d.seed.astype(int)) <= set(G), 'segments without a wind day in data/s3_segments.csv'
     log(f'{d.seed.nunique()} segments from {len({G[s] for s in d.seed.astype(int)})} wind days (CIs and folds by day)')
-    miss = [f for f in COMP_ALL + ['e2o', 'e2o60'] + CANDS + EXTRA if not (d.flyer == f).any()]
+    miss = [f for f in COMP_ALL + ['e2o', 'e2o60'] + CANDS + EXTRA if not (d.flyer == f).any()]   # COMP_ALL has e0pq5, e0p60q5
     assert not miss and 'nees60' in d, f'missing flyers {miss} or nees60: run summaryrn'
     if 'dref' in d:
         assert d.dref.nunique() == 1, 'rows with different distance references'
@@ -125,22 +134,26 @@ def main(csv='results/env/lh_features_rn.csv', reps=10, log=print):
     br = all(v[0] >= BR_GAIN and v[1] > 1 for W in (100, 200) for c in (None, 'strong')
              for v in [pair(d, 'e2bc', 'e2c', W, c, fail_missing=True, groups=G)[0]])
     km = pair(d, 'e2cm', 'e2c60', 200, None, fail_missing=True, groups=G)[0][1] > 1
-    # revision 9: LAW = LAW-SAFE (own-bound stop, as shipped) and LAW-ACC (L* not significantly worse)
-    law_acc_v = pair(d, 'e2cm', 'e0cm', 200, None, fail_missing=True, groups=G)[0]
-    law_acc = law_acc_v[2] > 1
-    seeds, cl, res = lh_eval.evaluate(d, reps=reps, ours='e2cm', comp=['e0cm'], groups=G)
+    # revision 9: LAW = LAW-SAFE (own-bound stop, as shipped) and LAW-ACC (L* not significantly worse);
+    # revision 10: against both e0cm (q 0.01) and e0cmq5 (PX4's q 0.05)
+    seeds, cl, res = lh_eval.evaluate(d, reps=reps, ours='e2cm', comp=E0CM, groups=G)
     gl = np.array([G[s] for s in seeds])
-    ow, oc = res[('e2cm', 200)]['acc']['own'], res[('e0cm', 200)]['acc']['own']
-    law_safe_v = boot_ratio(np.maximum(ow['S'], 1e-9), np.maximum(oc['S'], 1e-9), groups=gl)
-    law_safe = law_safe_v[1] > 1 and ow['g'].mean() <= lh_eval.DANGER_OWN
-    law = law_safe and law_acc
-    seeds, cl, res = lh_eval.evaluate(d, reps=reps, ours='e2o', groups=G)
+    ow = res[('e2cm', 200)]['acc']['own']
+    lv = {}
+    for b in E0CM:
+        acc_v = pair(d, 'e2cm', b, 200, None, fail_missing=True, groups=G)[0]
+        oc = res[(b, 200)]['acc']['own']
+        safe_v = boot_ratio(np.maximum(ow['S'], 1e-9), np.maximum(oc['S'], 1e-9), groups=gl)
+        lv[b] = {'acc_v': acc_v, 'acc': acc_v[2] > 1, 'safe_v': safe_v, 'danger': oc['g'].mean(),
+                 'safe': safe_v[1] > 1 and ow['g'].mean() <= lh_eval.DANGER_OWN}
+    law = all(v['safe'] and v['acc'] for v in lv.values())
+    seeds, cl, res = lh_eval.evaluate(d, reps=reps, ours='e2o', comp=COMP_NM, groups=G)
     out = lh_eval.report(seeds, cl, res, log=log, ours='e2o', name=NAMES['e2o'] + ' (METHOD: same mission)', decide=False,
-                         groups=G)
+                         comp=COMP_NM, groups=G)
     method = out['labels'][100]['all'] and out['labels'][200]['all']
-    seeds, cl, res = lh_eval.evaluate(d, reps=reps, ours='e2o60', comp=COMP60, groups=G)
+    seeds, cl, res = lh_eval.evaluate(d, reps=reps, ours='e2o60', comp=COMP60_ALL, groups=G)
     out = lh_eval.report(seeds, cl, res, log=log, ours='e2o60', name=NAMES['e2o60'] + ' (METHOD60: our path)',
-                         decide=False, comp=COMP60, groups=G)
+                         decide=False, comp=COMP60_ALL, groups=G)
     method60 = out['labels'][100]['all'] and out['labels'][200]['all']
     lab = {}
     for c in CANDS:
@@ -156,10 +169,11 @@ def main(csv='results/env/lh_features_rn.csv', reps=10, log=print):
     ours = FROZEN if lab[FROZEN]['safe'] and lab[FROZEN]['all'] and law else None
     log(f'CLAIM (e2k1 / e2k8, strong, W 100 and 200 CI lower > 1): {claim}; BR (e2bc / e2c >= {BR_GAIN}): {br}')
     log(f'KM (e2cm / e2c60, W 200, all, CI lower > 1; the claim form, not only the 60 m mission): {km}')
-    log(f'LAW-SAFE (own-bound stop, e2cm / e0cm {law_safe_v[0]:.2f} [{law_safe_v[1]:.2f}, {law_safe_v[2]:.2f}], '
-        f'danger e2cm {100 * ow["g"].mean():.1f} % / e0cm {100 * oc["g"].mean():.1f} %): {law_safe}; LAW-ACC (L* e2cm / e0cm '
-        f'{law_acc_v[0]:.2f} [{law_acc_v[1]:.2f}, {law_acc_v[2]:.2f}], CI upper > 1): {law_acc}')
-    log(f'LAW (E2\'s law against the same system without it, W 200, all; revision 9): {law}')
+    for b, v in lv.items():
+        log(f'LAW-SAFE vs {b} (own-bound stop, e2cm / {b} {v["safe_v"][0]:.2f} [{v["safe_v"][1]:.2f}, {v["safe_v"][2]:.2f}], '
+            f'danger e2cm {100 * ow["g"].mean():.1f} % / {b} {100 * v["danger"]:.1f} %): {v["safe"]}; LAW-ACC (L* e2cm / {b} '
+            f'{v["acc_v"][0]:.2f} [{v["acc_v"][1]:.2f}, {v["acc_v"][2]:.2f}], CI upper > 1): {v["acc"]}')
+    log(f'LAW (E2\'s law against the same system without it, both E0 wind q, W 200, all; revisions 9, 10): {law}')
     log(f'METHOD (e2o beats every competitor on their own mission, W 100 and 200): {method}')
     log(f'METHOD60 (e2o60 beats every competitor on our path, W 100 and 200): {method60}')
     log(f'OWN-SHORT (a set 1 % beats the own claim, strong, W 100 and 200): {short}'
