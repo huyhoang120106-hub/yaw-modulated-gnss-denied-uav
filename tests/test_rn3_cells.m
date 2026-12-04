@@ -47,6 +47,19 @@ for f = fw
     end
     assert(isequal(a, b), 'test_rn3_cells: rnw %s differs from its NM flight in more than the path', f{1});
 end
+% revision 7: the noise-adaptive competitors on our path with memory x 0.5 / x 2, otherwise as their rnw flight
+for st = {'rnt05', 'rnt2'}
+    [ct, stt] = s3_cells(st{1});
+    assert(isequal(sort({ct.main}), sort({'iaer', 'iaert', 'vb', 'vbt'})) && isequal(stt, seeds), ...
+        'test_rn3_cells: %s flies iaer, iaert, vb, vbt on RN''s seeds', st{1});
+    for k = 1:numel(ct)
+        a = ct(k);
+        assert(a.akf_mem == str2double(strrep(st{1}(4:end), '05', '0.5')), 'test_rn3_cells: %s memory', st{1});
+        b = cw(strcmp({cw.main}, a.main));
+        a = rmfield(a, 'akf_mem');
+        assert(isequal(a, b), 'test_rn3_cells: %s %s differs from its rnw flight in more than the memory', st{1}, a.main);
+    end
+end
 cs = s3_cells('rns');
 assert(isequal(sort({cs.main}), sort({'e2cm', 'vbt'})), 'test_rn3_cells: the sweep flies e2cm and vbt');
 assert(cs(strcmp({cs.main}, 'e2cm')).relearn.f8_amp == 60, 'test_rn3_cells: sweep e2cm half width');

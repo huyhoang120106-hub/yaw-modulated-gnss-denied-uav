@@ -26,18 +26,23 @@ from ap_predict import COMP  # noqa: E402
 MULT = {'e0p': 0.5, 'iaer': 1.0, 'iaert': 1.0, 'vb': 1.0, 'vbt': 1.0, 'e2o': 1.3, 'e2c': 1.35, 'e2k8': 1.0,
         'e2k4': 1.3, 'e2cf': 1.6, 'e2k1': 1.8, 'e2b1': 2.2, 'e2b2': 2.0, 'e2b8': 1.2, 'e2od': 1.8, 'e2ow': 1.0,
         'e2oi': 1.9, 'e2oy': 1.4, 'e2bc': 2.2, 'e2cm': 2.0, 'e2c60': 1.5, 'e2cm20': 1.6,
-        'e0cm': 1.4, 'e0p60': 0.6, 'iaer60': 1.2, 'iaert60': 1.2, 'vb60': 1.2, 'vbt60': 1.2, 'e2o60': 1.5}
-W60 = ['e0p60', 'iaer60', 'iaert60', 'vb60', 'vbt60', 'e2o60']   # RN revision 5: the 60 m flights (file rnw)
+        'e0cm': 1.4, 'e0p60': 0.6, 'iaer60': 1.2, 'iaert60': 1.2, 'vb60': 1.2, 'vbt60': 1.2, 'e2o60': 1.5,
+        'iaer60m05': 1.1, 'iaert60m05': 1.1, 'vb60m05': 1.1, 'vbt60m05': 1.1,
+        'iaer60m2': 1.25, 'iaert60m2': 1.25, 'vb60m2': 1.25, 'vbt60m2': 1.25}
 
 
 def rn_files(d, td, name):
-    """RN's two tables as summaryrn writes them: NM flyers in <name>, the 60 m ones (names without 60) in
-    lh_features_rnw.csv next to it."""
+    """RN's tables as summaryrn writes them: NM flyers in <name>, each extra set's flyers (names without the suffix)
+    in lh_features_<set>.csv next to it."""
     f = os.path.join(td, name)
-    d[~d.flyer.isin(W60)].to_csv(f, index=False)
-    dw = d[d.flyer.isin(W60)].copy()
-    dw['flyer'] = dw.flyer.str[:-2]
-    dw.to_csv(os.path.join(td, 'lh_features_rnw.csv'), index=False)
+    taken = np.zeros(len(d), bool)
+    for st, (suf, fl) in rn_eval.EXTRA_SETS.items():   # by full name: e2c60 is an NM-table flyer, not e2c on our path
+        k = d.flyer.isin([x + suf for x in fl]).to_numpy()
+        dw = d[k].copy()
+        dw['flyer'] = dw.flyer.str[:-len(suf)]
+        dw.to_csv(os.path.join(td, f'lh_features_{st}.csv'), index=False)
+        taken |= k
+    d[~taken].to_csv(f, index=False)
     return f
 
 
@@ -121,10 +126,11 @@ def main():
         # e2bc / e2c = 1.63 -> BR; a set 1 % (1.8) beats the own claim (1.35) -> OWN-SHORT
         # revision 3: e2cm / e2c60 = 2.0 / 1.5 -> KM
         (ours, lab, claim, br, short, km, law, method, m60), _ = quiet(rn_eval.main, rn_files(d, td, 'lh_rn0.csv'), 2)
-        assert ours == 'e2bc' and claim and br and short and km and law and method and m60, (ours, claim, br, short, km, law, method, m60)
-        assert abs(lab['e2bc']['w200'] - 2.2 / 1.2) < 0.1, lab['e2bc']   # the smallest ratio is against a 60 m competitor
-        # ... with e2cm at 2.5 (above e2bc's 2.2) it is OURS; with e2cm at e2c60's level, KM is false
-        for m, want_ours, want_km in ((2.5 / 2.0, 'e2cm', True), (1.5 / 2.0, 'e2bc', False)):
+        # revision 7: OURS is e2cm (frozen), not e2bc although e2bc's ratio is larger
+        assert ours == 'e2cm' and claim and br and short and km and law and method and m60, (ours, claim, br, short, km, law, method, m60)
+        assert abs(lab['e2cm']['w200'] - 2.0 / 1.25) < 0.1, lab['e2cm']   # the smallest ratio: a tuned competitor (x 2)
+        # ... with e2cm at 2.5 it stays OURS; with e2cm at e2c60's level (1.5, still above 1.25), KM is false
+        for m, want_ours, want_km in ((2.5 / 2.0, 'e2cm', True), (1.5 / 2.0, 'e2cm', False)):
             dk = d.copy()
             cols = [c for c in dk.columns if c[:1] == 'L' or c.startswith('ds')]
             dk.loc[dk.flyer == 'e2cm', cols] *= m
@@ -133,9 +139,10 @@ def main():
             assert ours_k == want_ours and km_k == want_km, (m, ours_k, km_k)
         # revision 4: e0cm at e2cm's level -> LAW false -> no OURS; e2o below the competitors -> METHOD false (logged)
         # revision 5: e2o60 below the 60 m competitors -> METHOD60 false (logged); the 60 m competitors above every
-        # candidate -> no OURS
+        # candidate -> no OURS; revision 7: one tuned competitor (vbt, memory x 2) above e2cm -> no OURS
         for fl, m, want in (('e0cm', 2.0 / 1.4, 'law'), ('e2o', 0.8 / 1.3, 'method'), ('e2o60', 1.0 / 1.5, 'm60'),
-                            (('iaer60', 'iaert60', 'vb60', 'vbt60'), 3.0 / 1.2, 'wide')):
+                            (('iaer60', 'iaert60', 'vb60', 'vbt60'), 3.0 / 1.2, 'wide'),
+                            ('vbt60m2', 2.6 / 1.25, 'tuned')):
             dk = d.copy()
             cols = [c for c in dk.columns if c[:1] == 'L' or c.startswith('ds')]
             dk.loc[dk.flyer.isin([fl] if isinstance(fl, str) else fl), cols] *= m
@@ -144,9 +151,11 @@ def main():
             if want == 'law':
                 assert ours_k is None and not law_k and method_k and m60_k, (ours_k, law_k, method_k, m60_k)
             elif want == 'method':
-                assert ours_k == 'e2bc' and law_k and not method_k and m60_k, (ours_k, law_k, method_k, m60_k)
+                assert ours_k == 'e2cm' and law_k and not method_k and m60_k, (ours_k, law_k, method_k, m60_k)
             elif want == 'm60':
-                assert ours_k == 'e2bc' and law_k and method_k and not m60_k, (ours_k, law_k, method_k, m60_k)
+                assert ours_k == 'e2cm' and law_k and method_k and not m60_k, (ours_k, law_k, method_k, m60_k)
+            elif want == 'tuned':
+                assert ours_k is None and law_k and method_k and m60_k, (ours_k, law_k, method_k, m60_k)
             else:
                 assert ours_k is None and law_k and method_k and not m60_k, (ours_k, law_k, method_k, m60_k)
         # RN sweep (ours = e2cm since revision 3): e2cm 2.0x vbt at every value -> ROBUST; at 0.05 m/s^2 e2cm

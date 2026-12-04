@@ -293,3 +293,23 @@ Mechanics PASS: it completes, enters, is feasible, and logs its law. Its calibra
 it is not identical because the filter's process noise differs during the GNSS phase, so the flown path and the
 calibration data differ. Logged, not judged: on this one segment e0cm goes farther at W 200 (545 vs 360 m) and is
 less consistent (NEES60 2.42 vs 1.42). One segment decides nothing; LAW is judged on the 150.
+
+## Revision 7 (2026-12-04, before the MATLAB run): OURS frozen, competitors tuned (the user: "Cả 4")
+
+**OURS frozen.** OURS = **e2cm**, fixed now, before any RN result: OURS = e2cm if SAFE, ALL (against every
+competitor flight) and LAW; otherwise STOP, to the user. e2c, e2bc, e2cm20 are ablation only (logged, never picked).
+This removes the pick of the best of four candidates on the same dev segments.
+
+**Competitors tuned as ours was.** The noise-adaptive competitors (iaer, iaert, vb, vbt) have one memory setting
+each (IAE window, VB forgetting). They also fly our path with that memory x 0.5 and x 2 (`akf_memory.m`: the IAE
+window in epochs and seconds, the VB effective memory 1/(1 - rho)); sets `rnt05`, `rnt2`, files `rnt05_*` / `rnt2_*`,
+`tests/test_akf_memory.m`, `test_rn3_cells` (each differs from its rnw flight only in the memory). e0p (PX4 as
+published) has no such setting and stays as published. Every competitor keeps its best of all its flights (path and
+memory), chosen on these same dev segments: generous to the competitors. 4 x 2 x 150 = 1200 flights more: 4200 in
+all, 3900 left, about 58 h with 8 workers.
+
+`summaryrn` writes `lh_features_rnt05.csv` and `lh_features_rnt2.csv`; `rn_eval.py` reads them next to RN's table.
+
+**The other two limits (the user chose to fix them in 3D):** the model-form case (truth drag = CB's linear fit,
+`params_default` `p.drag.linear_fit`, while the filters assume their own forms) is a required sensitivity case of
+S7, every flyer; the 3D port (S5) starts now, in parallel with RN on the user's machine.

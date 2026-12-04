@@ -29,6 +29,10 @@ elseif nargin >= 1 && strcmp(which, 'rnw')
     nm = {'e0p', 'iaer', 'iaert', 'vb', 'vbt', 'e2o'};   % stage RN revision 5 (the user 2026-12-04: "cho cách thuật toán kia
                                     % chạy rộng ra"; "sao ko cho nó quay đầu"): the competitors and E2 v2 on OUR flight path
                                     % (60 m figure-eight with its heading changes), own last-loop calibration as published; files rnw_*
+elseif nargin >= 1 && any(strcmp(which, {'rnt05', 'rnt2'}))
+    nm = {'iaer', 'iaert', 'vb', 'vbt'};   % stage RN revision 7 (the user 2026-12-04, "Cả 4"): the noise-adaptive
+                                    % competitors on our path (as rnw) with their memory x 0.5 / x 2 (AKF_MEMORY), so each
+                                    % keeps its best of three memories, chosen on these dev segments as ours was; files rnt05_* / rnt2_*
 elseif nargin >= 1 && strcmp(which, 'cfa')
     nm = {'e2c'};                   % stage CF method 2: E2 YC with the self-sized figure-eight (CF_criteria.md, revision 2)
 elseif nargin >= 1 && strcmp(which, 'rns')
@@ -86,7 +90,10 @@ for im = 1:numel(nm)
                                     % safety cap of CF method 2), as PV's honest flyer (PV_criteria.md)
         end
     end
-    if nargin >= 1 && strcmp(which, 'rnw')
+    if nargin >= 1 && any(strcmp(which, {'rnt05', 'rnt2'}))
+        c.akf_mem = str2double(strrep(which(4:end), '05', '0.5'));   % [-] CHECK: RN revision 7, memory x 0.5 / x 2
+    end
+    if nargin >= 1 && any(strcmp(which, {'rnw', 'rnt05', 'rnt2'}))
         c.relearn.f8_amp = 60;      % [m] CHECK: stage RN revision 5, the same half width as e2cm / e0cm
         c.relearn.f8_yaw = true;    % revision 5b: the same heading changes as e2cm / e0cm (the path is shared; the
                                     % all-loop calibration, E2's law and the KM claim stay ours)

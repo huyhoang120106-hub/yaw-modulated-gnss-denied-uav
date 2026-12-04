@@ -3,6 +3,14 @@
 > - **Some line numbers are wrong:** `e3_drag.m` has 17 lines, not 298-308, and `e3_ekf_step.m` has 99. Re-check every file:line before use.
 > - **The run-time estimates** come from a short Octave timing only.
 
+> **Update 2026-12-04 (user decisions, `analysis/decisions.md`):** the six Section 2 decisions are taken: 1:1 time
+> base; Dryden vertical for MoTUS; z vibration re-extracted from the public logs; E2's law horizontal; barometer its
+> own IAE / VB group; e0p = a full PX4 EKF2-class baseline (new item, several days). The flyer list of Section 1 is
+> out of date: since RN the flyers are e2cm (OURS, frozen: 60 m figure-eight with heading changes, all-loop smoothing
+> calibration `e1g_dragfit_sm`, KM claim, `kd_meas` inflate), e0cm (its ablation, `e2_apply` false), e2o, and the
+> competitors on their path and ours with their best memory. Which of them fly in 3D is chosen from RN's result
+> (dev), before S6. Required S7 sensitivity: truth drag = CB's linear fit, every flyer.
+
 # S5 port plan: NM mission, 9 flyers, measured 3-axis segments in 3D (read-only survey, 2026-11-29)
 
 ## 0. What 3D has now

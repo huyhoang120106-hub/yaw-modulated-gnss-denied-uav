@@ -215,6 +215,8 @@ switch stage
     case 'summaryrn'
         ap_export([], fullfile('results', 'env', 'lh_features_rn.csv'), [20 50 100 200], 'entry', 'rn');   % rn_eval.py
         ap_export([], fullfile('results', 'env', 'lh_features_rnw.csv'), [20 50 100 200], 'entry', 'rnw');  % revision 5: 60 m
+        ap_export([], fullfile('results', 'env', 'lh_features_rnt05.csv'), [20 50 100 200], 'entry', 'rnt05');   % revision 7
+        ap_export([], fullfile('results', 'env', 'lh_features_rnt2.csv'), [20 50 100 200], 'entry', 'rnt2');     % revision 7
     case 'br'
         flights(@br_jobs, manual, part, nparts);      % stage BR (analysis/staged/env/BR_criteria.md); then 'summarybr'
     case 'summarybr'

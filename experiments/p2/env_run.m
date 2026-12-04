@@ -93,6 +93,9 @@ for j = part:nparts:size(J, 1)
     if any(~cellfun(@isempty, regexp(opt.env.bank, '^(e1g|e1h|e1i|e1j|e1k|e2|e0c|e0p|kdc|kdv|linc|khc|crc|iae|vb)', 'once')))   % E1g and the G3b-G3e competitors
         opt.env.e1 = e1g_params(p, w);   % stage E1a: settings of the E1g bank member
         opt.env.akf = akf_params();      % stage G3e: settings of the IAE / VB-AKF competitors
+        if isfield(c, 'akf_mem') && ~isempty(c.akf_mem)
+            opt.env.akf = akf_memory(opt.env.akf, c.akf_mem);   % stage RN revision 7: the competitors' memory tuned
+        end
         if isfield(c, 'e1over') && ~isempty(c.e1over)
             assert(~strcmp(set, 's3'), 'env_run:e1over', 'diagnosis overrides (e1over) are not allowed in a judged set');
             % diagnosis only (never in a judged cell): fields set on the E1g / E2 settings, e.g. dbg_log, sig_floor_rel
@@ -196,7 +199,7 @@ for j = part:nparts:size(J, 1)
             'file', c.seg_bank, 'seg', sr.row);
         if isfield(c, 'novib') && ~isempty(c.novib) && c.novib
             % stage DG2 (DG_criteria.md; diagnosis only, never in a judged set): the segment's wind without its vibration
-            assert(~any(strcmp(set, {'s3', 'rn', 'rnw'})), 'env_run:novib', 'novib is a diagnosis switch');
+            assert(~any(strcmp(set, {'s3', 'rn', 'rnw', 'rnt05', 'rnt2'})), 'env_run:novib', 'novib is a diagnosis switch');
         else
             model = [model '+' sr.vib];
         end

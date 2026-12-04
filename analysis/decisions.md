@@ -647,3 +647,23 @@ The user: "bay xa hơn, và an toàn hơn, ít nguy hiểm hơn tiêu chí đây
   Still ours only: the all-loop smoothing calibration, E2's law, the KM claim.
 - RN revision 5 / 5b (`RN_criteria.md`): set `rnw` (the five competitors and E2 v2 on our path); OURS must beat all ten
   competitor flights (each keeps its better mission); METHOD60 and WIDE logged.
+
+## 2026-12-04 — the comparison's remaining limits: all four fixed (user)
+
+- User (AskUserQuestion): "Cả 4 (Recommended)".
+- (1) The noise-adaptive competitors are tuned as ours was: memory x 0.5 / x 2 on our path, each keeps its best (RN
+  revision 7). (2) OURS frozen to e2cm before any RN result. (3) The model-form case (truth = CB's linear fit) is a
+  required S7 sensitivity case, every flyer. (4) The 3D port (S5) starts now, in parallel with RN.
+
+## 2026-12-04 — the six 3D port decisions (user, S5_port_plan_draft.md Section 2)
+
+1. Segment time base: 1:1, as 2D.
+2. Vertical wind of the MoTUS segments (w = 0 there): Dryden vertical, sigma_w = sigma_u x the MIL ratio, as B3b;
+   all 150 segments kept, the synthetic vertical stated.
+3. z vibration: re-extracted from the 12 public Flight Review logs (`experiments/rv1/rv2_library.py`,
+   `data/README_vib.md`); if the network blocks it, exact instructions for the user.
+4. E2's law stays horizontal; the vertical gust sigma follows sigma_h x the MIL ratio, the same for every flyer.
+5. IAE / VB: the barometer is its own adapted group.
+6. e0p in 3D: a FULL PX4 EKF2-class baseline (not E0-3D + calibration). Consequence: 3D e0p differs from 2D e0p,
+   so RN's e0p result does not carry over; it is re-judged in 3D only. Its states, fusions and defaults are read
+   from the PX4 source / documentation of one named release before coding, each value tagged SOURCE.

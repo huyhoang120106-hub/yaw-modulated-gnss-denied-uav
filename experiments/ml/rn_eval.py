@@ -7,7 +7,7 @@ From lh_features_rn.csv (`env_matlab_run('summaryrn')`, distances from the final
              is wrong; the fix is in how it is estimated, never a set value (revision 2)
   BR         e2bc / e2c >= 1.10 with CI lower > 1 at W 100 and 200, all and strong (non-entries count as failures)
   OURS       among the candidates (no set value: e2c, e2bc, e2cm, e2cm20) that are SAFE and ALL, the one with the largest
-             smallest fair ratio at W 200; frozen for S7 (none: STOP, to the user)
+             smallest fair ratio at W 200; frozen for S7 (none: STOP, to the user). SUPERSEDED by revision 7 (e2cm frozen)
   KM         e2cm / e2c60 CI lower > 1 at W 200, all (revision 3: the honest claim form beats Schmidt at the same 60 m
              figure-eight, i.e. the gain is the filter's, not only the mission's)
   LAW        e2cm / e0cm CI lower > 1 at W 200, all (revision 4: E2's law against the same system without it: same
@@ -21,6 +21,12 @@ Revision 5 / 5b (the user 2026-12-04: "cho cách thuật toán kia chạy rộng
   competitor keeps its better mission, per W, as the smallest ratio picks it.
   METHOD60   e2o60 against every competitor on our path, LH's ALL rule at W 100 and 200 (logged and reported)
   WIDE(f)    f60 / f, paired HL per W (logged: what our path gives each flyer)
+Revision 7 (2026-12-04, the user: "Cả 4"):
+  OURS is frozen to e2cm BEFORE any RN result: OURS = e2cm if SAFE, ALL and LAW, else STOP (to the user). The other
+  candidates are logged as ablation only (no pick of the best on dev).
+  The noise-adaptive competitors (iaer, iaert, vb, vbt) also fly our path with memory x 0.5 and x 2 (files rnt05_* /
+  rnt2_*, lh_features_rnt05.csv / _rnt2.csv; flyers renamed <f>60m05 / <f>60m2): every competitor keeps its best of
+  all its flights (path and memory), chosen on these dev segments as ours was.
 Revision 6 (2026-12-04, statistics): the 150 segments come from 88 wind days (data/s3_segments.csv, source + day; one
   day gives 11). Every CI (paired HL and the fair-ratio bootstrap) draws whole days, and the stop calibration's folds
   keep a day's segments together (StratifiedGroupKFold): no day in both training and test.
@@ -37,8 +43,11 @@ import lh_eval  # noqa: E402
 from ap_predict import COMP  # noqa: E402
 from br_eval import pair  # noqa: E402
 
-COMP60 = [f + '60' for f in COMP]   # revision 5: the competitors on the 60 m figure-eight
-COMP_ALL = COMP + COMP60
+COMP60 = [f + '60' for f in COMP]   # revision 5: the competitors on our path (60 m figure-eight, heading changes)
+ADAPT = ['iaer', 'iaert', 'vb', 'vbt']   # revision 7: the competitors with a memory to tune
+EXTRA_SETS = {'rnw': ('60', COMP + ['e2o']), 'rnt05': ('60m05', ADAPT), 'rnt2': ('60m2', ADAPT)}   # file set: (suffix, flyers)
+COMP_ALL = COMP + COMP60 + [f + s for s in ('60m05', '60m2') for f in ADAPT]
+FROZEN = 'e2cm'                     # revision 7: OURS, fixed before any RN result
 
 CANDS = ['e2c', 'e2bc', 'e2cm', 'e2cm20']       # revision 2: only flyers with no set value; revision 3: + e2cm, e2cm20
 NAMES = {'e2o': 'E2 v2', 'e2c': 'E2 YC', 'e2k1': 'E2 YC claim 1 %', 'e2k8': 'E2 YC claim 8 %', 'e2bc': 'E2 YC + BR',
@@ -68,19 +77,22 @@ def day_groups(path=None):
     return dict(zip(t.seed.astype(int), t.source.astype(str) + '_' + t.day.astype(str)))
 
 
-def load(csv, csvw):
-    """RN's table and revision 5's 60 m table (its flyers renamed <f>60), stacked."""
-    d = pd.read_csv(csv)
-    dw = pd.read_csv(csvw)
-    assert set(dw.flyer) <= set(COMP + ['e2o']), f'unexpected flyers in {csvw}: {sorted(set(dw.flyer))}'
-    dw['flyer'] = dw.flyer + '60'
-    assert not set(dw.flyer) & set(d.flyer), 'a 60 m flyer name is already in the NM table'
-    return pd.concat([d, dw], ignore_index=True)
+def load(csv):
+    """RN's table and the tables of revisions 5 / 7 (lh_features_<set>.csv next to it, flyers renamed <f><suffix>),
+    stacked."""
+    ds = [pd.read_csv(csv)]
+    for st, (suf, fl) in EXTRA_SETS.items():
+        f = os.path.join(os.path.dirname(csv), f'lh_features_{st}.csv')
+        dw = pd.read_csv(f)
+        assert set(dw.flyer) <= set(fl), f'unexpected flyers in {f}: {sorted(set(dw.flyer))}'
+        dw['flyer'] = dw.flyer + suf
+        assert not set(dw.flyer) & set(pd.concat(ds).flyer), f'a {st} flyer name is already taken'
+        ds.append(dw)
+    return pd.concat(ds, ignore_index=True)
 
 
-def main(csv='results/env/lh_features_rn.csv', reps=10, log=print, csvw=None):
-    csvw = csvw or os.path.join(os.path.dirname(csv), 'lh_features_rnw.csv')
-    d = load(csv, csvw)
+def main(csv='results/env/lh_features_rn.csv', reps=10, log=print):
+    d = load(csv)
     G = day_groups()
     assert set(d.seed.astype(int)) <= set(G), 'segments without a wind day in data/s3_segments.csv'
     log(f'{d.seed.nunique()} segments from {len({G[s] for s in d.seed.astype(int)})} wind days (CIs and folds by day)')
@@ -126,10 +138,8 @@ def main(csv='results/env/lh_features_rn.csv', reps=10, log=print, csvw=None):
                   'w200': out['W'][200]['fair_min'][1][0]}
     log('\nCandidates: ' + '; '.join(f'{c} SAFE {v["safe"]} ALL {v["all"]} DECISIVE(W200) {v["decisive"]} '
                                      f'smallest fair ratio W200 {v["w200"]:.2f}' for c, v in lab.items()))
-    ok = [c for c in CANDS if lab[c]['safe'] and lab[c]['all']]
-    ours = max(ok, key=lambda c: lab[c]['w200']) if ok else None
-    if ours is not None and not law:
-        ours = None                 # revision 4: a win that E2's law does not carry is not ours
+    # revision 7: OURS frozen to e2cm (no pick among the candidates); revision 4: it needs LAW
+    ours = FROZEN if lab[FROZEN]['safe'] and lab[FROZEN]['all'] and law else None
     log(f'CLAIM (e2k1 / e2k8, strong, W 100 and 200 CI lower > 1): {claim}; BR (e2bc / e2c >= {BR_GAIN}): {br}')
     log(f'KM (e2cm / e2c60, W 200, all, CI lower > 1; the claim form, not only the 60 m mission): {km}')
     log(f'LAW (e2cm / e0cm, W 200, all, CI lower > 1; E2\'s law against the same system without it): {law}')
@@ -138,8 +148,8 @@ def main(csv='results/env/lh_features_rn.csv', reps=10, log=print, csvw=None):
     log(f'OWN-SHORT (a set 1 % beats the own claim, strong, W 100 and 200): {short}'
         + (' -> the own claim is wrong: fix its estimation (no set value)' if short else ''))
     log(f'RN decision (RN_criteria.md): ' + (f'OURS = {ours} ({NAMES[ours]}), frozen for S7' if ours else
-                                            'STOP: no candidate both safe and ahead of every competitor, or LAW '
-                                            'false (the win is not E2\'s law); to the user'))
+                                            f'STOP: {FROZEN} not both safe and ahead of every competitor flight, or '
+                                            'LAW false (the win is not E2\'s law); to the user'))
     return ours, lab, claim, br, short, km, law, method, method60
 
 
