@@ -17,7 +17,7 @@ import sys
 
 import numpy as np
 import pandas as pd
-from sklearn.model_selection import StratifiedKFold
+from sklearn.model_selection import StratifiedGroupKFold, StratifiedKFold
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from ap_predict import ALPHA, COMP, NAMES, OURS, boot_ratio, fixed_dpred, outcome  # noqa: E402
@@ -38,8 +38,9 @@ def check_grid(df):
         assert n == len(CF), f'{n} ds{W}_* columns, CF has {len(CF)}: AP_EXPORT and lh_eval.CF differ'
 
 
-def evaluate(df, reps=10, ours=OURS, comp=None):
-    """ours: our flyer; comp: the competitors (default COMP; [] gives ours alone on all its segments)."""
+def evaluate(df, reps=10, ours=OURS, comp=None, groups=None):
+    """ours: our flyer; comp: the competitors (default COMP; [] gives ours alone on all its segments); groups: a mapping
+    seed -> wind day (stage RN revision 6): the folds keep a day's segments together (no day in both training and test)."""
     comp = COMP if comp is None else comp
     check_grid(df)
     seeds = None
@@ -58,7 +59,12 @@ def evaluate(df, reps=10, ours=OURS, comp=None):
             DG = d[[f'dg{W}_{i + 1}' for i in range(len(CF))]].to_numpy(float)
             acc = {m: {'S': np.zeros(len(seeds)), 'g': np.zeros(len(seeds))} for m in ('cal', 'fixed')}
             for r in range(reps):
-                for tr, te in StratifiedKFold(5, shuffle=True, random_state=r).split(seeds, cls):
+                if groups is None:
+                    folds = StratifiedKFold(5, shuffle=True, random_state=r).split(seeds, cls)
+                else:
+                    folds = StratifiedGroupKFold(5, shuffle=True, random_state=r).split(
+                        seeds, cls, [groups[s] for s in seeds])
+                for tr, te in folds:
                     Str = np.nanmean(DS[tr] * (1 - DG[tr]), axis=0)
                     gtr = np.nanmean(DG[tr], axis=0)
                     ok = np.where(gtr <= ALPHA)[0]
@@ -74,10 +80,12 @@ def evaluate(df, reps=10, ours=OURS, comp=None):
     return seeds, cls, res
 
 
-def report(seeds, cls, res, log=print, ours=OURS, name=None, decide=True, comp=None):
+def report(seeds, cls, res, log=print, ours=OURS, name=None, decide=True, comp=None, groups=None):
     """name: our flyer's label (default its NAMES entry); decide False: no LH decision line (other stages);
-    comp: the competitors (default COMP, as EVALUATE; stage RN revision 5 adds their 60 m flights)."""
+    comp: the competitors (default COMP, as EVALUATE; stage RN revision 5 adds their 60 m flights); groups: as EVALUATE,
+    the bootstrap draws whole wind days."""
     comp = COMP if comp is None else comp
+    g = None if groups is None else np.array([groups[s] for s in seeds])
     nm = name or NAMES.get(ours, ours)
     OURS_ = ours
     NAMES_ = {f: NAMES.get(f, NAMES.get(f[:-2], f) + ' 60m' if f.endswith('60') else f) for f in comp}
@@ -94,8 +102,9 @@ def report(seeds, cls, res, log=print, ours=OURS, name=None, decide=True, comp=N
         rf, rs = [], []
         for f in comp:
             c = res[(f, W)]
-            rf.append((f, boot_ratio(so, c['acc'][c['fair']]['S'])))
-            rs.append((f, boot_ratio(np.maximum(o['acc']['own']['S'], 1e-9), np.maximum(c['acc']['own']['S'], 1e-9))))
+            rf.append((f, boot_ratio(so, c['acc'][c['fair']]['S'], groups=g)))
+            rs.append((f, boot_ratio(np.maximum(o['acc']['own']['S'], 1e-9), np.maximum(c['acc']['own']['S'], 1e-9),
+                                     groups=g)))
         wf = min(rf, key=lambda x: x[1][0])
         ws = min(rs, key=lambda x: x[1][0])
         log(f'  fair (best of cal / fixed), {nm} / each: ' + '; '.join(f'{NAMES_[f]} {r[0]:.2f} [{r[1]:.2f}, {r[2]:.2f}]' for f, r in rf))

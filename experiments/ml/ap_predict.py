@@ -188,12 +188,23 @@ def run(df, reps, models, log=print):
     return seeds, cls, res
 
 
-def boot_ratio(a, b, nb=2000, seed=20261130):
+def cluster_draw(rng, n, groups=None):
+    """One bootstrap resample of 0..n-1: i.i.d. indices, or (groups given, one label per index) whole groups drawn
+    with replacement, so segments cut from the same wind day stay together (stage RN revision 6)."""
+    if groups is None:
+        return rng.integers(0, n, n)
+    g = np.asarray(groups)
+    u = np.unique(g)
+    idx = [np.flatnonzero(g == x) for x in u]
+    return np.concatenate([idx[j] for j in rng.integers(0, len(u), len(u))])
+
+
+def boot_ratio(a, b, nb=2000, seed=20261130, groups=None):
     rng = np.random.default_rng(seed)
     n = len(a)
     r = np.empty(nb)
     for i in range(nb):
-        k = rng.integers(0, n, n)
+        k = cluster_draw(rng, n, groups)
         r[i] = a[k].mean() / b[k].mean()
     return a.mean() / b.mean(), np.quantile(r, 0.025), np.quantile(r, 0.975)
 

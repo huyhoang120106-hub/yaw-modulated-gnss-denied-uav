@@ -258,3 +258,26 @@ infeasible or does not enter: STOP, to the user (hypotheses only).
 - The Octave pilots started without the heading changes were stopped before they finished; they are discarded.
 - WIDE(f) now reads "our path against NM"; METHOD60 is e2o against every competitor on our path. Flight count and
   the other rules: as revision 5. Pilot: as revision 5 (vbt and e2o on 92754, now with the heading changes).
+
+## Revision 6 (2026-12-04, before the MATLAB run): statistics by wind day (the user: "cách so sánh bây giờ chuẩn chưa")
+
+**The gap.** The 150 segments come from 88 wind days (`data/s3_segments.csv`, source + day; 55 days give one
+segment, one day gives 11). Segments of one day share its weather, so they are not independent: a bootstrap over
+segments makes every CI too narrow, and the fair stop's 5-fold calibration could train and test on the same day.
+
+**Fixed now (evaluator only, no flight changes):**
+- Every CI in `rn_eval.py` and `rn_sweep_eval.py` (paired HL of L\*, the fair-ratio bootstrap) draws whole wind days
+  (`ap_predict.cluster_draw`).
+- The fair stop's folds are `StratifiedGroupKFold` by wind day: no day is in both training and test.
+- Earlier stages' evaluators keep the i.i.d. default (their reported numbers stay as reported).
+- `test_evaluators.py`: 10 days x 10 copies give a day CI more than twice the i.i.d. one; a drawn day comes whole;
+  150 segments, 88 days.
+- Ablation chain (logged): + e2c60 / e2o60 (our calibration and claim, E2, on our path) and e0cm / e0p60 (the same
+  for E0).
+
+**Where the comparison stands (for the paper):** same segments and seeds (paired); same path for every flyer plus
+the competitors' own; the competitor keeps its better path; the same stop rule, cross-validated by day; the same
+base noise; criteria fixed before the run; each of our parts ablated (path: WIDE; calibration + claim: e2c60 / e2o60,
+e0cm / e0p60; claim form: KM; E2's law: LAW). Still open, stated as limits: tuning effort unequal (S8's held-out
+days are the check); OURS picked among 4 candidates on these dev segments (S8 re-tests the frozen choice once); the
+truth drag shares the filters' model form; 2D only.

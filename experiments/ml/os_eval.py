@@ -23,15 +23,18 @@ def pair_counts(a, b, ca=None, cb=None):
     return int(k.sum()), int((~k).sum()), nc
 
 
-def hl(a, b, nb=2000, seed=1):
+def hl(a, b, nb=2000, seed=1, groups=None):
+    """groups (one label per pair, optional): the bootstrap draws whole groups (stage RN revision 6: wind days)."""
+    from ap_predict import cluster_draw
     k = np.isfinite(a) & np.isfinite(b)
     lr = np.log(np.maximum(a[k], 1) / np.maximum(b[k], 1))
+    gk = None if groups is None else np.asarray(groups)[k]
 
     def est(x):
         i, j = np.triu_indices(len(x))
         return np.median((x[i] + x[j]) / 2)
     rng = np.random.default_rng(seed)
-    bs = [est(lr[rng.integers(0, len(lr), len(lr))]) for _ in range(nb)]
+    bs = [est(lr[cluster_draw(rng, len(lr), gk)]) for _ in range(nb)]
     return np.exp(est(lr)), np.exp(np.quantile(bs, .025)), np.exp(np.quantile(bs, .975))
 
 

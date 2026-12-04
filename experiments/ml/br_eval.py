@@ -27,8 +27,9 @@ NEES_MEDIAN_2DOF = 1.386        # SOURCE: median of chi-square with 2 degrees of
 PAIRS = (('e2b1', 'e2k1'), ('e2b2', 'e2cf'), ('e2b8', 'e2k8'), ('e2b1', 'e2b8'), ('e2b2', 'e2b8'))
 
 
-def pair(d, a, b, W, cls=None, fail_missing=False):
-    """Paired HL of L*_W, a over b; fail_missing: a missing where b exists counts as L* = 0 for a."""
+def pair(d, a, b, W, cls=None, fail_missing=False, groups=None):
+    """Paired HL of L*_W, a over b; fail_missing: a missing where b exists counts as L* = 0 for a; groups: a mapping
+    seed -> cluster label (wind day) for the bootstrap (stage RN revision 6), None = i.i.d. segments."""
     p = d.pivot(index='seed', columns='flyer', values=f'L{W}')
     c = d.pivot(index='seed', columns='flyer', values=f'cen{W}')
     if cls is not None:
@@ -38,7 +39,8 @@ def pair(d, a, b, W, cls=None, fail_missing=False):
     if fail_missing:
         x = np.where(np.isnan(x) & np.isfinite(y), 0.0, x)
     n, nd, nc = pair_counts(x, y, c[a].to_numpy(float), c[b].to_numpy(float))
-    return hl(x, y), (n, nd, nc)
+    g = None if groups is None else np.array([groups[s] for s in p.index])
+    return hl(x, y, groups=g), (n, nd, nc)
 
 
 def main(csv='results/env/lh_features.csv'):

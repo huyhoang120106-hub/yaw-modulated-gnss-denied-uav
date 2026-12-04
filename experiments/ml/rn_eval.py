@@ -21,6 +21,9 @@ Revision 5 / 5b (the user 2026-12-04: "cho cách thuật toán kia chạy rộng
   competitor keeps its better mission, per W, as the smallest ratio picks it.
   METHOD60   e2o60 against every competitor on our path, LH's ALL rule at W 100 and 200 (logged and reported)
   WIDE(f)    f60 / f, paired HL per W (logged: what our path gives each flyer)
+Revision 6 (2026-12-04, statistics): the 150 segments come from 88 wind days (data/s3_segments.csv, source + day; one
+  day gives 11). Every CI (paired HL and the fair-ratio bootstrap) draws whole days, and the stop calibration's folds
+  keep a day's segments together (StratifiedGroupKFold): no day in both training and test.
 Ablation (logged): E2 v2 -> E2 YC -> + BR, paired HL per class and W; set claims 1 / 8 % as reference points;
   revision 3: the 2 x 2 claim form (Schmidt / KM) x figure-eight half width (20 / 60 m): e2c, e2c60, e2cm20, e2cm."""
 import os
@@ -47,7 +50,8 @@ DANGER_FAIR = 0.08              # CHECK: as LH
 BR_GAIN = 1.10                  # CHECK: as BR_criteria
 CHAIN = (('e2c', 'e2o'), ('e2bc', 'e2c'), ('e2k1', 'e2c'), ('e2k8', 'e2c'),
          ('e2c60', 'e2c'), ('e2cm20', 'e2c'), ('e2cm', 'e2c60'), ('e2cm', 'e2cm20'), ('e2cm', 'e2c'),
-         ('e2cm', 'e0cm'), ('e2o', 'e0p'))   # revision 4: E2's law alone (our mission), and on the competitors' mission
+         ('e2cm', 'e0cm'), ('e2o', 'e0p'),   # revision 4: E2's law alone (our mission), and on the competitors' mission
+         ('e2c60', 'e2o60'), ('e0cm', 'e0p60'))   # revision 6: our calibration + claim on our path, for E2 and for E0
 EXTRA = ['e2k1', 'e2k8', 'e2c60', 'e0cm']
 
 
@@ -55,6 +59,13 @@ def rho(d, f):
     cls = d.drop_duplicates('seed').set_index('seed').cls
     return [np.nanmedian(d[(d.flyer == f) & d.seed.map(cls).eq(c)].nees60.to_numpy(float)) / NEES_MEDIAN_2DOF
             for c in ('light', 'moderate', 'strong')]
+
+
+def day_groups(path=None):
+    """seed -> wind day ('<source>_<day>') from data/s3_segments.csv (revision 6)."""
+    path = path or os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'data', 's3_segments.csv')
+    t = pd.read_csv(path)
+    return dict(zip(t.seed.astype(int), t.source.astype(str) + '_' + t.day.astype(str)))
 
 
 def load(csv, csvw):
@@ -70,6 +81,9 @@ def load(csv, csvw):
 def main(csv='results/env/lh_features_rn.csv', reps=10, log=print, csvw=None):
     csvw = csvw or os.path.join(os.path.dirname(csv), 'lh_features_rnw.csv')
     d = load(csv, csvw)
+    G = day_groups()
+    assert set(d.seed.astype(int)) <= set(G), 'segments without a wind day in data/s3_segments.csv'
+    log(f'{d.seed.nunique()} segments from {len({G[s] for s in d.seed.astype(int)})} wind days (CIs and folds by day)')
     miss = [f for f in COMP_ALL + ['e2o', 'e2o60'] + CANDS + EXTRA if not (d.flyer == f).any()]
     assert not miss and 'nees60' in d, f'missing flyers {miss} or nees60: run summaryrn'
     if 'dref' in d:
@@ -83,28 +97,29 @@ def main(csv='results/env/lh_features_rn.csv', reps=10, log=print, csvw=None):
         for c in (None, 'strong'):
             log(f'  W {W} {c or "all":6s}: ' + '; '.join(
                 f'{a}/{b} {v[0]:.2f} [{v[1]:.2f}, {v[2]:.2f}] ({n})'
-                for (a, b) in CHAIN for v, n in [pair(d, a, b, W, c, fail_missing=True)]))
+                for (a, b) in CHAIN for v, n in [pair(d, a, b, W, c, fail_missing=True, groups=G)]))
     log('\nWIDE (f60 / f: our path, 60 m figure-eight with heading changes, against NM; paired HL of L*, CI; n):')
     for W in (100, 200):
         log(f'  W {W}: ' + '; '.join(f'{f} {v[0]:.2f} [{v[1]:.2f}, {v[2]:.2f}] ({n})'
-                                     for f in COMP + ['e2o'] for v, n in [pair(d, f + '60', f, W, None, fail_missing=True)]))
-    claim = all(pair(d, 'e2k1', 'e2k8', W, 'strong')[0][1] > 1 for W in (100, 200))
-    short = all(pair(d, 'e2k1', 'e2c', W, 'strong')[0][1] > 1 for W in (100, 200))
+                                     for f in COMP + ['e2o'] for v, n in [pair(d, f + '60', f, W, None, fail_missing=True, groups=G)]))
+    claim = all(pair(d, 'e2k1', 'e2k8', W, 'strong', groups=G)[0][1] > 1 for W in (100, 200))
+    short = all(pair(d, 'e2k1', 'e2c', W, 'strong', groups=G)[0][1] > 1 for W in (100, 200))
     br = all(v[0] >= BR_GAIN and v[1] > 1 for W in (100, 200) for c in (None, 'strong')
-             for v in [pair(d, 'e2bc', 'e2c', W, c, fail_missing=True)[0]])
-    km = pair(d, 'e2cm', 'e2c60', 200, None, fail_missing=True)[0][1] > 1
-    law = pair(d, 'e2cm', 'e0cm', 200, None, fail_missing=True)[0][1] > 1
-    seeds, cl, res = lh_eval.evaluate(d, reps=reps, ours='e2o')
-    out = lh_eval.report(seeds, cl, res, log=log, ours='e2o', name=NAMES['e2o'] + ' (METHOD: same mission)', decide=False)
+             for v in [pair(d, 'e2bc', 'e2c', W, c, fail_missing=True, groups=G)[0]])
+    km = pair(d, 'e2cm', 'e2c60', 200, None, fail_missing=True, groups=G)[0][1] > 1
+    law = pair(d, 'e2cm', 'e0cm', 200, None, fail_missing=True, groups=G)[0][1] > 1
+    seeds, cl, res = lh_eval.evaluate(d, reps=reps, ours='e2o', groups=G)
+    out = lh_eval.report(seeds, cl, res, log=log, ours='e2o', name=NAMES['e2o'] + ' (METHOD: same mission)', decide=False,
+                         groups=G)
     method = out['labels'][100]['all'] and out['labels'][200]['all']
-    seeds, cl, res = lh_eval.evaluate(d, reps=reps, ours='e2o60', comp=COMP60)
+    seeds, cl, res = lh_eval.evaluate(d, reps=reps, ours='e2o60', comp=COMP60, groups=G)
     out = lh_eval.report(seeds, cl, res, log=log, ours='e2o60', name=NAMES['e2o60'] + ' (METHOD60: our path)',
-                         decide=False, comp=COMP60)
+                         decide=False, comp=COMP60, groups=G)
     method60 = out['labels'][100]['all'] and out['labels'][200]['all']
     lab = {}
     for c in CANDS:
-        seeds, cl, res = lh_eval.evaluate(d, reps=reps, ours=c, comp=COMP_ALL)
-        out = lh_eval.report(seeds, cl, res, log=log, ours=c, name=NAMES[c], decide=False, comp=COMP_ALL)
+        seeds, cl, res = lh_eval.evaluate(d, reps=reps, ours=c, comp=COMP_ALL, groups=G)
+        out = lh_eval.report(seeds, cl, res, log=log, ours=c, name=NAMES[c], decide=False, comp=COMP_ALL, groups=G)
         safe = all(res[(c, W)]['acc'][res[(c, W)]['fair']]['g'].mean() <= DANGER_FAIR for W in lh_eval.WV)
         alll = out['labels'][100]['all'] and out['labels'][200]['all']
         lab[c] = {'safe': safe, 'all': alll, 'decisive': out['labels'][200]['decisive'],

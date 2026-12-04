@@ -32,13 +32,15 @@ def honest(r):
 
 def point(d, reps):
     """e2k1 against vbt on one base: fair ratio (all, strong), dangers, median L*, rho(60)."""
-    seeds, cls, res = lh_eval.evaluate(d, reps=reps, ours=OURS, comp=[RIVAL])
+    G = rn_eval.day_groups()   # RN revision 6: folds and CIs by wind day
+    seeds, cls, res = lh_eval.evaluate(d, reps=reps, ours=OURS, comp=[RIVAL], groups=G)
+    g = np.array([G[s] for s in seeds])
     out = {'n': len(seeds), 'rho': {f: rn_eval.rho(d, f) for f in (OURS, RIVAL)}}
     for W in lh_eval.WV:
         o, c = res[(OURS, W)], res[(RIVAL, W)]
         so, sc = o['acc'][o['fair']]['S'], c['acc'][c['fair']]['S']
         k = cls == 'strong'
-        out[W] = {'r': boot_ratio(so, sc), 'rs': boot_ratio(so[k], sc[k]),
+        out[W] = {'r': boot_ratio(so, sc, groups=g), 'rs': boot_ratio(so[k], sc[k], groups=g[k]),
                   'g': (o['acc'][o['fair']]['g'].mean(), c['acc'][c['fair']]['g'].mean()),
                   'gown': (o['acc']['own']['g'].mean(), c['acc']['own']['g'].mean()),
                   'L': (np.median(o['L']), np.median(c['L']))}
@@ -83,7 +85,7 @@ def main(main_csv='results/env/lh_features_rn.csv', sweep_dir='results/env', rep
         admit += [nm] if h else []
         hl = '' if f == OURS else '; '.join(
             f'W {W} {v[0]:.2f} [{v[1]:.2f}, {v[2]:.2f}]'
-            for W in (100, 200) for v, _ in [rn_eval.pair(dm, f, OURS, W, 'strong', fail_missing=True)])
+            for W in (100, 200) for v, _ in [rn_eval.pair(dm, f, OURS, W, 'strong', fail_missing=True, groups=rn_eval.day_groups())])
         log(f'  {nm:4s} ({f}): rho ' + '/'.join(f'{x:.2f}' for x in r) + f' HONEST {h}' + (f' | {hl}' if hl else ''))
     log(f'\nROBUST ({OURS} ahead of {RIVAL}, CI lower > 1 at W 100 and 200, every value): {robust}')
     log(f'BAND (values where {OURS} is HONEST and fair danger <= {100 * rn_eval.DANGER_FAIR:.0f} %): '
