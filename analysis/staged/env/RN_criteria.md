@@ -394,3 +394,15 @@ easier than they are. Found on re-reading the risk, before any RN result.
 
 **Pilot before the MATLAB run (Octave, 92754, mechanics only):** e0cm and e0cmq5 with 4 loops: both complete and
 enter; the q used is in r.cond; logged: L*100 / L*200, NEES60. One segment decides nothing.
+
+### Pilot result, revision 10 (Octave, 92754, 4 loops)
+
+| flyer | q [m/s/√s] | entry after loss | entered / infeasible | drag cal / true 5 m/s (x / y) | L\*100 / L\*200 [m] | NEES60 |
+|---|---|---|---|---|---|---|
+| e0cm | 0.01 | 514.7 s | 1 / 0 | 1.09 / 1.05 | 249 / 545 | 2.42 |
+| e0cmq5 | 0.05 | 514.7 s | 1 / 0 | 1.09 / 1.05 | 242 / 677 | 2.71 |
+
+The first e0cmq5 pilot was identical to e0cm: the override wrote a field the estimator does not read (fixed in
+08af0d3, lesson in `LESSONS.jsonl`). Re-flown: the flights now differ, so q reaches the filter; both complete and
+enter at the same time. Logged, not judged: on this segment q 0.05 goes farther at W 200 (677 vs 545 m); LAW must hold
+against both on the 150 segments. MECHANICS PASS; next: the user's MATLAB run (§48, 4650 flights).
