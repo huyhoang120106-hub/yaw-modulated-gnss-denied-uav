@@ -57,6 +57,7 @@ e.cal_sig_set = NaN;                  % RANGE: stage KS sweep (KS_criteria.md): 
                                       % uncertainty is set to it (e2k1 / e2k4 / e2k8: 0.01 / 0.04 / 0.08); NaN = its own
 e.sm_blk = 2;                        % [s] NUMERIC: stage DS, wind block of E1G_DRAGFIT_SM (one unknown per block)
 e.sm_blk_one = 1e4;                 % [s] NUMERIC: stage CF V7 / e2cmw, a wind block longer than any window (one wind)
+e.e2_apply = true;                  % CHECK: stage RN revision 4, false = E2's law identified but not used by the filter (ablation e0cm)
 e.sm_iter = 25;                     % [-] NUMERIC: stage DS, Levenberg-Marquardt iterations
 e.sm_vref = 5;                      % [m/s] CHECK: stage DS, airspeed of the effective coefficient for sig_rel (the mission speed)
 e.sm_c0 = [0.35 0.04; 0.35 0.04];   % NUMERIC: stage DS, solver start [linear 1/s, quadratic 1/m] per axis (not a model value)

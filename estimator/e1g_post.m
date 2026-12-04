@@ -168,6 +168,10 @@ if ing && (~isfield(g, 'gust_update') || g.gust_update) && t >= g.t0 + g.T_min &
         law = e2_wind_law(E.e2_t, E.e2_W, g);
         if ~isempty(law)
             E.e2_law = law;
+        end
+        if ~isempty(law) && (~isfield(g, 'e2_apply') || g.e2_apply)
+            % stage RN revision 4 (RN_criteria.md): e2_apply false = the law is identified (logged, and used by the
+            % drag calibration as E2's) but NOT used by the filter, whose wind slots stay nominal (E0's): ablation e0cm
             E.s = law.sig;
             E.Tg = law.T;
             [E.em.gust_a, s_g] = gauss_markov_coeffs(dt, law.T, max(law.sig, g.sig_floor));

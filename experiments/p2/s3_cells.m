@@ -20,8 +20,9 @@ if nargin >= 1 && strcmp(which, 'extra')
 elseif nargin >= 1 && strcmp(which, 'e2o')
     nm = {'e2o'};                   % stage S3b (after S3's G1 FAIL; the user chose PLAN_v5 Section 8 option b)
 elseif nargin >= 1 && strcmp(which, 'rn')
-    nm = {'e0p', 'iaer', 'iaert', 'vb', 'vbt', 'e2o', 'e2c', 'e2k1', 'e2k8', 'e2bc', 'e2cm', 'e2c60', 'e2cm20'};   % stage RN (RN_criteria.md): every flyer
-                                    % (revision 3: + e2cm, e2c60, e2cm20, the 2 x 2 of claim form x figure-eight width)
+    nm = {'e0p', 'iaer', 'iaert', 'vb', 'vbt', 'e2o', 'e2c', 'e2k1', 'e2k8', 'e2bc', 'e2cm', 'e2c60', 'e2cm20', 'e0cm'};   % stage RN (RN_criteria.md): every flyer
+                                    % (revision 3: + e2cm, e2c60, e2cm20, the 2 x 2 of claim form x figure-eight width;
+                                    % revision 4: + e0cm, e2cm without E2's law, the ablation of the mechanism)
                                     % re-flown on the fixed base; the competitors and E2 v2 on the NM mission as before, the
                                     % E2 YC family on the YC mission (set per flyer below)
 elseif nargin >= 1 && strcmp(which, 'cfa')
@@ -66,7 +67,7 @@ for im = 1:numel(nm)
     c.seg_bank = fullfile('data', 's3_wind.mat');
     ycm = nargin >= 1 && any(strcmp(which, {'e2c', 'yc', 'ycd', 'ks', 'br', 'cfa'}));   % cfa: stage CF method 2
     if nargin >= 1 && strcmp(which, 'rn')
-        ycm = any(strcmp(nm{im}, {'e2c', 'e2k1', 'e2k8', 'e2bc', 'e2cm', 'e2c60', 'e2cm20'}));   % stage RN: the YC mission for the E2 YC family only
+        ycm = any(strcmp(nm{im}, {'e2c', 'e2k1', 'e2k8', 'e2bc', 'e2cm', 'e2c60', 'e2cm20', 'e0cm'}));   % stage RN: the YC mission for the E2 YC family only
     end
     if nargin >= 1 && any(strcmp(which, {'rns', 'rnc'}))
         ycm = ~strcmp(nm{im}, 'vbt');   % the E2 YC family on the YC mission, the competitor on NM (as published)
@@ -76,7 +77,7 @@ for im = 1:numel(nm)
         c.relearn.f8_amp = 20;      % [m] CHECK: stage YC, the calibration figure-eight's half width (the planted test's
                                     % passing variant, DM_criteria.md; the designed one is 10 m)
         c.relearn.cal_all = true;   % stage YC: calibrate on all figure-eight loops
-        if any(strcmp(nm{im}, {'e2cm', 'e2c60'}))
+        if any(strcmp(nm{im}, {'e2cm', 'e2c60', 'e0cm'}))
             c.relearn.f8_amp = 60;  % [m] CHECK: stage RN revision 3, the widest figure-eight flown feasible (CF F1; the
                                     % safety cap of CF method 2), as PV's honest flyer (PV_criteria.md)
         end

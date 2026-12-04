@@ -193,3 +193,35 @@ diagnosis, nothing chosen).** L\*100 / L\*200 [m] and NEES60 per segment; best c
   (2.49); e2c60 6/8 (1.50), 6/8 (1.36). e2cm20's W200 loss is 92769 (266.7 vs 366.3), the segment where e2cm is
   over-confident (NEES60 6.47).
 - Eight segments, one seed each: RN on 150 segments decides; e2cm and e2cm20 both stay candidates.
+
+## Revision 4 (2026-12-04, before the MATLAB run): a fair comparison (the user: "phải xử lý chỗ chưa chuẩn mới cho vào test")
+
+**The gap.** Ours (e2cm) flies our mission (60 m figure-eight with heading changes, the smoothing calibration, the KM
+claim); the competitors fly NM as published (10 m figure-eight, heading held, the batch calibration). A win of e2cm
+over them mixes E2's law with the mission. Standard practice wants the mechanism isolated under equal conditions.
+The competitors stay as published (decision 2026-12-01); the isolation is done on our side.
+
+**Added (fixed now):**
+- **Flyer `e0cm`** = e2cm without its mechanism: the same mission, calibration, KM claim and accelerometer-noise
+  awareness; E2's law is still identified (the smoothing calibration uses it, as e2cm's) but the filter's wind slots
+  stay nominal, as E0's (`e1g_params` `e2_apply` false; `tests/test_e2_apply.m`). RN: 14 flyers, 2100 flights; 300 flown
+  by §49, so 1800 left.
+- **LAW** = e2cm / e0cm paired HL, CI lower > 1 at W 200, all classes. **OURS needs LAW**: a candidate that wins
+  without LAW is not reported as ours (STOP, to the user).
+- **METHOD** (logged, reported in the paper whatever it gives) = e2o against EVERY competitor on THE SAME mission
+  (NM; `test_rn3_cells` checks the missions), LH's ALL rule at W 100 and 200.
+- Ablation chain: + e2cm / e0cm and e2o / e0p.
+- Evaluator: `rn_eval.py` (LAW, METHOD; planted-table cases in `test_evaluators.py`).
+
+**Noted, not changed:**
+- E2 as coded keeps the per-sample accelerometer white-noise estimate (E1G_PRE); PLAN_v5's table says E2 replaces "the
+  separate noise estimate". e0cm keeps it too, so LAW isolates the law alone; METHOD's e2o / competitors includes it
+  (the competitors are as published, without it).
+- Tuning effort is unequal (ours developed on these dev segments; the competitors at their sources' settings, both
+  readings): the dev numbers are optimistic for ours by construction; S8's held-out test segments are the check.
+- The truth drag has the filter's model form (coefficients off ±15 %): a limitation to state; real aerodynamics only
+  with flight data.
+- 2D is development only (PLAN_v5 item 4); the official numbers are 3D S8.
+
+**Pilot before the MATLAB run:** e0cm on 92754 (Octave): completes and enters; its law is logged; its calibration
+equals e2cm's within the run-to-run difference of the GNSS phase; L\* and NEES60 logged.
