@@ -313,3 +313,18 @@ all, 3900 left, about 58 h with 8 workers.
 **The other two limits (the user chose to fix them in 3D):** the model-form case (truth drag = CB's linear fit,
 `params_default` `p.drag.linear_fit`, while the filters assume their own forms) is a required sensitivity case of
 S7, every flyer; the 3D port (S5) starts now, in parallel with RN on the user's machine.
+
+### Pilot result, our path (revisions 5 / 5b), 92754 (Octave, 2026-12-04)
+
+| flyer | path | entered | infeasible | calib. ground speed med / p95 [m/s] | drag cal/true x / y | claim x / y | L\*100 / L\*200 [m] | NEES60 |
+|---|---|---|---|---|---|---|---|---|
+| vbt (pv) | NM (10 m) | 1 | 0 | 1.8 / 5.2 | 0.57 / 0.61 | 0.020 / 0.057 | 131 / 207 | 65.5 |
+| vbt | ours (60 m, heading changes) | 1 | 0 | 6.1 / 17.6 | 0.58 / 0.71 | 0.029 / 0.020 | 147 / 268 | 43.0 |
+| e2o | ours | 1 | 0 | 5.6 / 16.6 | 0.53 / 0.64 | 0.020 / 0.020 | 411 / 794 | 1.39 |
+| e2cm (rn3p) | ours | 1 | 0 | 6.3 / 14.2 | 1.05 / 1.06 | 0.099 / 0.091 | 256 / 360 | 1.42 |
+
+Mechanics PASS: both complete, enter, are feasible, and their calibration spans the 60 m loop (ground speed p95
+17.6 / 16.6 vs 5.2 on NM). Logged, not judged (one segment): the batch last-loop calibration stays about 30-45 % low
+on our path too; vbt goes a little farther than on NM; e2o on our path goes farther than e2cm here (794 vs 360 m at
+W 200) with a drag 35-45 % low. If this holds on the 150 segments, e2cm's own calibration and claim do not carry the
+gain (the e2c60 / e2o60 ablation will show it); OURS stays frozen to e2cm, and the result is reported as it comes.
