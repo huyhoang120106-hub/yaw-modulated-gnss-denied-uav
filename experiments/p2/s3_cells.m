@@ -90,6 +90,12 @@ for im = 1:numel(nm)
                                     % safety cap of CF method 2), as PV's honest flyer (PV_criteria.md)
         end
     end
+    if nargin >= 1 && any(strcmp(which, {'rn', 'rnw', 'rnt05', 'rnt2', 'rns', 'rnc'}))
+        c.relearn.loops = [4 4];    % [-] CHECK: stage RN revision 8 (the user 2026-12-04): every flyer flies 4 figure-eight
+                                    % loops (the NM rule's largest), so on one segment all enter at about the same time and
+                                    % meet the same wind; the settling rule (2-4 loops on the flyer's own wind estimate)
+                                    % let a flyer with a noisier estimate wait for calmer wind
+    end
     if nargin >= 1 && any(strcmp(which, {'rnt05', 'rnt2'}))
         c.akf_mem = str2double(strrep(which(4:end), '05', '0.5'));   % [-] CHECK: RN revision 7, memory x 0.5 / x 2
     end

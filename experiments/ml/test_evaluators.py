@@ -205,7 +205,7 @@ def main():
         assert choice == 'V3' and not res['V1']['pass'] and not res['V2']['acc'] and res['V2']['honest'], (choice, res)
     # RN revision 6: the bootstrap by wind day. 10 days x 10 identical segments: the day-drawn CI is wider than the
     # i.i.d. one (which treats 100 copies as 100 independent segments); one group per segment gives the i.i.d. width
-    from ap_predict import boot_ratio, cluster_draw
+    from ap_predict import boot_ratio, cluster_draw, group_index
     rng = np.random.default_rng(4)
     a = np.repeat(np.exp(rng.normal(0, 0.5, 10)), 10)
     b = np.ones(100)
@@ -213,7 +213,7 @@ def main():
     r_iid, r_day = boot_ratio(a, b), boot_ratio(a, b, groups=days)
     assert r_day[2] - r_day[1] > 2 * (r_iid[2] - r_iid[1]), (r_iid, r_day)
     assert np.allclose(boot_ratio(a, b, groups=np.arange(100))[1:], r_iid[1:], rtol=0.15)
-    k = cluster_draw(np.random.default_rng(0), 100, days)
+    k = cluster_draw(np.random.default_rng(0), 100, group_index(days))
     assert all(np.isin(np.flatnonzero(days == days[i]), k).all() for i in k), 'a drawn day must come whole'
     l_iid, l_day = os_eval.hl(a, b), os_eval.hl(a, b, groups=days)
     assert l_day[2] - l_day[1] > 2 * (l_iid[2] - l_iid[1]), (l_iid, l_day)

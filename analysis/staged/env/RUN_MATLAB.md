@@ -813,7 +813,7 @@ r = runtests('tests'); bad = {r(~[r.Passed]).Name}
 assert(all(startsWith(bad, 'test_e1g_dragfit_sm')), 'unit tests failed: send me the output');
 delete(gcp('nocreate')); parpool('Processes', 8);
 pctRunOnAll warning('off', 'MATLAB:nearlySingularMatrix');
-env_matlab_run('rn')          % main: 4200 flights (revision 3: + e2cm, e2c60, e2cm20; revision 4: + e0cm; revision 5: + the competitors and e2o on our path, rnw_*; revision 7: + 4 competitors with memory x 0.5 / x 2, rnt05_* / rnt2_*); 300 already flown by §49, so 3900, about 58 h
+env_matlab_run('rn')          % main: 4200 flights (revision 3: + e2cm, e2c60, e2cm20; revision 4: + e0cm; revision 5: + the competitors and e2o on our path, rnw_*; revision 7: + 4 competitors with memory x 0.5 / x 2, rnt05_* / rnt2_*); revision 8: 4 loops for every flyer, new prefixes r4*, the rn_* files are not used: all 4200, about 63 h
 env_matlab_run('summaryrn')
 env_matlab_run('rns')         % sweep: 1800 flights (ours = e2cm since revision 3), about 27 h
 env_matlab_run('summaryrns')

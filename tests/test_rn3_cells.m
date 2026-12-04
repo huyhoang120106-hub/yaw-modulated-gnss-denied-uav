@@ -60,6 +60,14 @@ for st = {'rnt05', 'rnt2'}
         assert(isequal(a, b), 'test_rn3_cells: %s %s differs from its rnw flight in more than the memory', st{1}, a.main);
     end
 end
+% revision 8: every RN flyer flies 4 loops (same entry time on a segment, same wind)
+for st = {'rn', 'rnw', 'rnt05', 'rnt2', 'rns', 'rnc'}
+    cc = s3_cells(st{1});
+    for k = 1:numel(cc)
+        assert(isequal(cc(k).relearn.loops, [4 4]), 'test_rn3_cells: %s %s flies %s loops, want [4 4]', st{1}, ...
+            cc(k).main, mat2str(cc(k).relearn.loops));
+    end
+end
 cs = s3_cells('rns');
 assert(isequal(sort({cs.main}), sort({'e2cm', 'vbt'})), 'test_rn3_cells: the sweep flies e2cm and vbt');
 assert(cs(strcmp({cs.main}, 'e2cm')).relearn.f8_amp == 60, 'test_rn3_cells: sweep e2cm half width');

@@ -188,23 +188,29 @@ def run(df, reps, models, log=print):
     return seeds, cls, res
 
 
-def cluster_draw(rng, n, groups=None):
-    """One bootstrap resample of 0..n-1: i.i.d. indices, or (groups given, one label per index) whole groups drawn
-    with replacement, so segments cut from the same wind day stay together (stage RN revision 6)."""
+def group_index(groups):
+    """The indices of each group (one label per index), for CLUSTER_DRAW; None stays None."""
     if groups is None:
-        return rng.integers(0, n, n)
+        return None
     g = np.asarray(groups)
-    u = np.unique(g)
-    idx = [np.flatnonzero(g == x) for x in u]
-    return np.concatenate([idx[j] for j in rng.integers(0, len(u), len(u))])
+    return [np.flatnonzero(g == x) for x in np.unique(g)]
+
+
+def cluster_draw(rng, n, idx=None):
+    """One bootstrap resample of 0..n-1: i.i.d. indices, or (idx = GROUP_INDEX(groups)) whole groups drawn with
+    replacement, so segments cut from the same wind day stay together (stage RN revision 6)."""
+    if idx is None:
+        return rng.integers(0, n, n)
+    return np.concatenate([idx[j] for j in rng.integers(0, len(idx), len(idx))])
 
 
 def boot_ratio(a, b, nb=2000, seed=20261130, groups=None):
     rng = np.random.default_rng(seed)
     n = len(a)
     r = np.empty(nb)
+    gi = group_index(groups)
     for i in range(nb):
-        k = cluster_draw(rng, n, groups)
+        k = cluster_draw(rng, n, gi)
         r[i] = a[k].mean() / b[k].mean()
     return a.mean() / b.mean(), np.quantile(r, 0.025), np.quantile(r, 0.975)
 

@@ -672,3 +672,9 @@ The user: "bay xa hơn, và an toàn hơn, ít nguy hiểm hơn tiêu chí đây
 6. e0p in 3D: a FULL PX4 EKF2-class baseline (not E0-3D + calibration). Consequence: 3D e0p differs from 2D e0p,
    so RN's e0p result does not carry over; it is re-judged in 3D only. Its states, fusions and defaults are read
    from the PX4 source / documentation of one named release before coding, each value tagged SOURCE.
+
+## 2026-12-04 — every RN flyer flies 4 calibration loops (user: "theo m nên giữ cố định hay giữ luật tự dừng"; I recommended fixed)
+
+- The settling rule let each flyer decide 2-4 loops from its own wind estimate, so flyers met different wind on the
+  same segment, and a noisier estimate waited for calmer wind. Now 4 loops for all (RN revision 8); the 818 files
+  flown under the rule are not used (new prefixes r4*). About 63 h of MATLAB.

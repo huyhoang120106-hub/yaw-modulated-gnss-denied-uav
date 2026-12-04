@@ -9,8 +9,8 @@ for v = rns_values()
     for i = 1:numel(cv)
         cv(i).ram_sd = v;
     end
-    env_run(part, nparts, sprintf('rn%03d', round(100*v)), cv, seeds, {}, e_stop, [], []);
+    env_run(part, nparts, sprintf('r4%03d', round(100*v)), cv, seeds, {}, e_stop, [], []);   % RN revision 8: r4 prefix
 end
 [conds, seeds, e_stop] = s3_cells('rnc');
-env_run(part, nparts, 'rn', conds, seeds, {}, e_stop, [], []);
+env_run(part, nparts, 'r4', conds, seeds, {}, e_stop, [], []);
 end

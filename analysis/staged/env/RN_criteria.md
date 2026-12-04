@@ -328,3 +328,24 @@ Mechanics PASS: both complete, enter, are feasible, and their calibration spans 
 on our path too; vbt goes a little farther than on NM; e2o on our path goes farther than e2cm here (794 vs 360 m at
 W 200) with a drag 35-45 % low. If this holds on the 150 segments, e2cm's own calibration and claim do not carry the
 gain (the e2c60 / e2o60 ablation will show it); OURS stays frozen to e2cm, and the result is reported as it comes.
+
+### Pilot result, vbt memory x 2 on our path, 92754 (Octave, revision 7)
+
+vbt (published memory) / vbt (memory x 2), our path: entered 1 / 1, infeasible 0 / 0, drag 0.58 / 0.71 and
+0.59 / 0.72, L\*100 / L\*200 147 / 268 and 152 / 257 m, NEES60 43.0 / 57.7. Mechanics PASS.
+
+## Revision 8 (2026-12-04, before the MATLAB run): 4 loops for every flyer (the user asked; my recommendation)
+
+**The gap (found in the our-path pilot, 92754).** The NM settling rule (2-4 loops, stop when the flyer's own wind
+estimate changes by < 0.3 m/s between loop ends) gave e2o two more loops than e2cm: it entered 90 s later
+(515 vs 425 s after the loss), so on the "same" segment the two flew different wind. Worse than noise: a flyer with a
+noisier wind estimate waits for calmer wind, so the rule rewards a worse estimate.
+
+**Fixed now:** every RN flyer (sets rn, rnw, rnt05, rnt2, rns, rnc) flies exactly 4 loops (`relearn.loops = [4 4]`, the
+rule's largest). On one segment all flyers then enter at about the same time and meet the same wind (common random
+numbers). Competitors calibrate on the last loop as before; ours on all loops, as before. New file prefixes
+`r4*` (r4, r4w, r4t05, r4t2, r4<100 x value>); the 818 `rn_*` files (settling rule) are not used. CSV names stay.
+`test_rn3_cells` checks [4 4] for every set. RN: 4200 flights, all to fly, about 63 h with 8 workers.
+
+**Pilot before the MATLAB run:** e2cm and vbt (NM) on 92754 with 4 loops: both complete and enter; their entry times
+differ by at most the return's own spread (logged; it depends on when GNSS comes back).
