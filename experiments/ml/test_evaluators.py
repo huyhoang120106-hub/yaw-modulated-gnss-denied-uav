@@ -142,10 +142,16 @@ def main():
         # candidate -> no OURS; revision 7: one tuned competitor (vbt, memory x 2) above e2cm -> no OURS
         for fl, m, want in (('e0cm', 2.0 / 1.4, 'law'), ('e2o', 0.8 / 1.3, 'method'), ('e2o60', 1.0 / 1.5, 'm60'),
                             (('iaer60', 'iaert60', 'vb60', 'vbt60'), 3.0 / 1.2, 'wide'),
-                            ('vbt60m2', 2.6 / 1.25, 'tuned')):
+                            ('vbt60m2', 2.6 / 1.25, 'tuned'), ('e0cm', 2.0 / 1.4, 'calm')):
             dk = d.copy()
             cols = [c for c in dk.columns if c[:1] == 'L' or c.startswith('ds')]
             dk.loc[dk.flyer.isin([fl] if isinstance(fl, str) else fl), cols] *= m
+            if want == 'calm':
+                # revision 9: e0cm as accurate as e2cm (L* tie) but its own bound over-confident: its own-bound stop
+                # (c = 1) and the next two scales end beyond the true exit -> LAW-SAFE true, LAW-ACC true -> LAW
+                for W in (20, 50, 100, 200):
+                    for j in range(lh_eval.I_C1 + 1, len(lh_eval.CF) + 1):
+                        dk.loc[dk.flyer == 'e0cm', f'dg{W}_{j}'] = 1
             fk = rn_files(dk, td, 'lh_law.csv')
             (ours_k, _, _, _, _, _, law_k, method_k, m60_k), _ = quiet(rn_eval.main, fk, 2)
             if want == 'law':
@@ -156,6 +162,8 @@ def main():
                 assert ours_k == 'e2cm' and law_k and method_k and not m60_k, (ours_k, law_k, method_k, m60_k)
             elif want == 'tuned':
                 assert ours_k is None and law_k and method_k and m60_k, (ours_k, law_k, method_k, m60_k)
+            elif want == 'calm':
+                assert ours_k == 'e2cm' and law_k and method_k and m60_k, (ours_k, law_k, method_k, m60_k)
             else:
                 assert ours_k is None and law_k and method_k and not m60_k, (ours_k, law_k, method_k, m60_k)
         # RN sweep (ours = e2cm since revision 3): e2cm 2.0x vbt at every value -> ROBUST; at 0.05 m/s^2 e2cm
@@ -219,6 +227,15 @@ def main():
     assert l_day[2] - l_day[1] > 2 * (l_iid[2] - l_iid[1]), (l_iid, l_day)
     G = rn_eval.day_groups()
     assert len(G) == 150 and len(set(G.values())) == 88, (len(G), len(set(G.values())))
+    # E2 theory script (E2_theory.md): runs on a planted table (e2cm 2.0, e0cm 1.4; law_q planted) and returns P1-P5
+    import e2_theory_eval
+    dq = planted()
+    dq['law_q'] = np.where(dq.flyer == 'e2cm', 0.02, np.nan)
+    with tempfile.TemporaryDirectory() as td:
+        fq = os.path.join(td, 'lh_q.csv')
+        dq.to_csv(fq, index=False)
+        pq, _ = quiet(e2_theory_eval.main, fq, 2)
+        assert set(pq) == {'P1', 'P2', 'P3', 'P4', 'P5'} and not pq['P1'], pq   # 2.0 / 1.4 = 1.43 is outside P1's band
     print('test_evaluators: pass')
 
 

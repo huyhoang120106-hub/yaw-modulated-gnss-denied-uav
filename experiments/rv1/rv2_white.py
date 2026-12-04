@@ -30,8 +30,9 @@ def healthy_ids(dirs):
     return sorted(set(ids))
 
 
-def series(path):
-    """Steady-segment accelerometer runs (as RV1.measure): list of (ax, ay) arrays, and the sample rate."""
+def series(path, n_ax=2):
+    """Steady-segment accelerometer runs (as RV1.measure): list of (ax, ay) arrays (n_ax 3: (ax, ay, az), stage S5),
+    and the sample rate."""
     u = ULog(path, rv1.TOPICS)
     sc = rv1.topic(u, 'sensor_combined')
     g = rv1.topic(u, 'vehicle_gps_position', 'sensor_gps')
@@ -47,7 +48,7 @@ def series(path):
     eph = g['eph'][gi] if 'eph' in g.keys() else np.zeros(t.size)
     m = air(t) & (g['fix_type'][gi] >= 3) & (eph <= rv1.EPH_MAX) & (np.abs(lp['vz']) < rv1.VD_MAX)
     segs = [(a, b) for a, b in rv1.runs(m, t*1e-6) if b - a >= rv1.SEG_MIN]
-    ax, ay = sc['accelerometer_m_s2[0]'], sc['accelerometer_m_s2[1]']
+    acc = [sc['accelerometer_m_s2[%d]' % i] for i in range(n_ax)]
     out = []
     for a, b in segs:
         k = np.where((ts >= a) & (ts <= b))[0]
@@ -56,7 +57,7 @@ def series(path):
         brk = np.where(np.diff(ts[k]) > rv1.GAP_F*np.median(dts))[0]
         for r in np.split(k, brk + 1):
             if r.size > 4*rate:
-                out.append((ax[r], ay[r]))
+                out.append(tuple(a[r] for a in acc))
     return out, rate
 
 

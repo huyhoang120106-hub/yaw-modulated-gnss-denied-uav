@@ -125,3 +125,50 @@ Also consider citing:
 **Not read, so these claims are unchecked:**
 - the RL-AKF method section, the Grillo & Montano and Mueller et al. full texts, and the patent claims;
 - the ION page numbers for Goodall 2008 (from OpenAlex) and Crocoll & Trommer 2014 (from the KIT record).
+
+## 3. Addendum 2026-12-04 (RN revision 9, "lm hết đi": systematic novelty check of E2 as frozen, e2cm)
+
+Search: 5 web searches (extended), Crossref and OpenAlex lookups. Each DOI below was read back from Crossref or
+OpenAlex on 2026-12-04; abstracts from OpenAlex; no full text was read (all closed). New items, ranked by overlap:
+
+- **[RH25] Rhudy, M. B., Longenberger, M. (2025). "Identifying Stochastic Wind Speed Model Parameters Using
+  Autocovariance." AIAA AVIATION Forum 2025. doi:10.2514/6.2025-3099.** Abstract: the parameters of a first-order
+  autoregressive wind-speed model are determined from autocovariance, on measured wind at 12 locations, and the model is
+  validated against the measurements. **Overlap with E2: the identification step itself** (a wind model's parameters
+  from a lagged second-moment statistic). Differences: offline, from wind measured by stations, one model (AR1), for
+  wind prediction; not in flight, not from the vehicle's own filter estimate, not fed back to a navigation filter, no
+  GNSS loss, no consistency test.
+- **[RH17] Rhudy, M. B., Gross, J. N., Gu, Y. (2017). "Determination of Stochastic Wind Speed Model Parameters Using
+  Allan Deviation Approach." AIAA Modeling and Simulation Technologies Conference. doi:10.2514/6.2017-4153.** No
+  abstract available (publisher elides it); from the title and a search snippet: random-walk / Gauss-Markov wind
+  parameters from Allan deviation of measured wind. Same overlap and differences as RH25 (not read; unchecked).
+- **[RH19] Rhudy, Gross, Gu (2019). "Stochastic Wind Modeling and Estimation for Unmanned Aircraft Systems." AIAA
+  AVIATION Forum. doi:10.2514/6.2019-3111.** No abstract; a search snippet says random walk vs Gauss-Markov in a
+  nonlinear KF on UAS flight data, small differences. Background (model choice), not identification in flight.
+- **[KO19] Ko, N. Y., Choi, I. H., Song, G., Youn, W. (2019). "Three-Dimensional Dynamic-Model-Aided Navigation of
+  Multirotor Unmanned Aerial Vehicles." IEEE Access 7:170715–170732. doi:10.1109/ACCESS.2019.2955756.** Abstract:
+  multirotor DMAN (IMU, baro, propeller speed) for temporary navigation without GNSS; EKF and UKF; flight
+  experiments. Overlap: platform and architecture (3D port); no wind statistics in the abstract. Follow-up: Ko et al.,
+  IEEE Access 10:72717–72730 (2022), doi:10.1109/ACCESS.2022.3180769 (Lie group version).
+- **[GA21] Gao, Z., Wang, H., Xiang, Z., Wang, D. (2021). "Flight Data-Based Wind Disturbance and Air Data
+  Estimation." Atmosphere 12(4):470. doi:10.3390/atmos12040470.** Abstract: exponentially correlated prevailing wind
+  + von Karman turbulence in a forward-backward filter, post-flight, fixed-wing. A search snippet says it estimates
+  turbulence intensity and correlation time; the abstract does not say so (unchecked). Overlap: the wind model form;
+  offline, not for a GNSS loss.
+- Patent prior art (from a search snippet, not read): a dynamic-model navigation patent (USPTO 9978285) says higher
+  wind process noise can be chosen when gustier conditions are expected, at the cost of a larger post-loss
+  uncertainty. That is the manual version of what E2 does automatically.
+
+**Updated answer (i).** The new boundary: identifying a wind model's parameters from a lagged statistic (Allan
+deviation, autocovariance) is published (Rhudy 2017, 2025), offline and from measured wind. Learning Q from practice
+outages is published (Goodall 2007–2009). Residual-based adaptive wind Q is published (Allam 2026; Qu 2019). Still not
+found: (1) the identification **in flight, from the navigation filter's own wind estimate** on a drag-aided multirotor
+without airspeed sensing, (2) **fed back** as the filter's mean-wind random walk and gust state so the covariance is
+honest **after an unforeseen GNSS loss**, (3) tested on post-loss NEES and safe distance against one-step adaptive
+filters (IAE, VB) on measured wind. The paper must cite RH17 / RH25 for the identification step and claim only the
+in-flight, own-estimate, feedback-for-post-loss-honesty combination. Confidence: moderate (absence of evidence;
+RH17, RH19, Grillo & Montano and RL-AKF full texts unread).
+
+**What a reviewer will ask (to answer with RN / S7 numbers):** is the gain from E2's law, or from the 60 m loop and
+the calibration? (answered by LAW: e2cm vs e0cm, same mission); would a one-step adaptive filter on the same mission
+do as well? (METHOD60 / rnt sets); does it survive a wrong drag model form? (S7 model-form case).

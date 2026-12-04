@@ -349,3 +349,27 @@ numbers). Competitors calibrate on the last loop as before; ours on all loops, a
 
 **Pilot before the MATLAB run:** e2cm and vbt (NM) on 92754 with 4 loops: both complete and enter; their entry times
 differ by at most the return's own spread (logged; it depends on when GNSS comes back).
+
+### Pilot result, 4 loops (revision 8), 92754 (Octave)
+
+| flyer | entry after the loss [s] | entered | infeasible | drag cal/true x / y | L\*100 / L\*200 [m] | NEES60 |
+|---|---|---|---|---|---|---|
+| e2cm | 514.8 | 1 | 0 | 1.08 / 1.08 | 421 / 786 | 1.16 |
+| vbt (NM) | 534.7 | 1 | 0 | 0.55 / 0.62 | 140 / 212 | 61.3 |
+
+Mechanics PASS. The entry times now differ by 20 s (the return until GNSS comes back depends on each flyer's own
+error), down from 90 s (two loops) under the settling rule; logged per flight (t_entry) for the analysis. The same
+e2cm on the same segment went 360 m (W 200) entering at 425 s and 786 m entering at 515 s: the wind section met
+matters as much as the method, which is why the common entry time matters.
+
+## Revision 9 (2026-12-04, before the MATLAB run): LAW tests what E2 claims (the user: "Kiểm cả hai")
+
+E2 changes the filter's wind process noise (sigma, T, q). Its first effect is the filter's own uncertainty (does the
+drone know its error), its second the accuracy (the wind / velocity split before the loss). Revision 4's LAW tested
+L\* only (accuracy). Now (`rn_eval.py`):
+- **LAW-SAFE**: the own-bound stop (each flyer stops where its own 95 % bound reaches W/2, as shipped; a stop past
+  the true exit counts 0): e2cm / e0cm mean safe distance, day bootstrap, CI lower > 1 at W 200, all classes, AND
+  e2cm's own-bound danger <= 10 %.
+- **LAW-ACC**: L\* e2cm / e0cm paired HL at W 200, all, CI upper > 1 (not significantly worse).
+- **LAW = LAW-SAFE and LAW-ACC**; OURS still needs LAW. Planted test: e0cm as accurate as e2cm but over-confident
+  gives LAW true; e0cm equal in both gives LAW false (`test_evaluators.py`).

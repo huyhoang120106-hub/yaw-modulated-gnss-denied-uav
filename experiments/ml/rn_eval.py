@@ -21,6 +21,12 @@ Revision 5 / 5b (the user 2026-12-04: "cho cách thuật toán kia chạy rộng
   competitor keeps its better mission, per W, as the smallest ratio picks it.
   METHOD60   e2o60 against every competitor on our path, LH's ALL rule at W 100 and 200 (logged and reported)
   WIDE(f)    f60 / f, paired HL per W (logged: what our path gives each flyer)
+Revision 9 (2026-12-04, the user: "Kiểm cả hai"): LAW tests what E2 claims, the drone KNOWING how far it can go:
+  LAW-SAFE   the own-bound stop (each flyer stops where its own 95 % bound reaches W/2, as shipped; a stop beyond the
+             true exit counts 0): e2cm / e0cm mean safe distance, day bootstrap, CI lower > 1 at W 200, all classes,
+             AND e2cm's own-bound danger <= 10 % (lh_eval.DANGER_OWN)
+  LAW-ACC    L*: e2cm / e0cm paired HL at W 200, all, CI UPPER > 1 (not significantly worse in accuracy)
+  LAW = LAW-SAFE and LAW-ACC (replaces revision 4's L*-only LAW; OURS still needs LAW). Both parts logged.
 Revision 7 (2026-12-04, the user: "Cả 4"):
   OURS is frozen to e2cm BEFORE any RN result: OURS = e2cm if SAFE, ALL and LAW, else STOP (to the user). The other
   candidates are logged as ablation only (no pick of the best on dev).
@@ -40,7 +46,7 @@ import pandas as pd
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lh_eval  # noqa: E402
-from ap_predict import COMP  # noqa: E402
+from ap_predict import COMP, boot_ratio  # noqa: E402
 from br_eval import pair  # noqa: E402
 
 COMP60 = [f + '60' for f in COMP]   # revision 5: the competitors on our path (60 m figure-eight, heading changes)
@@ -119,7 +125,15 @@ def main(csv='results/env/lh_features_rn.csv', reps=10, log=print):
     br = all(v[0] >= BR_GAIN and v[1] > 1 for W in (100, 200) for c in (None, 'strong')
              for v in [pair(d, 'e2bc', 'e2c', W, c, fail_missing=True, groups=G)[0]])
     km = pair(d, 'e2cm', 'e2c60', 200, None, fail_missing=True, groups=G)[0][1] > 1
-    law = pair(d, 'e2cm', 'e0cm', 200, None, fail_missing=True, groups=G)[0][1] > 1
+    # revision 9: LAW = LAW-SAFE (own-bound stop, as shipped) and LAW-ACC (L* not significantly worse)
+    law_acc_v = pair(d, 'e2cm', 'e0cm', 200, None, fail_missing=True, groups=G)[0]
+    law_acc = law_acc_v[2] > 1
+    seeds, cl, res = lh_eval.evaluate(d, reps=reps, ours='e2cm', comp=['e0cm'], groups=G)
+    gl = np.array([G[s] for s in seeds])
+    ow, oc = res[('e2cm', 200)]['acc']['own'], res[('e0cm', 200)]['acc']['own']
+    law_safe_v = boot_ratio(np.maximum(ow['S'], 1e-9), np.maximum(oc['S'], 1e-9), groups=gl)
+    law_safe = law_safe_v[1] > 1 and ow['g'].mean() <= lh_eval.DANGER_OWN
+    law = law_safe and law_acc
     seeds, cl, res = lh_eval.evaluate(d, reps=reps, ours='e2o', groups=G)
     out = lh_eval.report(seeds, cl, res, log=log, ours='e2o', name=NAMES['e2o'] + ' (METHOD: same mission)', decide=False,
                          groups=G)
@@ -142,7 +156,10 @@ def main(csv='results/env/lh_features_rn.csv', reps=10, log=print):
     ours = FROZEN if lab[FROZEN]['safe'] and lab[FROZEN]['all'] and law else None
     log(f'CLAIM (e2k1 / e2k8, strong, W 100 and 200 CI lower > 1): {claim}; BR (e2bc / e2c >= {BR_GAIN}): {br}')
     log(f'KM (e2cm / e2c60, W 200, all, CI lower > 1; the claim form, not only the 60 m mission): {km}')
-    log(f'LAW (e2cm / e0cm, W 200, all, CI lower > 1; E2\'s law against the same system without it): {law}')
+    log(f'LAW-SAFE (own-bound stop, e2cm / e0cm {law_safe_v[0]:.2f} [{law_safe_v[1]:.2f}, {law_safe_v[2]:.2f}], '
+        f'danger e2cm {100 * ow["g"].mean():.1f} % / e0cm {100 * oc["g"].mean():.1f} %): {law_safe}; LAW-ACC (L* e2cm / e0cm '
+        f'{law_acc_v[0]:.2f} [{law_acc_v[1]:.2f}, {law_acc_v[2]:.2f}], CI upper > 1): {law_acc}')
+    log(f'LAW (E2\'s law against the same system without it, W 200, all; revision 9): {law}')
     log(f'METHOD (e2o beats every competitor on their own mission, W 100 and 200): {method}')
     log(f'METHOD60 (e2o60 beats every competitor on our path, W 100 and 200): {method60}')
     log(f'OWN-SHORT (a set 1 % beats the own claim, strong, W 100 and 200): {short}'

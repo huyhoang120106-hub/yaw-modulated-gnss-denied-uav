@@ -678,3 +678,11 @@ The user: "bay xa hơn, và an toàn hơn, ít nguy hiểm hơn tiêu chí đây
 - The settling rule let each flyer decide 2-4 loops from its own wind estimate, so flyers met different wind on the
   same segment, and a noisier estimate waited for calmer wind. Now 4 loops for all (RN revision 8); the 818 files
   flown under the rule are not used (new prefixes r4*). About 63 h of MATLAB.
+
+## 2026-12-04 — LAW tests self-knowledge and accuracy; all four cloud tasks start (user)
+
+- User (AskUserQuestion): LAW "Kiểm cả hai (Recommended)": LAW = LAW-SAFE (own-bound stop, e2cm / e0cm, CI lower > 1,
+  e2cm danger <= 10 %) and LAW-ACC (L\* not significantly worse); RN revision 9.
+- User: "lm hết đi" for the cloud work during RN: E2 theory predictions (written before RN results), a systematic
+  literature check of E2's novelty, a real-log check (public PX4 logs, GNSS cut in replay for evaluation only), and
+  the 3D port (S5).

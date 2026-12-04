@@ -27,3 +27,13 @@
 - The 1 s high-pass leaves the airframe's own motion above 1 Hz in the series, counted here as vibration.
 - The two non-200 Hz logs (203, 250 Hz) are replayed sample by sample at 200 Hz. Their per-sample correlation is kept; their frequencies are scaled.
 - The vibration is not scaled with thrust: it is the logged flight's own level.
+
+## data/vib_real3.csv (stage S5, the 3D port; user decision 2026-12-04 "trích lại từ log thật")
+
+Same 12 vehicles, same steady runs and samples as `vib_real.csv`, with the vertical accelerometer `az` added (the same
+1 s centred high-pass, which also removes gravity's mean). Produced by `python3 -I experiments/rv1/rv2_library.py
+<RV2 dir> data/vib_real3.csv 3`. Checked on 2026-12-04: its `vehicle, ax, ay` columns are byte-identical to
+`vib_real.csv`, and the 2-axis rerun reproduces `vib_real.csv` byte for byte (the cached RV2 logs).
+
+Per-sample σ of az [m/s²] (high-passed series, `std`): 1 0.594, 2 0.983, 3 0.859, 4 0.762, 5 0.037, 6 0.722,
+7 1.549, 8 1.035, 9 0.615, 10 1.470, 11 0.624, 12 0.944. The z groups are not set yet (S5 criteria).

@@ -27,7 +27,7 @@ One page. Read it before anything else, then only what the task needs.
 - **Competitors**, as published, on the same base filter (E0-std), sensors and winds: E0 (PX4-style), IAE-R / IAE-R(s) (Mohamed & Schwarz), VB / VB(s) (Särkkä & Nummenmaa). Our parts are not given to them; their share is shown by ablation on our side (decision 2026-12-01).
 - **Official numbers** come only from 3D 6-DoF, calibration seeds (S7), then the one test run (S8). Everything below is 2D dev data.
 
-## 2. Where we are (2026-12-02)
+## 2. Where we are (2026-12-04)
 
 1. **Code audit done** (`staged/env/AUDIT_2026-12-02.md`):
    - 35 findings fixed in the estimator, simulator, export, evaluators and parameters;
@@ -67,10 +67,25 @@ One page. Read it before anything else, then only what the task needs.
    (median drag error 0.062, e2cm) and one wind is not better (0.081; L* equal).
    RN revision 4 (2026-12-04, the user: fix the comparison before testing): ablation e0cm (our mission without E2's
    law), LAW gate (e2cm / e0cm) for OURS, METHOD label (e2o vs every competitor on their own mission). 2100 flights
-   (1800 left). Pilot e0cm on 92754 running. **Next: the user runs §48 RN (2D, development: chooses what goes to 3D).**
-4. **Next MATLAB run:** `RUN_MATLAB.md` §49 (CF data, 300 flights, which are also RN's e2c / e2k1), then CF choice,
-   pilot of e2cx, then §48 (RN + sweep). Still open: E0-std tilt over-confidence (shared); the bias drift after BR.
-5. **Then:** freeze ours, the paper's contribution draft (C1–C3), and the 3D port (six user decisions pending: `scratchpad` plan, `S5_port_plan_draft.md`).
+   (1800 left).
+   RN revisions 5–9 (2026-12-04, `RN_criteria.md`; decisions in `decisions.md`):
+   - 5 / 5b: the competitors also fly our wide loop with heading changes (set rnw, flyers `*60`);
+   - 6: confidence intervals and folds by wind DAY (88 days, 150 segments), not by segment;
+   - 7: OURS frozen to e2cm before results; competitor memory ×0.5 / ×2 on our path (rnt05 / rnt2); model-form case
+     (truth = CB linear fit) required at S7;
+   - 8: everyone flies 4 calibration loops (prefix `r4*`; the old `rn_*` files are not used). Pilot: e2cm and vbt
+     now enter the area 20 s apart (was 90 s);
+   - 9: LAW = LAW-SAFE (own-bound safe distance e2cm / e0cm, CI lower > 1, own danger ≤ 10 %) AND LAW-ACC
+     (L\* CI upper > 1).
+   Theory predictions P1–P5 written before results (`staged/env/E2_theory.md`; `experiments/ml/e2_theory_eval.py`).
+4. **Next MATLAB run:** `RUN_MATLAB.md` §48: 4200 flights (about 63 h on 8 workers), then `summaryrn` → 4 CSVs
+   (`lh_features_rn.csv`, `_rnw`, `_rnt05`, `_rnt2`) → `rn_eval.py` + `e2_theory_eval.py`. Biggest risk: LAW
+   (e0cm flew farther than e2cm in L\* on the pilot). Still open: E0-std tilt over-confidence; the bias drift after BR.
+5. **3D port (S5), decisions closed 2026-12-04** (`decisions.md`, `S5_port_plan_draft.md`): time base 1:1; Dryden
+   vertical wind for MoTUS; z vibration re-extracted from the 12 public PX4 logs; E2 learns horizontal AND vertical
+   law (vertical claims only from the 117 measured-w segments, with its own ablation); barometer its own IAE / VB
+   group; e0p = full PX4 EKF2-class baseline. In the cloud meanwhile: novelty literature check, real-log check
+   (public PX4 logs, GNSS cut in replay for scoring only).
 
 ## 3. Key numbers (2D, dev; pre-audit code unless marked; each from its report)
 
@@ -93,7 +108,9 @@ One page. Read it before anything else, then only what the task needs.
 | `e2cf`, `e2k1`, `e2k4`, `e2k8` | E2 YC with the claim set to 2 / 1 / 4 / 8 % (YD, KS) |
 | `e2b1`, `e2b2`, `e2b8` | E2 YC + bias re-initialisation (BR), claim 1 / 2 / 8 % |
 | `e2oi`, `e2of`, `e2od`, `e2ow` | oracles (bounds only) |
-| `e0p`, `iaer`, `iaert`, `vb`, `vbt` | competitors |
+| `e2cm` | **OURS (frozen, RN rev. 7)**: 60 m figure-eight with heading changes, all-loop smoothed calibration, KM claim, E2 law |
+| `e0cm` | e2cm without E2's law (ablation for LAW) |
+| `e0p`, `iaer`, `iaert`, `vb`, `vbt` | competitors; suffix `60` = on our path, `60m05` / `60m2` = memory ×0.5 / ×2 |
 
 ## 5. Data and seeds
 
