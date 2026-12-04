@@ -686,3 +686,10 @@ The user: "bay xa hơn, và an toàn hơn, ít nguy hiểm hơn tiêu chí đây
 - User: "lm hết đi" for the cloud work during RN: E2 theory predictions (written before RN results), a systematic
   literature check of E2's novelty, a real-log check (public PX4 logs, GNSS cut in replay for evaluation only), and
   the 3D port (S5).
+
+## 2026-12-04 — E0's wind random walk flown at both values (user)
+
+- Found before the RN run: the base mean-wind random walk q = 0.01 (params_default, ASSUMPTION, no source) is five
+  times below PX4's EKF2_WIND_NSD default 0.05, so the E0 flyers may be over-confident by construction.
+- User (AskUserQuestion): "Bay cả hai giá trị (Recommended)": e0p (NM and our path) and e0cm also fly with q 0.05;
+  each competitor keeps its better q; LAW must hold against both e0cm. RN revision 10; +450 flights (4650, about 70 h).

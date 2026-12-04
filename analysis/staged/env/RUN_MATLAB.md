@@ -813,13 +813,13 @@ r = runtests('tests'); bad = {r(~[r.Passed]).Name}
 assert(all(startsWith(bad, 'test_e1g_dragfit_sm')), 'unit tests failed: send me the output');
 delete(gcp('nocreate')); parpool('Processes', 8);
 pctRunOnAll warning('off', 'MATLAB:nearlySingularMatrix');
-env_matlab_run('rn')          % main: 4200 flights (revision 3: + e2cm, e2c60, e2cm20; revision 4: + e0cm; revision 5: + the competitors and e2o on our path, rnw_*; revision 7: + 4 competitors with memory x 0.5 / x 2, rnt05_* / rnt2_*); revision 8: 4 loops for every flyer, new prefixes r4*, the rn_* files are not used: all 4200, about 63 h
+env_matlab_run('rn')          % main: 4200 flights (revision 3: + e2cm, e2c60, e2cm20; revision 4: + e0cm; revision 5: + the competitors and e2o on our path, rnw_*; revision 7: + 4 competitors with memory x 0.5 / x 2, rnt05_* / rnt2_*); revision 8: 4 loops for every flyer, new prefixes r4*, the rn_* files are not used; revision 10: + e0p / e0cm at PX4's wind q 0.05, r4q_* / r4qw_*: all 4650, about 70 h
 env_matlab_run('summaryrn')
 env_matlab_run('rns')         % sweep: 1800 flights (ours = e2cm since revision 3), about 27 h
 env_matlab_run('summaryrns')
 ```
 Each `env_matlab_run` line can be stopped and restarted with the same command (finished flights are skipped). Send me
-`results/env/lh_features_rn.csv`, `lh_features_rnw.csv`, `lh_features_rnt05.csv` and `lh_features_rnt2.csv` after the main part, and `lh_features_rn005.csv … lh_features_rn250.csv` after the sweep.
+`results/env/lh_features_rn.csv`, `lh_features_rnw.csv`, `lh_features_rnt05.csv`, `lh_features_rnt2.csv`, `lh_features_rnq.csv` and `lh_features_rnqw.csv` after the main part, and `lh_features_rn005.csv … lh_features_rn250.csv` after the sweep.
 
 ## 49. Stage CF: the calibration's own data, then the re-fits (`CF_criteria.md`) — run BEFORE §48
 

@@ -77,9 +77,11 @@ One page. Read it before anything else, then only what the task needs.
      now enter the area 20 s apart (was 90 s);
    - 9: LAW = LAW-SAFE (own-bound safe distance e2cm / e0cm, CI lower > 1, own danger ≤ 10 %) AND LAW-ACC
      (L\* CI upper > 1).
+   - 10: E0's wind random walk q was an unsourced 0.01 (PX4 default 0.05): e0p / e0cm also fly at 0.05 (sets rnq /
+     rnqw); each competitor keeps its better q; LAW must hold against both e0cm.
    Theory predictions P1–P5 written before results (`staged/env/E2_theory.md`; `experiments/ml/e2_theory_eval.py`).
-4. **Next MATLAB run:** `RUN_MATLAB.md` §48: 4200 flights (about 63 h on 8 workers), then `summaryrn` → 4 CSVs
-   (`lh_features_rn.csv`, `_rnw`, `_rnt05`, `_rnt2`) → `rn_eval.py` + `e2_theory_eval.py`. Biggest risk: LAW
+4. **Next MATLAB run:** `RUN_MATLAB.md` §48: 4650 flights (about 70 h on 8 workers), then `summaryrn` → 6 CSVs
+   (`lh_features_rn.csv`, `_rnw`, `_rnt05`, `_rnt2`, `_rnq`, `_rnqw`) → `rn_eval.py` + `e2_theory_eval.py`. Biggest risk: LAW
    (e0cm flew farther than e2cm in L\* on the pilot). Still open: E0-std tilt over-confidence; the bias drift after BR.
 5. **3D port (S5), decisions closed 2026-12-04** (`decisions.md`, `S5_port_plan_draft.md`): time base 1:1; Dryden
    vertical wind for MoTUS; z vibration re-extracted from the 12 public PX4 logs; E2 learns horizontal AND vertical
