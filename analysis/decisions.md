@@ -662,7 +662,12 @@ The user: "bay xa hơn, và an toàn hơn, ít nguy hiểm hơn tiêu chí đây
    all 150 segments kept, the synthetic vertical stated.
 3. z vibration: re-extracted from the 12 public Flight Review logs (`experiments/rv1/rv2_library.py`,
    `data/README_vib.md`); if the network blocks it, exact instructions for the user.
-4. E2's law stays horizontal; the vertical gust sigma follows sigma_h x the MIL ratio, the same for every flyer.
+4. ~~E2's law stays horizontal~~ REVISED the same day (user: "1 bài nghiên cứu xịn phải đầy đủ chứ"): E2 learns a
+   horizontal AND a vertical law (own sigma, T, q per direction). Its vertical part has its own ablation (e2cm vs the
+   horizontal-only E2, everything else equal; horizontal L\* and the vertical NEES reported whatever they give).
+   Claims about the vertical law use only the segments with measured w (ASIT, WFIP2: 117); the 33 MoTUS segments fly
+   a synthetic Dryden vertical (sigma_u x the MIL ratio) and are excluded from that ablation's claim. The
+   competitors stay as their sources define them. Cost: one more 3D flyer (about +10 % of S7 / S8).
 5. IAE / VB: the barometer is its own adapted group.
 6. e0p in 3D: a FULL PX4 EKF2-class baseline (not E0-3D + calibration). Consequence: 3D e0p differs from 2D e0p,
    so RN's e0p result does not carry over; it is re-judged in 3D only. Its states, fusions and defaults are read

@@ -4,7 +4,7 @@
 > - **The run-time estimates** come from a short Octave timing only.
 
 > **Update 2026-12-04 (user decisions, `analysis/decisions.md`):** the six Section 2 decisions are taken: 1:1 time
-> base; Dryden vertical for MoTUS; z vibration re-extracted from the public logs; E2's law horizontal; barometer its
+> base; Dryden vertical for MoTUS; z vibration re-extracted from the public logs; E2's law horizontal AND vertical (revised the same day; vertical ablation on the 117 measured-w segments); barometer its
 > own IAE / VB group; e0p = a full PX4 EKF2-class baseline (new item, several days). The flyer list of Section 1 is
 > out of date: since RN the flyers are e2cm (OURS, frozen: 60 m figure-eight with heading changes, all-loop smoothing
 > calibration `e1g_dragfit_sm`, KM claim, `kd_meas` inflate), e0cm (its ablation, `e2_apply` false), e2o, and the
