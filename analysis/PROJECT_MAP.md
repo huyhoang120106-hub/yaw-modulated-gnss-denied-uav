@@ -64,8 +64,10 @@ One page. Read it before anything else, then only what the task needs.
    CF (§49, 150 segments, 2026-12-03): **FAIL**, no variant passes (`CF_criteria.md` result). One wind (V7) halves the
    strong-wind median drag error (0.214 → 0.119) but 40 % stay > 15 % off; V6's claim covers 0.86–0.96 at 13.5 %.
    Revision 4 (e2cmw = e2cm + one wind, 8 segments): **STOP-drag**. At 60 m the 2 s-block fit is already good
-   (median drag error 0.062, e2cm) and one wind is not better (0.081; L* equal). STOPPED, awaiting the user: §48 RN
-   as revision 3 (e2cm etc.) is the natural next run.
+   (median drag error 0.062, e2cm) and one wind is not better (0.081; L* equal).
+   RN revision 4 (2026-12-04, the user: fix the comparison before testing): ablation e0cm (our mission without E2's
+   law), LAW gate (e2cm / e0cm) for OURS, METHOD label (e2o vs every competitor on their own mission). 2100 flights
+   (1800 left). Pilot e0cm on 92754 running. **Next: the user runs §48 RN (2D, development: chooses what goes to 3D).**
 4. **Next MATLAB run:** `RUN_MATLAB.md` §49 (CF data, 300 flights, which are also RN's e2c / e2k1), then CF choice,
    pilot of e2cx, then §48 (RN + sweep). Still open: E0-std tilt over-confidence (shared); the bias drift after BR.
 5. **Then:** freeze ours, the paper's contribution draft (C1–C3), and the 3D port (six user decisions pending: `scratchpad` plan, `S5_port_plan_draft.md`).
