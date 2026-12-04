@@ -425,3 +425,14 @@ grows. Revision 10 gave PX4's q to e0p and e0cm only.
 
 **Pilot before the MATLAB run (Octave, 92754, mechanics only):** vbt on our path with q 0.01 (rnw) and 0.05 (rnqw):
 both complete and enter, and the two flights differ (q reaches the adaptive filter; revision 10's lesson).
+
+### Pilot result, revision 11 (Octave, 92754, vbt on our path, 4 loops)
+
+| flyer | q [m/s/√s] | entry after loss | entered / infeasible | drag cal / true 5 m/s (x / y) | L\*100 / L\*200 [m] | NEES60 |
+|---|---|---|---|---|---|---|
+| vbt60 | 0.01 | 534.7 s | 1 / 0 | 0.576 / 0.709 | 147 / 268 | 43.0 |
+| vbt60q5 | 0.05 | 534.3 s | 1 / 0 | 0.575 / 0.692 | 213 / 337 | 8.61 |
+
+The flights differ: q reaches the adaptive filter. MECHANICS PASS. Logged, not judged: on this segment PX4's q makes
+vbt both farther and far less over-confident (NEES60 43 → 8.6), so the q 0.01 competitors were weaker than PX4's
+default; revisions 10–11 remove that advantage of ours. Python evaluator tests pass. Next: the user's MATLAB run (§48).
