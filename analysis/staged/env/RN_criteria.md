@@ -436,3 +436,14 @@ both complete and enter, and the two flights differ (q reaches the adaptive filt
 The flights differ: q reaches the adaptive filter. MECHANICS PASS. Logged, not judged: on this segment PX4's q makes
 vbt both farther and far less over-confident (NEES60 43 → 8.6), so the q 0.01 competitors were weaker than PX4's
 default; revisions 10–11 remove that advantage of ours. Python evaluator tests pass. Next: the user's MATLAB run (§48).
+
+## Interim part (2026-12-04, the user: a report from about 500 finished flights for a meeting)
+
+- The full run flies flyer by flyer (each over all 150 segments), so its first ~500 flights hold no e2cm. Instead
+  `env_matlab_run('rnpre')` flies every RN flight (all 35 flyer / set rows) on 15 segments first (`rn_pre_seeds.m`:
+  5 per class, 15 different wind days, rule fixed now; 525 flights, about 8 h); `env_matlab_run('rn')` later skips them.
+- `env_matlab_run('summaryrnpre')`: `rn_interim.m` (mechanics: done, entered, infeasible, entry time and its spread
+  per segment, wall time; descriptive medians of L*200 and NEES60) and the six tables in `results/env/pre/`.
+- `rn_eval.py` may be run on `results/env/pre/` and its numbers shown, labelled INTERIM (15 segments, about 15 days):
+  **no RN label is decided from it, nothing (flyer, setting, rule, threshold) is changed from it**, and the full run
+  goes on unchanged. The RN decision comes only from the 150 segments.

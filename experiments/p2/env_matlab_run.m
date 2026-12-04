@@ -4,7 +4,7 @@ function env_matlab_run(stage, part, nparts)
 %   -> ENV1 (dev envelope, 2350 flights) -> ENV1 summary. A stage starts only after the previous
 %   gate PASSED (CHECK_ENV0A / CHECK_ENV0B error on FAIL and stop the run).
 %   stage  'env0a' | 'env0b' | 'env1' | 'summary' | 'all' (all four in order) | 'env1b' | 'summary1b'
-%          | 'env1c' | 'summary1c' | 'env1d' | 'summary1d' | 'g1' | 'summaryg1' | 'e1a' | 'summarye1a' | 'g3' | 'summaryg3' | 'g1c' | 'summaryg1c' | 'dr' | 'summarydr' | 'g3b' | 'summaryg3b' | 'g3c' | 'summaryg3c' | 'g3d' | 'summaryg3d' | 'o2' | 'summaryo2' | 'o4' | 'summaryo4' | 'oh' | 'summaryoh' | 'v3' | 'summaryv3' | 'v4' | 'summaryv4' | 'os' | 'dcexport' | 'dm' | 'summarydm' | 'yc' | 'summaryyc' | 'yd' | 'summaryyd' | 'ks' | 'summaryks' | 'br' | 'summarybr' | 'rn' | 'summaryrn' | 'cf' | 'summarycf' | 'cfrefit' | 'rns' | 'summaryrns' | 'ohr' | 'summaryohr' | 'g3f' | 'summaryg3f' | 'sc' | 'summarysc' | 'g3e' | 'summaryg3e' | 'rt' | 'summaryrt' | 'ce' | 'summaryce' | 'ab' | 'summaryab' | 'rh' | 'summaryrh' | 'rhg' | 'summaryrhg' | 'rd' | 'summaryrd' | 're' | 'summaryre' | 'ce2' | 'summaryce2' | 'ce3' | 'summaryce3' | 'yr' | 'summaryyr' | 'mr' | 'summarymr' | 'm8' | 'summarym8' | 'nm' | 'nm2' | 'summarynm' | 'summaryoc' | 'rc' | 'summaryrc' | 's3' | 's3d' | 'summarys3' | 's3b' | 'summarys3b' | 'diags3b' | 'summarysd' | 'sdsweep' | 'sdrank' | 'ob' | 'summaryob' | 'apexport' | 'tddiag' | 'lhexport' | 'v3' | 'summaryv3'
+%          | 'env1c' | 'summary1c' | 'env1d' | 'summary1d' | 'g1' | 'summaryg1' | 'e1a' | 'summarye1a' | 'g3' | 'summaryg3' | 'g1c' | 'summaryg1c' | 'dr' | 'summarydr' | 'g3b' | 'summaryg3b' | 'g3c' | 'summaryg3c' | 'g3d' | 'summaryg3d' | 'o2' | 'summaryo2' | 'o4' | 'summaryo4' | 'oh' | 'summaryoh' | 'v3' | 'summaryv3' | 'v4' | 'summaryv4' | 'os' | 'dcexport' | 'dm' | 'summarydm' | 'yc' | 'summaryyc' | 'yd' | 'summaryyd' | 'ks' | 'summaryks' | 'br' | 'summarybr' | 'rn' | 'summaryrn' | 'rnpre' | 'summaryrnpre' | 'cf' | 'summarycf' | 'cfrefit' | 'rns' | 'summaryrns' | 'ohr' | 'summaryohr' | 'g3f' | 'summaryg3f' | 'sc' | 'summarysc' | 'g3e' | 'summaryg3e' | 'rt' | 'summaryrt' | 'ce' | 'summaryce' | 'ab' | 'summaryab' | 'rh' | 'summaryrh' | 'rhg' | 'summaryrhg' | 'rd' | 'summaryrd' | 're' | 'summaryre' | 'ce2' | 'summaryce2' | 'ce3' | 'summaryce3' | 'yr' | 'summaryyr' | 'mr' | 'summarymr' | 'm8' | 'summarym8' | 'nm' | 'nm2' | 'summarynm' | 'summaryoc' | 'rc' | 'summaryrc' | 's3' | 's3d' | 'summarys3' | 's3b' | 'summarys3b' | 'diags3b' | 'summarysd' | 'sdsweep' | 'sdrank' | 'ob' | 'summaryob' | 'apexport' | 'tddiag' | 'lhexport' | 'v3' | 'summaryv3'
 %   part, nparts (optional): run only worker part of nparts of each flight stage, for several MATLAB
 %     sessions side by side (start one per core: env_matlab_run('env1', p, N), p = 1..N; then
 %     env_matlab_run('summary') in one session). Without them: parfor over the local pool when the
@@ -212,6 +212,19 @@ switch stage
         rns_export();                                 % one CSV per drag-noise value, read by rn_sweep_eval.py
     case 'rn'
         flights(@rn_jobs, manual, part, nparts);      % stage RN (analysis/staged/env/RN_criteria.md); then 'summaryrn'
+    case 'rnpre'
+        flights(@rn_pre_jobs, manual, part, nparts);  % stage RN interim: every RN flight on 15 segments first (RN_PRE_SEEDS)
+    case 'summaryrnpre'
+        pd_ = fullfile('results', 'env', 'pre');      % interim tables, apart from the full run's
+        if ~exist(pd_, 'dir')
+            mkdir(pd_);
+        end
+        rn_interim();
+        for st = {'rn', 'r4'; 'rnw', 'r4w'; 'rnt05', 'r4t05'; 'rnt2', 'r4t2'; 'rnq', 'r4q'; 'rnqw', 'r4qw'}.'
+            nm_ = 'lh_features_rn.csv';
+            if ~strcmp(st{1}, 'rn'), nm_ = sprintf('lh_features_%s.csv', st{1}); end
+            ap_export([], fullfile(pd_, nm_), [20 50 100 200], 'entry', st{2});   % rn_eval.py interim: results/env/pre/
+        end
     case 'summaryrn'
         % revision 8: the flights' file prefixes are r4* (4 loops for every flyer); the table names stay
         ap_export([], fullfile('results', 'env', 'lh_features_rn.csv'), [20 50 100 200], 'entry', 'r4');       % rn_eval.py
