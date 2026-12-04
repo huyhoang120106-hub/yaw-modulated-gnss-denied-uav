@@ -406,3 +406,22 @@ The first e0cmq5 pilot was identical to e0cm: the override wrote a field the est
 08af0d3, lesson in `LESSONS.jsonl`). Re-flown: the flights now differ, so q reaches the filter; both complete and
 enter at the same time. Logged, not judged: on this segment q 0.05 goes farther at W 200 (677 vs 545 m); LAW must hold
 against both on the 150 segments. MECHANICS PASS; next: the user's MATLAB run (§48, 4650 flights).
+
+## Revision 11 (2026-12-04, before the MATLAB run): every competitor at both q; four old flyers dropped (the user: "Thêm q 0.05, bỏ 4 cũ")
+
+**Why.** Re-checking the comparison before the long run: the 4 noise-adaptive competitors (iaer, iaert, vb, vbt)
+adapt the measurement noise R only (`akf_ekf_step.m`: IAE "R only", VB per measurement group); their process noise,
+q included, stays the unsourced 0.01. After the loss no measurement arrives, so q sets how fast their claimed error
+grows. Revision 10 gave PX4's q to e0p and e0cm only.
+
+**Change (fixed now).**
+- `rnq` = the 5 competitors (NM) + e0cm (our mission); `rnqw` = the 5 competitors on our path; q = 0.05 (PX4
+  EKF2_WIND_NSD). Flyers <f>q5, <f>60q5 in COMP_ALL / METHOD / METHOD60; each competitor keeps its better q.
+- Dropped from `rn` (decide nothing since OURS was frozen): e2k1, e2k8 (set claims, rejected as "set values"),
+  e2bc (bias re-initialisation, a side question), e2cm20 (20 m loop). CLAIM, OWN-SHORT and BR are not evaluated;
+  CANDS = e2c, e2cm (logged). KM (e2cm / e2c60), LAW (vs e0cm and e0cmq5), METHOD, METHOD60, OURS unchanged.
+- Flights: rn 10 × 150, rnw 6 × 150, rnt05 / rnt2 4 × 150 each, rnq 6 × 150, rnqw 5 × 150 = **5250** (about 80 h).
+- Not covered (stated as a limit): the memory-tuned competitors (rnt05 / rnt2) fly q 0.01 only.
+
+**Pilot before the MATLAB run (Octave, 92754, mechanics only):** vbt on our path with q 0.01 (rnw) and 0.05 (rnqw):
+both complete and enter, and the two flights differ (q reaches the adaptive filter; revision 10's lesson).

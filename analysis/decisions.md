@@ -693,3 +693,9 @@ The user: "bay xa hơn, và an toàn hơn, ít nguy hiểm hơn tiêu chí đây
   times below PX4's EKF2_WIND_NSD default 0.05, so the E0 flyers may be over-confident by construction.
 - User (AskUserQuestion): "Bay cả hai giá trị (Recommended)": e0p (NM and our path) and e0cm also fly with q 0.05;
   each competitor keeps its better q; LAW must hold against both e0cm. RN revision 10; +450 flights (4650, about 70 h).
+
+## 2026-12-04 — every competitor at both wind q; four old flyers dropped (user)
+
+- Found on the user's question "so sánh đúng ko": iaer, iaert, vb, vbt adapt R only, so their q is the same unsourced
+  0.01. User (AskUserQuestion): "Thêm q 0.05, bỏ 4 cũ (Recommended)": they fly at q 0.05 on NM and our path; e2k1,
+  e2k8, e2bc, e2cm20 are not flown (they decide nothing since OURS was frozen). RN revision 11; 5250 flights, about 80 h.

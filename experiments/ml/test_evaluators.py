@@ -29,7 +29,9 @@ MULT = {'e0p': 0.5, 'iaer': 1.0, 'iaert': 1.0, 'vb': 1.0, 'vbt': 1.0, 'e2o': 1.3
         'e0cm': 1.4, 'e0p60': 0.6, 'iaer60': 1.2, 'iaert60': 1.2, 'vb60': 1.2, 'vbt60': 1.2, 'e2o60': 1.5,
         'iaer60m05': 1.1, 'iaert60m05': 1.1, 'vb60m05': 1.1, 'vbt60m05': 1.1,
         'iaer60m2': 1.25, 'iaert60m2': 1.25, 'vb60m2': 1.25, 'vbt60m2': 1.25,
-        'e0pq5': 0.55, 'e0p60q5': 0.65, 'e0cmq5': 1.3}
+        'e0pq5': 0.55, 'e0p60q5': 0.65, 'e0cmq5': 1.3,
+        'iaerq5': 1.05, 'iaertq5': 1.05, 'vbq5': 1.05, 'vbtq5': 1.05,
+        'iaer60q5': 1.15, 'iaert60q5': 1.15, 'vb60q5': 1.15, 'vbt60q5': 1.15}
 
 
 def rn_files(d, td, name):
@@ -128,7 +130,9 @@ def main():
         # revision 3: e2cm / e2c60 = 2.0 / 1.5 -> KM
         (ours, lab, claim, br, short, km, law, method, m60), _ = quiet(rn_eval.main, rn_files(d, td, 'lh_rn0.csv'), 2)
         # revision 7: OURS is e2cm (frozen), not e2bc although e2bc's ratio is larger
-        assert ours == 'e2cm' and claim and br and short and km and law and method and m60, (ours, claim, br, short, km, law, method, m60)
+        # revision 11: CLAIM, BR, OWN-SHORT not evaluated (e2k1, e2k8, e2bc not flown; rows in the table are ignored)
+        assert ours == 'e2cm' and claim is None and br is None and short is None and km and law and method and m60, \
+            (ours, claim, br, short, km, law, method, m60)
         assert abs(lab['e2cm']['w200'] - 2.0 / 1.25) < 0.1, lab['e2cm']   # the smallest ratio: a tuned competitor (x 2)
         # ... with e2cm at 2.5 it stays OURS; with e2cm at e2c60's level (1.5, still above 1.25), KM is false
         for m, want_ours, want_km in ((2.5 / 2.0, 'e2cm', True), (1.5 / 2.0, 'e2cm', False)):
@@ -145,7 +149,8 @@ def main():
                             (('iaer60', 'iaert60', 'vb60', 'vbt60'), 3.0 / 1.2, 'wide'),
                             ('vbt60m2', 2.6 / 1.25, 'tuned'), ('e0cm', 2.0 / 1.4, 'calm'),
                             ('e0cmq5', 2.0 / 1.3, 'law'),        # revision 10: LAW must also hold against e0cm at PX4's q
-                            ('e0p60q5', 2.6 / 0.65, 'tuned')):   # ... and e0p at PX4's q is a competitor flight
+                            ('e0p60q5', 2.6 / 0.65, 'tuned'),    # ... and e0p at PX4's q is a competitor flight
+                            ('vbtq5', 2.6 / 1.05, 'tuned')):     # revision 11: so is vbt at PX4's q (NM)
             dk = d.copy()
             cols = [c for c in dk.columns if c[:1] == 'L' or c.startswith('ds')]
             dk.loc[dk.flyer.isin([fl] if isinstance(fl, str) else fl), cols] *= m
@@ -161,6 +166,8 @@ def main():
                 assert ours_k is None and not law_k and method_k and m60_k, (fl, ours_k, law_k, method_k, m60_k)
             elif want == 'tuned' and fl == 'e0p60q5':
                 assert ours_k is None and law_k and method_k and not m60_k, (fl, ours_k, law_k, method_k, m60_k)
+            elif want == 'tuned' and fl == 'vbtq5':
+                assert ours_k is None and law_k and not method_k and m60_k, (fl, ours_k, law_k, method_k, m60_k)
             elif want == 'method':
                 assert ours_k == 'e2cm' and law_k and not method_k and m60_k, (ours_k, law_k, method_k, m60_k)
             elif want == 'm60':

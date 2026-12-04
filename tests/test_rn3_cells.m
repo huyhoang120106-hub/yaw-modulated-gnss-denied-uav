@@ -8,7 +8,7 @@ root = add_project_paths();
 addpath(fullfile(root, 'experiments', 'p2'));
 [conds, seeds] = s3_cells('rn');
 nm = {conds.main};
-want = {'e2c', 20; 'e2c60', 60; 'e2cm20', 20; 'e2cm', 60; 'e0cm', 60};   % revision 4: + e0cm (ablation)
+want = {'e2c', 20; 'e2c60', 60; 'e2cm', 60; 'e0cm', 60};   % revision 4: + e0cm (ablation); revision 11: e2cm20 dropped
 for i = 1:size(want, 1)
     k = find(strcmp(nm, want{i, 1}));
     assert(numel(k) == 1, 'test_rn3_cells: %s not exactly once in s3_cells(''rn'')', want{i, 1});
@@ -19,7 +19,8 @@ for i = 1:size(want, 1)
         c.relearn.f8_amp, want{i, 2});
     assert(~isfield(c, 'e1over') || isempty(c.e1over), 'test_rn3_cells: %s uses a diagnosis switch', want{i, 1});
 end
-assert(numel(nm) == 14, 'test_rn3_cells: RN has %d flyers, want 14', numel(nm));
+assert(numel(nm) == 10, 'test_rn3_cells: RN has %d flyers, want 10 (revision 11)', numel(nm));
+assert(~any(ismember({'e2k1', 'e2k8', 'e2bc', 'e2cm20'}, nm)), 'test_rn3_cells: revision 11 dropped e2k1, e2k8, e2bc, e2cm20');
 % revision 4: the competitors and e2o fly the SAME mission (NM, the competitors' as published): e2o is METHOD's flyer
 for f = {'e0p', 'iaer', 'iaert', 'vb', 'vbt', 'e2o'}
     c = conds(strcmp(nm, f{1}));
@@ -64,7 +65,8 @@ end
 % revision 10: e0p / e0cm (rnq) and e0p on our path (rnqw) with PX4's wind q 0.05, otherwise as their rn / rnw flights
 for st = {'rnq', 'rnqw'}
     [cq, sq] = s3_cells(st{1});
-    if strcmp(st{1}, 'rnq'), fq = {'e0p', 'e0cm'}; ref = conds; else, fq = {'e0p'}; ref = cw; end
+    fc = {'e0p', 'iaer', 'iaert', 'vb', 'vbt'};   % revision 11: every competitor at q 0.05
+    if strcmp(st{1}, 'rnq'), fq = [fc, {'e0cm'}]; ref = conds; else, fq = fc; ref = cw; end
     assert(isequal(sort({cq.main}), sort(fq)) && isequal(sq, seeds), 'test_rn3_cells: %s flyers or seeds', st{1});
     for k = 1:numel(cq)
         a = cq(k);

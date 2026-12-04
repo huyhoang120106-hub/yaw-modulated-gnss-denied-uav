@@ -20,9 +20,11 @@ if nargin >= 1 && strcmp(which, 'extra')
 elseif nargin >= 1 && strcmp(which, 'e2o')
     nm = {'e2o'};                   % stage S3b (after S3's G1 FAIL; the user chose PLAN_v5 Section 8 option b)
 elseif nargin >= 1 && strcmp(which, 'rn')
-    nm = {'e0p', 'iaer', 'iaert', 'vb', 'vbt', 'e2o', 'e2c', 'e2k1', 'e2k8', 'e2bc', 'e2cm', 'e2c60', 'e2cm20', 'e0cm'};   % stage RN (RN_criteria.md): every flyer
+    nm = {'e0p', 'iaer', 'iaert', 'vb', 'vbt', 'e2o', 'e2c', 'e2cm', 'e2c60', 'e0cm'};   % stage RN (RN_criteria.md): every flyer
                                     % (revision 3: + e2cm, e2c60, e2cm20, the 2 x 2 of claim form x figure-eight width;
-                                    % revision 4: + e0cm, e2cm without E2's law, the ablation of the mechanism)
+                                    % revision 4: + e0cm, e2cm without E2's law, the ablation of the mechanism;
+                                    % revision 11, the user 2026-12-04: e2k1, e2k8, e2bc, e2cm20 dropped, they decide
+                                    % nothing since OURS was frozen (set claims, bias re-init, the 20 m loop))
                                     % re-flown on the fixed base; the competitors and E2 v2 on the NM mission as before, the
                                     % E2 YC family on the YC mission (set per flyer below)
 elseif nargin >= 1 && strcmp(which, 'rnw')
@@ -34,12 +36,14 @@ elseif nargin >= 1 && any(strcmp(which, {'rnt05', 'rnt2'}))
                                     % competitors on our path (as rnw) with their memory x 0.5 / x 2 (AKF_MEMORY), so each
                                     % keeps its best of three memories, chosen on these dev segments as ours was; files rnt05_* / rnt2_*
 elseif nargin >= 1 && strcmp(which, 'rnq')
-    nm = {'e0p', 'e0cm'};           % stage RN revision 10 (the user 2026-12-04, "Bay cả hai giá trị"): E0's mean-wind random
+    nm = {'e0p', 'iaer', 'iaert', 'vb', 'vbt', 'e0cm'};   % stage RN revision 10 (revision 11: + the 4 noise-adaptive
+                                    % competitors, which adapt R only and keep q fixed) (the user 2026-12-04, "Bay cả hai giá trị"): E0's mean-wind random
                                     % walk at PX4's default EKF2_WIND_NSD instead of the unsourced 0.01; e0p on the NM mission,
                                     % e0cm on ours (per flyer below); each competitor keeps its better q, LAW must hold against
                                     % both e0cm; files r4q_*
 elseif nargin >= 1 && strcmp(which, 'rnqw')
-    nm = {'e0p'};                   % stage RN revision 10: e0p on our path (as rnw) with q at PX4's default; files r4qw_*
+    nm = {'e0p', 'iaer', 'iaert', 'vb', 'vbt'};   % stage RN revision 10 / 11: the competitors on our path (as rnw) with
+                                    % q at PX4's default; files r4qw_*
 elseif nargin >= 1 && strcmp(which, 'cfa')
     nm = {'e2c'};                   % stage CF method 2: E2 YC with the self-sized figure-eight (CF_criteria.md, revision 2)
 elseif nargin >= 1 && strcmp(which, 'rns')
