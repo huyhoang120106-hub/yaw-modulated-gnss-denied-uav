@@ -281,3 +281,15 @@ base noise; criteria fixed before the run; each of our parts ablated (path: WIDE
 e0cm / e0p60; claim form: KM; E2's law: LAW). Still open, stated as limits: tuning effort unequal (S8's held-out
 days are the check); OURS picked among 4 candidates on these dev segments (S8 re-tests the frozen choice once); the
 truth drag shares the filters' model form; 2D only.
+
+### Pilot result, e0cm on 92754 (Octave, 2026-12-04; revision 4's pilot)
+
+| flyer | entered | infeasible | drag cal/true 5 m/s x / y | claim x / y | L\*100 / L\*200 [m] | NEES60 | law sig / T / q |
+|---|---|---|---|---|---|---|---|
+| e2cm (rn3p) | 1 | 0 | 1.05 / 1.06 | 0.099 / 0.091 | 256 / 360 | 1.42 | 0.998 / 2.34 / 0.132 |
+| e0cm | 1 | 0 | 1.09 / 1.05 | 0.097 / 0.12 | 249 / 545 | 2.42 | 1.05 / 2.42 / 0.112 |
+
+Mechanics PASS: it completes, enters, is feasible, and logs its law. Its calibration is close to e2cm's (4 % on x);
+it is not identical because the filter's process noise differs during the GNSS phase, so the flown path and the
+calibration data differ. Logged, not judged: on this one segment e0cm goes farther at W 200 (545 vs 360 m) and is
+less consistent (NEES60 2.42 vs 1.42). One segment decides nothing; LAW is judged on the 150.
