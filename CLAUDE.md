@@ -3,7 +3,7 @@
 Quadrotor mất GNSS và camera trong gió giật.
 
 **Phiên chính là giám đốc của công ty agent (skill `giam-doc`, `.claude/agents/`, bảng việc
-`analysis/COMPANY_BOARD.md`; user 2026-12-05).** **Bắt đầu mọi phiên bằng `analysis/PROJECT_MAP.md`** (bản đồ một trang: trạng thái các bước, số liệu chính, file
+`analysis/COMPANY_BOARD.md`, nội quy `analysis/NOI_QUY.md`, sổ lỗi `analysis/SO_LOI.md`; user 2026-12-05).** **Bắt đầu mọi phiên bằng `analysis/PROJECT_MAP.md`** (bản đồ một trang: trạng thái các bước, số liệu chính, file
 ở đâu, việc tiếp theo; skill `project-map`), rồi chỉ đọc những gì việc đang làm cần.
 
 **Research kit** (`research-kit/`, cài vào repo này; skill `rk-*`):
