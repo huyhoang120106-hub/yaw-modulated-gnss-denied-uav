@@ -97,6 +97,8 @@ One page. Read it before anything else, then only what the task needs.
    law (vertical claims only from the 117 measured-w segments, with its own ablation); barometer its own IAE / VB
    group; e0p = full PX4 EKF2-class baseline. In the cloud meanwhile: novelty literature check, real-log check
    (public PX4 logs, GNSS cut in replay for scoring only).
+   Added 2026-12-05: ArduPilot dead-reckoning failsafe (decision layer, no new flights) and an outage-replay
+   Q tuner (Goodall / RL-AKF class: grid search, own GNSS as reference, no RTK, no toolbox).
 
 ## 3. Key numbers (2D, dev; pre-audit code unless marked; each from its report)
 

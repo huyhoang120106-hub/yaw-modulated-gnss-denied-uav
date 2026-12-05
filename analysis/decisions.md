@@ -699,3 +699,21 @@ The user: "bay xa hơn, và an toàn hơn, ít nguy hiểm hơn tiêu chí đây
 - Found on the user's question "so sánh đúng ko": iaer, iaert, vb, vbt adapt R only, so their q is the same unsourced
   0.01. User (AskUserQuestion): "Thêm q 0.05, bỏ 4 cũ (Recommended)": they fly at q 0.05 on NM and our path; e2k1,
   e2k8, e2bc, e2cm20 are not flown (they decide nothing since OURS was frozen). RN revision 11; 5250 flights, about 80 h.
+
+## 2026-12-05 — 3D competitor set made complete (user)
+
+- User: "thì lên 3D cho đầy đủ vào" (after the question for the advisor: would a reviewer ask for more competitors).
+- The 3D (S5) competitor set is:
+  - the full PX4 EKF2-class baseline (as decided 2026-12-04);
+  - IAE / VB;
+  - E0 (ours without E2);
+  - **ArduPilot's dead-reckoning failsafe** as a decision-layer baseline: a fixed timeout tuned on calibration
+    segments, then return. It is computed from the same flights, so it adds no flights.
+  - **an outage-replay Q tuner** (the Goodall 2009 / RL-AKF class).
+- User (AskUserQuestion): "Giả mất GNSS, dò lưới (Recommended)" for the outage-replay tuner:
+  - while GNSS is present, short practice outages are cut;
+  - Q is chosen by grid search to minimise the end-of-outage error against the vehicle's own GNSS;
+  - no RTK (the Pixhawk 4 sensor set is shared);
+  - no DDPG, so no new toolbox (rule 1).
+  - It is a competitor only; E2 itself still uses no simulated outages.
+  - Each added flyer costs about 1/9 more of S7 / S8 run time; S6 sizes the runs.

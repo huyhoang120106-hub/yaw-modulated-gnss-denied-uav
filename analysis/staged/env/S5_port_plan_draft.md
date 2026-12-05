@@ -125,3 +125,16 @@ Dev seeds: a new 92xxx block, with its purpose written before use. Blocks I and 
 - **E1hdc and e2d are not in the S5 list.** Each would add one flyer once R is done (about 0.3 d).
 
 **Total effort: about 11–14 working days of sessions**, plus Octave pilot wall time (5f + 5g ≈ 72 flights ≈ 26 core-hours).
+
+## 6. Added 2026-12-05 (user, `decisions.md`)
+
+- **ArduPilot dead-reckoning failsafe**:
+  - a decision-layer baseline, evaluated offline from the same flights;
+  - the timeout is fitted on calibration segments;
+  - no new flyer.
+- **Outage-replay Q tuner** (Goodall / RL-AKF class), a new flyer:
+  - practice outages are cut while GNSS is present;
+  - Q is set by grid search on the end-of-outage error against the vehicle's own GNSS;
+  - no RTK, no DDPG, no new toolbox.
+  - Its own staged check comes in 5d (beside IAE / VB): with the grid fixed to one point it must equal e3x (≤ 1e-10),
+    and the practice outages must never touch the final pass.
