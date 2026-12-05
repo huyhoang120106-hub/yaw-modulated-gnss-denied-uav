@@ -88,7 +88,13 @@ fetch() {
     id=$(api "$R/actions/runs/$1/artifacts?per_page=100" --jq '.artifacts[] | select(.name|startswith("tables-")) | .id' | head -1)
     [ -n "$id" ] || { echo "no tables artifact in run $1"; return 1; }
     mkdir -p "$2"
-    api "$R/actions/artifacts/$id/zip" > "$2/tables.zip" && (cd "$2" && unzip -oq tables.zip && rm tables.zip)
+    # binary: straight to the file (a command substitution in api() would drop the zip's null bytes)
+    local i ok=1
+    for i in 1 2 3 4 5; do
+        gh api "$R/actions/artifacts/$id/zip" > "$2/tables.zip" 2>/dev/null && { ok=0; break; }
+        sleep $((i * 10))
+    done
+    [ "$ok" -eq 0 ] && (cd "$2" && unzip -oq tables.zip && rm tables.zip) || { echo "download of artifact $id failed"; return 1; }
     echo "tables of run $1 in $2"
 }
 
