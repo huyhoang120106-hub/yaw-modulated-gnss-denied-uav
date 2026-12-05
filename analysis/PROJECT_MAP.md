@@ -84,6 +84,9 @@ One page. Read it before anything else, then only what the task needs.
 4. **Next MATLAB run:** `RUN_MATLAB.md` §48: 5250 flights (about 80 h on 8 workers), then `summaryrn` → 6 CSVs
    (`lh_features_rn.csv`, `_rnw`, `_rnt05`, `_rnt2`, `_rnq`, `_rnqw`) → `rn_eval.py` + `e2_theory_eval.py`. Biggest risk: LAW
    (e0cm flew farther than e2cm in L\* on the pilot). Still open: E0-std tilt over-confidence; the bias drift after BR.
+   Interim (15 segments, `RN_interim.md`): H-qstrong (E2's q inflated in strong wind) checked in stage QS
+   (`staged/env/QS.md`, 2026-12-05): FAIL at the mapping check QS-0 (pilot 92754 corr N 0.84, mean E −0.56 m/s),
+   so no verdict; raw pilot: q of observed wind 0.068 vs truth 0.078. Waiting for the user: a new stage (lag scan) or not.
 5. **3D port (S5), decisions closed 2026-12-04** (`decisions.md`, `S5_port_plan_draft.md`): time base 1:1; Dryden
    vertical wind for MoTUS; z vibration re-extracted from the 12 public PX4 logs; E2 learns horizontal AND vertical
    law (vertical claims only from the 117 measured-w segments, with its own ablation); barometer its own IAE / VB

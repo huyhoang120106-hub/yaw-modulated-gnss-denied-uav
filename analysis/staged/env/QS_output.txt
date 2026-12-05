@@ -1,0 +1,20 @@
+warning: Octave symbolic package not available.
+warning: called from
+    add_project_paths at line 14 column 9
+    /tmp/claude-0/-home-user-yaw-modulated-gnss-denied-uav/eee23d57-c007-50cf-bca1-b5965e64a598/scratchpad/qs_run.m at line 1 column 68
+
+pilot 92754 e2cm: n 342, t 65.2..406.2 s, t_loss 406.86
+  QS-0 corr N 0.837 E 0.924 | mean(obs - true) N -0.316 E -0.562 m/s | rms N 0.827 E 0.658
+  law logged   : sig 0.562 m/s, T 0.81 s, q 0.0674 m/s/sqrt(s), sn 0.000
+  law of obs   : sig 0.561 m/s, T 0.81 s, q 0.0677 m/s/sqrt(s), sn 0.000
+  law of truth : sig 0.863 m/s, T 0.89 s, q 0.0779 m/s/sqrt(s), sn 0.351
+  law of error : sig 0.422 m/s, T 0.98 s, q 0.0000 m/s/sqrt(s), sn 0.400
+pilot 92754 e0cm: n 342, t 65.2..406.2 s, t_loss 406.86
+  QS-0 corr N 0.838 E 0.920 | mean(obs - true) N -0.344 E -0.563 m/s | rms N 0.840 E 0.663
+  law logged   : sig 0.560 m/s, T 0.76 s, q 0.0655 m/s/sqrt(s), sn 0.000
+  law of obs   : sig 0.559 m/s, T 0.76 s, q 0.0658 m/s/sqrt(s), sn 0.000
+  law of truth : sig 0.863 m/s, T 0.89 s, q 0.0779 m/s/sqrt(s), sn 0.351
+  law of error : sig 0.418 m/s, T 1.12 s, q 0.0000 m/s/sqrt(s), sn 0.412
+QS-0 (mapping): FAIL
+
+QS-0 FAIL: the truth-to-sample mapping is not trusted; the rest is not read.
