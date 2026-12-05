@@ -1,8 +1,16 @@
-function out = qs_diag(csvdir)
+function out = qs_diag(csvdir, opt)
 %QS_DIAG Stage QS (analysis/staged/env/QS_criteria.md): is E2's mean-wind q inflated in strong wind?
 %   out = QS_DIAG(csvdir): csvdir holds the user's lh_features_rn.csv and lh_features_rnq.csv (interim part).
+%   opt.gate0 (default true): apply QS's own mapping gate QS-0; stage QS2 (QS2_CRITERIA.md) passes false after
+%   its own gate (QS2_DIAG), and the interim part runs unchanged.
 %   Uses the truth wind (data/s3_wind.mat) ONLY to score the law, never inside a filter. Run from the repo root
 %   after add_project_paths. Octave and MATLAB.
+if nargin < 2 || isempty(opt)
+    opt = struct();
+end
+if ~isfield(opt, 'gate0')
+    opt.gate0 = true;
+end
 p = params_default();
 w = wpr_params(p);
 g = e1g_params(p, w);
@@ -40,9 +48,13 @@ for i = 1:2
     end
 end
 qs0 = all([out.pilot.corr] >= 0.9) && all(abs([out.pilot.bias]) <= 0.5);
-fprintf('QS-0 (mapping): %s\n\n', pf(qs0));
 out.qs0 = qs0;
-if ~qs0
+if ~opt.gate0
+    fprintf('QS-0 not applied (the caller''s own gate holds)\n\n');
+else
+    fprintf('QS-0 (mapping): %s\n\n', pf(qs0));
+end
+if opt.gate0 && ~qs0
     fprintf('QS-0 FAIL: the truth-to-sample mapping is not trusted; the rest is not read.\n');
     return;
 end
