@@ -29,3 +29,24 @@ competitors less over-confident (NEES60 medians 2.1–5.0 vs 5.4–10.9) but not
   significantly worse) likely holds. If so, E2's law adds little over E0 with PX4's q on our mission, and the paper's
   claim follows PLAN_v5 §8 (no rule changed now).
 - H-OURS: e2cm ahead of every competitor flight by about 1.4× in medians; ALL needs the paired CI lower > 1 for each.
+
+## Safety on the 15 segments (`experiments/ml/rn_interim_eval.py`, the user's six tables, 2026-12-05)
+
+Danger = share of stops past the true exit. Own bound = each flyer stops where its own 95 % bound reaches W/2 (as
+shipped). Fair = LH's stop (a scale or distance learned on training folds, by day, 5 % target), which helps the
+over-confident competitors. Mean safe distance S (a stop past the exit counts 0). 15 segments on 15 days.
+
+| | e2cm (ours) | e0cmq5 | best competitor |
+|---|---|---|---|
+| W 200, own bound: S, danger | 314 m, 0 / 15 | 267 m, 0 / 15 | e0p60 260 m, 2 / 15 (13 %); the adaptive ones 40–87 % |
+| W 100, own bound: S, danger | 159 m, 1 / 15 (6.7 %) | 145 m, 0 / 15 | e0p60q5 116 m, 20 % |
+| W 200, fair: S | 304 m | 252 m | e0p60q5 186 m (× 1.64) |
+| W 100, fair: S | 145 m | 139 m | iaert60m2 139 m (× 1.05) |
+
+- Exact 95 % CIs of the danger with 15 flights: 0 / 15 → [0, 22 %]; 1 / 15 → [0.2, 32 %]. A ≤ 10 % claim needs the 150.
+- e2cm / e0cmq5, own-bound S at W 200: all 1.17; light 1.38, moderate 1.33, **strong 0.85** (L\* 454 vs 667 m).
+- E2's identified mean-wind q (e2cm): median 0.094, range 0–0.165 m/s/√s; light 0.075, moderate 0.082, strong 0.121
+  (PX4 0.05). H-qstrong (hypothesis, not acted on in RN): in strong wind the law's q is inflated (gust or drag-error
+  leakage into the mean-wind structure function), which makes E2's wind estimate before the loss noisier (shorter L\*)
+  and its bound conservative. To be checked on dev data (a 92xxx block stated first), not on RN's segments.
+- Theory P2 (own-bound ratio larger in strong than light) points the other way here (5 segments per class).
