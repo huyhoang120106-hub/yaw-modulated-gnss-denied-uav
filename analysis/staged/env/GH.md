@@ -20,7 +20,7 @@ By the rule, the runner's files are not mixed with the user's. STOP.
 
 ## Side facts (no verdict)
 
-- All 20 fly jobs succeeded at the first attempt; no resume. 525 flight files (35 flyers x 15 seeds, 92651-92800).
+- All 20 fly jobs succeeded at the first attempt; no resume. 525 flight files (35 (table, flyer) cells x 15 seeds, 92651-92800; 10 flyer names); recomputed independently by Kiểm định (nv-kiem-so), all numbers match.
 - Wall time per flight (`ci_flights.csv`): median 75 s, mean 84 s, max 168 s; total 12.2 h of flying.
 - On the 150 rows the two rn tables share: 324 numeric columns, same NaN pattern, max relative difference 0;
   text columns cls, vib identical.

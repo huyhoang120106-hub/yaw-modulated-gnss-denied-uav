@@ -95,6 +95,9 @@ One page. Read it before anything else, then only what the task needs.
    **GitHub Actions runner (skill `gh-sim`, 2026-12-05):** pilot e2cm × 15 interim segments on MATLAB R2022b, 15 jobs,
    6.5 min; 76 s median per flight; `ap_export` table identical to the user's r4 e2cm (324 columns, diff 0). Estimate
    (e2cm timing only): 5250 flights ≈ 6.6 h at 20 jobs. Moving the RN rest there is the user's call.
+   **Stage GH (run 47549788985, `staged/env/GH.md`): GH-ID FAIL.** 525 interim flights, 20 jobs all green, median 75 s
+   per flight. 5 of 6 tables identical to the user's (diff 0); rn: runner 150 rows, user 780 (the 150 shared rows
+   identical). Hypothesis: extra r4 files in the user's results/env. Waiting on the user.
 5. **3D port (S5), decisions closed 2026-12-04** (`decisions.md`, `S5_port_plan_draft.md`): time base 1:1; Dryden
    vertical wind for MoTUS; z vibration re-extracted from the 12 public PX4 logs; E2 learns horizontal AND vertical
    law (vertical claims only from the 117 measured-w segments, with its own ablation); barometer its own IAE / VB
