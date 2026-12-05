@@ -172,3 +172,49 @@ RH17, RH19, Grillo & Montano and RL-AKF full texts unread).
 **What a reviewer will ask (to answer with RN / S7 numbers):** is the gain from E2's law, or from the 60 m loop and
 the calibration? (answered by LAW: e2cm vs e0cm, same mission); would a one-step adaptive filter on the same mission
 do as well? (METHOD60 / rnt sets); does it survive a wrong drag model form? (S7 model-form case).
+
+## 4. Full texts read, 2026-12-05 (PDFs from the user, kept in `refs/pdf/`, not in git)
+
+**[W2] Grillo & Montano 2019, AST 93:105317** (`refs/pdf/Grillo2019_AST.pdf`, read in full).
+- Platform and problem: a 1:5 fixed-wing model (N3-PUP), longitudinal plane only, in simulation; wind
+  identification for flight control. The measurements are airspeed (pitot), pitch rate, elevation, x_E and h. Position is
+  available throughout: no GNSS outage.
+- Wind model: the three body-axis wind components are random constants (u̇_g = ẇ_g = q̇_g = 0, Eq. 4): "no
+  hypothesis has been made about wind dynamics".
+- Tuning (§2.3): a rule-based loop. Ê⁻ = P⁻ · x̂⁻ is checked against fixed bounds a = 0.05 rad, b = 5 m, c = 1 m
+  (Eqs. 13–18). When a bound is violated, the matching Q elements are decreased and R elements increased (R by × 10).
+- **Overlap with E2: low.** They do adapt the EKF's Q online, but by a heuristic bound on P·x̂. They do not identify
+  wind statistics (no q, sigma, T; no structure function, no lags), use no outage, test no consistency and build no
+  safety map. They need an airspeed sensor. This was the most worrying unread item; it does not anticipate E2.
+
+**[RH17] Rhudy, Gross & Gu 2017, AIAA 2017-4153** (`refs/pdf/Rhudy2017_MST.pdf`, read in full).
+- Data and method: 8 h of a single weather station's wind SPEED (scalar, 2.9 Hz, 7 m mast). Allan deviation is
+  computed and fitted separately to a rate random walk (the +1/2 slope, K at T = 3 s) and to a first-order Gauss-Markov
+  model (nonlinear least squares, plus "2σ" and "overbound" variants). The aim is to SIMULATE realistic wind for flight
+  simulators.
+- Finding: GM represents the wind better than the random walk "often used within wind estimation algorithms". The
+  overbound GM is closest in distribution.
+- The conclusion says only that the model "could be used within … wind estimation algorithms … such as those using
+  Kalman filter-based techniques" (future use, a-priori).
+- **Overlap with E2: the identification idea** (a lagged second-moment statistic → RW / GM wind parameters).
+  Differences: offline, from a ground station, scalar speed, one model at a time, not fed back, no vehicle, no GNSS loss.
+  E2 fits RW + GM + white noise jointly, on the vehicle, in flight, from the filter's own estimate, and feeds them back.
+  It must be cited as the method's ancestor for wind, with El-Sheimy 2008 for Allan variance in navigation. Their GM-over-RW
+  finding supports E2 keeping both terms.
+
+**[R1] Gao et al. 2020, RL-AKF, Remote Sensing 12:1704** (`refs/pdf/Gao2020_RLAKF.pdf`, method sections read).
+- Ground vehicles (GNSS/INS, +ODO, +NHC). The action is the change of a 6-element IMU noise vector W (Q = E[e^{W+a}…],
+  Eq. 15), chosen by DDPG.
+- Reward (§2.4): m SIMULATED outage segments are cut from the last N s of data (no GNSS update in them). The reward is
+  minus the RMS position error at their ends, computed against RTK fixed solutions taken as truth (the module runs only
+  when RTK is available).
+- **Overlap with E2: the framing only** ("learn Q online from practice outages"), the same as Goodall 2007–2009. This
+  is the route E2 deliberately avoids (CLAUDE.md: no simulated outages). Further differences: it needs an RTK truth, its
+  reward is accuracy not consistency, and it has no wind and no structure function.
+
+**Updated answer (i), 2026-12-05.** The three most likely overlaps, now read in full, do not anticipate E2. The
+boundary of §3 stands: cite RH17 / RH25 (identification from a lagged statistic, offline) and Goodall / RL-AKF
+(learning Q from practice outages). Claim only the in-flight, own-estimate identification of the wind law, fed back
+for post-loss honesty, with the wind-class → safety map and the measured-wind test against one-step adaptive filters.
+Still unread: Mueller 2016 (ION), Rhudy 2025 and 2019 (AIAA), Allam 2026 (IEEE), and the patent US 9978285 (public).
+Confidence: moderate-to-good. It is still an absence-of-evidence claim, but the most worrying item is now cleared.
