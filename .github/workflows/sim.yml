@@ -1,0 +1,117 @@
+# Simulation runs on GitHub-hosted runners (skill .claude/skills/gh-sim). One job per worker part; each job installs
+# MATLAB R2022b (free on GitHub-hosted runners for a public repo through matlab-actions) or Octave (request field
+# "engine"), flies its share through experiments/p2/ci_run.m and uploads results/env/<prefix>_*.mat as an artifact.
+# Results are never committed (CLAUDE.md rule 9). Octave and MATLAB random streams differ: never mix Octave files
+# with MATLAB files in one comparison.
+name: sim
+
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['ci/sim_request.json']
+  workflow_dispatch:
+    inputs:
+      request:
+        description: 'request file (JSON) in the repo'
+        default: 'ci/sim_request.json'
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      parts: ${{ steps.r.outputs.parts }}
+      args: ${{ steps.r.outputs.args }}
+      prefix: ${{ steps.r.outputs.prefix }}
+      engine: ${{ steps.r.outputs.engine }}
+      cmd: ${{ steps.r.outputs.cmd }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: r
+        run: |
+          f="${{ github.event.inputs.request || 'ci/sim_request.json' }}"
+          n=$(jq -r '.nparts' "$f")
+          set=$(jq -r '.set' "$f")
+          prefix=$(jq -r '.prefix' "$f")
+          fl=$(jq -r '"{" + ([.flyers[] | "'"'"'" + . + "'"'"'"] | join(",")) + "}"' "$f")
+          sd=$(jq -r 'if (.seeds|type) == "string" then "'"'"'" + .seeds + "'"'"'" else "[" + (.seeds|map(tostring)|join(" ")) + "]" end' "$f")
+          echo "parts=$(jq -cn --argjson n "$n" '[range(1; $n + 1)]')" >> "$GITHUB_OUTPUT"
+          echo "args='$set', $fl, $sd" >> "$GITHUB_OUTPUT"
+          echo "prefix=$prefix" >> "$GITHUB_OUTPUT"
+          echo "engine=$(jq -r '.engine // "matlab"' "$f")" >> "$GITHUB_OUTPUT"
+          echo "cmd=addpath('checks'); add_project_paths; addpath(fullfile('experiments', 'p2')); ci_run('$set', $fl, $sd, PART, $n, '$prefix')" >> "$GITHUB_OUTPUT"
+          jq -r '.purpose' "$f" >> "$GITHUB_STEP_SUMMARY"
+
+  fly:
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ${{ fromJson(needs.plan.outputs.parts) }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: c
+        env:
+          CMD: ${{ needs.plan.outputs.cmd }}
+        run: echo "cmd=${CMD/PART/${{ matrix.part }}}" >> "$GITHUB_OUTPUT"
+      - if: needs.plan.outputs.engine == 'matlab'
+        uses: matlab-actions/setup-matlab@v2
+        with:
+          release: R2022b
+      - if: needs.plan.outputs.engine == 'matlab'
+        name: Fly (MATLAB)
+        uses: matlab-actions/run-command@v2
+        with:
+          command: ${{ steps.c.outputs.cmd }}
+      - if: needs.plan.outputs.engine == 'octave'
+        name: Fly (Octave)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends octave > /dev/null
+          octave --version | head -1
+          octave --no-gui -q --eval "${{ steps.c.outputs.cmd }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: part-${{ matrix.part }}
+          path: results/env/${{ needs.plan.outputs.prefix }}_*.mat
+          if-no-files-found: warn
+          retention-days: 14
+
+  summary:
+    needs: [plan, fly]
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: part-*
+          merge-multiple: true
+          path: results/env
+      - if: needs.plan.outputs.engine == 'matlab'
+        uses: matlab-actions/setup-matlab@v2
+        with:
+          release: R2022b
+      - if: needs.plan.outputs.engine == 'matlab'
+        uses: matlab-actions/run-command@v2
+        with:
+          command: addpath(fullfile('experiments', 'p2')); ci_summary(fullfile('results', 'env'), 'ci_summary.md')
+      - if: needs.plan.outputs.engine == 'octave'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends octave > /dev/null
+          octave --no-gui -q --eval "addpath(fullfile('experiments', 'p2')); ci_summary(fullfile('results', 'env'), 'ci_summary.md')"
+      - name: Table
+        run: |
+          cat ci_summary.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: results-${{ needs.plan.outputs.prefix }}
+          path: |
+            results/env/*.mat
+            ci_summary.md
+          retention-days: 14
