@@ -42,6 +42,16 @@ Việc nhỏ (một lệnh, một câu trả lời, sửa một dòng): giám đ
 Một dòng mỗi việc: id, việc, người làm, trạng thái (chờ / đang làm / chờ duyệt / xong / chặn), đầu ra, ghi chú.
 Cập nhật mỗi khi giao, nhận, duyệt; commit cùng thay đổi khác.
 
+## Phòng nghiên cứu 3D (user xem ở đây)
+
+https://claude.ai/artifact/KK4Tdj7aHsS4gnoEud2fzu (trang chỉ đọc db; giám đốc ghi bằng `ArtifactData`):
+- `agents/<agent id>` {status: working | waiting | idle | blocked, task: một câu ngắn} — ghi mỗi khi giao, nhận,
+  duyệt, chặn; `giam-doc` là phiên chính.
+- `run/current` {id, label, total, done, running, queued, failed} (số job của lượt chạy GitHub) — cập nhật khi
+  watch báo đổi trạng thái; xoá khi không còn lượt nào.
+- `log/e<n>` {t: số tăng dần, hm: "HH:MM" giờ Việt Nam, text} — một dòng mỗi sự kiện đáng kể.
+Đọc version của doc trước khi ghi đè (`if_version`); gộp nhiều ghi thành một `batch`.
+
 ## Làm liên tục, không ngủ
 
 - Còn việc trong bảng mà không chờ user thì làm tiếp, không dừng để hỏi "có làm tiếp không".
