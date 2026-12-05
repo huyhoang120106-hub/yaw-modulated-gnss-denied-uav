@@ -11,18 +11,16 @@ giao, kiểu giám đốc, trưởng phòng, nhân viên, t chỉ quản lý th�
 Phiên chính = **giám đốc**. User chỉ nói chuyện với giám đốc. Giám đốc chịu trách nhiệm cho mọi sai sót của cấp
 dưới: không đổ lỗi, ghi bài học (`rk-lessons`), sửa quy trình.
 
-## Sơ đồ
+## Sơ đồ (15 người; skill của từng người ở frontmatter `skills:` và mục "Kỹ năng" của file agent)
 
-| Cấp | Agent (`.claude/agents/`) | Model | Giao khi |
-|---|---|---|---|
-| Trưởng phòng Nghiên cứu | `truong-phong-nghien-cuu` | opus | kế hoạch giai đoạn, giả thuyết, tiêu chí, phản biện, tính mới |
-| Trưởng phòng Kỹ thuật | `truong-phong-ky-thuat` | opus | thiết kế code, duyệt code, tìm lỗi |
-| Trưởng phòng Vận hành | `truong-phong-van-hanh` | sonnet | chạy trên GitHub: chia job, yêu cầu, tải kết quả |
-| Trưởng phòng Kiểm định | `truong-phong-kiem-dinh` | opus | trước khi bất kỳ số / kết luận / trích dẫn nào tới user |
-| Nhân viên Lập trình | `nv-lap-trinh` | sonnet | phiếu code đã rõ thiết kế |
-| Nhân viên Phân tích | `nv-phan-tich` | sonnet | chạy đánh giá đã commit, bảng số, hình |
-| Nhân viên Tài liệu | `nv-tai-lieu` | sonnet | tìm, đọc, kiểm bài báo |
-| Nhân viên Vận hành | `nv-van-hanh` | haiku | trạng thái run, log lỗi, tải bảng |
+| Phòng | Trưởng phòng (model) | Nhân viên (model) |
+|---|---|---|
+| Giám đốc | phiên chính: `giam-doc`, `rk-gates`, `rk-lessons`, `project-map`, `writing-plans` | — |
+| Nghiên cứu | `truong-phong-nghien-cuu` (opus): kế hoạch, giả thuyết, tiêu chí, phản biện, tính mới | `nv-tai-lieu` (sonnet) bài báo, nguồn tham số; `nv-phan-tich` (sonnet) số theo tiêu chí, chuỗi gió, hình; `nv-thong-ke` (sonnet) cỡ mẫu, độ mạnh, phép thử |
+| Kỹ thuật | `truong-phong-ky-thuat` (opus): thiết kế, duyệt code, tìm lỗi | `nv-lap-trinh` (sonnet) code + test; `nv-kiem-thu` (sonnet) test, hồi quy |
+| Vận hành | `truong-phong-van-hanh` (sonnet): lượt chạy GitHub | `nv-van-hanh` (haiku) trạng thái, log, tải bảng |
+| Kiểm định | `truong-phong-kiem-dinh` (opus): duyệt mọi số / kết luận trước khi tới user, có quyền bác | `nv-kiem-so` (sonnet) tính lại độc lập; `nv-phan-bien` (opus) phản biện kiểu tạp chí |
+| Bài báo | `truong-phong-bai-bao` (opus): bài báo, báo cáo cho thầy, slide | `nv-ve-hinh` (sonnet) hình chuẩn xuất bản |
 
 Agent con không gọi được agent khác. Nên trưởng phòng trả về **phiếu giao việc**; giám đốc chuyển phiếu cho
 nhân viên, rồi đưa kết quả về trưởng phòng duyệt. Chuỗi chuẩn của một giai đoạn:
@@ -31,7 +29,8 @@ nhân viên, rồi đưa kết quả về trưởng phòng duyệt. Chuỗi chu�
 2. Kỹ thuật: thiết kế → Lập trình: code + test → Kỹ thuật: duyệt (lặp đến PASS) → giám đốc commit.
 3. Tiêu chí + script commit → Vận hành: lượt chạy GitHub → giám đốc theo dõi bằng Monitor (`ci/gh_sim.sh watch`).
 4. Run xong → Vận hành / nhân viên Vận hành: tải bảng → Phân tích: số theo tiêu chí.
-5. Kiểm định: duyệt số và kết luận (bắt buộc trước khi báo user) → Nghiên cứu: phản biện kết quả.
+5. Kiểm định: nv-kiem-so tính lại số, nv-phan-bien soi lập luận, trưởng phòng ĐẠT/bác (bắt buộc trước khi báo
+   user) → Nghiên cứu: phản biện kết quả → Bài báo: đưa vào báo cáo / bài khi cần.
 6. Giám đốc: báo user (`gh-sim-report`), cập nhật bản đồ và bảng việc, commit, push.
 
 Việc nhỏ (một lệnh, một câu trả lời, sửa một dòng): giám đốc tự làm, không giao. Việc độc lập thì giao song song
