@@ -1,0 +1,55 @@
+
+file                                              seed   class     tau* s  c(tau*)  c(0)   max c far  corrN  corrE  offN   offE   q_obs   q_err
+r4p_seg_v5_tdb2a_Y0_cle2cm_92754                  92754  strong     +0.00   0.964   0.964   0.333     0.970  0.959 -0.378 -0.572  0.0677  0.0082  gate: PASS
+e0cmp_seg_v5_tdb2a_Y0_cle0cm_92754                92754  strong     +0.00   0.961   0.961   0.331     0.969  0.954 -0.406 -0.573  0.0658  0.0113  gate: PASS
+cw_seg_v5_tdb2a_Y0_cle2cmw_92754                  92754  strong     +0.00   0.964   0.964   0.333     0.970  0.959 -0.378 -0.572  0.0677  0.0082
+cw_seg_v5_tdb2a_Y0_cle2cmw_92757                  92757  strong     +0.00   0.960   0.960   0.104     0.956  0.964 +0.881 -0.984  0.0000  0.0203
+cw_seg_v5_tdb2a_Y0_cle2cmw_92758                  92758  strong     +0.00   0.922   0.922   0.148     0.920  0.925 +0.713 +0.059  0.0000  0.0150
+cw_seg_v5_tdb2a_Y0_cle2cmw_92761                  92761  strong     +0.00   0.961   0.961   0.151     0.979  0.943 +0.916 -2.005  0.0000  0.0000
+cw_seg_v5_tdb2a_Y0_cle2cmw_92768                  92768  strong     +0.00   0.906   0.906   0.259     0.926  0.886 +1.241 -0.100  0.0467  0.0105
+cw_seg_v5_tdb2a_Y0_cle2cmw_92769                  92769  strong     +0.00   0.967   0.967   0.399     0.987  0.947 +0.051 -1.904  0.0745  0.0391
+cw_seg_v5_tdb2a_Y0_cle2cmw_92777                  92777  strong     +0.00   0.977   0.977   0.510     0.991  0.963 +0.619 -0.322  0.0862  0.0084
+cw_seg_v5_tdb2a_Y0_cle2cmw_92790                  92790  strong     +0.00   0.946   0.946   0.085     0.922  0.969 +0.661 -0.482  0.0000  0.0154
+
+QS2-0 (mapping, both pilot files: |tau*| <= 1 s and one clear peak): PASS
+
+pilot 92754 e2cm: n 342, t 65.2..406.2 s, t_loss 406.86
+  QS-0 corr N 0.837 E 0.924 | mean(obs - true) N -0.316 E -0.562 m/s | rms N 0.827 E 0.658
+  law logged   : sig 0.562 m/s, T 0.81 s, q 0.0674 m/s/sqrt(s), sn 0.000
+  law of obs   : sig 0.561 m/s, T 0.81 s, q 0.0677 m/s/sqrt(s), sn 0.000
+  law of truth : sig 0.863 m/s, T 0.89 s, q 0.0779 m/s/sqrt(s), sn 0.351
+  law of error : sig 0.422 m/s, T 0.98 s, q 0.0000 m/s/sqrt(s), sn 0.400
+pilot 92754 e0cm: n 342, t 65.2..406.2 s, t_loss 406.86
+  QS-0 corr N 0.838 E 0.920 | mean(obs - true) N -0.344 E -0.563 m/s | rms N 0.840 E 0.663
+  law logged   : sig 0.560 m/s, T 0.76 s, q 0.0655 m/s/sqrt(s), sn 0.000
+  law of obs   : sig 0.559 m/s, T 0.76 s, q 0.0658 m/s/sqrt(s), sn 0.000
+  law of truth : sig 0.863 m/s, T 0.89 s, q 0.0779 m/s/sqrt(s), sn 0.351
+  law of error : sig 0.418 m/s, T 1.12 s, q 0.0000 m/s/sqrt(s), sn 0.412
+QS-0 not applied (the caller's own gate holds)
+
+seed    class     q_true(pilot t)  q_true(300)  q_true(600) | law_q e2cm  e0cm   e0cmq5
+92651  light        0.034           0.047        0.016    |    0.055   0.056   0.056
+92663  light        0.000           0.129        0.000    |    0.072   0.069   0.069
+92675  light        0.024           0.023        0.031    |    0.075   0.074   0.074
+92688  light        0.049           0.058        0.039    |    0.128   0.127   0.128
+92700  light        0.030           0.006        0.017    |    0.094   0.092   0.092
+92701  moderate     0.048           0.052        0.043    |    0.074   0.073   0.073
+92713  moderate     0.000           0.000        0.000    |    0.050   0.051   0.051
+92725  moderate     0.049           0.000        0.000    |    0.082   0.082   0.082
+92738  moderate     0.091           0.000        0.069    |    0.113   0.114   0.114
+92702  moderate     0.000           0.000        0.002    |    0.097   0.103   0.103
+92751  strong       0.245           0.187        0.187    |    0.165   0.165   0.164
+92763  strong       0.072           0.068        0.070    |    0.107   0.108   0.109
+92775  strong       0.858           1.119        0.544    |    0.000   0.034   0.033
+92788  strong       0.000           0.000        0.000    |    0.164   0.173   0.173
+92800  strong       0.030           0.037        0.028    |    0.121   0.126   0.126
+
+class     median law_q(e2cm) | median q_true (pilot t, 300, 600) | rho = ratio of medians
+light        0.075           |  0.030  0.047  0.017               |  2.49  1.61  4.50
+moderate     0.082           |  0.048  0.000  0.002               |  1.71   Inf 38.82
+strong       0.121           |  0.072  0.068  0.070               |  1.67  1.77  1.71
+
+QS-INFL (rho_strong 1.67 > 1.5 and > rho_light 2.49): FAIL
+QS-TRUE (0.67 <= rho_strong <= 1.5): FAIL
+side: median |law_q(e0cm) - law_q(e2cm)| / law_q(e2cm) = 0.016; e0cmq5 vs e2cm = 0.016
+side: rho for the windows pilot times / 1 Hz to 300 s / 1 Hz to 600 s: light [2.49 1.61 4.5], moderate [1.71 Inf 38.8], strong [1.67 1.77 1.71]

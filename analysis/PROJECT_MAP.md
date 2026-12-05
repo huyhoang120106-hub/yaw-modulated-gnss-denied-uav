@@ -86,7 +86,9 @@ One page. Read it before anything else, then only what the task needs.
    (e0cm flew farther than e2cm in L\* on the pilot). Still open: E0-std tilt over-confidence; the bias drift after BR.
    Interim (15 segments, `RN_interim.md`): H-qstrong (E2's q inflated in strong wind) checked in stage QS
    (`staged/env/QS.md`, 2026-12-05): FAIL at the mapping check QS-0 (pilot 92754 corr N 0.84, mean E −0.56 m/s),
-   so no verdict; raw pilot: q of observed wind 0.068 vs truth 0.078. Waiting for the user: a new stage (lag scan) or not.
+   so no verdict. QS2 (`staged/env/QS2.md`): mapping PASS (lag 0, corr 0.96 vs block truth); QS-INFL FAIL and
+   QS-TRUE FAIL (rho strong 1.67, light 2.49): no strong-specific inflation; E2's q above truth's in all classes
+   (hypothesis H-qall; windows approximated, n = 5). Observation error ≈ constant offset, its q ≈ 0. Nothing changed.
 5. **3D port (S5), decisions closed 2026-12-04** (`decisions.md`, `S5_port_plan_draft.md`): time base 1:1; Dryden
    vertical wind for MoTUS; z vibration re-extracted from the 12 public PX4 logs; E2 learns horizontal AND vertical
    law (vertical claims only from the 117 measured-w segments, with its own ablation); barometer its own IAE / VB
