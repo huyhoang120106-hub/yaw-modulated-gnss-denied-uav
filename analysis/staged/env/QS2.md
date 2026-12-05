@@ -51,3 +51,16 @@ the ratio law_q / q_true is not larger in strong wind than in light wind. Nothin
   the same is true of law_q, so the two are noisy alike, and the one exact-window case goes the other way.
 - Synthesis: no claim. Port nothing from this to 3D yet. If the user wants the answer, the clean test is the
   exact windows (the r4 files of the 15 segments, or the full RN run when it ends).
+
+## Addendum 2026-12-05: wrong branch for the window (found while checking the mission for the user)
+
+`qs_diag` / `qs2_diag` read the E2 samples from `r.mis.S0` (the branch that flies straight on from the first loss, no
+return), whose samples end at the loss (65–406 s on the pilot). The flown mission, and what `ap_export` (hence the
+interim `law_q`) uses, is the return-and-re-enter branch `r.mis.mr` (leg 'nm'): on the pilot, loss 406.9 s, detection
+407.0 s, turn back with the nose held, GNSS regained 416.6 s, re-learning (figure-eight) for 180 s, final entry 921.7 s.
+Its E2 samples run 65–921 s (one gap at the outage) and its law is sig 1.07, T 2.34, q 0.108, not q 0.067.
+- QS2-0 (the mapping) is not affected: it is a property of the sample stamping, the same in both branches.
+- The interim comparison (rho) used truth on 65–406 s against laws fitted on about 65 s → entry. The windows do not
+  match. **The rho numbers and H-qall are not reliable.** The verdict "neither" stands as the committed rules gave it,
+  but it says nothing firm. A correct check needs each flight's own sample times from the `mr` branch (the user's r4
+  files), in a new stage with its own criteria.

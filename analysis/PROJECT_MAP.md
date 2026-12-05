@@ -89,6 +89,9 @@ One page. Read it before anything else, then only what the task needs.
    so no verdict. QS2 (`staged/env/QS2.md`): mapping PASS (lag 0, corr 0.96 vs block truth); QS-INFL FAIL and
    QS-TRUE FAIL (rho strong 1.67, light 2.49): no strong-specific inflation; E2's q above truth's in all classes
    (hypothesis H-qall; windows approximated, n = 5). Observation error ≈ constant offset, its q ≈ 0. Nothing changed.
+   Addendum: QS/QS2 read the no-return branch (S0) instead of the flown mission (mr); rho and H-qall unreliable.
+   Checked 2026-12-05: RN flights fly the advisor's mission (loss → return nose held → regain → figure-eight → final
+   entry); the 15 interim seeds are calibration/dev, 15 distinct non-test days, 5 per class; tables match.
 5. **3D port (S5), decisions closed 2026-12-04** (`decisions.md`, `S5_port_plan_draft.md`): time base 1:1; Dryden
    vertical wind for MoTUS; z vibration re-extracted from the 12 public PX4 logs; E2 learns horizontal AND vertical
    law (vertical claims only from the 117 measured-w segments, with its own ablation); barometer its own IAE / VB
