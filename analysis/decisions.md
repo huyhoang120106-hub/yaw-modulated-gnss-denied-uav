@@ -717,3 +717,12 @@ The user: "bay xa hơn, và an toàn hơn, ít nguy hiểm hơn tiêu chí đây
   - no DDPG, so no new toolbox (rule 1).
   - It is a competitor only; E2 itself still uses no simulated outages.
   - Each added flyer costs about 1/9 more of S7 / S8 run time; S6 sizes the runs.
+
+## 2026-12-05 — simulations run on GitHub Actions
+
+User: "từ bây giờ chạy sẽ là trên github thay vì octave, matlab, và vẫn phải báo cáo nội dung chạy xong cho t";
+"ko được tắt mà tự tắt phải bật lại luôn, ko để ngủ khi đang làm việc". Every flight runs on GitHub-hosted
+runners with MATLAB R2022b (`.github/workflows/sim.yml`, skills `gh-sim`, `gh-sim-report`); stopped runs are
+resumed automatically (`ci/gh_sim.sh watch`); every finished run is reported to the user. Pilot: e2cm on the 15
+interim segments identical to the user's MATLAB (324 columns, diff 0), about 90 s per flight. Stage GH
+(`staged/env/GH_criteria.md`) checks every flyer before the runner's files are mixed with the user's.

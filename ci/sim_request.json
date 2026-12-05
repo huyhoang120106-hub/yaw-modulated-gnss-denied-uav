@@ -1,9 +1,9 @@
 {
-  "purpose": "Pilot of the GitHub Actions runner (timing and mechanics only, no verdict): e2cm on the 15 RN interim segments, MATLAB R2022b. Check: wall time per flight; the files should match the user's own r4 e2cm files on these seeds (same MATLAB release).",
+  "purpose": "Stage GH (analysis/staged/env/GH_criteria.md): every RN interim flight (525 = 35 flyers x 15 segments) with the user's own command, then the 6 interim tables, to compare with the user's MATLAB tables.",
+  "mode": "stage",
+  "stage": "rnpre",
+  "post": "summaryrnpre",
   "engine": "matlab",
-  "set": "rn",
-  "flyers": ["e2cm"],
-  "seeds": "rn_pre",
-  "nparts": 15,
-  "prefix": "ghp"
+  "nparts": 20,
+  "max_parallel": 20
 }

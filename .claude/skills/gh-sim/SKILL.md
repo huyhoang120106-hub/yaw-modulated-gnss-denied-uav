@@ -1,72 +1,70 @@
 ---
 name: gh-sim
-description: Use whenever simulation flights (env_run / s3_cells sets, Monte Carlo, RN, S7/S8) must be run in this repo - run them on GitHub Actions (.github/workflows/sim.yml, MATLAB R2022b free for this public repo) instead of the user's machine or local Octave; how to request a run, watch it, fetch the files, and the rules that keep the runs valid
+description: Use whenever simulation flights must be run in this repo (any env_matlab_run stage, env_run / s3_cells sets, Monte Carlo, RN, S7/S8) - every run goes to GitHub Actions (.github/workflows/sim.yml, MATLAB R2022b, free for this public repo), never to local Octave or the user's machine (user, 2026-12-05); how to size, request, watch, auto-resume and finish a run, and the rules that keep it valid. Pair with gh-sim-report for the report.
 ---
 
-# gh-sim — simulation runs on GitHub Actions
+# gh-sim — run simulations on GitHub Actions
 
-Workflow: `.github/workflows/sim.yml`. Entry: `experiments/p2/ci_run.m` (filters `s3_cells(set)` by flyer, calls
-`env_run`, same file names as the user's runs). Table: `experiments/p2/ci_summary.m`.
+User, 2026-12-05: "từ bây giờ chạy sẽ là trên github thay vì octave, matlab, và vẫn phải báo cáo nội dung chạy
+xong cho t"; "ko được tắt mà tự tắt phải bật lại luôn, ko để ngủ khi đang làm việc".
+So: every flight runs on GitHub; a run that stops is resumed without asking; the session watches it to the end
+and then reports (skill `gh-sim-report`). Local Octave is only for a code check of a few seconds, never a flight.
 
-## Before any run (CLAUDE.md wins over this skill)
+Pieces: workflow `.github/workflows/sim.yml`; request `ci/sim_request.json`; helper `ci/gh_sim.sh`;
+entries `experiments/p2/env_matlab_run.m` (mode stage) and `experiments/p2/ci_run.m` (mode cells);
+tables `experiments/p2/ci_summary.m`; table comparison `experiments/ml/csv_compare.py`.
 
-1. The stage criteria and scripts are committed first (rule: no flights before criteria).
-2. The seeds are allowed for the stage: dev 92xxx blocks (purpose written first), calibration 94001–94600, test
-   93201–93800 and test wind days ONLY at S8.
-3. One platform per comparison: every flyer of a comparison on the same engine and release. MATLAB R2022b on
-   GitHub gave files identical to the user's own MATLAB (pilot below), so they may be mixed; Octave files are never
-   mixed with MATLAB files.
-4. The repo is public: no Neural-Fly data or code, no copyrighted PDFs, nothing private in the request.
+## 1. Before a run (CLAUDE.md wins over this skill)
 
-## Measured (pilot run 47542006443, 2026-12-05)
+1. The stage criteria and scripts are committed first (`analysis/staged/.../<stage>_criteria.md`).
+2. Seeds allowed for the stage: dev 92xxx blocks (purpose first), calibration 94001–94600; test 93201–93800 and
+   test wind days ONLY at S8.
+3. One platform per comparison. MATLAB R2022b on GitHub matches the user's MATLAB (pilot e2cm identical; stage
+   GH checks every flyer). Octave files are never mixed with MATLAB files.
+4. The repo is public: no Neural-Fly data or code, no copyrighted PDFs, nothing private in a request.
 
-- e2cm, 15 RN interim segments, 15 jobs: whole run 6.5 min. MATLAB wall per flight median 76 s, max 146 s (mean
-  90 s); job overhead (checkout + MATLAB R2022b setup) about 1.7 min. Octave in a cloud session: about 1150 s per
-  flight (13x slower): use Octave only for code checks.
-- The 15 files gave the same `ap_export` table as the user's own MATLAB r4 e2cm files: 324 numeric columns, max
-  difference 0, same NaN pattern. MATLAB R2022b on GitHub and the user's MATLAB may be mixed.
-- Planning: hours ≈ flights x 90 s / 3600 / concurrent jobs (Free 20). Keep each job ≤ about 200 flights (5 h):
-  nparts ≥ flights / 200; jobs beyond 20 queue.
-- The logs show "Matrix is close to singular" warnings from `e1g_dragfit_sm>lmfit`; they come with the same
-  numbers as the user's runs (existing behaviour, not a runner fault).
+## 2. Size the run
 
-## Request a run
+Measured (2026-12-05): MATLAB about 90 s per flight (e2cm; median 76, max 146 s); job overhead about 2 min.
+Concurrent jobs: Free 20, Pro 40 (the student Pro is active from about 2026-12-09: check Settings → Billing).
 
-Edit `ci/sim_request.json` and push it on the working branch (`claude/**`); the push starts the run
-(`workflow_dispatch` works only once the workflow is on `main`).
+- flights F; per-job budget about 4 h of flights (the fly attempt times out at 300 min) → per job ≤ 160 flights.
+- `nparts` = max(concurrent limit, ceil(F / 160)), ≤ 256. `max_parallel` = the concurrent limit.
+- Wall time ≈ ceil(nparts / max_parallel) × (F / nparts × 90 s) + 5 min. Say it to the user before pushing.
+- Examples: RN 5250 flights → nparts 40; Free: 2 waves × about 3.3 h ≈ 6.6 h; Pro: 1 wave ≈ 3.3 h.
+
+## 3. Request and start
+
+`ci/sim_request.json` (pushing a change to it on a `claude/**` branch starts a run):
 
 ```json
-{ "purpose": "why, which stage, which criteria file",
-  "engine": "matlab",            // or "octave"
-  "set": "rn",                   // an s3_cells set
-  "flyers": ["e2cm"],            // [] = every flyer of the set
-  "seeds": "rn_pre",             // "rn_pre", "all", or [92651, 92663]
-  "nparts": 15,                  // matrix jobs; each flies seeds(part:nparts:end) x flyers
-  "prefix": "ghp" }              // file prefix, results/env/<prefix>_seg_v5_tdb2a_Y0_cl<flyer>_<seed>.mat
+{ "purpose": "stage, criteria file, why",
+  "mode": "stage",              // "stage": env_matlab_run(stage, part, nparts) - the user's own command
+  "stage": "rn", "post": "summaryrn",   // post: env_matlab_run(post) on all files in the summary job (tables)
+  "engine": "matlab", "nparts": 40, "max_parallel": 20 }
 ```
+or `"mode": "cells", "set": "rn", "flyers": ["e2cm"], "seeds": "rn_pre" | "all" | [..], "prefix": "ghp"` for
+a subset through `ci_run`. Remove `resume_run` from an old request before a new run. Commit with the trailer,
+push, then `ci/gh_sim.sh latest` for the run id.
 
-Size the jobs: flights per job = flyers x seeds / nparts. Limits: one job ≤ 6 h (timeout set 350 min), ≤ 256 jobs
-per run, concurrent jobs Free 20 / Pro 40 (others queue). Keep one job under about 5 h of flights.
+## 4. Watch to the end, never let it sleep
 
-## Watch and fetch
+Start one Monitor (timeout the maximum, re-arm on expiry until the last line is DONE or GAVE UP):
 
 ```bash
-R=repos/huyhoang120106-hub/yaw-modulated-gnss-denied-uav
-gh api "$R/actions/runs?branch=<branch>&per_page=3" --jq '.workflow_runs[] | [.id,.status,.conclusion] | @tsv'
-gh api "$R/actions/runs/<id>/jobs?per_page=100" --jq '.jobs[] | [.name,.status,.conclusion] | @tsv'
-gh api "$R/actions/jobs/<job id>/logs"                         # a job's log
-gh api "$R/actions/runs/<id>/artifacts" --jq '.artifacts[] | [.id,.name,.size_in_bytes] | @tsv'
-gh api "$R/actions/artifacts/<artifact id>/zip" > /tmp/a.zip    # then unzip into results/env/ (never committed)
+ci/gh_sim.sh watch <run id> 3
 ```
 
-Watch with one Monitor poll loop (45 s), never sleep. The `results-<prefix>` artifact holds every file and
-`ci_summary.md` (wall time per flight, entered). Artifacts are kept 14 days: copy what a stage needs into
-`results/` and tell the user where.
+It prints a line per state change; when fly jobs failed or timed out it pushes a resume request
+(`resume_run` = that run, same nparts: each job downloads its part's files, ENV_RUN skips them) and follows the
+new run, up to 3 times. Inside a job, a crashed MATLAB attempt is retried twice before the job fails.
+Also arm a `send_later` check-in about 60 min ahead while a run is long (the container may be reclaimed while
+idle); on wake, re-check with `ci/gh_sim.sh status <id>` and re-arm the watch.
+GAVE UP: read the failed job's log (`gh api repos/huyhoang120106-hub/yaw-modulated-gnss-denied-uav/actions/jobs/<job id>/logs`),
+state the cause to the user; a code error is a FAIL of the stage: hypotheses only, no fix without the user.
 
-## After the run
+## 5. Finish
 
-- A failed job: read its log, state the cause; re-run only that part (same request, `nparts` unchanged, then the
-  existing files are skipped only if present locally - on GitHub each job starts empty, so re-run the whole run or
-  use a request with the missing seeds).
-- Report PASS/FAIL with numbers in `analysis/staged/<stage>.md` per CLAUDE.md, then stop.
-- Never commit `results/` or the artifacts.
+Go straight to `gh-sim-report`: fetch the tables, check the criteria, report to the user. The flight files stay
+as `part-*` artifacts for 90 days (about 0.3 MB per flight); fetch them only when a script needs the .mat files.
+Never commit `results/` or artifacts.
