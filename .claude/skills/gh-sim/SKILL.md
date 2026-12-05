@@ -14,9 +14,21 @@ Workflow: `.github/workflows/sim.yml`. Entry: `experiments/p2/ci_run.m` (filters
 2. The seeds are allowed for the stage: dev 92xxx blocks (purpose written first), calibration 94001–94600, test
    93201–93800 and test wind days ONLY at S8.
 3. One platform per comparison: every flyer of a comparison on the same engine and release. MATLAB R2022b on
-   GitHub may be mixed with the user's own MATLAB R2022b files only after a pilot showed identical files; Octave
-   files are never mixed with MATLAB files.
+   GitHub gave files identical to the user's own MATLAB (pilot below), so they may be mixed; Octave files are never
+   mixed with MATLAB files.
 4. The repo is public: no Neural-Fly data or code, no copyrighted PDFs, nothing private in the request.
+
+## Measured (pilot run 47542006443, 2026-12-05)
+
+- e2cm, 15 RN interim segments, 15 jobs: whole run 6.5 min. MATLAB wall per flight median 76 s, max 146 s (mean
+  90 s); job overhead (checkout + MATLAB R2022b setup) about 1.7 min. Octave in a cloud session: about 1150 s per
+  flight (13x slower): use Octave only for code checks.
+- The 15 files gave the same `ap_export` table as the user's own MATLAB r4 e2cm files: 324 numeric columns, max
+  difference 0, same NaN pattern. MATLAB R2022b on GitHub and the user's MATLAB may be mixed.
+- Planning: hours ≈ flights x 90 s / 3600 / concurrent jobs (Free 20). Keep each job ≤ about 200 flights (5 h):
+  nparts ≥ flights / 200; jobs beyond 20 queue.
+- The logs show "Matrix is close to singular" warnings from `e1g_dragfit_sm>lmfit`; they come with the same
+  numbers as the user's runs (existing behaviour, not a runner fault).
 
 ## Request a run
 

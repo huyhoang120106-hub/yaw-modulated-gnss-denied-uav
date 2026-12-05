@@ -92,6 +92,9 @@ One page. Read it before anything else, then only what the task needs.
    Addendum: QS/QS2 read the no-return branch (S0) instead of the flown mission (mr); rho and H-qall unreliable.
    Checked 2026-12-05: RN flights fly the advisor's mission (loss → return nose held → regain → figure-eight → final
    entry); the 15 interim seeds are calibration/dev, 15 distinct non-test days, 5 per class; tables match.
+   **GitHub Actions runner (skill `gh-sim`, 2026-12-05):** pilot e2cm × 15 interim segments on MATLAB R2022b, 15 jobs,
+   6.5 min; 76 s median per flight; `ap_export` table identical to the user's r4 e2cm (324 columns, diff 0). Estimate
+   (e2cm timing only): 5250 flights ≈ 6.6 h at 20 jobs. Moving the RN rest there is the user's call.
 5. **3D port (S5), decisions closed 2026-12-04** (`decisions.md`, `S5_port_plan_draft.md`): time base 1:1; Dryden
    vertical wind for MoTUS; z vibration re-extracted from the 12 public PX4 logs; E2 learns horizontal AND vertical
    law (vertical claims only from the 117 measured-w segments, with its own ablation); barometer its own IAE / VB
