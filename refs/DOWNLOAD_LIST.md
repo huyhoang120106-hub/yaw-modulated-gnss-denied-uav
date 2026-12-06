@@ -1,8 +1,5 @@
 # Bài cần tải để đọc trước khi trích (2026-12-06)
 
-Tải qua tài khoản trường (đăng nhập thư viện / IEEE Xplore / Wiley / Elsevier). Lưu vào `refs/pdf/` (gitignored, không commit).
-Đặt tên file theo khóa ở cột đầu, ví dụ `crocoll2013unified.pdf`.
-
 | khóa | bài | link |
 |---|---|---|
 | crocoll2013unified | Crocoll et al., Unified Model Technique…, Navigation 2013 | https://doi.org/10.1002/navi.39 |
@@ -23,4 +20,3 @@ Tải qua tài khoản trường (đăng nhập thư viện / IEEE Xplore / Wile
 | vovk2005 | Vovk et al., Algorithmic Learning in a Random World, Springer 2005 | https://doi.org/10.1007/b106715 |
 | ukfwind2026a | Folk, Real Time Local Wind Inference for Robust Autonomous Navigation (PhD, UPenn 2026) | https://arxiv.org/abs/2604.00343 (miễn phí) |
 
-Ưu tiên (đối thủ / nền của E2): crocoll2013unified, crocoll2014navi, mueller2016wind, khaghani2016navigation, goodall2008online, dunik2017als, odelson2006als, lindemann2023conformal.
