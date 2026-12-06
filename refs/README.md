@@ -14,7 +14,7 @@ Mọi nguồn mà repo đã dùng hoặc nhắc tới, gom về một chỗ (202
 
 **Quy tắc chất lượng nguồn cho bài báo (user, 2026-12-06):** bài báo nhắm Q1, chỉ trích tạp chí chất lượng. Không trích
 tạp chí Q3 trở xuống (SCImago SJR), không trích nguồn không uy tín, preprint chưa bình duyệt hay hội nghị yếu. Được trích:
-tạp chí Q1–Q2; hội nghị lớn có bình duyệt của ngành (IEEE CDC, ICRA, ICAR, ION GNSS/ITM, ISPRS, IFAC World Congress);
+tạp chí Q1–Q2 không thuộc MDPI; hội nghị lớn có bình duyệt của ngành (IEEE CDC, ICRA, ICAR, ION GNSS/ITM, ISPRS, IFAC World Congress);
 nguồn số liệu gốc không phải bài báo (datasheet, tiêu chuẩn MIL, dữ liệu gió, phần mềm, bằng sáng chế, luận án tiến sĩ)
 khi chúng là nơi duy nhất có giá trị đó. Nguồn bị loại chuyển sang `refs/excluded.bib` (giữ để truy vết, không trích).
 Hạng tra ngày 2026-12-06 (nguồn thứ cấp, vì scimagojr.com chặn máy; cần kiểm lại trên SCImago trước khi nộp):
@@ -22,7 +22,7 @@ Hạng tra ngày 2026-12-06 (nguồn thứ cấp, vì scimagojr.com chặn máy;
 | nơi đăng | hạng SJR tốt nhất | SJR 2024 | quyết định |
 |---|---|---|---|
 | IEEE TAES, IEEE TAC, Automatica, IEEE TIM, IEEE Sensors J., IEEE RA-L, J. Geodesy, RAS, IJRR, NAVIGATION, IEEE RAM, Found. Trends ML | Q1 | 0,98–3,80 (FTML 22,8) | giữ |
-| Sensors, Remote Sensing, Drones (MDPI) | Q1 (Drones: CiteScore Q1, SJR chưa đọc được) | 0,76 / 1,02 / 0,96 | giữ |
+| Sensors, Remote Sensing, Drones (MDPI) | Q1 (Drones: CiteScore Q1, SJR chưa đọc được) | 0,76 / 1,02 / 0,96 | **loại: không trích bất kỳ tạp chí MDPI nào** (user 2026-12-06) (RU, TI26, RLAKF) |
 | Int. J. Micro Air Vehicles | Q2 theo CiteScore (SJR quartile chưa xác nhận) | 0,37 | giữ có điều kiện: kiểm SCImago trước khi nộp; Q3 thì loại |
 | IMAV 2018, CCDC 2019, ISITIA 2026 | hội nghị yếu | — | **loại** (HA18, QU19, AL26) |
 | arXiv chưa đăng (gallo2021, sarkka2013vb) | không bình duyệt | — | **loại** (GA, SH13) |
@@ -54,7 +54,7 @@ Loại khỏi danh mục trích dẫn không đổi kiểm tra tính mới: QU19
 | MS | TE MS5611-01BA03 data sheet 06/2017 | Đọc | khí áp kế Pixhawk 4 |
 | UBX | u-blox, NEO-M8 data sheet, UBX-15031086 R14, 30-Sep-2025, Table 1 (https://content.u-blox.com/sites/default/files/NEO-M8-FW3_DataSheet_UBX-15031086.pdf) | Đọc | GNSS ngang 2,5 m CEP (GPS & GLONASS), 2,0 m có SBAS; 5 Hz (NEO-M8N) |
 | TM | T-Motor, MN505-S KV320 test data, https://store.tmotor.com/goods.php?id=698 (đọc 2026-10-27): 24 V, môi trường 9,5 °C, cánh P20\*6 và P22\*6.6; ga 40–100 %; lực đẩy, mô-men, dòng, RPM. Không có hàng MF2009 (cánh của CB, 20,4 in × 7,3 in) → dùng P20\*6, cánh 20 inch gần nhất | Đọc | Phase 3D: rotor SK8 (lực đẩy, mô-men yaw, dòng cho nhiễu từ kế, tốc độ) |
-| RU | Rudyk et al., Sensors 20(17) (2020) 4841, doi:10.3390/s20174841 | Đọc (Allan deviation của MPU-6050) | độ ổn định bias gyro cấp G1 (`config/p3_params.m`, `analysis/wp1bs_params.m`) |
+| RU | Rudyk et al., Sensors 20(17) (2020) 4841, doi:10.3390/s20174841 | Đọc (Allan deviation của MPU-6050) | độ ổn định bias gyro cấp G1 (`config/p3_params.m`, `analysis/wp1bs_params.m`) (**đã loại khỏi trích dẫn 2026-12-06: MDPI**, `excluded.bib`) |
 | HA18 | Hattenberger, "Precision Landing for Fixed-wing UAV using Ultra-Wide-Band Ranging", IMAV 2018, paper 30 | Đọc | UWB DW1000M: độ chính xác, tầm, tần số (`analysis/wp1bs_params.m`) (**đã loại khỏi trích dẫn 2026-12-06**, `excluded.bib`) |
 | HA22 | Hattenberger, Bronz, Condomines, "Evaluation of drag coefficient for a quadrotor model", IMAV 2022, paper 4; bản mở rộng IJMAV 15 (2023), doi:10.1177/17568293221148378 | Đọc | lực cản tuyến tính \|D\| = k Va, Fig. 6 |
 | SM | M. Silic, K. Mohseni, "Correcting Current-Induced Magnetometer Errors on UAVs: An Online Model-Based Approach", IEEE Sensors J. (2019), doi:10.1109/JSEN.2019.2945201 | Đọc | sai số yaw do dòng động cơ: 17,2–18,6° (chưa sửa), 1,3–3,7° (đã sửa), Table III; lý do chọn heading 1° |
@@ -124,7 +124,7 @@ Loại khỏi danh mục trích dẫn không đổi kiểm tra tính mới: QU19
 | MW21 | Mwenegoha et al., J. Navigation (2021) | Snippet | đặc tính sai số điều hướng theo mô hình |
 | US125 | Patent US 12625507, dead reckoning theo độ nghiêng | Snippet | lưu gió trước khi mất GNSS |
 | QU19 | Qu, Wang, Wu, "Wind Estimation with UAVs Using Improved Adaptive Kalman Filter", CCDC 2019, doi:10.1109/CCDC.2019.8832809 | Toàn văn (2026-12-02, PDF từ user, `refs/pdf/`, không commit) | khối 2 không bị trùng: σ, L của Dryden đặt trước theo công thức kinh nghiệm; chỉ thích nghi R, Q (Sage–Husa) + cổng phân kỳ; cần GPS + pitot; xem `LIT_competitors.md` (**đã loại khỏi trích dẫn 2026-12-06**, `excluded.bib`) |
-| TI26 | Tian, Song, Fu, Zhu, Zhang, "Local Three-Dimensional Wind Estimation for Fixed-Wing UAVs via a Physics-Informed GRU with Measurement-Noise-Adaptive Kalman Smoothing", Drones 10 (2026) 712, doi:10.3390/drones10090712 | Đọc | gần với khối 2; cánh bằng, cần GPS + pitot |
+| TI26 | Tian, Song, Fu, Zhu, Zhang, "Local Three-Dimensional Wind Estimation for Fixed-Wing UAVs via a Physics-Informed GRU with Measurement-Noise-Adaptive Kalman Smoothing", Drones 10 (2026) 712, doi:10.3390/drones10090712 | Đọc | gần với khối 2; cánh bằng, cần GPS + pitot (**đã loại khỏi trích dẫn 2026-12-06: MDPI**, `excluded.bib`) |
 | UKF26 | UKF ước lượng gió thử với Dryden, arXiv:2604.00343, arXiv:2604.20290 | Snippet | gần với khối 2 |
 | GP25 | UKF ước lượng gió với mô hình lực cản GP cho quadcopter (2025) | Snippet (chưa có định danh) | gần với khối 2 |
 
@@ -176,7 +176,7 @@ Loại khỏi danh mục trích dẫn không đổi kiểm tra tính mới: QU19
 | GO09 | Christopher L. Goodall, "Improving usability of low cost INS/GPS navigation systems using intelligent techniques", PhD thesis, Univ. Calgary, UCGE 20276, 2009, doi:10.11575/PRISM/2690 | Đọc một phần (agent phụ) | công trình gần nhất: chỉnh Q trực tuyến từ mất tín hiệu giả (ô tô, không có gió); ranh giới cái mới của E2 |
 | GO07 | C. Goodall, N. El-Sheimy, "Intelligent Tuning of a Kalman Filter Using Low-Cost MEMS Inertial Sensors", ISPRS (MMT) | Đọc | như trên (`LIT_goodall.md`) |
 | GO08 | Goodall, El-Sheimy, Syed, "On-line Tuning of an Extended Kalman Filter for INS/GPS Navigation Applications", ION GNSS 2008 | Tóm tắt | như trên |
-| RLAKF | Gao et al., "RL-AKF…", Remote Sensing 12(11):1704 (2020), doi:10.3390/rs12111704 | Tóm tắt | Q học trực tuyến bằng DDPG (xe mặt đất) |
+| RLAKF | Gao et al., "RL-AKF…", Remote Sensing 12(11):1704 (2020), doi:10.3390/rs12111704 | Tóm tắt | Q học trực tuyến bằng DDPG (xe mặt đất) (**đã loại khỏi trích dẫn 2026-12-06: MDPI**, `excluded.bib`) |
 | OD06 | Odelson, Rajamani, Rawlings, Automatica 42(2):303–308 (2006), doi:10.1016/j.automatica.2005.09.006 | Nhắc tên | nhận dạng hiệp phương sai nhiễu (ALS) |
 | DU08 | Duník, Šimandl, IFAC PV 41(2):3689–3694 (2008), doi:10.3182/20080706-5-KR-1001.00623 | Nhắc tên | nhận dạng nhiễu bằng dự báo nhiều bước |
 | DU17 | Duník, Straka, Šimandl, "On Autocovariance Least-Squares Method…", IEEE TAC 62(2):967–972 (2017), doi:10.1109/TAC.2016.2571899 | Nhắc tên | như trên |
