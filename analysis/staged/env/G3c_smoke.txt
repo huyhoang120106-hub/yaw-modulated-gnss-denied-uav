@@ -1,0 +1,10 @@
+G3c smoke (Octave 8.4, pilot seed 92101, light, 5 m/s, tdb2a+vp085; one flight per flyer; plumbing check only, not results)
+env g3csmoke light_v5_tdb2a+vp085_Y0_cle0c seed 92101: 356 s
+env g3csmoke light_v5_tdb2a+vp085_Y0_cle0p seed 92101: 345 s
+env g3csmoke light_v5_tdb2a+vp085_Y0_cle1g seed 92101: 356 s
+env g3csmoke light_v5_tdb2a+vp085_Y0_clkdall seed 92101: 19 s
+env g3csmoke light_v5_tdb2a+vp085_Y0_clkhgm seed 92101: 688 s
+env g3csmoke light_v5_tdb2a+vp085_Y0_clstd seed 92101: 208 s
+kdall (as published) lost control at 56.9 s, before the loss (t_loss 454.9 s), with GNSS available.
+Summary check on copies of these files (6 identical seeds in one cell; not a result): L*_20 / L*_50 = E0 60 / 80, kdall 0 / 0, khgm 49 / 81, E1g 71 / 91, E0+noise 73 / 133 m.
+The check found and fixed a summary bug before any G3c flight: MAX(NaN, 1) = 1 counted missing flights as 1 m; now NaN stays NaN.

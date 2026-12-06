@@ -1,0 +1,131 @@
+# envg_summary run on the ENV-H files (linked under the ENV-G names), for the V0 check (revision 1)
+# khgm columns are NaN: khgm was not flown in ENV-H
+
+    envg_summary at line 6 column 6
+
+ENV-G pilot (Octave, dev seeds 92101-92108, closed loop, 300 s branch)
+diverged flights (before / after the loss): E0 0 / 0; kdall 1 / 0; khgm 0 / 0; (cell, seed) pairs left out: 1
+
+T50 khgm / kdall (decision pairs): HL [95 % CI] (pairs)
+  calm_v5_base_Y0        NaN [NaN, NaN]  (0)
+  steady5_v5_base_Y0     NaN [NaN, NaN]  (0)
+  dry05_v5_base_Y0       NaN [NaN, NaN]  (0)
+  dry10_v5_base_Y0       NaN [NaN, NaN]  (0)
+  vk05_v5_base_Y0        NaN [NaN, NaN]  (0)
+  light_v5_base_Y0       NaN [NaN, NaN]  (0)
+  moderate_v5_base_Y0    NaN [NaN, NaN]  (0)
+  POOLED                 NaN [NaN, NaN]  (0)
+
+deviation at 300 s khgm / kdall (decision pairs): HL [95 % CI] (pairs)
+  calm_v5_base_Y0        NaN [NaN, NaN]  (0)
+  steady5_v5_base_Y0     NaN [NaN, NaN]  (0)
+  dry05_v5_base_Y0       NaN [NaN, NaN]  (0)
+  dry10_v5_base_Y0       NaN [NaN, NaN]  (0)
+  vk05_v5_base_Y0        NaN [NaN, NaN]  (0)
+  light_v5_base_Y0       NaN [NaN, NaN]  (0)
+  moderate_v5_base_Y0    NaN [NaN, NaN]  (0)
+  POOLED                 NaN [NaN, NaN]  (0)
+
+T50 khgm / kdall (all pairs): HL [95 % CI] (pairs)
+  calm_v5_base_Y0        NaN [NaN, NaN]  (0)
+  steady5_v5_base_Y0     NaN [NaN, NaN]  (0)
+  dry05_v5_base_Y0       NaN [NaN, NaN]  (0)
+  dry10_v5_base_Y0       NaN [NaN, NaN]  (0)
+  vk05_v5_base_Y0        NaN [NaN, NaN]  (0)
+  light_v5_base_Y0       NaN [NaN, NaN]  (0)
+  moderate_v5_base_Y0    NaN [NaN, NaN]  (0)
+  POOLED                 NaN [NaN, NaN]  (0)
+
+deviation at 300 s khgm / kdall (all pairs): HL [95 % CI] (pairs)
+  calm_v5_base_Y0        NaN [NaN, NaN]  (0)
+  steady5_v5_base_Y0     NaN [NaN, NaN]  (0)
+  dry05_v5_base_Y0       NaN [NaN, NaN]  (0)
+  dry10_v5_base_Y0       NaN [NaN, NaN]  (0)
+  vk05_v5_base_Y0        NaN [NaN, NaN]  (0)
+  light_v5_base_Y0       NaN [NaN, NaN]  (0)
+  moderate_v5_base_Y0    NaN [NaN, NaN]  (0)
+  POOLED                 NaN [NaN, NaN]  (0)
+
+T25 khgm / kdall: HL [95 % CI] (pairs)
+  calm_v5_base_Y0        NaN [NaN, NaN]  (0)
+  steady5_v5_base_Y0     NaN [NaN, NaN]  (0)
+  dry05_v5_base_Y0       NaN [NaN, NaN]  (0)
+  dry10_v5_base_Y0       NaN [NaN, NaN]  (0)
+  vk05_v5_base_Y0        NaN [NaN, NaN]  (0)
+  light_v5_base_Y0       NaN [NaN, NaN]  (0)
+  moderate_v5_base_Y0    NaN [NaN, NaN]  (0)
+  POOLED                 NaN [NaN, NaN]  (0)
+
+T100 khgm / kdall: HL [95 % CI] (pairs)
+  calm_v5_base_Y0        NaN [NaN, NaN]  (0)
+  steady5_v5_base_Y0     NaN [NaN, NaN]  (0)
+  dry05_v5_base_Y0       NaN [NaN, NaN]  (0)
+  dry10_v5_base_Y0       NaN [NaN, NaN]  (0)
+  vk05_v5_base_Y0        NaN [NaN, NaN]  (0)
+  light_v5_base_Y0       NaN [NaN, NaN]  (0)
+  moderate_v5_base_Y0    NaN [NaN, NaN]  (0)
+  POOLED                 NaN [NaN, NaN]  (0)
+
+T50 khgm / E0: HL [95 % CI] (pairs)
+  calm_v5_base_Y0        NaN [NaN, NaN]  (0)
+  steady5_v5_base_Y0     NaN [NaN, NaN]  (0)
+  dry05_v5_base_Y0       NaN [NaN, NaN]  (0)
+  dry10_v5_base_Y0       NaN [NaN, NaN]  (0)
+  vk05_v5_base_Y0        NaN [NaN, NaN]  (0)
+  light_v5_base_Y0       NaN [NaN, NaN]  (0)
+  moderate_v5_base_Y0    NaN [NaN, NaN]  (0)
+  POOLED                 NaN [NaN, NaN]  (0)
+
+deviation at 300 s khgm / E0: HL [95 % CI] (pairs)
+  calm_v5_base_Y0        NaN [NaN, NaN]  (0)
+  steady5_v5_base_Y0     NaN [NaN, NaN]  (0)
+  dry05_v5_base_Y0       NaN [NaN, NaN]  (0)
+  dry10_v5_base_Y0       NaN [NaN, NaN]  (0)
+  vk05_v5_base_Y0        NaN [NaN, NaN]  (0)
+  light_v5_base_Y0       NaN [NaN, NaN]  (0)
+  moderate_v5_base_Y0    NaN [NaN, NaN]  (0)
+  POOLED                 NaN [NaN, NaN]  (0)
+
+T50 kdall / E0: HL [95 % CI] (pairs)
+  calm_v5_base_Y0        NaN [NaN, NaN]  (1)
+  steady5_v5_base_Y0     2.08 [1.36, 4.16]  (6)
+  dry05_v5_base_Y0       2.16 [1.21, 4.21]  (8)
+  dry10_v5_base_Y0       1.43 [0.85, 1.92]  (8)
+  vk05_v5_base_Y0        2.21 [1.45, 3.82]  (8)
+  light_v5_base_Y0       1.15 [0.62, 2.20]  (8)
+  moderate_v5_base_Y0    1.28 [1.00, 1.55]  (8)
+  POOLED                 1.52 [1.35, 1.86]  (47)
+
+Per cell, E0 / kdall / khgm flying: median T50 [s]; deviation at 300 s [m]; along-track error at 120 s [m];
+speed to T50 / commanded; coverage (e <= 2.45 sigma over the branch); khgm selected gust factor; kdall scale / true
+ calm_v5_base_Y0
+   T50 300 / 300 / NaN | e300 29 / 20 / NaN | along120 23 / -4 / NaN | speed 0.99 / 1.01 / NaN | cov 0.88 / 1.00 / NaN
+   khgm selected: x0.25 NaN% x0.5 NaN% x1 NaN% x2 NaN% x4 NaN%   kdall scale / true 1.05
+ steady5_v5_base_Y0
+   T50 214 / 300 / NaN | e300 69 / 21 / NaN | along120 -2 / -4 / NaN | speed 1.02 / 1.01 / NaN | cov 0.75 / 1.00 / NaN
+   khgm selected: x0.25 NaN% x0.5 NaN% x1 NaN% x2 NaN% x4 NaN%   kdall scale / true 1.00
+ dry05_v5_base_Y0
+   T50 61 / 127 / NaN | e300 368 / 140 / NaN | along120 111 / -2 / NaN | speed 0.86 / 0.99 / NaN | cov 0.00 / 0.25 / NaN
+   khgm selected: x0.25 NaN% x0.5 NaN% x1 NaN% x2 NaN% x4 NaN%   kdall scale / true 1.79
+ dry10_v5_base_Y0
+   T50 46 / 49 / NaN | e300 790 / 126 / NaN | along120 214 / 4 / NaN | speed 0.81 / 1.05 / NaN | cov 0.00 / 0.00 / NaN
+   khgm selected: x0.25 NaN% x0.5 NaN% x1 NaN% x2 NaN% x4 NaN%   kdall scale / true 2.63
+ vk05_v5_base_Y0
+   T50 43 / 93 / NaN | e300 510 / 343 / NaN | along120 153 / 25 / NaN | speed 0.80 / 0.95 / NaN | cov 0.00 / 0.00 / NaN
+   khgm selected: x0.25 NaN% x0.5 NaN% x1 NaN% x2 NaN% x4 NaN%   kdall scale / true 2.40
+ light_v5_base_Y0
+   T50 42 / 49 / NaN | e300 433 / 127 / NaN | along120 26 / -3 / NaN | speed 0.91 / 0.99 / NaN | cov 0.50 / 0.50 / NaN
+   khgm selected: x0.25 NaN% x0.5 NaN% x1 NaN% x2 NaN% x4 NaN%   kdall scale / true 1.71
+ moderate_v5_base_Y0
+   T50 37 / 52 / NaN | e300 471 / 173 / NaN | along120 108 / 6 / NaN | speed 0.93 / 0.99 / NaN | cov 0.38 / 0.50 / NaN
+   khgm selected: x0.25 NaN% x0.5 NaN% x1 NaN% x2 NaN% x4 NaN%   kdall scale / true 1.61
+
+pooled coverage E0 / kdall / khgm: 0.36 / 0.45 / NaN
+DECISION: T50 khgm / kdall NaN (>= 1.00), e300 NaN (<= 1.00), coverage khgm NaN (>= 0.80) -> NEGATIVE pilot
+
+# python3 experiments/p2/envh_v0.py analysis/staged/env/ENVG_summary_output.txt <this file>
+V0 cells compared 7; mismatches 3
+  steady5_v5_base_Y0 T50: ENV-G ['208', '300'], ENV-H ['214', '300']
+  steady5_v5_base_Y0 e300: ENV-G ['77', '21'], ENV-H ['69', '21']
+  vk05_v5_base_Y0 e300: ENV-G ['627', '343'], ENV-H ['510', '343']
+V0: FAIL

@@ -29,8 +29,9 @@ b.dwdt_decision = 0.01;             % [m/s^2] SOURCE: user criterion, decision c
 b.tau_wd = 100;                     % [s] ASSUMPTION: user, correlation time of the wind rate
 b.tau_wd_sens = [30 300];           % [s] SOURCE: user, sensitivity on tau_wd at the decision case
 b.w_mean = p.wind.mean_speed*[cos(p.wind.mean_dir); sin(p.wind.mean_dir); 0];   % [m/s] SOURCE: computed, Phase 2 mean wind (7 m/s toward 30 deg)
+[~, r_w] = mil_low_altitude(p.wind.altitude, p.wind.mil);   % MIL-F-8785C sigma_w/sigma_u, h in ft (erratum 2026-10-29: was evaluated in m)
 b.gust_sigma = [p.proto2d.gust.sigma*[1; 1]; ...
-    p.wind.sigma_u*(0.177 + 0.000823*p.wind.altitude)^0.4];   % [m/s] SOURCE: computed, Phase 2 OU gust (N, E); vertical from MIL-F-8785C sigma_w/sigma_u at p.wind.altitude
+    p.wind.sigma_u*r_w];   % [m/s] SOURCE: computed, Phase 2 OU gust (N, E); vertical from MIL-F-8785C sigma_w/sigma_u at p.wind.altitude
 b.gust_tau = [p.proto2d.gust.tau*[1; 1]; p.wind.altitude/p.proto2d.gust.V];   % [s] SOURCE: computed, Phase 2 tau (N, E); vertical L_w/V, L_w = h (MIL-F-8785C)
 
 % --- sensors and noise ------------------------------------------------------------

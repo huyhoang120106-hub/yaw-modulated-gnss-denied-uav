@@ -1,0 +1,9 @@
+{
+  "purpose": "Stage GH (analysis/staged/env/GH_criteria.md): every RN interim flight (525 = 35 flyers x 15 segments) with the user's own command, then the 6 interim tables, to compare with the user's MATLAB tables.",
+  "mode": "stage",
+  "stage": "rnpre",
+  "post": "summaryrnpre",
+  "engine": "matlab",
+  "nparts": 20,
+  "max_parallel": 20
+}

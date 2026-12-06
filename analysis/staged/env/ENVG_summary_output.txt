@@ -1,0 +1,119 @@
+ENV-G pilot (Octave, dev seeds 92101-92108, closed loop, 300 s branch)
+diverged flights (before / after the loss): E0 0 / 0; kdall 1 / 0; khgm 0 / 0; (cell, seed) pairs left out: 1
+
+T50 khgm / kdall (decision pairs): HL [95 % CI] (pairs)
+  calm_v5_base_Y0        0.82 [0.42, 0.99]  (5)
+  steady5_v5_base_Y0     0.66 [0.41, 0.80]  (8)
+  dry05_v5_base_Y0       0.60 [0.30, 1.08]  (8)
+  dry10_v5_base_Y0       1.08 [0.80, 2.27]  (8)
+  vk05_v5_base_Y0        0.61 [0.42, 0.93]  (8)
+  light_v5_base_Y0       0.64 [0.26, 1.52]  (8)
+  moderate_v5_base_Y0    0.75 [0.37, 1.55]  (8)
+  POOLED                 0.72 [0.61, 0.84]  (53)
+
+deviation at 300 s khgm / kdall (decision pairs): HL [95 % CI] (pairs)
+  calm_v5_base_Y0        2.69 [1.62, 8.32]  (7)
+  steady5_v5_base_Y0     3.37 [1.24, 6.13]  (8)
+  dry05_v5_base_Y0       1.92 [0.82, 2.90]  (8)
+  dry10_v5_base_Y0       1.64 [0.94, 3.09]  (8)
+  vk05_v5_base_Y0        0.79 [0.35, 1.95]  (8)
+  light_v5_base_Y0       2.70 [0.79, 11.67]  (8)
+  moderate_v5_base_Y0    2.56 [1.09, 7.10]  (8)
+  POOLED                 2.10 [1.54, 2.67]  (55)
+
+T50 khgm / kdall (all pairs): HL [95 % CI] (pairs)
+  calm_v5_base_Y0        0.82 [0.42, 0.99]  (5)
+  steady5_v5_base_Y0     0.66 [0.41, 0.80]  (8)
+  dry05_v5_base_Y0       0.60 [0.30, 1.08]  (8)
+  dry10_v5_base_Y0       1.08 [0.80, 2.27]  (8)
+  vk05_v5_base_Y0        0.61 [0.42, 0.93]  (8)
+  light_v5_base_Y0       0.64 [0.26, 1.52]  (8)
+  moderate_v5_base_Y0    0.75 [0.37, 1.55]  (8)
+  POOLED                 0.72 [0.61, 0.84]  (53)
+
+deviation at 300 s khgm / kdall (all pairs): HL [95 % CI] (pairs)
+  calm_v5_base_Y0        2.28 [0.47, 7.73]  (8)
+  steady5_v5_base_Y0     3.37 [1.24, 6.13]  (8)
+  dry05_v5_base_Y0       1.92 [0.82, 2.90]  (8)
+  dry10_v5_base_Y0       1.64 [0.94, 3.09]  (8)
+  vk05_v5_base_Y0        0.79 [0.35, 1.95]  (8)
+  light_v5_base_Y0       2.70 [0.79, 11.67]  (8)
+  moderate_v5_base_Y0    2.56 [1.09, 7.10]  (8)
+  POOLED                 2.01 [1.47, 2.61]  (56)
+
+T25 khgm / kdall: HL [95 % CI] (pairs)
+  calm_v5_base_Y0        0.60 [0.37, 0.74]  (7)
+  steady5_v5_base_Y0     0.36 [0.23, 0.66]  (8)
+  dry05_v5_base_Y0       0.69 [0.42, 1.17]  (8)
+  dry10_v5_base_Y0       1.35 [0.75, 3.09]  (8)
+  vk05_v5_base_Y0        0.77 [0.45, 1.21]  (8)
+  light_v5_base_Y0       0.90 [0.31, 1.46]  (8)
+  moderate_v5_base_Y0    0.87 [0.54, 1.51]  (8)
+  POOLED                 0.72 [0.61, 0.86]  (55)
+
+T100 khgm / kdall: HL [95 % CI] (pairs)
+  calm_v5_base_Y0        NaN [NaN, NaN]  (1)
+  steady5_v5_base_Y0     NaN [NaN, NaN]  (0)
+  dry05_v5_base_Y0       0.56 [0.34, 0.99]  (8)
+  dry10_v5_base_Y0       0.61 [0.35, 0.86]  (8)
+  vk05_v5_base_Y0        0.61 [0.39, 0.96]  (8)
+  light_v5_base_Y0       0.47 [0.19, 1.30]  (8)
+  moderate_v5_base_Y0    0.41 [0.23, 0.87]  (8)
+  POOLED                 0.53 [0.44, 0.66]  (41)
+
+T50 khgm / E0: HL [95 % CI] (pairs)
+  calm_v5_base_Y0        0.88 [0.42, 1.92]  (6)
+  steady5_v5_base_Y0     1.02 [0.73, 1.50]  (8)
+  dry05_v5_base_Y0       1.21 [0.98, 1.48]  (8)
+  dry10_v5_base_Y0       1.65 [1.21, 2.08]  (8)
+  vk05_v5_base_Y0        1.35 [0.98, 2.15]  (8)
+  light_v5_base_Y0       0.81 [0.31, 1.57]  (8)
+  moderate_v5_base_Y0    1.00 [0.56, 1.75]  (8)
+  POOLED                 1.14 [0.99, 1.29]  (54)
+
+deviation at 300 s khgm / E0: HL [95 % CI] (pairs)
+  calm_v5_base_Y0        3.13 [0.90, 9.75]  (7)
+  steady5_v5_base_Y0     1.11 [0.29, 2.83]  (8)
+  dry05_v5_base_Y0       0.62 [0.39, 1.01]  (8)
+  dry10_v5_base_Y0       0.48 [0.19, 0.94]  (8)
+  vk05_v5_base_Y0        0.38 [0.27, 0.66]  (8)
+  light_v5_base_Y0       1.18 [0.50, 5.91]  (8)
+  moderate_v5_base_Y0    1.00 [0.55, 2.47]  (8)
+  POOLED                 0.82 [0.63, 1.11]  (55)
+
+T50 kdall / E0: HL [95 % CI] (pairs)
+  calm_v5_base_Y0        NaN [NaN, NaN]  (1)
+  steady5_v5_base_Y0     2.08 [1.36, 4.16]  (6)
+  dry05_v5_base_Y0       2.16 [1.21, 4.21]  (8)
+  dry10_v5_base_Y0       1.43 [0.85, 1.92]  (8)
+  vk05_v5_base_Y0        2.21 [1.45, 3.82]  (8)
+  light_v5_base_Y0       1.15 [0.62, 2.20]  (8)
+  moderate_v5_base_Y0    1.28 [1.00, 1.55]  (8)
+  POOLED                 1.52 [1.35, 1.86]  (47)
+
+Per cell, E0 / kdall / khgm flying: median T50 [s]; deviation at 300 s [m]; along-track error at 120 s [m];
+speed to T50 / commanded; coverage (e <= 2.45 sigma over the branch); khgm selected gust factor; kdall scale / true
+ calm_v5_base_Y0
+   T50 300 / 300 / 265 | e300 29 / 20 / 61 | along120 23 / -4 / -10 | speed 0.99 / 1.01 / 1.02 | cov 0.88 / 1.00 / 1.00
+   khgm selected: x0.25 0% x0.5 0% x1 0% x2 12% x4 88%   kdall scale / true 1.05
+ steady5_v5_base_Y0
+   T50 208 / 300 / 201 | e300 77 / 21 / 73 | along120 -2 / -4 / -6 | speed 1.02 / 1.01 / 1.01 | cov 0.75 / 1.00 / 1.00
+   khgm selected: x0.25 0% x0.5 0% x1 0% x2 0% x4 100%   kdall scale / true 1.00
+ dry05_v5_base_Y0
+   T50 61 / 127 / 76 | e300 368 / 140 / 216 | along120 111 / -2 / 71 | speed 0.86 / 0.99 / 0.90 | cov 0.00 / 0.25 / 0.88
+   khgm selected: x0.25 0% x0.5 0% x1 0% x2 88% x4 12%   kdall scale / true 1.79
+ dry10_v5_base_Y0
+   T50 46 / 49 / 62 | e300 790 / 126 / 317 | along120 214 / 4 / 94 | speed 0.81 / 1.05 / 0.89 | cov 0.00 / 0.00 / 0.75
+   khgm selected: x0.25 0% x0.5 0% x1 12% x2 88% x4 0%   kdall scale / true 2.63
+ vk05_v5_base_Y0
+   T50 43 / 93 / 66 | e300 627 / 343 / 253 | along120 153 / 25 / 111 | speed 0.80 / 0.95 / 0.85 | cov 0.00 / 0.00 / 0.75
+   khgm selected: x0.25 0% x0.5 0% x1 0% x2 50% x4 50%   kdall scale / true 2.40
+ light_v5_base_Y0
+   T50 42 / 49 / 37 | e300 433 / 127 / 581 | along120 26 / -3 / 204 | speed 0.91 / 0.99 / 0.84 | cov 0.50 / 0.50 / 0.38
+   khgm selected: x0.25 25% x0.5 38% x1 12% x2 25% x4 0%   kdall scale / true 1.71
+ moderate_v5_base_Y0
+   T50 37 / 52 / 38 | e300 471 / 173 / 454 | along120 108 / 6 / 66 | speed 0.93 / 0.99 / 0.88 | cov 0.38 / 0.50 / 0.50
+   khgm selected: x0.25 0% x0.5 25% x1 50% x2 25% x4 0%   kdall scale / true 1.61
+
+pooled coverage E0 / kdall / khgm: 0.36 / 0.45 / 0.75
+DECISION: T50 khgm / kdall 0.72 (>= 1.00), e300 2.10 (<= 1.00), coverage khgm 0.75 (>= 0.80) -> NEGATIVE pilot

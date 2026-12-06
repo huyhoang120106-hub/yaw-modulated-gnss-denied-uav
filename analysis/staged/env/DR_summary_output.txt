@@ -1,0 +1,14 @@
+DR: realistic drag (per-seed truth law, B2a); E1g calibrates (figure-eight) and flies; dev seeds 92184-92199
+missing 0; infeasible 45; diverged before the loss 0
+(full per-cell table in DR.md, copied from the user's MATLAB console, 2026-11-14)
+core: 63 cells; PASS 60, FAIL 0, NOT MEASURABLE 3
+robust: 0 cells; PASS 0, FAIL 0, NOT MEASURABLE 0
+NOT MEASURABLE (core): strong_v3_tdb2a+vp015, strong_v3_tdb2a+vp085, light_v3_tdb2a+vp220
+DECISION DR part 2 (gust, G1 rule; limit-of-use cell dry02_v3_tdb2a+vp220 reported only): PASS and ROBUST
+--- part 1: drag calibration (flown flights 459; not calibrated 0; form L chosen in 450 of the calibrated) ---
+relative drag error at cruise along the air flow: median +0.022; |e| median 0.048, p90 0.193, max 0.742
+2-sigma coverage of the calibration's own uncertainty: 0.56
+  vp015: |e| median 0.049, p90 0.193 (n 153)
+  vp085: |e| median 0.049, p90 0.198 (n 153)
+  vp220: |e| median 0.043, p90 0.184 (n 153)
+DECISION DR part 1: LARGER than +/-15 % (the measured distribution is carried forward)

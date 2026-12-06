@@ -1,0 +1,52 @@
+(user's MATLAB, 2026-11-30: env_matlab_run('ob') then env_matlab_run('summaryob'))
+OB: oracle-based performance bound, L* on the final pass, seeds 92651-92800
+missing files per flyer (O-init, O-full, E2 v2, E0 (PX4), IAE-R, IAE-R(s), VB, VB(s)): [0 0 0 0 0 0 0 0]
+oracle mechanics (median wind error [m/s] at the final-pass loss / max through it): O-init 0.71 / 3.59, O-full 0.00 / 0.00
+
+light (50 segments)
+  flyer      | median L* W20 / W50 [m] | censored W20 / W50
+  O-init     |   118   298 | 0.00 0.00
+  O-full     |   553  1488 | 0.10 0.54
+  E2 v2      |    98   192 | 0.00 0.00
+  E0 (PX4)   |    37    67 | 0.00 0.00
+  IAE-R      |    97   152 | 0.00 0.00
+  IAE-R(s)   |    92   158 | 0.00 0.00
+  VB         |    96   151 | 0.00 0.00
+  VB(s)      |    90   152 | 0.00 0.00
+  W 20: R1 O-init / best (IAE-R) 1.46 [1.23, 1.74] (50); R2 O-init / E2 v2 1.16 [1.06, 1.28]; labels A
+        [logged] E2 v2 / best 1.19 [1.03, 1.41]; O-full / O-init 5.03 [4.00, 6.32]
+  W 50: R1 O-init / best (IAE-R(s)) 1.95 [1.64, 2.30] (47); R2 O-init / E2 v2 1.27 [1.13, 1.46]; labels 
+        [logged] E2 v2 / best 1.38 [1.15, 1.69]; O-full / O-init 4.17 [3.41, 5.10]
+
+moderate (50 segments)
+  flyer      | median L* W20 / W50 [m] | censored W20 / W50
+  O-init     |    88   208 | 0.00 0.00
+  O-full     |   566  1443 | 0.12 0.46
+  E2 v2      |    93   169 | 0.00 0.02
+  E0 (PX4)   |    40    68 | 0.00 0.00
+  IAE-R      |    73   123 | 0.00 0.00
+  IAE-R(s)   |    74   124 | 0.00 0.00
+  VB         |    77   123 | 0.00 0.00
+  VB(s)      |    77   122 | 0.00 0.00
+  W 20: R1 O-init / best (VB(s)) 1.26 [1.11, 1.53] (50); R2 O-init / E2 v2 1.04 [0.92, 1.16]; labels A
+        [logged] E2 v2 / best 1.21 [1.07, 1.41]; O-full / O-init 5.39 [4.14, 6.99]
+  W 50: R1 O-init / best (IAE-R(s)) 1.76 [1.47, 2.13] (50); R2 O-init / E2 v2 1.14 [0.94, 1.41]; labels 
+        [logged] E2 v2 / best 1.47 [1.25, 1.81]; O-full / O-init 4.83 [3.93, 5.84]
+
+strong (50 segments)
+  flyer      | median L* W20 / W50 [m] | censored W20 / W50
+  O-init     |    84   177 | 0.00 0.00
+  O-full     |   373   917 | 0.02 0.16
+  E2 v2      |    80   125 | 0.00 0.00
+  E0 (PX4)   |    40    69 | 0.00 0.00
+  IAE-R      |    67   109 | 0.00 0.00
+  IAE-R(s)   |    69   113 | 0.00 0.00
+  VB         |    66   108 | 0.00 0.00
+  VB(s)      |    67   108 | 0.00 0.00
+  W 20: R1 O-init / best (IAE-R(s)) 1.24 [1.07, 1.43] (49); R2 O-init / E2 v2 1.15 [1.06, 1.25]; labels A
+        [logged] E2 v2 / best 1.10 [0.97, 1.22]; O-full / O-init 4.60 [3.79, 5.43]
+  W 50: R1 O-init / best (IAE-R(s)) 1.68 [1.38, 1.98] (49); R2 O-init / E2 v2 1.38 [1.21, 1.60]; labels A
+        [logged] E2 v2 / best 1.17 [1.03, 1.33]; O-full / O-init 4.48 [3.60, 5.55]
+
+Labels in 6 points: C (R1 >= 3) 0, B (R1 >= 2, CI lower > 1.5) 0, A (R1 CI upper < 2) 4, D (R2 CI upper < 1.15) 0
+OB decision (OB_criteria.md): A/D: the bound direction, on to S4

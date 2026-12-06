@@ -1,0 +1,51 @@
+CS2: cluster-map class + E1h's own covariance per flight; train 567 flights, test 357 flights
+(re-run with the mismatch listing, 3915228; numbers identical to the first run, 91a4724)
+training flights per class: [100 89 100 89 100 89]; test: [50 43 70 62 70 62]
+cluster map on the test flights: accuracy 0.73
+  mismatch v3_light_v5_tdb2a+vrlo_Y0_cle1h_92335 W 20: kappa/kappa_i 3.0, kappa_i 0.01593, L* 36.17 m, L^ 72.87 m, branch 2282.76 m, NaN radius 0, d decreasing 43, numel d / radius 301 / 301
+  mismatch v3_light_v5_tdb2a+vrlo_Y0_cle1h_92335 W 50: kappa/kappa_i 3.0, kappa_i 0.07818, L* 48.40 m, L^ 61.61 m, branch 2282.76 m, NaN radius 0, d decreasing 43, numel d / radius 301 / 301
+  mismatch v3_moderate_v5_tdb2a+vrlo_Y0_cle1h_92317 W 50: kappa/kappa_i 1.1, kappa_i 0.3904, L* 180.36 m, L^ 182.9 m, branch 1464.31 m, NaN radius 0, d decreasing 5, numel d / radius 301 / 301
+  mismatch v3_moderate_v5_tdb2a+vrmid_Y0_cle1h_92340 W 50: kappa/kappa_i 1.1, kappa_i 0.07019, L* 196.72 m, L^ 199.1 m, branch 1744.90 m, NaN radius 0, d decreasing 10, numel d / radius 301 / 301
+  mismatch ohr_light_v5_tdb2a+vrlo_Y0_cle1h_92377 W 20: kappa/kappa_i 1.4, kappa_i 0.0006484, L* 40.80 m, L^ 93.31 m, branch 74.13 m, NaN radius 0, d decreasing 129, numel d / radius 281 / 281
+  mismatch ohr_light_v5_tdb2a+vrlo_Y0_cle1h_92377 W 20: kappa/kappa_i 1.7, kappa_i 0.0006484, L* 40.80 m, L^ 124.1 m, branch 74.13 m, NaN radius 0, d decreasing 129, numel d / radius 281 / 281
+  mismatch ohr_light_v5_tdb2a+vrlo_Y0_cle1h_92377 W 20: kappa/kappa_i 4.6, kappa_i 0.0006484, L* 40.80 m, L^ 68.23 m, branch 74.13 m, NaN radius 0, d decreasing 129, numel d / radius 281 / 281
+  mismatch ohr_light_v5_tdb2a+vrlo_Y0_cle1h_92377 W 50: kappa/kappa_i 1.1, kappa_i 0.003876, L* 52.68 m, L^ 54.78 m, branch 74.13 m, NaN radius 0, d decreasing 129, numel d / radius 281 / 281
+  mismatch ohr_light_v5_tdb2a+vrlo_Y0_cle1h_92377 W 50: kappa/kappa_i 3.0, kappa_i 0.003876, L* 52.68 m, L^ 74.05 m, branch 74.13 m, NaN radius 0, d decreasing 129, numel d / radius 281 / 281
+  mismatch ohr_light_v5_tdb2a+vrlo_Y0_cle1h_92378 W 20: kappa/kappa_i 3.0, kappa_i 0.1655, L* 26.93 m, L^ 29.56 m, branch 240.86 m, NaN radius 0, d decreasing 114, numel d / radius 301 / 301
+  mismatch ohr_light_v5_tdb2a+vrlo_Y0_cle1h_92396 W 20: kappa/kappa_i 3.0, kappa_i 0.4935, L* 18.02 m, L^ 22.06 m, branch 516.18 m, NaN radius 0, d decreasing 103, numel d / radius 301 / 301
+  mismatch ohr_light_v5_tdb2a+vrlo_Y0_cle1h_92396 W 50: kappa/kappa_i 3.0, kappa_i 3.085, L* 22.03 m, L^ 22.06 m, branch 516.18 m, NaN radius 0, d decreasing 103, numel d / radius 301 / 301
+  mismatch ohr_light_v5_tdb2a+vrmid_Y0_cle1h_92377 W 20: kappa/kappa_i 1.1, kappa_i 0.1251, L* 27.06 m, L^ 27.57 m, branch 141.84 m, NaN radius 0, d decreasing 100, numel d / radius 215 / 215
+  mismatch ohr_light_v5_tdb2a+vrmid_Y0_cle1h_92377 W 50: kappa/kappa_i 3.0, kappa_i 0.7564, L* 33.98 m, L^ 81.33 m, branch 141.84 m, NaN radius 0, d decreasing 100, numel d / radius 215 / 215
+score self-check (miss by prediction = miss by score), mismatches: 14
+  non-finite L^ on the test flights (CS2, CS map, G4b groups, one kappa): 0 0 0 0 (both W)
+W 20 m:
+  CS2 (class + own covariance): miss 0.022 [0.011, 0.044], median L^ 35 m, median L^/L* 0.41
+  CS map (corrected):           miss 0.020 [0.010, 0.040], median L^ 34 m, median L^/L* 0.37
+  fixed (corrected):            miss 0.048 [0.030, 0.075], L^ 31 m
+  covariance, one kappa:        miss 0.048, median L^ 32 m (kappa 1.69)
+  covariance, G4b groups:       miss 0.028, median L^ 36 m
+  CS2 class oracle:             miss 0.025, median L^ 36 m
+  CS map uncorrected (CS):      miss 0.036, median L^ 35 m
+  HL CS2 / CS map 1.11 [1.08, 1.14]; CS2 / fixed 1.15 [1.11, 1.18] -> met
+    test class light_v5_tdb2a+vrlo        n  50: CS2 miss 0.10, median L^ 28 m | CS map miss 0.04, median 20 m | median true L* 65 m
+    test class moderate_v5_tdb2a+vrlo     n  43: CS2 miss 0.02, median L^ 29 m | CS map miss 0.02, median 27 m | median true L* 57 m
+    test class light_v5_tdb2a+vrmid       n  70: CS2 miss 0.01, median L^ 45 m | CS map miss 0.03, median 36 m | median true L* 121 m
+    test class moderate_v5_tdb2a+vrmid    n  62: CS2 miss 0.00, median L^ 34 m | CS map miss 0.02, median 34 m | median true L* 81 m
+    test class light_v5_tdb2a+vrhi        n  70: CS2 miss 0.01, median L^ 43 m | CS map miss 0.00, median 36 m | median true L* 123 m
+    test class moderate_v5_tdb2a+vrhi     n  62: CS2 miss 0.00, median L^ 33 m | CS map miss 0.02, median 34 m | median true L* 85 m
+W 50 m:
+  CS2 (class + own covariance): miss 0.036 [0.021, 0.061], median L^ 77 m, median L^/L* 0.43
+  CS map (corrected):           miss 0.036 [0.021, 0.061], median L^ 68 m, median L^/L* 0.33
+  fixed (corrected):            miss 0.053 [0.034, 0.082], L^ 59 m
+  covariance, one kappa:        miss 0.056, median L^ 62 m (kappa 3.71)
+  covariance, G4b groups:       miss 0.048, median L^ 78 m
+  CS2 class oracle:             miss 0.034, median L^ 76 m
+  CS map uncorrected (CS):      miss 0.053, median L^ 70 m
+  HL CS2 / CS map 1.24 [1.20, 1.28]; CS2 / fixed 1.34 [1.29, 1.40] -> met
+    test class light_v5_tdb2a+vrlo        n  50: CS2 miss 0.08, median L^ 55 m | CS map miss 0.12, median 38 m | median true L* 116 m
+    test class moderate_v5_tdb2a+vrlo     n  43: CS2 miss 0.00, median L^ 57 m | CS map miss 0.00, median 49 m | median true L* 105 m
+    test class light_v5_tdb2a+vrmid       n  70: CS2 miss 0.07, median L^ 100 m | CS map miss 0.06, median 74 m | median true L* 270 m
+    test class moderate_v5_tdb2a+vrmid    n  62: CS2 miss 0.03, median L^ 77 m | CS map miss 0.00, median 64 m | median true L* 169 m
+    test class light_v5_tdb2a+vrhi        n  70: CS2 miss 0.03, median L^ 95 m | CS map miss 0.03, median 74 m | median true L* 335 m
+    test class moderate_v5_tdb2a+vrhi     n  62: CS2 miss 0.00, median L^ 74 m | CS map miss 0.02, median 64 m | median true L* 193 m
+DECISION CS2: PASS

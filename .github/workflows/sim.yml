@@ -1,0 +1,191 @@
+# Simulation runs on GitHub-hosted runners (skills .claude/skills/gh-sim, gh-sim-report). The request is the committed
+# file ci/sim_request.json; pushing it on a claude/** branch starts a run.
+#   mode "stage": every job runs env_matlab_run(stage, part, nparts), exactly the user's own MATLAB command, then
+#                 the summary job runs env_matlab_run(post) on all the flight files (the stage's CSV tables).
+#   mode "cells": every job flies a chosen subset through experiments/p2/ci_run.m (set, flyers, seeds, prefix).
+# MATLAB R2022b is free on GitHub-hosted runners for a public repo (matlab-actions). Octave ("engine": "octave") is
+# for code checks only: its random streams differ from MATLAB's, never mix the two in one comparison.
+# Results are artifacts (kept 90 days), never committed (CLAUDE.md rule 9).
+name: sim
+
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['ci/sim_request.json']
+  workflow_dispatch:
+    inputs:
+      request:
+        description: 'request file (JSON) in the repo'
+        default: 'ci/sim_request.json'
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: sim-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  REQ: ${{ github.event.inputs.request || 'ci/sim_request.json' }}
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      parts: ${{ steps.r.outputs.parts }}
+      nparts: ${{ steps.r.outputs.nparts }}
+      maxpar: ${{ steps.r.outputs.maxpar }}
+      engine: ${{ steps.r.outputs.engine }}
+      cmd: ${{ steps.r.outputs.cmd }}
+      post: ${{ steps.r.outputs.post }}
+      resume: ${{ steps.r.outputs.resume }}
+      tag: ${{ steps.r.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: r
+        run: |
+          f="$REQ"
+          q() { jq -r "$1" "$f"; }
+          n=$(q '.nparts')
+          mode=$(q '.mode // "cells"')
+          init="addpath('checks'); add_project_paths; addpath(fullfile('experiments', 'p2'));"
+          if [ "$mode" = stage ]; then
+            cmd="$init env_matlab_run('$(q .stage)', PART, $n)"
+            post=$(q '.post // ""')
+            [ -n "$post" ] && post="$init env_matlab_run('$post')"
+            tag=$(q .stage)
+          else
+            fl=$(q '"{" + ([.flyers[] | "'"'"'" + . + "'"'"'"] | join(",")) + "}"')
+            sd=$(q 'if (.seeds|type) == "string" then "'"'"'" + .seeds + "'"'"'" else "[" + (.seeds|map(tostring)|join(" ")) + "]" end')
+            cmd="$init ci_run('$(q .set)', $fl, $sd, PART, $n, '$(q .prefix)')"
+            post=""
+            tag=$(q .prefix)
+          fi
+          {
+            echo "parts=$(jq -cn --argjson n "$n" '[range(1; $n + 1)]')"
+            echo "nparts=$n"
+            echo "maxpar=$(q '.max_parallel // 20')"
+            echo "engine=$(q '.engine // "matlab"')"
+            echo "cmd=$cmd"
+            echo "post=$post"
+            echo "resume=$(q '.resume_run // ""')"
+            echo "tag=$tag"
+          } >> "$GITHUB_OUTPUT"
+          { echo "### Request"; echo; q '.purpose'; echo; echo '```'; cat "$f"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+  fly:
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: ${{ fromJson(needs.plan.outputs.maxpar) }}
+      matrix:
+        part: ${{ fromJson(needs.plan.outputs.parts) }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: c
+        env:
+          CMD: ${{ needs.plan.outputs.cmd }}
+        run: echo "cmd=${CMD/PART/${{ matrix.part }}}" >> "$GITHUB_OUTPUT"
+      # resume: this part's files from an earlier run with the same nparts; ENV_RUN skips a flight whose file exists
+      - if: needs.plan.outputs.resume != ''
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: part-${{ matrix.part }}
+          path: results/env
+          run-id: ${{ needs.plan.outputs.resume }}
+          github-token: ${{ github.token }}
+      - if: needs.plan.outputs.engine == 'matlab'
+        uses: matlab-actions/setup-matlab@v2
+        with:
+          release: R2022b
+          cache: true
+      # self-healing: a crashed attempt is run again (ENV_RUN resumes from the files already written); a step
+      # timeout leaves time to upload what was flown, and the next run resumes it (request field resume_run)
+      - if: needs.plan.outputs.engine == 'matlab'
+        id: f1
+        name: Fly (MATLAB, attempt 1)
+        continue-on-error: true
+        timeout-minutes: 300
+        uses: matlab-actions/run-command@v2
+        with:
+          command: ${{ steps.c.outputs.cmd }}
+      - if: needs.plan.outputs.engine == 'matlab' && steps.f1.outcome == 'failure'
+        id: f2
+        name: Fly (MATLAB, attempt 2)
+        continue-on-error: true
+        timeout-minutes: 20
+        uses: matlab-actions/run-command@v2
+        with:
+          command: ${{ steps.c.outputs.cmd }}
+      - if: needs.plan.outputs.engine == 'matlab' && steps.f2.outcome == 'failure'
+        id: f3
+        name: Fly (MATLAB, attempt 3)
+        continue-on-error: true
+        timeout-minutes: 10
+        uses: matlab-actions/run-command@v2
+        with:
+          command: ${{ steps.c.outputs.cmd }}
+      - if: needs.plan.outputs.engine == 'matlab' && steps.f3.outcome == 'failure'
+        name: All attempts failed
+        run: exit 1
+      - if: needs.plan.outputs.engine == 'octave'
+        name: Fly (Octave)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends octave > /dev/null
+          octave --no-gui -q --eval "${{ steps.c.outputs.cmd }}"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: part-${{ matrix.part }}
+          path: results/env/*.mat
+          if-no-files-found: warn
+          retention-days: 90
+
+  summary:
+    needs: [plan, fly]
+    if: always() && needs.plan.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: part-*
+          merge-multiple: true
+          path: results/env
+      - if: needs.plan.outputs.engine == 'matlab'
+        uses: matlab-actions/setup-matlab@v2
+        with:
+          release: R2022b
+          cache: true
+      - if: needs.plan.outputs.engine == 'matlab'
+        name: Timing table and post-processing (MATLAB)
+        uses: matlab-actions/run-command@v2
+        with:
+          command: addpath(fullfile('experiments', 'p2')); ci_summary(fullfile('results', 'env'), 'ci_summary.md'); ${{ needs.plan.outputs.post }}
+      - if: needs.plan.outputs.engine == 'octave'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends octave > /dev/null
+          octave --no-gui -q --eval "addpath(fullfile('experiments', 'p2')); ci_summary(fullfile('results', 'env'), 'ci_summary.md'); ${{ needs.plan.outputs.post }}"
+      - name: Job table
+        if: always()
+        run: |
+          { echo "### Fly jobs: ${{ needs.fly.result }}"; echo; cat ci_summary.md 2>/dev/null || echo "(no table)"; } >> "$GITHUB_STEP_SUMMARY"
+      # the small outputs (tables, CSVs) apart from the flight files, so a report needs only this artifact
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tables-${{ needs.plan.outputs.tag }}
+          path: |
+            ci_summary.md
+            ci_flights.csv
+            results/env/*.csv
+            results/env/pre/*.csv
+          if-no-files-found: warn
+          retention-days: 90
