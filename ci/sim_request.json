@@ -1,1 +1,9 @@
-{"purpose":"Stage RN full run (analysis/staged/env/RN_criteria.md): every RN flight (5250) with the user's own command, then the 6 RN tables for rn_eval. User 2026-12-06: run it on GitHub; GH accepted (5 of 6 tables identical, rn shared rows identical, extra rows = the user's own r4 files).","mode":"stage","stage":"rn","post":"summaryrn","engine":"matlab","nparts":40,"max_parallel":20}
+{
+  "purpose": "Stage GH (analysis/staged/env/GH_criteria.md): every RN interim flight (525 = 35 flyers x 15 segments) with the user's own command, then the 6 interim tables, to compare with the user's MATLAB tables.",
+  "mode": "stage",
+  "stage": "rnpre",
+  "post": "summaryrnpre",
+  "engine": "matlab",
+  "nparts": 20,
+  "max_parallel": 20
+}
