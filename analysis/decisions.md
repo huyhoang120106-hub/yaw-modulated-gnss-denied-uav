@@ -726,3 +726,11 @@ runners with MATLAB R2022b (`.github/workflows/sim.yml`, skills `gh-sim`, `gh-si
 resumed automatically (`ci/gh_sim.sh watch`); every finished run is reported to the user. Pilot: e2cm on the 15
 interim segments identical to the user's MATLAB (324 columns, diff 0), about 90 s per flight. Stage GH
 (`staged/env/GH_criteria.md`) checks every flyer before the runner's files are mixed with the user's.
+
+## 2026-12-06 — RN full run on GitHub (user)
+
+User: "bây giờ chạy trên đấy đi, đc rồi", after the stage GH report (`staged/env/GH.md`: 5 of 6 interim tables
+identical to the user's MATLAB, the rn table's 150 shared rows identical, its extra 630 rows hypothesised to be
+r4 files already on the user's machine). The user accepts the runner and lifts the hold on RN: all 5250 RN flights
+run on GitHub (`env_matlab_run('rn', part, 40)`, then `summaryrn`), all from the runner, so no runner file is mixed
+with the user's. Criteria unchanged: `staged/env/RN_criteria.md`.
