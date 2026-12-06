@@ -16,6 +16,9 @@ tables `experiments/p2/ci_summary.m`; table comparison `experiments/ml/csv_compa
 
 ## 1. Before a run (CLAUDE.md wins over this skill)
 
+0. A run starts only when the user asks for THAT run (stage or set) in their current message. A hold the user set
+   (e.g. RN, 2026-12-05) is lifted only in explicit words; a terse "đc rồi" can mean "understood" - ask in one line
+   (lesson 2026-12-06). To undo a pushed request without starting a run, revert it with `[skip ci]` in the message.
 1. The stage criteria and scripts are committed first (`analysis/staged/.../<stage>_criteria.md`).
 2. Seeds allowed for the stage: dev 92xxx blocks (purpose first), calibration 94001–94600; test 93201–93800 and
    test wind days ONLY at S8.
