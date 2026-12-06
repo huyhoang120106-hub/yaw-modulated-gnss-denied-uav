@@ -65,12 +65,6 @@
   doi     = {10.3390/s20174841},
   note    = {Read (MPU-6050 Allan deviation). Code RU. Verify: title and full author list not in the repository.}
 }
-@inproceedings{hattenberger2018uwb,
-  author    = {Hattenberger},
-  title     = {Precision Landing for Fixed-wing {UAV} using Ultra-Wide-Band Ranging},
-  booktitle = {IMAV 2018},
-  note      = {Paper 30. Read. Code HA18. Verify: full author list.}
-}
 @article{hattenberger2023drag,
   author  = {Hattenberger and Bronz and Condomines},
   title   = {Evaluation of drag coefficient for a quadrotor model},
@@ -99,13 +93,14 @@
   note    = {Read 2026-10-30 (Google Patents). Code PAR. Dated 2019-01-29.},
   url    = {https://patents.google.com/patent/US10191080B2/en}
 }
-@misc{vanbreugel2021,
-  author        = {van Breugel, Floris},
-  title         = {A Nonlinear Observability Analysis of Ambient Wind Estimation with Uncalibrated Sensors, Inspired by Insect Neural Encoding},
-  year          = {2021},
-  eprint        = {2106.03974},
-  archiveprefix = {arXiv},
-  note          = {Read. Code vB. CDC 2021.}
+@inproceedings{vanbreugel2021,
+  author    = {van Breugel, Floris},
+  title     = {A Nonlinear Observability Analysis of Ambient Wind Estimation with Uncalibrated Sensors, Inspired by Insect Neural Encoding},
+  booktitle = {2021 60th IEEE Conference on Decision and Control (CDC)},
+  pages     = {1399--1406},
+  year      = {2021},
+  doi       = {10.1109/CDC45484.2021.9683219},
+  note      = {Read (arXiv 2106.03974). Code vB. Published version checked on Crossref 2026-12-06.}
 }
 @misc{rotors_simulator,
   author = {{ethz-asl}},
@@ -186,14 +181,6 @@
   doi     = {10.1109/TAC.2008.2008348},
   note    = {Read (Algorithm 1). Code SN09. Verified 2026-11-29 (Crossref; given names as initials there).}
 }
-@misc{sarkka2013vb,
-  author        = {S{\"a}rkk{\"a}, Simo and Hartikainen, Jouni},
-  title         = {Variational {Bayesian} Adaptation of Noise Covariances in Non-Linear {Kalman} Filtering},
-  year          = {2013},
-  eprint        = {1302.0681},
-  archiveprefix = {arXiv},
-  note          = {Read. Code SH13. Verified 2026-11-29 (arXiv).}
-}
 @misc{px4_ekf2_drag,
   author = {{PX4}},
   title  = {{PX4-Autopilot} {EKF2} drag fusion, src/modules/ekf2/EKF/aid\_sources/drag/drag\_fusion.cpp},
@@ -227,11 +214,13 @@
   url    = {https://publikationen.bibliothek.kit.edu/1000047229},
   note   = {Read (ch. 6). Code CR15. Title, author and date checked 2026-11-30 against the title page of the downloaded PDF (oral exam 21 April 2015, referees G. F. Trommer, P. V{\"o}rsmann); the earlier title "Robuste Navigation f{\"u}r Quadrokopter" was wrong. URL not re-checked.}
 }
-@misc{crocoll2014,
-  author = {Crocoll and Trommer},
-  title  = {Quadrotor Inertial Navigation Aided by a Vehicle Dynamics Model with In-Flight Parameter Estimation},
-  year   = {2014},
-  note   = {Snippet. KIT repository 1000045391. Code CT14. Verify: venue; read before citing.}
+@inproceedings{crocoll2014,
+  author    = {Crocoll and Trommer},
+  title     = {Quadrotor Inertial Navigation Aided by a Vehicle Dynamics Model with In-Flight Parameter Estimation},
+  booktitle = {Proc. ION GNSS+ 2014},
+  pages     = {1784--1795},
+  year      = {2014},
+  note      = {Snippet. KIT repository 1000045391 (venue and pages from its record, snippet). Code CT14. Verify: given names, DOI; read before citing.}
 }
 @article{abeywardena2013,
   author  = {Abeywardena, Dinuka and Kodagoda, Sarath and Dissanayake, Gamini and Munasinghe, Rohan},
@@ -255,37 +244,25 @@
   doi     = {10.3390/drones10090712},
   note    = {Read in full. Code TI26. Verify: given names.}
 }
-@inproceedings{qu2019wind,
-  author    = {Qu and Wang and Wu},
-  title     = {Wind Estimation with {UAVs} Using Improved Adaptive {Kalman} Filter},
-  booktitle = {CCDC 2019},
-  year      = {2019},
-  doi       = {10.1109/CCDC.2019.8832809},
-  note      = {Abstract only. Code QU19. Read the full text before citing against it.}
+@inproceedings{tagliabue2021,
+  author    = {Tagliabue, Andrea and How, Jonathan P.},
+  title     = {Airflow-Inertial Odometry for Resilient State Estimation on Multirotors},
+  booktitle = {2021 IEEE International Conference on Robotics and Automation (ICRA)},
+  pages     = {5736--5743},
+  year      = {2021},
+  doi       = {10.1109/ICRA48506.2021.9561907},
+  note      = {Snippet only (not read; arXiv 2105.13506). Code TA21. Published version checked on Crossref 2026-12-06.}
 }
-@misc{tagliabue2021,
-  author        = {Tagliabue, Andrea and How, Jonathan P.},
-  title         = {Airflow-Inertial Odometry for Resilient State Estimation on Multirotors},
-  year          = {2021},
-  eprint        = {2105.13506},
-  archiveprefix = {arXiv},
-  note          = {Snippet only (not read). Code TA21. Verified 2026-11-29 (arXiv).}
-}
-@misc{semiaero2023,
-  author        = {Ye, Xiaoyu and Song, Fujun and Zhang, Zongyu and Zhang, Rui and others},
-  title         = {Semi-Aerodynamic Model Aided Invariant {Kalman} Filtering for {UAV} Full-State Estimation},
-  year          = {2023},
-  eprint        = {2310.01844},
-  archiveprefix = {arXiv},
-  note          = {Snippet only (not read). Code SAI. Verified 2026-11-29 (arXiv; the full author list is on arXiv).}
-}
-@misc{gallo2021,
-  author        = {Gallo, Eduardo},
-  title         = {Stochastic High Fidelity Simulation and Scenarios for Testing of Fixed Wing Autonomous {GNSS}-Denied Navigation Algorithms},
-  year          = {2021},
-  eprint        = {2102.00883},
-  archiveprefix = {arXiv},
-  note          = {Snippet only (not read). Code GA. Related, same group: Gallo & Barrientos, Aerospace 10(3):220, 2023, doi 10.3390/aerospace10030220 (arXiv 2205.13242), and arXiv 2303.03804 (Aerospace, doi 10.3390/aerospace10080708). Verified 2026-11-29 (arXiv; the first title is truncated in the arXiv listing read here, check it before citing).}
+@article{semiaero2023,
+  author  = {Ye, Xiaoyu and Song, Fujun and Zhang, Zongyu and Zhang, Rui and Zeng, Qinghua},
+  title   = {Semi-Aerodynamic Model-Aided Invariant {Kalman} Filtering for {UAV} Full-State Estimation},
+  journal = {IEEE Sensors Journal},
+  volume  = {24},
+  number  = {16},
+  pages   = {25920--25939},
+  year    = {2024},
+  doi     = {10.1109/JSEN.2024.3414995},
+  note    = {Snippet only (not read; arXiv 2310.01844). Code SAI. Published version checked on Crossref 2026-12-06 (Crossref swaps given and family names; order as on arXiv).}
 }
 @misc{ukfwind2026a,
   author        = {Folk, Spencer},
@@ -325,21 +302,23 @@
   url     = {https://sst.aau.at/cns/datasets/insane-dataset/},
   note    = {Description read. Code INS. Verified 2026-11-29 (Crossref; the title's last word is cut in the record read here, check on the publisher page).}
 }
-@misc{scheiber2023,
-  author        = {Scheiber, Martin and Fornasier, Alessandro and Brommer, Christian and Weiss, Stephan},
-  title         = {Revisiting Multi-{GNSS} Navigation for {UAVs} -- An Equivariant Filtering Approach},
-  year          = {2023},
-  eprint        = {2310.10597},
-  archiveprefix = {arXiv},
-  note          = {Read (use of INSANE). Code SC23. Verified 2026-11-29 (arXiv).}
+@inproceedings{scheiber2023,
+  author    = {Scheiber, Martin and Fornasier, Alessandro and Brommer, Christian and Weiss, Stephan},
+  title     = {Revisiting Multi-{GNSS} Navigation for {UAVs} -- An Equivariant Filtering Approach},
+  booktitle = {2023 21st International Conference on Advanced Robotics (ICAR)},
+  pages     = {134--141},
+  year      = {2023},
+  doi       = {10.1109/ICAR58858.2023.10406552},
+  note      = {Read (use of INSANE; arXiv 2310.10597). Code SC23. Published version checked on Crossref 2026-12-06.}
 }
-@misc{zhang2021vid,
-  author        = {Zhang, Kunyi and Yang, Tiankai and Ding, Ziming and Yang, Sheng and others},
-  title         = {The Visual-Inertial-Dynamical Multirotor Dataset},
-  year          = {2021},
-  eprint        = {2103.11152},
-  archiveprefix = {arXiv},
-  note          = {Description read. GitHub ZJU-FAST-Lab/VID-Dataset. Code VID. Verified 2026-11-29 (arXiv).}
+@inproceedings{zhang2021vid,
+  author    = {Zhang, Kunyi and Yang, Tiankai and Ding, Ziming and Yang, Sheng and Ma, Teng and Li, Mingyang and Xu, Chao and Gao, Fei},
+  title     = {The Visual-Inertial-Dynamical Multirotor Dataset},
+  booktitle = {2022 International Conference on Robotics and Automation (ICRA)},
+  pages     = {7635--7641},
+  year      = {2022},
+  doi       = {10.1109/ICRA46639.2022.9811956},
+  note      = {Description read (arXiv 2103.11152). GitHub ZJU-FAST-Lab/VID-Dataset. Code VID. Published version checked on Crossref 2026-12-06.}
 }
 
 % --- Added 2026-11-29 after the E2 literature check (analysis/staged/env/LIT_E2.md); each checked with verify_citations.py ---
@@ -427,16 +406,6 @@
   year    = {2008},
   doi     = {10.1109/TIM.2007.908635},
   note    = {Not read; the classical noise fit E2's structure-function fit resembles.}
-}
-
-@inproceedings{allam2026imm,
-  author    = {Allam, Dharma Abiyyu and Agustinah, Trihastuti and Nugraha, Yurid Eka},
-  title     = {Wind Estimation for Fixed-Wing {UAV} Using Interacting Multiple Model Adaptive Unscented {Kalman} Filter},
-  booktitle = {2026 International Seminar on Intelligent Technology and Its Applications (ISITIA)},
-  pages     = {660--665},
-  year      = {2026},
-  doi       = {10.1109/ISITIA71267.2026.11642326},
-  note      = {Abstract only.}
 }
 
 @article{lindemann2023conformal,

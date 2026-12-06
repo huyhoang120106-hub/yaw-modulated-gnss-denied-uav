@@ -12,6 +12,24 @@ Mọi nguồn mà repo đã dùng hoặc nhắc tới, gom về một chỗ (202
 - Các mục không có cơ sở dữ liệu (datasheet, phần mềm, tiêu chuẩn, bằng sáng chế) được kiểm bằng đường link hoặc git.
 - Chưa kiểm lại được: crocoll2015 (trang KIT không vào được), IST8310 và MS5611 (không có link).
 
+**Quy tắc chất lượng nguồn cho bài báo (user, 2026-12-06):** bài báo nhắm Q1, chỉ trích tạp chí chất lượng. Không trích
+tạp chí Q3 trở xuống (SCImago SJR), không trích nguồn không uy tín, preprint chưa bình duyệt hay hội nghị yếu. Được trích:
+tạp chí Q1–Q2; hội nghị lớn có bình duyệt của ngành (IEEE CDC, ICRA, ICAR, ION GNSS/ITM, ISPRS, IFAC World Congress);
+nguồn số liệu gốc không phải bài báo (datasheet, tiêu chuẩn MIL, dữ liệu gió, phần mềm, bằng sáng chế, luận án tiến sĩ)
+khi chúng là nơi duy nhất có giá trị đó. Nguồn bị loại chuyển sang `refs/excluded.bib` (giữ để truy vết, không trích).
+Hạng tra ngày 2026-12-06 (nguồn thứ cấp, vì scimagojr.com chặn máy; cần kiểm lại trên SCImago trước khi nộp):
+
+| nơi đăng | hạng SJR tốt nhất | SJR 2024 | quyết định |
+|---|---|---|---|
+| IEEE TAES, IEEE TAC, Automatica, IEEE TIM, IEEE Sensors J., IEEE RA-L, J. Geodesy, RAS, IJRR, NAVIGATION, IEEE RAM, Found. Trends ML | Q1 | 0,98–3,80 (FTML 22,8) | giữ |
+| Sensors, Remote Sensing, Drones (MDPI) | Q1 (Drones: CiteScore Q1, SJR chưa đọc được) | 0,76 / 1,02 / 0,96 | giữ |
+| Int. J. Micro Air Vehicles | Q2 theo CiteScore (SJR quartile chưa xác nhận) | 0,37 | giữ có điều kiện: kiểm SCImago trước khi nộp; Q3 thì loại |
+| IMAV 2018, CCDC 2019, ISITIA 2026 | hội nghị yếu | — | **loại** (HA18, QU19, AL26) |
+| arXiv chưa đăng (gallo2021, sarkka2013vb) | không bình duyệt | — | **loại** (GA, SH13) |
+| arXiv đã đăng (vanbreugel2021, tagliabue2021, scheiber2023, zhang2021vid, semiaero2023) | — | — | trích bản đã đăng (CDC, ICRA, ICAR, ICRA, IEEE Sensors J.) |
+
+Loại khỏi danh mục trích dẫn không đổi kiểm tra tính mới: QU19, AL26, GA vẫn được tính khi so hướng E2 (người phản biện vẫn có thể biết chúng).
+
 **Trạng thái đọc:**
 
 | ký hiệu | nghĩa |
@@ -37,7 +55,7 @@ Mọi nguồn mà repo đã dùng hoặc nhắc tới, gom về một chỗ (202
 | UBX | u-blox, NEO-M8 data sheet, UBX-15031086 R14, 30-Sep-2025, Table 1 (https://content.u-blox.com/sites/default/files/NEO-M8-FW3_DataSheet_UBX-15031086.pdf) | Đọc | GNSS ngang 2,5 m CEP (GPS & GLONASS), 2,0 m có SBAS; 5 Hz (NEO-M8N) |
 | TM | T-Motor, MN505-S KV320 test data, https://store.tmotor.com/goods.php?id=698 (đọc 2026-10-27): 24 V, môi trường 9,5 °C, cánh P20\*6 và P22\*6.6; ga 40–100 %; lực đẩy, mô-men, dòng, RPM. Không có hàng MF2009 (cánh của CB, 20,4 in × 7,3 in) → dùng P20\*6, cánh 20 inch gần nhất | Đọc | Phase 3D: rotor SK8 (lực đẩy, mô-men yaw, dòng cho nhiễu từ kế, tốc độ) |
 | RU | Rudyk et al., Sensors 20(17) (2020) 4841, doi:10.3390/s20174841 | Đọc (Allan deviation của MPU-6050) | độ ổn định bias gyro cấp G1 (`config/p3_params.m`, `analysis/wp1bs_params.m`) |
-| HA18 | Hattenberger, "Precision Landing for Fixed-wing UAV using Ultra-Wide-Band Ranging", IMAV 2018, paper 30 | Đọc | UWB DW1000M: độ chính xác, tầm, tần số (`analysis/wp1bs_params.m`) |
+| HA18 | Hattenberger, "Precision Landing for Fixed-wing UAV using Ultra-Wide-Band Ranging", IMAV 2018, paper 30 | Đọc | UWB DW1000M: độ chính xác, tầm, tần số (`analysis/wp1bs_params.m`) (**đã loại khỏi trích dẫn 2026-12-06**, `excluded.bib`) |
 | HA22 | Hattenberger, Bronz, Condomines, "Evaluation of drag coefficient for a quadrotor model", IMAV 2022, paper 4; bản mở rộng IJMAV 15 (2023), doi:10.1177/17568293221148378 | Đọc | lực cản tuyến tính \|D\| = k Va, Fig. 6 |
 | SM | M. Silic, K. Mohseni, "Correcting Current-Induced Magnetometer Errors on UAVs: An Online Model-Based Approach", IEEE Sensors J. (2019), doi:10.1109/JSEN.2019.2945201 | Đọc | sai số yaw do dòng động cơ: 17,2–18,6° (chưa sửa), 1,3–3,7° (đã sửa), Table III; lý do chọn heading 1° |
 | PAR | Parrot Drones SAS, US 10,191,080 B2 (2019-01-29), "Drone including advance means for compensating the bias of the inertial unit as a function of the temperature" (Google Patents, đọc 2026-10-30) | Đọc | nhiệt độ IMU "between +30° C. and +60° C during a same use" (không có tốc độ) |
@@ -71,7 +89,7 @@ Mọi nguồn mà repo đã dùng hoặc nhắc tới, gom về một chỗ (202
 | MS99 | Mohamed, Schwarz, "Adaptive Kalman filtering for INS/GPS", J. Geodesy 73(4) (1999) 193–203, doi:10.1007/s001900050236 | Tóm tắt | đối thủ IAE-R |
 | MO99 | Mohamed, luận án tiến sĩ, Univ. Calgary 1999, UCGE 20127 (ucalgary.ca/engo_webdocs/KPS/99.20127.AMohamed.pdf) | Đọc (ch. 4–5, 9) | IAE-R: eq. 4.17, cửa sổ 20 epoch (`estimator/akf_ekf_step.m`, `experiments/p2/akf_params.m`) |
 | SN09 | Särkkä, Nummenmaa, "Recursive noise adaptive Kalman filtering by variational Bayesian approximations", IEEE TAC 54(3) (2009) 596–600, doi:10.1109/TAC.2008.2008348 | Đọc (Algorithm 1) | đối thủ VB-AKF |
-| SH13 | Särkkä, Hartikainen, "Variational Bayesian adaptation of noise covariances in non-linear Kalman filtering", arXiv:1302.0681 (2013) | Đọc | dạng EKF của VB-AKF |
+| SH13 | Särkkä, Hartikainen, "Variational Bayesian adaptation of noise covariances in non-linear Kalman filtering", arXiv:1302.0681 (2013) | Đọc | dạng EKF của VB-AKF (**đã loại khỏi trích dẫn 2026-12-06**, `excluded.bib`) |
 | SAG | Sage–Husa (1969), ước lượng hiệp phương sai thích nghi | Nhắc tên | xét và không chọn (`LIT_competitors.md`) |
 | MAG | Magill (1965), ước lượng thích nghi nhiều mô hình | Nhắc tên | trọng số MMAE (`ENV1c_criteria.md`) |
 | MAY | Maybeck (1982), MMAE / IMM | Nhắc tên | xét và không chọn |
@@ -99,13 +117,13 @@ Mọi nguồn mà repo đã dùng hoặc nhắc tới, gom về một chỗ (202
 | DIDO, TLIO | DIDO (2022); TLIO | Nhắc tên | xét và không chọn |
 | LY19 | Lyu et al., Sensors (2019) | Snippet | không chọn (cần LiDAR) |
 | ALL | Allibert et al.; Paparazzi `dragspeed` | Snippet | vận tốc nhờ lực cản |
-| GA | Gallo, arXiv:2102.00883, arXiv:2205.13242, arXiv:2303.03804 | Snippet | cánh bằng mất GNSS, gió giữ ở giá trị cuối |
+| GA | Gallo, arXiv:2102.00883, arXiv:2205.13242, arXiv:2303.03804 | Snippet | cánh bằng mất GNSS, gió giữ ở giá trị cuối (**đã loại khỏi trích dẫn 2026-12-06**, `excluded.bib`) |
 | SAI | Semi-aerodynamic invariant EKF, arXiv:2310.01844 | Snippet | hỗ trợ bằng mô hình khí động |
 | ASF | Airspeed-aided fixed-wing navigation, Sensors 22(9) (2022) 3156 | Snippet | hỗ trợ bằng tốc độ khí |
 | TA21 | Tagliabue et al., airflow-inertial odometry, arXiv:2105.13506 | Snippet | cần cảm biến luồng khí |
 | MW21 | Mwenegoha et al., J. Navigation (2021) | Snippet | đặc tính sai số điều hướng theo mô hình |
 | US125 | Patent US 12625507, dead reckoning theo độ nghiêng | Snippet | lưu gió trước khi mất GNSS |
-| QU19 | Qu, Wang, Wu, "Wind Estimation with UAVs Using Improved Adaptive Kalman Filter", CCDC 2019, doi:10.1109/CCDC.2019.8832809 | Toàn văn (2026-12-02, PDF từ user, `refs/pdf/`, không commit) | khối 2 không bị trùng: σ, L của Dryden đặt trước theo công thức kinh nghiệm; chỉ thích nghi R, Q (Sage–Husa) + cổng phân kỳ; cần GPS + pitot; xem `LIT_competitors.md` |
+| QU19 | Qu, Wang, Wu, "Wind Estimation with UAVs Using Improved Adaptive Kalman Filter", CCDC 2019, doi:10.1109/CCDC.2019.8832809 | Toàn văn (2026-12-02, PDF từ user, `refs/pdf/`, không commit) | khối 2 không bị trùng: σ, L của Dryden đặt trước theo công thức kinh nghiệm; chỉ thích nghi R, Q (Sage–Husa) + cổng phân kỳ; cần GPS + pitot; xem `LIT_competitors.md` (**đã loại khỏi trích dẫn 2026-12-06**, `excluded.bib`) |
 | TI26 | Tian, Song, Fu, Zhu, Zhang, "Local Three-Dimensional Wind Estimation for Fixed-Wing UAVs via a Physics-Informed GRU with Measurement-Noise-Adaptive Kalman Smoothing", Drones 10 (2026) 712, doi:10.3390/drones10090712 | Đọc | gần với khối 2; cánh bằng, cần GPS + pitot |
 | UKF26 | UKF ước lượng gió thử với Dryden, arXiv:2604.00343, arXiv:2604.20290 | Snippet | gần với khối 2 |
 | GP25 | UKF ước lượng gió với mô hình lực cản GP cho quadcopter (2025) | Snippet (chưa có định danh) | gần với khối 2 |
@@ -164,7 +182,7 @@ Mọi nguồn mà repo đã dùng hoặc nhắc tới, gom về một chỗ (202
 | DU17 | Duník, Straka, Šimandl, "On Autocovariance Least-Squares Method…", IEEE TAC 62(2):967–972 (2017), doi:10.1109/TAC.2016.2571899 | Nhắc tên | như trên |
 | MU16 | Mueller, Crocoll, Trommer, ION ITM 2016, pp. 689–696, doi:10.33012/2016.13466 | Tóm tắt | điều hướng có mô hình + ước lượng gió (drone 4 cánh) |
 | ES08 | El-Sheimy, Hou, Niu, IEEE TIM 57(1):140–149 (2008), doi:10.1109/TIM.2007.908635 | Nhắc tên | phép khớp kiểu Allan variance (E2 tương tự) |
-| AL26 | Allam, Agustinah, Nugraha, ISITIA 2026, pp. 660–665, doi:10.1109/ISITIA71267.2026.11642326 | Tóm tắt | IMM-UKF theo chế độ nhiễu loạn (cánh cố định) |
+| AL26 | Allam, Agustinah, Nugraha, ISITIA 2026, pp. 660–665, doi:10.1109/ISITIA71267.2026.11642326 | Tóm tắt | IMM-UKF theo chế độ nhiễu loạn (cánh cố định) (**đã loại khỏi trích dẫn 2026-12-06**, `excluded.bib`) |
 | LI23 | Lindemann, Cleaveland, Shim, Pappas, IEEE RA-L 8(8):5116–5123 (2023), doi:10.1109/LRA.2023.3292071 | Nhắc tên | vùng an toàn bằng conformal (bản đồ an toàn) |
 | AB23 | Angelopoulos, Bates, FnT ML 16(4):494–591 (2023), doi:10.1561/2200000101 | Nhắc tên | hướng dẫn conformal |
 | RH25 | Rhudy, Longenberger, "Identifying Stochastic Wind Speed Model Parameters Using Autocovariance", AIAA AVIATION 2025, doi:10.2514/6.2025-3099 | Tóm tắt (OpenAlex, 2026-12-04) | gần E2 nhất ở bước nhận dạng: tham số AR1 của gió từ tự hiệp phương sai, offline, gió đo bằng trạm; ranh giới cái mới (`LIT_E2.md` mục 3) |
