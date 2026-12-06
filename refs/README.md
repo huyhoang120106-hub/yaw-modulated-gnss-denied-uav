@@ -14,7 +14,7 @@ Mọi nguồn mà repo đã dùng hoặc nhắc tới, gom về một chỗ (202
 
 **Quy tắc chất lượng nguồn cho bài báo (user, 2026-12-06):** bài báo nhắm Q1, chỉ trích tạp chí chất lượng. Không trích
 tạp chí Q3 trở xuống (SCImago SJR), không trích nguồn không uy tín, preprint chưa bình duyệt hay hội nghị yếu. Được trích:
-tạp chí Q1–Q2 không thuộc MDPI; hội nghị lớn có bình duyệt của ngành (IEEE CDC, ICRA, ICAR, ION GNSS/ITM, ISPRS, IFAC World Congress);
+tạp chí Q1–Q2 không thuộc MDPI, có tên tuổi trong ngành (danh sách bên dưới); nơi đăng nào chưa xác nhận được hạng thì không trích; hội nghị lớn có bình duyệt của ngành (IEEE CDC, ICRA, ION GNSS/ITM, ISPRS, IFAC World Congress);
 nguồn số liệu gốc không phải bài báo (datasheet, tiêu chuẩn MIL, dữ liệu gió, phần mềm, bằng sáng chế, luận án tiến sĩ)
 khi chúng là nơi duy nhất có giá trị đó. Nguồn bị loại chuyển sang `refs/excluded.bib` (giữ để truy vết, không trích).
 Hạng tra ngày 2026-12-06 (nguồn thứ cấp, vì scimagojr.com chặn máy; cần kiểm lại trên SCImago trước khi nộp):
@@ -23,12 +23,20 @@ Hạng tra ngày 2026-12-06 (nguồn thứ cấp, vì scimagojr.com chặn máy;
 |---|---|---|---|
 | IEEE TAES, IEEE TAC, Automatica, IEEE TIM, IEEE Sensors J., IEEE RA-L, J. Geodesy, RAS, IJRR, NAVIGATION, IEEE RAM, Found. Trends ML | Q1 | 0,98–3,80 (FTML 22,8) | giữ |
 | Sensors, Remote Sensing, Drones (MDPI) | Q1 (Drones: CiteScore Q1, SJR chưa đọc được) | 0,76 / 1,02 / 0,96 | **loại: không trích bất kỳ tạp chí MDPI nào** (user 2026-12-06) (RU, TI26, RLAKF) |
-| Int. J. Micro Air Vehicles | Q2 theo CiteScore (SJR quartile chưa xác nhận) | 0,37 | giữ có điều kiện: kiểm SCImago trước khi nộp; Q3 thì loại |
+| Int. J. Micro Air Vehicles | Q2 theo CiteScore (SJR quartile chưa xác nhận) | 0,37 | **loại** (HA22): không chắc uy tín |
 | IMAV 2018, CCDC 2019, ISITIA 2026 | hội nghị yếu | — | **loại** (HA18, QU19, AL26) |
 | arXiv chưa đăng (gallo2021, sarkka2013vb) | không bình duyệt | — | **loại** (GA, SH13) |
-| arXiv đã đăng (vanbreugel2021, tagliabue2021, scheiber2023, zhang2021vid, semiaero2023) | — | — | trích bản đã đăng (CDC, ICRA, ICAR, ICRA, IEEE Sensors J.) |
+| arXiv đã đăng (vanbreugel2021, tagliabue2021, zhang2021vid, semiaero2023) | — | — | trích bản đã đăng (CDC, ICRA, ICRA, IEEE Sensors J.) |
+| ICAR 2023 (scheiber2023) | hạng hội nghị chưa xác nhận | — | **loại** (SC23) |
 
 Loại khỏi danh mục trích dẫn không đổi kiểm tra tính mới: QU19, AL26, GA vẫn được tính khi so hướng E2 (người phản biện vẫn có thể biết chúng).
+
+**Danh sách tạp chí được trích** (đã có trong danh mục, hạng tra 2026-12-06): IEEE TAES, IEEE TAC, Automatica, IEEE TIM,
+IEEE Sensors J., IEEE RA-L, IEEE RAM, IJRR, Robotics and Autonomous Systems, J. Geodesy, NAVIGATION, Found. Trends ML.
+Được nhắm khi tìm bài mới (phải tra hạng trước khi thêm): IEEE TCST, IEEE T-RO, J. Guidance Control Dynamics (AIAA),
+J. Aircraft (AIAA), Aerospace Sci. Technol., Control Eng. Practice, GPS Solutions, J. Field Robotics, IEEE/ASME TMech,
+Atmos. Meas. Tech., J. Atmos. Oceanic Technol., Boundary-Layer Meteorol. Không trích: MDPI, Hindawi, tạp chí trong
+danh sách predatory, hội nghị khu vực / chưa rõ hạng, preprint chưa đăng.
 
 **Trạng thái đọc:**
 
@@ -56,7 +64,7 @@ Loại khỏi danh mục trích dẫn không đổi kiểm tra tính mới: QU19
 | TM | T-Motor, MN505-S KV320 test data, https://store.tmotor.com/goods.php?id=698 (đọc 2026-10-27): 24 V, môi trường 9,5 °C, cánh P20\*6 và P22\*6.6; ga 40–100 %; lực đẩy, mô-men, dòng, RPM. Không có hàng MF2009 (cánh của CB, 20,4 in × 7,3 in) → dùng P20\*6, cánh 20 inch gần nhất | Đọc | Phase 3D: rotor SK8 (lực đẩy, mô-men yaw, dòng cho nhiễu từ kế, tốc độ) |
 | RU | Rudyk et al., Sensors 20(17) (2020) 4841, doi:10.3390/s20174841 | Đọc (Allan deviation của MPU-6050) | độ ổn định bias gyro cấp G1 (`config/p3_params.m`, `analysis/wp1bs_params.m`) (**đã loại khỏi trích dẫn 2026-12-06: MDPI**, `excluded.bib`) |
 | HA18 | Hattenberger, "Precision Landing for Fixed-wing UAV using Ultra-Wide-Band Ranging", IMAV 2018, paper 30 | Đọc | UWB DW1000M: độ chính xác, tầm, tần số (`analysis/wp1bs_params.m`) (**đã loại khỏi trích dẫn 2026-12-06**, `excluded.bib`) |
-| HA22 | Hattenberger, Bronz, Condomines, "Evaluation of drag coefficient for a quadrotor model", IMAV 2022, paper 4; bản mở rộng IJMAV 15 (2023), doi:10.1177/17568293221148378 | Đọc | lực cản tuyến tính \|D\| = k Va, Fig. 6 |
+| HA22 | Hattenberger, Bronz, Condomines, "Evaluation of drag coefficient for a quadrotor model", IMAV 2022, paper 4; bản mở rộng IJMAV 15 (2023), doi:10.1177/17568293221148378 | Đọc | lực cản tuyến tính \|D\| = k Va, Fig. 6 (**đã loại khỏi trích dẫn 2026-12-06**, `excluded.bib`) |
 | SM | M. Silic, K. Mohseni, "Correcting Current-Induced Magnetometer Errors on UAVs: An Online Model-Based Approach", IEEE Sensors J. (2019), doi:10.1109/JSEN.2019.2945201 | Đọc | sai số yaw do dòng động cơ: 17,2–18,6° (chưa sửa), 1,3–3,7° (đã sửa), Table III; lý do chọn heading 1° |
 | PAR | Parrot Drones SAS, US 10,191,080 B2 (2019-01-29), "Drone including advance means for compensating the bias of the inertial unit as a function of the temperature" (Google Patents, đọc 2026-10-30) | Đọc | nhiệt độ IMU "between +30° C. and +60° C during a same use" (không có tốc độ) |
 | IRIS | Adafruit product 2199, "3DR Iris+" specifications | Đọc | khối lượng 1282 g, tải 400 g, pin 3S 5,1 Ah |
@@ -147,7 +155,7 @@ Loại khỏi danh mục trích dẫn không đổi kiểm tra tính mới: QU19
 | PX4FR | PX4 Flight Review, log công khai (https://review.px4.io; https://docs.px4.io/main/en/dev_log/flight_log_analysis_statistical) | Đọc (đã tải và phân tích) | rung thật RV1b/RV1c/RV2, log bay P5 |
 | PYU | pyulog (đọc log ULog của PX4) | Đọc | `experiments/rv1/*.py`, `experiments/p1/px4_survey.py` |
 | INS | INSANE dataset, Brommer et al., IJRR 43(8) (2024), arXiv:2210.09114 (https://sst.aau.at/cns/datasets/insane-dataset/) | Đọc (mô tả) | ứng viên log thật (`analysis/staged/P1.md`) |
-| SC23 | Scheiber et al., arXiv:2310.10597 | Đọc (phần dùng INSANE) | cách chọn đoạn ngoài trời |
+| SC23 | Scheiber et al., arXiv:2310.10597 | Đọc (phần dùng INSANE) | cách chọn đoạn ngoài trời (**đã loại khỏi trích dẫn 2026-12-06**, `excluded.bib`) |
 | VID | VID dataset, Zhang et al., arXiv:2103.11152 (GitHub ZJU-FAST-Lab/VID-Dataset) | Đọc (mô tả) | ứng viên log thật |
 
 ## G. Nhắc tên trong kế hoạch gốc, thiếu thông tin

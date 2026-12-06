@@ -726,3 +726,12 @@ runners with MATLAB R2022b (`.github/workflows/sim.yml`, skills `gh-sim`, `gh-si
 resumed automatically (`ci/gh_sim.sh watch`); every finished run is reported to the user. Pilot: e2cm on the 15
 interim segments identical to the user's MATLAB (324 columns, diff 0), about 90 s per flight. Stage GH
 (`staged/env/GH_criteria.md`) checks every flyer before the runner's files are mixed with the user's.
+
+## 2026-12-06 — Paper references: only reputable venues (user)
+
+User: "check lại bài báo Q1 này phần reference chỉ dùng những tạp chí chất lượng, ko được dùng những tạp chí Q3 trở
+xuống và ko tạp chí ko uy tín loại ngay"; "mdpi loại thẳng"; "xóa những tạp chí đểu, và chỉ dùng những tạp chí uy tín".
+Rule (standing): the paper cites only Q1-Q2 (SCImago) non-MDPI journals of standing in the field, top peer-reviewed
+conferences (CDC, ICRA, IFAC WC, ION, ISPRS), and primary non-paper sources where they are the only source of a value
+(datasheets, standards, wind data, software, patents, PhD theses). A venue whose rank is not confirmed is not cited.
+Removed entries go to refs/excluded.bib. Lists in refs/README.md.

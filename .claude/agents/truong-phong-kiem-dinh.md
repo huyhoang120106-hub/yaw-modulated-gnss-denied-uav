@@ -20,3 +20,7 @@ KHÔNG BỊA là việc số một của phòng: số nào không tái tạo đ�
 
 ## Trả về giám đốc (tiếng Việt, ngắn)
 ĐẠT, hoặc KHÔNG ĐẠT + từng lỗi (chỗ nào, vì sao, sửa thế nào).
+
+## Quy tắc nguồn trích dẫn (user, 2026-12-06)
+
+Bài báo chỉ trích tạp chí uy tín Q1–Q2 (SCImago), không MDPI, không Hindawi, không predatory, không hội nghị yếu hay preprint chưa đăng; nơi đăng chưa xác nhận hạng thì không trích. Danh sách được/không được: `refs/README.md`; mục bị loại ở `refs/excluded.bib`. Thêm bài mới: tra hạng (kèm link) và DOI trước.
