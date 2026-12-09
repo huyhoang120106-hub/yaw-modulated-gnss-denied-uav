@@ -7,7 +7,8 @@ description: Use whenever simulation flights must be run in this repo (any env_m
 
 User, 2026-12-05: "từ bây giờ chạy sẽ là trên github thay vì octave, matlab, và vẫn phải báo cáo nội dung chạy
 xong cho t"; "ko được tắt mà tự tắt phải bật lại luôn, ko để ngủ khi đang làm việc".
-So: every flight runs on GitHub; a run that stops is resumed without asking; the session watches it to the end
+So: every flight runs on GitHub; everyday work the user did on their own machine is in Codespaces
+(`.devcontainer/`, user 2026-12-09); a run that stops is resumed without asking; the session watches it to the end
 and then reports (skill `gh-sim-report`). Local Octave is only for a code check of a few seconds, never a flight.
 
 Pieces: workflow `.github/workflows/sim.yml`; request `ci/sim_request.json`; helper `ci/gh_sim.sh`;
@@ -29,12 +30,13 @@ tables `experiments/p2/ci_summary.m`; table comparison `experiments/ml/csv_compa
 ## 2. Size the run
 
 Measured (2026-12-05): MATLAB about 90 s per flight (e2cm; median 76, max 146 s); job overhead about 2 min.
-Concurrent jobs: Free 20, Pro 40 (the student Pro is active from about 2026-12-09: check Settings → Billing).
+Concurrent jobs: Pro 40 (the user's student Pro, active 2026-12-09; default `max_parallel` 40). The first run at 40
+confirms GitHub really starts 40 at once (count jobs in_progress); if it does not, size with what it gives.
 
 - flights F; per-job budget about 4 h of flights (the fly attempt times out at 300 min) → per job ≤ 160 flights.
 - `nparts` = max(concurrent limit, ceil(F / 160)), ≤ 256. `max_parallel` = the concurrent limit.
 - Wall time ≈ ceil(nparts / max_parallel) × (F / nparts × 90 s) + 5 min. Say it to the user before pushing.
-- Examples: RN 5250 flights → nparts 40; Free: 2 waves × about 3.3 h ≈ 6.6 h; Pro: 1 wave ≈ 3.3 h.
+- Examples: RN 5250 flights → nparts 40, one wave ≈ 3.3 h (it was 2 waves ≈ 6.6 h on Free).
 
 ## 3. Request and start
 
@@ -44,7 +46,7 @@ Concurrent jobs: Free 20, Pro 40 (the student Pro is active from about 2026-12-0
 { "purpose": "stage, criteria file, why",
   "mode": "stage",              // "stage": env_matlab_run(stage, part, nparts) - the user's own command
   "stage": "rn", "post": "summaryrn",   // post: env_matlab_run(post) on all files in the summary job (tables)
-  "engine": "matlab", "nparts": 40, "max_parallel": 20 }
+  "engine": "matlab", "nparts": 40, "max_parallel": 40 }
 ```
 or `"mode": "cells", "set": "rn", "flyers": ["e2cm"], "seeds": "rn_pre" | "all" | [..], "prefix": "ghp"` for
 a subset through `ci_run`. Remove `resume_run` from an old request before a new run. Commit with the trailer,

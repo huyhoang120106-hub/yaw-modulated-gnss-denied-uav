@@ -65,7 +65,7 @@ jobs:
           {
             echo "parts=$(jq -cn --argjson n "$n" '[range(1; $n + 1)]')"
             echo "nparts=$n"
-            echo "maxpar=$(q '.max_parallel // 20')"
+            echo "maxpar=$(q '.max_parallel // 40')"
             echo "engine=$(q '.engine // "matlab"')"
             echo "cmd=$cmd"
             echo "post=$post"

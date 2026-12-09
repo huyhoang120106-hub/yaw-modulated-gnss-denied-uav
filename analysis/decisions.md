@@ -735,3 +735,9 @@ Rule (standing): the paper cites only Q1-Q2 (SCImago) non-MDPI journals of stand
 conferences (CDC, ICRA, IFAC WC, ION, ISPRS), and primary non-paper sources where they are the only source of a value
 (datasheets, standards, wind data, software, patents, PhD theses). A venue whose rank is not confirmed is not cited.
 Removed entries go to refs/excluded.bib. Lists in refs/README.md.
+
+## 2026-12-09 — 40 concurrent jobs and Codespaces (user)
+
+User: "chạy lên 40job và dùng codespaces thay vì máy t, từ lần sau chạy". The student GitHub Pro is active: runs use
+40 concurrent jobs by default (`sim.yml`, skill `gh-sim`); everyday work moves from the user's machine to Codespaces
+(`.devcontainer/`: Python, Octave for quick checks; MATLAB only on the Actions runners). Nothing is run now.

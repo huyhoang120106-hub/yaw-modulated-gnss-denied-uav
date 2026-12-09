@@ -127,7 +127,8 @@ yaw-modulated-gnss-denied-uav/
   `-batch` thoát với mã lỗi khác 0 khi có lỗi; check FAIL cũng báo lỗi.
 - **Nơi chạy (user, 2026-12-05):** mọi chuyến bay / Monte Carlo chạy trên GitHub Actions
   (`.github/workflows/sim.yml`, MATLAB R2022b; skill `gh-sim`), không chạy bằng Octave hay MATLAB trên máy.
-  Lệnh `matlab -batch` ở trên vẫn đúng nhưng chạy qua workflow. Lượt chạy dừng thì tự chạy tiếp, phiên theo dõi
+  Lệnh `matlab -batch` ở trên vẫn đúng nhưng chạy qua workflow. 40 job cùng lúc (GitHub Pro, user 2026-12-09). Việc hằng ngày trước làm trên máy user thì làm trên Codespaces
+  (`.devcontainer/`). Lượt chạy dừng thì tự chạy tiếp, phiên theo dõi
   đến hết; chạy xong luôn báo kết quả cho user (skill `gh-sim-report`).
 - Tests viết dạng script-based (matlab.unittest qua `runtests`), không dùng hàm
   cục bộ, để cũng chạy được bằng `run` trong GNU Octave khi kiểm tra trên máy
