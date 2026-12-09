@@ -15,7 +15,8 @@ One page. Read it before anything else, then only what the task needs.
 - **Problem (advisor and user).** A quadrotor (SK8, Pixhawk 4 sensors, no camera, no airspeed sensor) loses GNSS without warning in random wind, on an empty straight course.
   - The question: how long each algorithm lasts, and ours as long as possible.
   - **Criteria: farther and safer.**
-  - **Direction: long range.** Primary corridors W = 100 / 200 m. W 20 / 50 are reported too (decision 2026-12-01).
+  - ~~Direction: long range, corridors W = 100 / 200 m~~ **dropped by the user 2026-12-09** (an error of 50-100 m is
+    not usable). New direction open (`decisions.md` 2026-12-09).
 - **Why it is hard.** After the loss, the future wind cannot be predicted. Knowing it would multiply L\* by ≥ 4–5 (OB). That is the physical limit.
 - **Ours (E2 family).**
   1. The EKF identifies today's wind law (σ, T, q) in flight from the observed wind.

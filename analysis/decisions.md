@@ -741,3 +741,12 @@ Removed entries go to refs/excluded.bib. Lists in refs/README.md.
 User: "chạy lên 40job và dùng codespaces thay vì máy t, từ lần sau chạy". The student GitHub Pro is active: runs use
 40 concurrent jobs by default (`sim.yml`, skill `gh-sim`); everyday work moves from the user's machine to Codespaces
 (`.devcontainer/`: Python, Octave for quick checks; MATLAB only on the Actions runners). Nothing is run now.
+
+## 2026-12-09 — Large-error corridors dropped (user)
+
+User: "bỏ hướng sai số để sai số cách 100m là vô lý phải bỏ". The long-range direction with corridors W = 100 / 200 m
+(true error allowed up to 50 / 100 m; decision 2026-12-01) is dropped: an error of that size is not a usable result.
+Fact behind it (GH run 47549788985, 2D, 15 interim dev segments, `lh_features_rn.csv`): at W = 20 m (error <= 10 m)
+every flyer goes a median 75-88 m after the entry (e0cm 88, e2cm 84, iaer 81, vb 81), so with IMU, magnetometer and
+barometer only, a small error holds for a short distance and the algorithms do not separate there. The new direction
+(what error, which information source) is open: the user decides; PLAN_v5's C1 chain on W 100 / 200 no longer governs.
