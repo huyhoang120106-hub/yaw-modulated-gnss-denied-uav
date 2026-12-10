@@ -1,0 +1,27 @@
+OBS-P: CRB of the horizontal position after the loss (truth model, ENV branch) against ENV-G
+files 4; cases 150
+V2 trim residual max 1.5e-14 m/s^2 (<= 1e-06): PASS
+V4 dt halved (dry05, dir 0, t_loss 360): median radius at 300 s 98.61 -> 98.61 m, change +0.000 (<= 0.05): PASS
+V4b re-used against fresh Jacobians: +0.0e+00 (<= 1e-06): PASS
+(V1: tests/test_bnd.m, run separately)
+wind-rate std 0.0001 m/s^2 (PRIMARY); bound = mixture median over directions and t_loss
+  cell     | bound: med|e| at 60 / 120 / 300 s [m], T50 [s] | E0, kdall, khgm: e300 / bound, T50 / bound
+  calm     |    3.8 /    6.0 /   15.3, T50 300 | rho  1.90  1.31  3.99  | tau  1.00  1.00  0.88 
+  steady5  |    3.8 /    5.8 /   13.8, T50 300 | rho  5.58  1.52  5.29  | tau  0.69  1.00  0.67 
+  dry05    |   18.4 /   36.9 /   83.9, T50 168 | rho  4.39  1.67  2.58  | tau  0.36  0.76  0.45 
+  vk05     | (dry05 bound)                                | rho  7.48  4.09  3.02  | tau  0.26  0.55  0.39 
+  dry10    |   27.2 /   62.0 /  147.9, T50  99 | rho  5.34  0.85  2.14  | tau  0.46  0.49  0.63 
+wind-rate std 0.01 m/s^2; bound = mixture median over directions and t_loss
+  cell     | bound: med|e| at 60 / 120 / 300 s [m], T50 [s] | E0, kdall, khgm: e300 / bound, T50 / bound
+  calm     |   17.3 /   56.5 /  304.6, T50 113 | rho  0.10  0.07  0.20  | tau  2.65  2.65  2.35 
+  steady5  |   18.9 /   62.1 /  336.4, T50 107 | rho  0.23  0.06  0.22  | tau  1.94  2.80  1.88 
+  dry05    |   25.5 /   73.7 /  341.7, T50  94 | rho  1.08  0.41  0.63  | tau  0.65  1.35  0.81 
+  dry10    |   32.3 /   90.7 /  379.0, T50  81 | rho  2.08  0.33  0.84  | tau  0.57  0.60  0.77 
+per t_loss (primary): bound median |e| at 300 s [m] (mixture over directions)
+  calm     t_loss 120:    16.4   t_loss 360:    14.7   t_loss 600:    14.7   
+  steady5  t_loss 120:    15.0   t_loss 360:    13.2   t_loss 600:    13.2   
+  dry05    t_loss 120:    97.0   t_loss 360:    80.8   t_loss 600:    75.9   
+  dry10    t_loss 120:   164.0   t_loss 360:   144.6   t_loss 600:   137.1   
+DECISION (primary, cells dry05, dry10)
+  Q1 kdall e300 / bound: 1.67 0.85  -> NEAR
+  Q2 headroom of an honest filter, khgm e300 / bound: 2.58 2.14  -> LARGE

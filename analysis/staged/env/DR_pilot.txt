@@ -1,0 +1,8 @@
+dry05 92101: cal ok 1 form L n 299 sig [0.032 0.041] rmse L/Q [0.398 0.419] | e_cal -0.110 | truth share [0.84 0.74] | s 0.489 / 0.434 = 1.13 abst 0 | diverged NaN
+dry05 92102: cal ok 1 form L n 299 sig [0.05 0.037] rmse L/Q [0.353 0.434] | e_cal -0.071 | truth share [0.7 0.96] | s 0.525 / 0.431 = 1.22 abst 0 | diverged NaN
+dry10 92101: cal ok 1 form L n 299 sig [0.023 0.02] rmse L/Q [0.492 0.494] | e_cal -0.213 | truth share [0.84 0.74] | s 1.119 / 0.867 = 1.29 abst 0 | diverged NaN
+dry10 92102: cal ok 1 form L n 299 sig [0.089 0.13] rmse L/Q [0.4 0.467] | e_cal -0.156 | truth share [0.7 0.96] | s 1.084 / 0.862 = 1.26 abst 0 | diverged NaN
+light 92101: cal ok 1 form Q n 299 sig [0.075 0.076] rmse L/Q [0.438 0.431] | e_cal -0.304 | truth share [0.84 0.74] | s 0.618 / 0.761 = 0.81 abst 0 | diverged NaN
+light 92102: cal ok 1 form L n 299 sig [0.033 0.045] rmse L/Q [0.359 0.443] | e_cal -0.071 | truth share [0.7 0.96] | s 0.370 / 0.301 = 1.23 abst 0 | diverged NaN
+moderate 92101: cal ok 1 form L n 299 sig [0.042 0.07] rmse L/Q [0.453 0.511] | e_cal +0.115 | truth share [0.84 0.74] | s 0.152 / 0.535 = 0.28 abst 1 | diverged NaN
+moderate 92102: cal ok 1 form L n 299 sig [0.064 0.023] rmse L/Q [0.428 0.521] | e_cal +0.113 | truth share [0.7 0.96] | s 0.357 / 0.352 = 1.01 abst 0 | diverged NaN

@@ -1,0 +1,5 @@
+env g1smoke dry05_v5_vp085_Y0_clstd seed 92101: 184 s
+env g1smoke0 dry05_v5_vp085_Y0_clstd seed 92101: 174 s
+rows 22 / 19, cols 22742 / 22742, max diff rows 1:19 = 0
+fixes logged 2274 of 22742 samples
+G1 s_hat 0.523 s_true 0.434 ratio 1.21 abst 0 n 1948 mx 0.0348

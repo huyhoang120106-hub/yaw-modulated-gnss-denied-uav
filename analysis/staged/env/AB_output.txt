@@ -1,0 +1,24 @@
+(user's MATLAB, 2026-11-17; env_matlab_run('summaryab'); condensed: the competitor medians repeat G3f / CE)
+lost control before / after the loss: E1h 13 / 0; E1h-no-gust 1 / 0; E1h-no-noise 121 / 0 (IAE-R 5, VB 5)
+
+cell / W: median L* E1h | no-gust | no-noise | best competitor;  HL: no-gust/E1h | no-gust/best | no-noise/E1h | E1h/best
+light vrlo     W20: 65 | 76 | 27 | IAE-R 75;      1.23 [0.98,1.52] | 1.01 [0.98,1.05] | 0.46 [0.27,0.75] | 0.84 [0.69,1.05]
+               W50: 116 | 146 | 66 | IAE-R 159;   1.24 [0.97,1.61] | 0.99 [0.90,1.08] | 0.60 [0.37,0.82] | 0.79 [0.60,1.03]
+moderate vrlo  W20: 57 | 69 | 40 | VB 72;         1.09 [0.99,1.32] | 0.96 [0.90,1.00] | 0.82 [0.67,1.00] | 0.87 [0.73,0.99]
+               W50: 105 | 131 | 83 | IAE-R(s) 139; 1.10 [0.95,1.31] | 0.91 [0.83,1.00] | 0.92 [0.66,1.00] | 0.80 [0.66,0.97]
+light vrmid    W20: 115 | 81 | 13 | IAE-R(s) 82;  0.78 [0.61,0.95] | 1.00 [0.96,1.04] | 0.11 [0.07,0.15] | 1.26 [1.03,1.63]
+               W50: 270 | 192 | 36 | IAE-R 197;   0.77 [0.61,0.97] | 1.01 [0.91,1.11] | 0.12 [0.09,0.17] | 1.28 [1.08,1.63]
+moderate vrmid W20: 80 | 70 | 11 | IAE-R(s) 81;   0.90 [0.80,0.99] | 0.93 [0.84,0.99] | 0.14 [0.10,0.19] | 0.99 [0.89,1.11]
+               W50: 164 | 140 | 31 | IAE-R(s) 162; 0.82 [0.72,0.99] | 0.92 [0.84,1.02] | 0.16 [0.11,0.22] | 1.11 [0.92,1.38]
+light vrhi     W20: 123 | 85 | 18 | IAE-R(s) 85;  0.73 [0.61,0.88] | 1.02 [0.98,1.08] | 0.14 [0.10,0.17] | 1.38 [1.17,1.67]
+               W50: 336 | 198 | 51 | IAE-R(s) 196; 0.69 [0.58,0.82] | 0.99 [0.94,1.05] | 0.15 [0.11,0.19] | 1.46 [1.22,1.74]
+moderate vrhi  W20: 78 | 78 | 19 | IAE-R(s) 77;   0.88 [0.73,0.99] | 0.96 [0.89,1.05] | 0.19 [0.13,0.27] | 1.06 [0.93,1.25]
+               W50: 188 | 158 | 39 | VB(s) 165;   0.82 [0.71,0.93] | 1.03 [0.98,1.08] | 0.19 [0.14,0.26] | 1.23 [1.06,1.47]
+
+SUMMARY: effect of each part of E1h (W 20 / W 50)
+  light vrlo      gust measurement NEUTRAL / NEUTRAL; noise awareness HELPS / HELPS
+  moderate vrlo   gust measurement NEUTRAL / NEUTRAL; noise awareness NEUTRAL / NEUTRAL
+  light vrmid     gust measurement HELPS / HELPS;     noise awareness HELPS / HELPS
+  moderate vrmid  gust measurement HELPS / HELPS;     noise awareness HELPS / HELPS
+  light vrhi      gust measurement HELPS / HELPS;     noise awareness HELPS / HELPS
+  moderate vrhi   gust measurement HELPS / HELPS;     noise awareness HELPS / HELPS

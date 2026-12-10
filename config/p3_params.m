@@ -83,6 +83,7 @@ p3.wind.dir_range = [0 30 90]*d2r;  % [rad] RANGE: direction the wind blows towa
 p3.wind.sigma_u_range = [0.5 1.5 3];   % [m/s] RANGE: PLAN.md sweep 0.5-3 (1.5 default)
 p3.wind.altitude_range = [10 20 50];   % [m] RANGE: PLAN.md sweep 10-50 (20 default)
 p3.wind.V_min_range = [1 2 4];      % [m/s] RANGE: floor of the Dryden convection speed (PLAN.md 2)
+p3.wind.mil = p.wind.mil;           % SOURCE: MIL-F-8785C formula constants (params_default)
 p3 = p3_wind_case(p3, [2 2 2 2 2]);   % SOURCE: computed, middle values of the wind ranges (P3_WIND_CASE)
 p3.wind.V_rel_step = 0.01;          % [-] NUMERIC: gust discretization recomputed when V changes by 1%
 

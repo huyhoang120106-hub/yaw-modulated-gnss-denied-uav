@@ -1,0 +1,17 @@
+G3d pilot (Octave 8.4; pilot seeds 92101-92104, NOT G3d seeds; light and moderate, 5 m/s, tdb2a + vp085; 40 flights; development, not results)
+
+Losses of control: E0 0/0, A2 0/0, kdall 0 before / 5 after the loss (8 flights), E1g 0/0, E0+noise 0/0.
+
+Median L*_20 / L*_50 [m] (4 seeds; the summary needs >= 5 pairs for an HL ratio, so it prints NaN here):
+  light:    E0 52 / 70,  A2 11 / 42, kdall 36 / 49, E1g 148 / 276, E0+noise 80 / 200
+  moderate: E0 33 / 69,  A2  1 /  3, kdall 32 / 43, E1g 110 / 179, E0+noise 136 / 239
+
+Per flight (form of the calibration; distance at the first error > 10 m / > 25 m; kdall's drag scale at the loss and its loss-of-control time after the loss):
+light    92101: e0p Q 63/81 | linc L 40/40 | kdv Q 46/46 kd 0.00 lost +12 s | e1g Q 78/104 | e0c Q 77/140
+light    92102: e0p L 50/89 | linc L 6/6 | kdv L 49/59 kd 0.05 | e1g L 214/456 | e0c L 151/338
+light    92103: e0p L 64/64 | linc L 16/46 | kdv L 33/62 kd 0.17 | e1g Q 85/97 | e0c Q 86/99
+light    92104: e0p L 31/58 | linc L 10/69 | kdv L 34/34 kd 0.03 lost +9 s | e1g L 272/619 | e0c L 77/273
+moderate 92101: e0p L 57/92 | linc L 5/5 | kdv L 16/34 kd -0.02 lost +7 s | e1g L 86/145 | e0c L 191/260
+moderate 92102: e0p L 46/82 | linc L 6/6 | kdv L 40/40 kd 0.05 lost +9 s | e1g L 185/495 | e0c L 160/486
+moderate 92103: e0p L 27/63 | linc L 4/4 | kdv L 29/52 kd 0.03 lost +14 s | e1g L 117/213 | e0c L 118/221
+moderate 92104: e0p L 22/33 | linc L 6/15 | kdv L 44/56 kd 0.06 | e1g Q 107/149 | e0c Q 65/144

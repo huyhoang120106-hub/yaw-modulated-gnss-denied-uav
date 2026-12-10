@@ -1,0 +1,22 @@
+(lh_features.csv with E2 v3 and the OB oracles, user's MATLAB 2026-11-30; script in the conversation, paired HL of log L* with bootstrap CI)
+(1462, 326) {'e0p': 119, 'e2': 150, 'e2o': 150, 'e2of': 150, 'e2oi': 150, 'e2s': 150, 'iaer': 149, 'iaert': 146, 'vb': 149, 'vbt': 149}
+
+W 20: median L* [m] {'e2oi': 97, 'e2of': 475, 'e2s': 86, 'e2o': 89, 'iaert': 74, 'vbt': 76}  censored O-full 0.08
+  light    O-init/best(iaer) 1.46 [1.22,1.74]  O-init/E2v2 1.16 [1.06,1.28]  E2v3/best 1.18 [1.04,1.37]  O-full/O-init 5.03
+  moderate O-init/best(vbt) 1.26 [1.11,1.52]  O-init/E2v2 1.04 [0.93,1.16]  E2v3/best 1.24 [1.10,1.40]  O-full/O-init 5.39
+  strong   O-init/best(iaert) 1.24 [1.08,1.42]  O-init/E2v2 1.15 [1.06,1.25]  E2v3/best 1.09 [0.99,1.21]  O-full/O-init 4.60
+
+W 50: median L* [m] {'e2oi': 216, 'e2of': 1232, 'e2s': 154, 'e2o': 159, 'iaert': 129, 'vbt': 121}  censored O-full 0.39
+  light    O-init/best(iaert) 1.95 [1.66,2.26]  O-init/E2v2 1.27 [1.13,1.47]  E2v3/best 1.41 [1.20,1.71]  O-full/O-init 4.17
+  moderate O-init/best(iaert) 1.76 [1.48,2.12]  O-init/E2v2 1.14 [0.94,1.40]  E2v3/best 1.34 [1.20,1.55]  O-full/O-init 4.83
+  strong   O-init/best(iaert) 1.68 [1.38,1.96]  O-init/E2v2 1.38 [1.21,1.59]  E2v3/best 1.14 [1.02,1.29]  O-full/O-init 4.48
+
+W 100: median L* [m] {'e2oi': 394, 'e2of': 1496, 'e2s': 255, 'e2o': 263, 'iaert': 188, 'vbt': 166}  censored O-full 0.79
+  light    O-init/best(iaert) 2.16 [1.87,2.57]  O-init/E2v2 1.44 [1.27,1.67]  E2v3/best 1.53 [1.23,1.95]  O-full/O-init 2.78
+  moderate O-init/best(iaert) 2.11 [1.63,2.56]  O-init/E2v2 1.15 [0.98,1.38]  E2v3/best 1.59 [1.35,2.05]  O-full/O-init 3.46
+  strong   O-init/best(iaert) 1.83 [1.60,2.06]  O-init/E2v2 1.57 [1.36,1.85]  E2v3/best 1.10 [0.96,1.27]  O-full/O-init 3.91
+
+W 200: median L* [m] {'e2oi': 690, 'e2of': 1499, 'e2s': 530, 'e2o': 513, 'iaert': 342, 'vbt': 265}  censored O-full 0.94
+  light    O-init/best(iaert) 1.88 [1.57,2.24]  O-init/E2v2 1.37 [1.23,1.58]  E2v3/best 1.42 [1.16,1.73]  O-full/O-init 1.65
+  moderate O-init/best(iaert) 2.06 [1.61,2.63]  O-init/E2v2 1.20 [0.98,1.40]  E2v3/best 1.68 [1.38,2.04]  O-full/O-init 2.12
+  strong   O-init/best(iaert) 1.73 [1.46,1.98]  O-init/E2v2 1.44 [1.26,1.66]  E2v3/best 1.22 [1.03,1.44]  O-full/O-init 2.71

@@ -1,0 +1,30 @@
+(user's MATLAB, 2026-11-18; env_matlab_run('summaryrd'); development run on G3f's seeds, no decision; 31 files of the
+first design deleted and re-flown before this summary)
+RH [rd]: E1hd against E1h and IAE-R / IAE-R(s) / VB / VB(s); seeds 92401-92450
+per flyer IAE-R IAE-R(s) VB VB(s) E1h E1hr E1hd: missing files [0 0 0 0 0 0 0], infeasible flights [21 21 21 21 21 21 21]
+check (i) E1hd = E1hr when no correction (v_d = 0): 76 of 76 flights identical
+check (ii) completed rehearsals as expected: 279 of 279 flights
+check (iii) drift corrected / shrinkage median: light vrlo 34 of 50, 0.35; moderate vrlo 34 of 43, 0.40; light vrmid 39 of 50, 0.19;
+  moderate vrmid 31 of 43, 0.28; light vrhi 36 of 50, 0.18; moderate vrhi 29 of 43, 0.26
+check (v) was the learned drift right AFTER the loss? (corrected flights; open-loop approximation)
+  cell: n | error at 30 s smaller with it | median |e30| corr / uncorr | median f | L*20 shorter / longer, median uncorr / corr | L*50 the same
+  light_v5_tdb2a+vrlo        34 | 28 of 34 | 0.70 | 0.71 |  6 / 23,   75 /   88 |  5 / 28,  127 /  197
+  moderate_v5_tdb2a+vrlo     34 | 31 of 34 | 0.74 | 0.52 |  4 / 21,   68 /   81 |  3 / 23,  120 /  145
+  light_v5_tdb2a+vrmid       39 | 25 of 39 | 0.98 | 0.26 |  8 / 16,  124 /  118 |  5 / 27,  276 /  321
+  moderate_v5_tdb2a+vrmid    31 | 23 of 31 | 0.93 | 0.41 |  6 / 13,   79 /   87 |  9 / 13,  149 /  174
+  light_v5_tdb2a+vrhi        36 | 22 of 36 | 0.98 | 0.26 |  7 / 15,  136 /  145 | 10 / 19,  314 /  324
+  moderate_v5_tdb2a+vrhi     29 | 20 of 29 | 0.92 | 0.37 |  6 / 13,   83 /   90 |  8 / 12,  166 /  179
+cell / W: median L* best | E1h | E1hr | E1hd;  HL: E1hd/best | E1hd/E1hr | E1hr/best
+light vrlo     W20: IAE-R 75 | 65 | 79 | 90;        1.17 [1.04,1.35] | 1.32 [1.10,1.57] | 1.02 [0.87,1.20]
+               W50: IAE-R 159 | 116 | 130 | 195;    1.18 [1.02,1.50] | 1.40 [1.16,1.97] | 0.96 [0.75,1.16]
+moderate vrlo  W20: VB 72 | 57 | 70 | 79;           1.03 [0.92,1.22] | 1.12 [1.04,1.29] | 0.96 [0.87,1.09]
+               W50: IAE-R(s) 139 | 105 | 116 | 142; 1.07 [0.94,1.28] | 1.22 [1.08,1.43] | 0.91 [0.78,1.08]
+light vrmid    W20: IAE-R(s) 82 | 115 | 126 | 122;  1.33 [1.13,1.64] | 1.03 [1.00,1.08] | 1.31 [1.12,1.59]
+               W50: IAE-R 197 | 270 | 285 | 299;    1.43 [1.23,1.79] | 1.06 [1.02,1.13] | 1.36 [1.17,1.65]
+moderate vrmid W20: IAE-R(s) 81 | 80 | 81 | 84;     1.05 [0.95,1.16] | 1.03 [0.99,1.08] | 1.00 [0.91,1.13]
+               W50: IAE-R(s) 162 | 164 | 159 | 175; 1.11 [0.98,1.31] | 1.01 [0.97,1.06] | 1.04 [0.91,1.29]
+light vrhi     W20: IAE-R(s) 85 | 123 | 122 | 126;  1.37 [1.19,1.64] | 1.02 [0.99,1.06] | 1.36 [1.20,1.60]
+               W50: IAE-R(s) 196 | 336 | 324 | 327; 1.44 [1.24,1.70] | 1.03 [1.00,1.09] | 1.41 [1.21,1.65]
+moderate vrhi  W20: IAE-R(s) 77 | 78 | 86 | 90;     1.16 [1.02,1.35] | 1.02 [0.99,1.09] | 1.09 [0.99,1.24]
+               W50: VB(s) 165 | 188 | 177 | 191;    1.19 [1.05,1.54] | 1.03 [0.99,1.11] | 1.17 [1.03,1.50]
+cells with E1hd above the best at W 20 / 50: 4 / 4 of 6; not below anywhere: yes

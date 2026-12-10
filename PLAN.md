@@ -1,3 +1,5 @@
+> **Superseded on 2026-11-28 by `analysis/PLAN_v5.md` (the user: "bỏ hết plan đi, viết lại plan mới"). Kept as history only; it governs nothing.**
+
 # Kế hoạch & Pipeline nghiên cứu ERR: Quadrotor mất GNSS và camera trong gió giật
 
 Oct 13, 2026 · @Huyhoang

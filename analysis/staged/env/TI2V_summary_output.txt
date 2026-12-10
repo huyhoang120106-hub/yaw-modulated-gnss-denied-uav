@@ -1,0 +1,31 @@
+TI-2: horizontal gust intensity, two-axis, ground-velocity fluctuation removed; all cases at once
+(E0 flying, dev seeds 92109-92116) missing 0; infeasible 24; diverged before the loss 0
+
+cell                   flown  abst | s_hat / s_true    | ratio med [IQR]       | |err| med     | verdict  (TI-1 one-axis ratio)
+dry05_v5_vp015             8     0 |  0.421 /  0.447  |  0.88 [ 0.87,  0.93]   |  0.056        | PASS  (1.10)
+dry10_v5_vp015             8     0 |  0.796 /  0.895  |  0.92 [ 0.90,  0.96]   |  0.067        | PASS  (1.00)
+vk05_v5_vp015              8     0 |  0.413 /  0.447  |  0.88 [ 0.86,  0.91]   |  0.062        | PASS  (1.09)
+light_v5_vp015             8     0 |  0.767 /  0.727  |  1.10 [ 1.09,  1.17]   |  0.095        | PASS  (1.22)
+moderate_v5_vp015          8     0 |  1.211 /  0.935  |  1.28 [ 1.16,  1.55]   |  0.198        | PASS  (0.88)
+strong_v5_vp015            0     0 |    NaN /    NaN  |   NaN [  NaN,   NaN]   |    NaN        | NOT FLOWN  (NaN)
+dry05_v5_vp085             8     1 |  0.752 /  0.447  |  1.53 [ 1.41,  1.82]   |  0.224        | FAIL  (1.32)
+dry10_v5_vp085             8     0 |  1.245 /  0.895  |  1.40 [ 1.29,  1.49]   |  0.363        | FAIL  (1.52)
+vk05_v5_vp085              8     1 |  1.044 /  0.447  |  1.95 [ 1.95,  2.51]   |  0.507        | FAIL  (1.53)
+light_v5_vp085             8     0 |  1.109 /  0.727  |  1.55 [ 1.45,  1.60]   |  0.423        | FAIL  (1.70)
+moderate_v5_vp085          8     0 |  2.325 /  0.933  |  2.45 [ 2.06,  3.28]   |  1.226        | FAIL  (1.58)
+strong_v5_vp085            0     0 |    NaN /    NaN  |   NaN [  NaN,   NaN]   |    NaN        | NOT FLOWN  (NaN)
+dry05_v5_vp280             8     0 |  8.146 /  0.447  | 15.94 [13.70, 28.26]   |  7.637        | FAIL  (13.84)
+dry10_v5_vp280             8     1 |  5.112 /  0.895  |  5.37 [ 4.91,  6.19]   |  4.023        | FAIL  (5.17)
+vk05_v5_vp280              8     0 |  7.759 /  0.447  | 15.78 [14.10, 29.48]   |  7.267        | FAIL  (12.09)
+light_v5_vp280             8     0 |  6.635 /  0.727  |  8.81 [ 8.29, 10.49]   |  5.960        | FAIL  (7.27)
+moderate_v5_vp280          8     2 |  8.738 /  0.958  | 10.32 [ 8.79, 12.00]   |  7.393        | FAIL  (7.34)
+strong_v5_vp280            0     0 |    NaN /    NaN  |   NaN [  NaN,   NaN]   |    NaN        | NOT FLOWN  (NaN)
+
+core: 12 cells; PASS 5, FAIL 5, NOT MEASURABLE 0
+robust: 6 cells; PASS 0, FAIL 5, NOT MEASURABLE 0
+FAIL (core): dry05_v5_vp085, dry10_v5_vp085, vk05_v5_vp085, light_v5_vp085, moderate_v5_vp085
+NOT MEASURABLE (core): 
+FAIL (robust): dry05_v5_vp280, dry10_v5_vp280, vk05_v5_vp280, light_v5_vp280, moderate_v5_vp280
+NOT MEASURABLE (robust): 
+NOT FLOWN (all flights infeasible): strong_v5_vp015, strong_v5_vp085, strong_v5_vp280
+DECISION: NOT FEASIBLE

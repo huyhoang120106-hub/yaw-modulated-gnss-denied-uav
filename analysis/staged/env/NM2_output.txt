@@ -1,0 +1,152 @@
+NM: normal mission, fixed return, calibration and rehearsals only after the return; final pass only; seeds 92601-92650
+missing files per flyer (E1h, E1hd, E1hdc, IAE-R, IAE-R(s), VB, VB(s), E0 (PX4)): [0 0 0 0 0 0 0 0]
+
+light_tdb2a+vrlo
+  flyer      entered | back on to GNSS | loops | drag fit ok | rehearsals at 2nd loss | |b_a err| at entry [m/s^2]
+  E1h        0.98 | 0.16 | 4.0 | 1.00 |  NaN | 0.634
+  E1hd       0.98 | 0.16 | 4.0 | 1.00 |  4.0 | 0.634
+  E1hdc      0.98 | 0.16 | 4.0 | 1.00 |  4.0 | 0.625
+  IAE-R      0.94 | 0.08 | 4.0 | 1.00 |  NaN | 0.290
+  IAE-R(s)   0.96 | 0.10 | 4.0 | 1.00 |  NaN | 0.540
+  VB         0.94 | 0.06 | 4.0 | 1.00 |  NaN | 0.280
+  VB(s)      0.98 | 0.10 | 4.0 | 1.00 |  NaN | 0.368
+  E0 (PX4)   0.92 | 0.18 | 4.0 | 1.00 |  NaN | 0.768
+  W 20 m: median L* (final pass) [m]: E1h 72; E1hd 90; E1hdc 92; IAE-R 90; IAE-R(s) 88; VB 85; VB(s) 86; E0 (PX4) 70;
+    E1hd / E1h HL 1.23 [1.07, 1.41] (49)
+    E1hdc / E1h HL 1.19 [1.04, 1.33] (49)
+    E1hdc / E1hd HL 0.98 [0.88, 1.08] (49)
+    E1h / best (IAE-R) HL 0.83 [0.71, 0.98] (46); / E0 (PX4) HL 0.97 [0.82, 1.25] (45)
+    E1hd / best (IAE-R) HL 0.97 [0.86, 1.11] (46); / E0 (PX4) HL 1.24 [1.04, 1.59] (45)
+    E1hdc / best (IAE-R) HL 0.97 [0.87, 1.14] (46); / E0 (PX4) HL 1.31 [1.09, 1.57] (45)
+  W 50 m: median L* (final pass) [m]: E1h 158; E1hd 150; E1hdc 162; IAE-R 147; IAE-R(s) 153; VB 144; VB(s) 154; E0 (PX4) 126;
+    E1hd / E1h HL 1.06 [0.89, 1.25] (49)
+    E1hdc / E1h HL 1.07 [0.92, 1.24] (49)
+    E1hdc / E1hd HL 1.02 [0.93, 1.12] (49)
+    E1h / best (VB(s)) HL 1.05 [0.89, 1.26] (48); / E0 (PX4) HL 1.21 [0.95, 1.52] (45)
+    E1hd / best (VB(s)) HL 1.04 [0.96, 1.25] (48); / E0 (PX4) HL 1.31 [1.12, 1.60] (45)
+    E1hdc / best (VB(s)) HL 1.08 [0.99, 1.24] (48); / E0 (PX4) HL 1.42 [1.17, 1.73] (45)
+
+moderate_tdb2a+vrlo
+  flyer      entered | back on to GNSS | loops | drag fit ok | rehearsals at 2nd loss | |b_a err| at entry [m/s^2]
+  E1h        1.00 | 0.00 | 4.0 | 1.00 |  NaN | 0.611
+  E1hd       1.00 | 0.00 | 4.0 | 1.00 |  4.0 | 0.611
+  E1hdc      1.00 | 0.00 | 4.0 | 1.00 |  4.0 | 0.670
+  IAE-R      1.00 | 0.00 | 4.0 | 1.00 |  NaN | 0.799
+  IAE-R(s)   1.00 | 0.00 | 4.0 | 1.00 |  NaN | 1.263
+  VB         1.00 | 0.00 | 4.0 | 1.00 |  NaN | 0.694
+  VB(s)      1.00 | 0.00 | 4.0 | 1.00 |  NaN | 0.669
+  E0 (PX4)   0.89 | 0.11 | 4.0 | 1.00 |  NaN | 0.907
+  W 20 m: median L* (final pass) [m]: E1h 58; E1hd 79; E1hdc 79; IAE-R 75; IAE-R(s) 83; VB 76; VB(s) 75; E0 (PX4) 73;
+    E1hd / E1h HL 1.24 [1.09, 1.40] (46)
+    E1hdc / E1h HL 1.15 [1.00, 1.35] (46)
+    E1hdc / E1hd HL 0.95 [0.84, 1.08] (46)
+    E1h / best (IAE-R(s)) HL 0.81 [0.70, 0.95] (46); / E0 (PX4) HL 1.01 [0.86, 1.19] (41)
+    E1hd / best (IAE-R(s)) HL 0.99 [0.91, 1.10] (46); / E0 (PX4) HL 1.22 [1.06, 1.45] (41)
+    E1hdc / best (IAE-R(s)) HL 0.95 [0.85, 1.08] (46); / E0 (PX4) HL 1.17 [1.05, 1.37] (41)
+  W 50 m: median L* (final pass) [m]: E1h 104; E1hd 127; E1hdc 127; IAE-R 118; IAE-R(s) 134; VB 118; VB(s) 118; E0 (PX4) 112;
+    E1hd / E1h HL 1.20 [1.10, 1.35] (46)
+    E1hdc / E1h HL 1.15 [1.04, 1.30] (46)
+    E1hdc / E1hd HL 0.94 [0.84, 1.04] (46)
+    E1h / best (IAE-R(s)) HL 0.84 [0.73, 0.97] (46); / E0 (PX4) HL 0.96 [0.87, 1.14] (41)
+    E1hd / best (IAE-R(s)) HL 1.04 [0.93, 1.16] (46); / E0 (PX4) HL 1.18 [1.04, 1.36] (41)
+    E1hdc / best (IAE-R(s)) HL 0.97 [0.87, 1.07] (46); / E0 (PX4) HL 1.14 [1.00, 1.34] (41)
+
+light_tdb2a+vrmid
+  flyer      entered | back on to GNSS | loops | drag fit ok | rehearsals at 2nd loss | |b_a err| at entry [m/s^2]
+  E1h        1.00 | 0.22 | 4.0 | 1.00 |  NaN | 0.259
+  E1hd       1.00 | 0.22 | 4.0 | 1.00 |  4.0 | 0.259
+  E1hdc      1.00 | 0.22 | 4.0 | 1.00 |  4.0 | 0.269
+  IAE-R      0.96 | 0.04 | 4.0 | 1.00 |  NaN | 0.295
+  IAE-R(s)   1.00 | 0.04 | 4.0 | 1.00 |  NaN | 1.041
+  VB         0.98 | 0.04 | 4.0 | 1.00 |  NaN | 0.161
+  VB(s)      0.98 | 0.04 | 4.0 | 1.00 |  NaN | 0.183
+  E0 (PX4)   0.60 | 0.44 | 4.0 | 1.00 |  NaN | 1.051
+  W 20 m: median L* (final pass) [m]: E1h 100; E1hd 109; E1hdc 110; IAE-R 95; IAE-R(s) 93; VB 94; VB(s) 93; E0 (PX4) 34;
+    E1hd / E1h HL 1.09 [0.97, 1.22] (50)
+    E1hdc / E1h HL 1.01 [0.89, 1.15] (50)
+    E1hdc / E1hd HL 0.97 [0.87, 1.06] (50)
+    E1h / best (IAE-R) HL 1.09 [0.94, 1.29] (48); / E0 (PX4) HL 3.53 [2.66, 4.57] (30)
+    E1hd / best (IAE-R) HL 1.17 [1.04, 1.32] (48); / E0 (PX4) HL 3.61 [2.85, 4.59] (30)
+    E1hdc / best (IAE-R) HL 1.10 [0.95, 1.28] (48); / E0 (PX4) HL 3.51 [2.71, 4.57] (30)
+  W 50 m: median L* (final pass) [m]: E1h 201; E1hd 178; E1hdc 200; IAE-R 152; IAE-R(s) 148; VB 158; VB(s) 159; E0 (PX4) 49;
+    E1hd / E1h HL 0.99 [0.84, 1.13] (50)
+    E1hdc / E1h HL 0.99 [0.83, 1.14] (50)
+    E1hdc / E1hd HL 0.97 [0.90, 1.06] (50)
+    E1h / best (VB(s)) HL 1.44 [1.19, 1.76] (49); / E0 (PX4) HL 4.54 [3.20, 6.31] (30)
+    E1hd / best (VB(s)) HL 1.27 [1.12, 1.54] (49); / E0 (PX4) HL 4.05 [3.06, 5.50] (30)
+    E1hdc / best (VB(s)) HL 1.30 [1.09, 1.63] (49); / E0 (PX4) HL 3.95 [3.06, 5.45] (30)
+
+moderate_tdb2a+vrmid
+  flyer      entered | back on to GNSS | loops | drag fit ok | rehearsals at 2nd loss | |b_a err| at entry [m/s^2]
+  E1h        0.93 | 0.09 | 4.0 | 1.00 |  NaN | 0.586
+  E1hd       0.93 | 0.09 | 4.0 | 1.00 |  4.0 | 0.586
+  E1hdc      0.93 | 0.09 | 4.0 | 1.00 |  4.0 | 0.592
+  IAE-R      1.00 | 0.00 | 4.0 | 1.00 |  NaN | 0.693
+  IAE-R(s)   0.98 | 0.04 | 4.0 | 1.00 |  NaN | 2.922
+  VB         1.00 | 0.00 | 4.0 | 1.00 |  NaN | 0.563
+  VB(s)      1.00 | 0.00 | 4.0 | 1.00 |  NaN | 0.627
+  E0 (PX4)   0.70 | 0.41 | 4.0 | 1.00 |  NaN | 3.093
+  W 20 m: median L* (final pass) [m]: E1h 61; E1hd 84; E1hdc 77; IAE-R 63; IAE-R(s) 79; VB 67; VB(s) 68; E0 (PX4) 37;
+    E1hd / E1h HL 1.26 [1.09, 1.42] (43)
+    E1hdc / E1h HL 1.15 [1.01, 1.30] (43)
+    E1hdc / E1hd HL 0.96 [0.85, 1.05] (43)
+    E1h / best (IAE-R(s)) HL 0.77 [0.66, 0.89] (42); / E0 (PX4) HL 1.86 [1.49, 2.40] (31)
+    E1hd / best (IAE-R(s)) HL 0.98 [0.84, 1.11] (42); / E0 (PX4) HL 2.36 [1.87, 2.97] (31)
+    E1hdc / best (IAE-R(s)) HL 0.91 [0.76, 1.10] (42); / E0 (PX4) HL 2.18 [1.65, 2.75] (31)
+  W 50 m: median L* (final pass) [m]: E1h 130; E1hd 148; E1hdc 148; IAE-R 112; IAE-R(s) 134; VB 119; VB(s) 121; E0 (PX4) 59;
+    E1hd / E1h HL 1.15 [1.01, 1.31] (43)
+    E1hdc / E1h HL 1.16 [1.00, 1.32] (43)
+    E1hdc / E1hd HL 1.01 [0.92, 1.10] (43)
+    E1h / best (IAE-R(s)) HL 0.94 [0.81, 1.10] (42); / E0 (PX4) HL 2.49 [2.01, 3.26] (31)
+    E1hd / best (IAE-R(s)) HL 1.11 [1.00, 1.22] (42); / E0 (PX4) HL 2.58 [2.24, 3.23] (31)
+    E1hdc / best (IAE-R(s)) HL 1.11 [0.97, 1.27] (42); / E0 (PX4) HL 2.63 [2.25, 3.29] (31)
+
+light_tdb2a+vrhi
+  flyer      entered | back on to GNSS | loops | drag fit ok | rehearsals at 2nd loss | |b_a err| at entry [m/s^2]
+  E1h        1.00 | 0.16 | 4.0 | 1.00 |  NaN | 0.255
+  E1hd       1.00 | 0.16 | 4.0 | 1.00 |  4.0 | 0.255
+  E1hdc      1.00 | 0.16 | 4.0 | 1.00 |  4.0 | 0.274
+  IAE-R      0.98 | 0.06 | 4.0 | 1.00 |  NaN | 0.380
+  IAE-R(s)   0.98 | 0.02 | 4.0 | 1.00 |  NaN | 1.107
+  VB         0.98 | 0.02 | 4.0 | 1.00 |  NaN | 0.147
+  VB(s)      0.98 | 0.02 | 4.0 | 1.00 |  NaN | 0.135
+  E0 (PX4)   0.80 | 0.20 | 4.0 | 1.00 |  NaN | 1.192
+  W 20 m: median L* (final pass) [m]: E1h 88; E1hd 103; E1hdc 92; IAE-R 94; IAE-R(s) 84; VB 98; VB(s) 97; E0 (PX4) 28;
+    E1hd / E1h HL 1.15 [1.03, 1.29] (50)
+    E1hdc / E1h HL 1.06 [0.93, 1.21] (50)
+    E1hdc / E1hd HL 0.92 [0.83, 1.01] (50)
+    E1h / best (VB) HL 0.94 [0.79, 1.09] (49); / E0 (PX4) HL 3.34 [2.56, 4.43] (40)
+    E1hd / best (VB) HL 1.05 [0.93, 1.24] (49); / E0 (PX4) HL 4.02 [3.06, 5.30] (40)
+    E1hdc / best (VB) HL 0.99 [0.85, 1.20] (49); / E0 (PX4) HL 3.61 [2.70, 4.74] (40)
+  W 50 m: median L* (final pass) [m]: E1h 192; E1hd 212; E1hdc 182; IAE-R 159; IAE-R(s) 151; VB 168; VB(s) 162; E0 (PX4) 63;
+    E1hd / E1h HL 1.05 [0.90, 1.23] (50)
+    E1hdc / E1h HL 1.00 [0.84, 1.16] (50)
+    E1hdc / E1hd HL 0.91 [0.78, 1.03] (50)
+    E1h / best (VB) HL 1.25 [1.04, 1.51] (49); / E0 (PX4) HL 3.61 [2.81, 5.14] (40)
+    E1hd / best (VB) HL 1.27 [1.10, 1.60] (49); / E0 (PX4) HL 3.84 [2.97, 5.16] (40)
+    E1hdc / best (VB) HL 1.17 [0.98, 1.48] (49); / E0 (PX4) HL 3.79 [2.94, 5.06] (40)
+
+moderate_tdb2a+vrhi
+  flyer      entered | back on to GNSS | loops | drag fit ok | rehearsals at 2nd loss | |b_a err| at entry [m/s^2]
+  E1h        1.00 | 0.00 | 4.0 | 1.00 |  NaN | 0.413
+  E1hd       1.00 | 0.00 | 4.0 | 1.00 |  4.0 | 0.413
+  E1hdc      1.00 | 0.00 | 4.0 | 1.00 |  4.0 | 0.500
+  IAE-R      1.00 | 0.00 | 4.0 | 1.00 |  NaN | 0.805
+  IAE-R(s)   1.00 | 0.02 | 4.0 | 1.00 |  NaN | 2.502
+  VB         1.00 | 0.00 | 4.0 | 1.00 |  NaN | 0.490
+  VB(s)      1.00 | 0.00 | 4.0 | 1.00 |  NaN | 0.445
+  E0 (PX4)   0.63 | 0.41 | 4.0 | 1.00 |  NaN | 2.961
+  W 20 m: median L* (final pass) [m]: E1h 64; E1hd 82; E1hdc 77; IAE-R 66; IAE-R(s) 79; VB 70; VB(s) 68; E0 (PX4) 31;
+    E1hd / E1h HL 1.24 [1.08, 1.43] (46)
+    E1hdc / E1h HL 1.13 [1.01, 1.29] (46)
+    E1hdc / E1hd HL 0.98 [0.87, 1.04] (46)
+    E1h / best (IAE-R(s)) HL 0.91 [0.82, 0.99] (46); / E0 (PX4) HL 2.16 [1.71, 2.74] (29)
+    E1hd / best (IAE-R(s)) HL 1.07 [0.95, 1.24] (46); / E0 (PX4) HL 2.55 [2.09, 3.30] (29)
+    E1hdc / best (IAE-R(s)) HL 1.02 [0.88, 1.20] (46); / E0 (PX4) HL 2.60 [2.05, 3.21] (29)
+  W 50 m: median L* (final pass) [m]: E1h 129; E1hd 151; E1hdc 140; IAE-R 108; IAE-R(s) 116; VB 117; VB(s) 114; E0 (PX4) 59;
+    E1hd / E1h HL 1.21 [1.07, 1.38] (46)
+    E1hdc / E1h HL 1.11 [0.98, 1.28] (46)
+    E1hdc / E1hd HL 0.96 [0.87, 1.01] (46)
+    E1h / best (VB) HL 1.09 [1.00, 1.20] (46); / E0 (PX4) HL 2.25 [1.85, 2.98] (29)
+    E1hd / best (VB) HL 1.36 [1.22, 1.51] (46); / E0 (PX4) HL 2.82 [2.38, 3.37] (29)
+    E1hdc / best (VB) HL 1.27 [1.13, 1.43] (46); / E0 (PX4) HL 2.72 [2.19, 3.39] (29)

@@ -1,0 +1,25 @@
+O4 pilot (Octave 8.4; pilot seeds 92101-92104; light, moderate; 5 m/s, tdb2a; 0.15 and 0.85 m/s^2; development, not results)
+Code 9ce9165. Stopped at 19 of 32 flights (container restart); not resumed: O4 withdrawn (O4.md).
+Per flight: calibration form, relative drag error e at the truth air velocity at the loss, the calibration's own 2 sigma, |V_air|, distance at the first error > 10 m, run time.
+
+light_v5_tdb2a+vp015_Y0_cle1h_92101.mat                 form Q e -0.212 2se 0.063 |Vt| 3.8 L10 59 wall 896
+light_v5_tdb2a+vp015_Y0_cle1h_92102.mat                 form L e -0.055 2se 0.038 |Vt| 5.7 L10 142 wall 322
+light_v5_tdb2a+vp015_Y0_cle1h_92103.mat                 form L e -0.132 2se 0.218 |Vt| 9.1 L10 67 wall 681
+light_v5_tdb2a+vp015_Y0_cle1h_92104.mat                 form L e -0.015 2se 0.039 |Vt| 6.4 L10 347 wall 702
+light_v5_tdb2a+vp015_Y0_cle1i_92101.mat                 form M e -0.541 2se 0.114 |Vt| 3.8 L10 44 wall 915
+light_v5_tdb2a+vp015_Y0_cle1i_92102.mat                 form M e -0.210 2se 0.070 |Vt| 5.7 L10 89 wall 590
+light_v5_tdb2a+vp015_Y0_cle1i_92103.mat                 form L e -0.650 2se 0.170 |Vt| 9.1 L10 72 wall 687
+light_v5_tdb2a+vp015_Y0_cle1i_92104.mat                 form M e +0.000 2se 0.040 |Vt| 6.5 L10 478 wall 985
+light_v5_tdb2a+vp085_Y0_cle1i_92101.mat                 form M e -0.313 2se 0.161 |Vt| 3.9 L10 54 wall 899
+light_v5_tdb2a+vp085_Y0_cle1i_92102.mat                 form M e -0.080 2se 0.064 |Vt| 5.7 L10 135 wall 586
+light_v5_tdb2a+vp085_Y0_cle1i_92104.mat                 form M e +0.024 2se 0.041 |Vt| 6.5 L10 268 wall 906
+moderate_v5_tdb2a+vp015_Y0_cle1h_92101.mat              form L e +0.119 2se 0.053 |Vt| 5.7 L10 72 wall 801
+moderate_v5_tdb2a+vp015_Y0_cle1h_92102.mat              form L e +0.111 2se 0.034 |Vt| 8.5 L10 191 wall 634
+moderate_v5_tdb2a+vp015_Y0_cle1h_92103.mat              form L e -0.058 2se 0.053 |Vt| 4.1 L10 108 wall 600
+moderate_v5_tdb2a+vp015_Y0_cle1h_92104.mat              form Q e -0.404 2se 0.017 |Vt| 9.9 L10 139 wall 730
+moderate_v5_tdb2a+vp015_Y0_cle1i_92101.mat              form L e -0.193 2se 0.089 |Vt| 5.8 L10 73 wall 759
+moderate_v5_tdb2a+vp015_Y0_cle1i_92102.mat              form L e -0.130 2se 0.051 |Vt| 8.5 L10 185 wall 804
+moderate_v5_tdb2a+vp015_Y0_cle1i_92103.mat              form L e -0.151 2se 0.044 |Vt| 4.1 L10 107 wall 645
+moderate_v5_tdb2a+vp015_Y0_cle1i_92104.mat              form M e -0.247 2se 0.066 |Vt| 9.9 L10 81 wall 715
+
+E1h bit identity: o4pilot light vp015 92101 e1h equals o2pilot's (isequaln of the result apart from wall, platform and the new field vt0).

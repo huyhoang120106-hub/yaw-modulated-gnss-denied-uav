@@ -1,0 +1,8 @@
+CE pilot (Octave 8.4, pilot seeds 92101-92102, light wind, mid vibration)
+
+1. The two oracles (e1ho_d, e1ho_dwb) fly on the G3f pilot seeds with no error: 523 / 426 s (92101), 396 / 339 s (92102).
+2. ce_summary([], 'g3fpilot', 'cepilot', [92101 92102]) runs on real files and pairs them with the ten G3f pilot flyers
+   (the other cells are empty in the pilot; HL ratios need >= 5 pairs, so NaN here).
+3. Medians in the pilot cell (2 seeds, not a reading):
+   W 20: E1h 99, best competitor VB(s) 84, drag oracle 94, ceiling 198 m;
+   W 50: E1h 168, best competitor IAE-R(s) 295, drag oracle 235, ceiling 347 m.
