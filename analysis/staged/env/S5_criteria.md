@@ -164,24 +164,25 @@ On every entered flight (100 %), from the log at the final entry (fields of §5)
 - e2cm's W 20 danger is written next to the RN revision 12 reference (≤ 10 %) as a number, with no PASS / FAIL.
   15 interim segments are too few and outside every RN gate; the RN gate is read only at S7 / S8.
 
-### V Vertical: holds whatever the user decides on E2's vertical law (PENDING USER DECISION, Q1)
+### V Vertical: horizontal law only (user, 2026-12-13, `decisions.md` "User answers: vertical wind, PX4 drag, ...")
 
 `S5_Q1_vertical.md`: the vertical law is not identifiable (gust D g ≤ 0.107 in 18 of 18 runs); `S5_Q1_thrust.md`:
-a thrust model does not help the horizontal error (verdict NONE). The user decides whether E2 learns the
-horizontal law only. The checks are written for both outcomes:
-- **(A) horizontal only (the code today, `e3g_post.m:135-137` writes sig_h, tau_h, q_wbar only):** for e2cm and
-  e0cm, `em.sig_v, tau_v` at the entry equal `em0` (rel. ≤ 1e-12); `law_v_sig, law_v_T, law_v_q` NaN on every row.
-- **(B) a vertical rule adopted (e.g. the vertical gust as a fixed ratio of the learned horizontal one):** the
-  rule's formula is written in `config/p3n_flyers.m` / `p3n_params.m` by its ticket and committed before 5f;
-  `em.sig_v, tau_v` at the entry equal that formula (rel. ≤ 1e-12) on every e2cm flight; e0cm as (A); the
-  horizontal-only ablation the 2026-12-04 decision #4 requires gets its own config and flies 5f / 5g too.
-  A new model (thrust in the filter, option ii) is **not** covered: these criteria are revised first.
-- **Both:** C3 unchanged (horizontal); state 39 inert unless the decision enables it (`em.q_wz = 0`,
-  `P(39, 39) = 0` at the entry); **every entered flight: `alt_err` ≤ 12.5 m** (the whole barometer bias range,
-  ±150 Pa / (1.225 kg/m³ × 9.81 m/s²) = 12.48 m, `p3_params.m:117-119`; an error beyond it means the vertical
-  channel, not the bias, is wrong).
-- 5f may fly under (A) before the decision; if the decision is (B), e2cm and e0cm (and the ablation) re-fly 5f
-  before 5g.
+a thrust model does not help the horizontal error (verdict NONE). The user's answer: no thrust model; E2 identifies
+the horizontal law only; the vertical wind stays in the truth; one common MIL ratio for every flyer, the ratio swept
+as a sensitivity range (S7, not S5; 5f / 5g fly the nominal ratio `p3.wind.sigma_w / p3.wind.sigma_u`).
+**Open (to the director):** "common MIL ratio" can mean (A) the filter's vertical gust stays at its build value
+`em.sig_v = em.sig_h(build) × ratio` (the code today: `e3_model.m:15`; `e3g_post.m:135-137` writes sig_h, tau_h,
+q_wbar only), or (B) it follows the learned horizontal one, `em.sig_v = em.sig_h × ratio` after each law update.
+The checks hold either way:
+- **(A):** for e2cm and e0cm, `em.sig_v, tau_v` at the entry equal `em0` (rel. ≤ 1e-12).
+- **(B):** the rule is written in the code by its ticket and committed before 5f; on every e2cm flight `em.sig_v`
+  at the entry equals `em.sig_h × p3.wind.sigma_w / p3.wind.sigma_u` and `em.tau_v` the rule's value (rel.
+  ≤ 1e-12); e0cm as (A) (its sig_h stays nominal, so both readings give the same value).
+- **Both:** C3 unchanged (horizontal); `law_v_sig, law_v_T, law_v_q` NaN on every export row (no vertical law);
+  state 39 inert (`em.q_wz = 0`, `P(39, 39) = 0` at the entry); the competitors and e0p keep their own vertical
+  models untouched; **every entered flight: `alt_err` ≤ 12.5 m** (the whole barometer bias range, ±150 Pa /
+  (1.225 kg/m³ × 9.81 m/s²) = 12.48 m, `p3_params.m:117-119`; an error beyond it means the vertical channel, not the
+  bias, is wrong).
 
 ### D Determinism (5g, only if it runs on the same commit as 5f)
 
@@ -196,14 +197,14 @@ The 24 5g flights on the 5f seeds equal 5f's (`isequal` on `env`). Different com
 
 ## 5. Missing before 5f can run (none of it is a flight)
 
-1. **T-e0p1** in progress, uncommitted in the working tree (`estimator/e3p_*`, `config/p3n_params.m` n3.e3p,
-   `config/p3n_flyers.m` e0p / e0p_def, `p3n_flyer_*`, `p3n_setup.m`, `tests/test_e3p.m`): committed, tests green,
-   review PASS. Its draft comment (`p3n_flyers.m`, e0p case) takes BCOEF from the nominal drag law and says the
-   in-flight fit is not used, while `E0P_spec.md` §14 Q-2 says judged e0p uses T-C's calibrated coefficients: to
-   settle in that review (it decides whether e0p is in C2).
-2. **`p3n_run.m` path:** the uncommitted change adds `experiments/p2` (needed for `e1g_params`, `akf_params`,
-   `akf_memory`, `p3n_flyer_make.m:31,40`; no file name in p2 collides with another path directory, checked
-   2026-12-13). Commit it with T-e0p1 or alone.
+1. **T-e0p1:** the filter, kind `e3p` and configurations e0p / e0p_def are committed (d8f92da, with `experiments/p2`
+   on the run path of `p3n_run.m`: `e1g_params`, `akf_params`, `akf_memory` live there; no file name in p2 collides
+   with another path directory, checked 2026-12-13); part (A), e0p's in-flight drag calibration as `E0P_spec.md`
+   §14 Q-2, has its tests only (13c44cd, failing until the code lands; work in progress in the tree). Needed: (A)
+   committed, tests green on `tests.yml`, review PASS; the user's PX4-drag answer (2026-12-13) keeps both e0p and
+   e0p_def flying, as listed. C2 counts e0p as calibrating once (A) is in; e0p_def stays non-calibrating.
+2. **`config/p3n_flyers.m` header** still says "TODO(T-e0p1): configurations of the e3p kind" (line 9) and the e0p
+   comment (lines 40-42) says the in-flight fit is not used: to correct with (A).
 3. **Log fields** (T-L follow-up, tests first): at the final entry `em_entry` (sig_h, tau_h, q_wbar, sig_v, tau_v,
    q_wz, P(39,39)), `em0` (the same at the flyer's build), number of law updates applied, `dm_entry` (the drag
    model used); per flight `r.out` (ended at `e_stop`), `r.cfg_sim` (the setup overrides, empty in a judged
@@ -219,8 +220,8 @@ The 24 5g flights on the 5f seeds equal 5f's (`isequal` on `env`). Different com
    `results/env/<tag>_features.csv` = `p3n_export(..., 'entry', ...)`) and `experiments/ml/s5_eval.py` (every
    threshold above as a `CHECK` constant; prints each check PASS / FAIL; P and N need the 2D table as third
    argument). Planted-file tests: each check fails on a planted violation (lesson 2026-11-30).
-7. **User:** names the run (skill `gh-sim` §1.0; bug L4). Q1 vertical decision recorded in `decisions.md`
-   (5f can fly under (A) before it, see V).
+7. **User:** names the run (skill `gh-sim` §1.0; bug L4). The vertical answer is recorded (2026-12-13); the
+   director states reading (A) or (B) of check V before 5f (under (B), its code and test land first).
 8. Open, not blocking 5f: L6 (300 vs 600 s text; 3D flies 600 s, `p3n_params.m:52`); L10 (2D post block stops at
    the true loss step, 3D at its own detection; ≤ 1 GNSS period).
 
