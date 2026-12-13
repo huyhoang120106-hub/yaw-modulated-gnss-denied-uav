@@ -815,3 +815,11 @@ test (J. Geodesy 73, p. 200); VB ρ = 1 − e⁻⁴, 2 iterations (SN09 p. 3–4
 Decision (as published, user 2026-12-13): IAE flies with BOTH published windows, N = 20 and N = 100 epochs;
 like PX4, the judged IAE is the stronger of the two on the calibration set (fixed before S8). VB keeps its
 single published setting. Flyer config for N = 100 is added with the S6 flyer list.
+
+## 2026-12-13 — T-K1 done (pre-5f wiring)
+- `s5_check.m` stays in `checks/` (CLAUDE.md: check scripts live in checks/); S5_criteria §5's path is read as checks/.
+- S5_criteria §5 item 5 `struct('flyers', {...})` is read as `{{...}}` (a cell field, not a struct array), as the workflow does.
+- Seed ledger 92801–92850: 92830–92831 are used by test_e3p_cal, 92811–92812 by test_p3n_s5log (correcting L12):
+  free now 92813–92814, 92832–92835.
+- The 5f/5g verdict needs the green CI tests run id for C4a/C4b (`--tests-green`), else INCOMPLETE; check D
+  (determinism) runs by hand with the 5f files as ref_dir.
