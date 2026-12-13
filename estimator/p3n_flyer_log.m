@@ -30,6 +30,22 @@ switch F.kind
         if strcmp(F.kind, 'akf3')
             lg.akf = akf3_snap(F.A);        % the adapted R of the three groups (T-A)
         end
+    case 'e3p'
+        % T-e0p1: no drag scale, no gust model, no E2 post block, no adapted noise
+        ix = F.em.ix;
+        lg.p = nav.p;
+        lg.Pp = F.P(ix.p, ix.p);
+        lg.v = nav.v;
+        lg.wind = nav.wind;
+        lg.kd = ones(3, 1);
+        lg.R = nav.R;
+        lg.law = [];
+        lg.law_v = [];
+        lg.cal = [];
+        lg.dn = [];
+        lg.Racc = [];
+        lg.gust = struct('sig', NaN(2, 1), 'tau', NaN(2, 1));
+        lg.akf = [];
     otherwise
         error('p3n_flyer_log:kind', 'flyer kind "%s" is not built yet (TODO T-A, T-e0p1)', F.kind);
 end

@@ -39,7 +39,8 @@ switch F.kind
             end
         end
     case 'e3p'
-        error('p3n_flyer_step:kind', 'TODO(T-e0p1): the e3p kind is not built yet');
+        [F.x, F.P, F.s, F.info] = e3p_step(F.x, F.P, F.s, sens, F.em);      % T-e0p1: the PX4 EKF2 v1.15.4-class filter
+        F.om = F.s.om;
     otherwise
         error('p3n_flyer_step:kind', 'unknown flyer kind "%s"', F.kind);
 end

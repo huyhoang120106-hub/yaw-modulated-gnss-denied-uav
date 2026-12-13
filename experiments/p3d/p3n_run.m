@@ -5,7 +5,7 @@ function p3n_run(part, nparts, tag, seeds, cfg)
 %   cfg.c optional (default SK8_PX4_PARAMS); cfg.sim (optional, struct: setup cfg overrides, TEST ONLY); cfg.outdir
 %   (default results/p3n). Existing files are skipped. Not run on GitHub by this ticket (workflow: item of Van hanh, S5g).
 root = add_project_paths();
-for d = {'wpr', 'wpn', 'p3d'}
+for d = {'wpr', 'wpn', 'p3d', 'p2'}
     addpath(fullfile(root, 'experiments', d{1}));
 end
 if nargin < 5

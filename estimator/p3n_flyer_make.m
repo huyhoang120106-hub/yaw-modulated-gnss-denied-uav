@@ -42,7 +42,11 @@ switch fc.kind
             F.A = akf3_init(s, diag([em.R_acc(:); em.R_head]), em.R_baro, em.R_gnss, em.ix.n);
         end
     case 'e3p'
-        error('p3n_flyer_make:kind', 'TODO(T-e0p1): the e3p kind (PX4 EKF2-class baseline) is not built yet');
+        % the PX4 EKF2 v1.15.4-class baseline (T-e0p1): only fc.n3p (= n3.e3p), fc.n3p_over and the estimator's drag draw enter
+        em = e3p_model(p, c, p3, fc.u_drag, fc.n3p, fc.n3p_over);
+        [F.x, F.P, F.s] = e3p_init(sens0.acc, sens0.head, sens0.zg, sens0.zb, em);
+        F.em = em;
+        F.om = zeros(3, 1);
     otherwise
         error('p3n_flyer_make:kind', 'unknown flyer kind "%s"', fc.kind);
 end

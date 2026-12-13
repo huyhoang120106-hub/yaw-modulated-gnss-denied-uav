@@ -16,6 +16,15 @@ switch F.kind
         nav.om = F.om;
         nav.wind = [x(ix.wbar + sh); x(ix.nwz)] + x(ix.wg + sh);
         nav.dm = struct('d0', em.dm.d0, 'D1', em.dm.D1*K, 'D2', em.dm.D2*K);
+    case 'e3p'
+        % T-e0p1: the state of the last 100 Hz step (at most one 200 Hz sample old); wind N, E (zero vertical), the nominal drag law
+        ix = F.em.ix;
+        nav.p = F.x(ix.np);
+        nav.v = F.x(ix.nv);
+        nav.R = quat2rot_hamilton(F.x(ix.nq));
+        nav.om = F.om;
+        nav.wind = [F.x(ix.nw); 0];
+        nav.dm = F.em.dm;
     otherwise
         error('p3n_flyer_nav:kind', 'flyer kind "%s" is not built yet (TODO T-A, T-e0p1)', F.kind);
 end

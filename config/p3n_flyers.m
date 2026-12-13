@@ -36,6 +36,17 @@ switch name
         fc.post = struct('e2', false, 'e2_obs', false, 'cal', true, 'cal_pre', false, 'cal_method', 'batch', 'cal_wind', 'filter', ...   % [-] NUMERIC: the drag calibration only (env_run.m:113-116), no law, no gust update, no noise awareness (wpn_simulate.m:3107, 3118)
             'gust_update', false, 'noise_adapt', false);
         fc.akf_mem = 1;             % [-] NUMERIC: memory scale of AKF_MEMORY (stage RN rev. 7); 1 = the published settings
+    case {'e0p', 'e0p_def'}
+        % the PX4 EKF2 v1.15.4-class competitor (ticket T-e0p1, E0P_spec.md Section 14 Q-2): e0p = the judged variant, drag fusion ON with
+        % BCOEF = 0.5 rho m / D2 and MCOEF = D1 / m of the estimator's nominal law (spec Section 6; GIẢ THUYẾT for T-C's calibrated
+        % coefficients: the in-flight fit of the calibration window is not used by e3p); e0p_def = the shipped default (drag off), logged only
+        fc.kind = 'e3p';            % [-] NUMERIC: the PX4 EKF2-class filter
+        fc.path = 'nm';             % [-] NUMERIC: the NM mission's own figure-eight (every NM-path competitor)
+        if strcmp(name, 'e0p')
+            fc.n3p_over = struct('drag_ctrl', 1, 'bcoef_from_dm', true, 'mcoef', 0);   % [-] NUMERIC: drag fusion on, coefficients from the nominal drag law (D1 = 0 so MCOEF 0)
+        else
+            fc.n3p_over = struct('drag_ctrl', 0);   % [-] NUMERIC: the shipped defaults (EKF2_DRAG_CTRL 0, BCOEF 100, MCOEF 0.15)
+        end
     otherwise
         error('p3n_flyers:name', 'unknown flyer configuration "%s"', name);
 end

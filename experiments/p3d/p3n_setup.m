@@ -126,7 +126,7 @@ if isempty(vib) && ~isempty(seg)
     [lib, sg] = p3n_vib_lib(root, n3);
     vib = struct('lib', {lib}, 'sg', sg, 'label', seg.sr.vib);
 end
-C.sc = struct('p', p, 'p3', p3, 'n3', n3, 'mis_on', C.mis_on, 'vib', vib);
+C.sc = struct('p', p, 'p3', p3, 'n3', n3, 'mis_on', C.mis_on, 'vib', vib, 'pl', pl);
 [~, Ss] = p3n_sensors([], [], [], 0, D, C.sc);
 % --- initial truth state: hover trim in the wind at the reference start (as P3_MISSION)
 mis0 = struct('t_sw', Inf, 'seg', zeros(0, 5), 'f8', [], 'f8_yaw', [], 'yaw_turn', [], 's_e', NaN, 'stop', '', ...
@@ -152,6 +152,7 @@ if flyer
         snom = M.nom_sigma;
     end
     fc.n3e = n3.e3x;
+    fc.n3p = n3.e3p;                       % the e3p kind's settings (T-e0p1); the estimator never gets the rest of n3
     fc.u_drag = D.u_drag;
     fc.u_gust = D.u_gust;
     fc.wbar_nom = wnom;
