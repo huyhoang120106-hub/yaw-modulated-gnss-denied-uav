@@ -1,7 +1,7 @@
 function em = e3x_model(p, c, p3, u_drag, u_gust, wbar_nom, sigma_nom, fc)
 %E3X_MODEL e3x model of one run (stage S5, item E): the E0-3D values (E3_MODEL) plus the estimator's
 %   nominal drag law em.dm (d0, D1, D2), the drag-scale channel em.kd_meas, the accelerometer variance per
-%   axis em.R_acc (2 x 1), the vertical mean-wind slot (em.q_wz, prior in em.P0(39, 39)), em.jac_floor and the
+%   axis em.R_acc (2 x 1; em.R_acc0 = its fixed tuning), the vertical mean-wind slot (em.q_wz, prior in em.P0(39, 39)), em.jac_floor and the
 %   initialisation iteration counts. Defaults are in P3N_PARAMS (n3.e3x): every extension off, so e3x equals
 %   E0-3D. fc (optional struct, a flyer configuration) may set d0, D1, kd_meas, q_wz, sig0_wz; any other
 %   field is ignored here. The estimator's D1 and d0 come from fc (flyer configuration, e.g. a drag calibration),
@@ -20,6 +20,7 @@ em.jac_floor = d.jac_floor;
 em.init_trim_iter = d.init_trim_iter;
 em.init_inv_iter = d.init_inv_iter;
 em.R_acc = [em.R_acc; em.R_acc];
+em.R_acc0 = em.R_acc;                    % the fixed tuning: E3G_PRE adds the measured excess to it
 s0wz = pick(fc, 'sig0_wz', d.sig0_wz);
 em.P0 = blkdiag(em.P0, s0wz^2);
 em.ix = ix;
