@@ -65,3 +65,6 @@ Result (one flight each; not a reading):
 - NEES(60): 5.0 / 1.4 / 5.1.
 - Wind error at the entry: 1.33 / 2.39 / 0.73 m/s.
 - Run time 862–890 s per flight on this platform (E1h 795 s).
+
+
+**Erratum (2026-12-13, wording only, no threshold or method change):** line 13 calls ALS a "multi-step autocovariance". Odelson et al. (2006; tech-report version read in full) use the autocovariance of the one-step innovation at lags 0..N−1 (eq. 6–9, p. 4); the multi-step prediction-error method is Duník & Šimandl (2008).

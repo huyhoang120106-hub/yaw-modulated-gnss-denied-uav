@@ -64,7 +64,7 @@ I found no work that does any of the following, which is what remains new:
 2. Doing so on a drag-aided multirotor with no airspeed sensor or camera, frozen at an unforeseen loss.
 3. Evaluating NEES over the outage against one-step adaptive filters (IAE, VB) and against outage-replay or RL tuning.
 
-The second-order fact that one-step-residual adaptation is overconfident at outage horizons is close to Duník & Šimandl's multi-step argument, but I found no publication of it for wind or UAVs. Novelty here is a claim about what I did not find, made with moderate confidence: three paywalled full texts (RL-AKF, Grillo & Montano, Mueller et al.) were not read.
+The second-order fact that one-step-residual adaptation is overconfident at outage horizons is only analogous to Duník & Šimandl's use of multi-step prediction errors (an offline Q/R estimator; their paper makes no overconfidence or outage argument, full text read 2026-12-13), but I found no publication of it for wind or UAVs. Novelty here is a claim about what I did not find, made with moderate confidence: three paywalled full texts (RL-AKF, Grillo & Montano, Mueller et al.) were not read.
 
 **(ii) The wind-class map and safety map.** No paper found combines own-estimate wind-regime classification with a per-class, covariance-aware, split-conformal safe distance or turn-back rule after GNSS loss. The pieces exist separately:
 - regime classification (Alwalan 2024; the IMM regime bank in Allam 2026);
