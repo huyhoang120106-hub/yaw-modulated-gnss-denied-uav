@@ -3,7 +3,8 @@ function n = p3n_export(od, fout, Wv, prefix, dref, flyers)
 %   Section 6): AP_EXPORT's columns in its order (seed ... nees60, dref; 30 + 2 |Wv| + 2 |Wv| |CF| + 2 names), then the 3D
 %   columns alt_err (median |D error| after the entry [m]), nees3_60 (3-DoF NEES 60 s after the entry), frac_sat, frac_clamp
 %   (share of controller steps with the tilt command saturated / a rotor clamped), law_v_sig, law_v_T, law_v_q (the vertical
-%   wind law at the entry, NaN until the vertical E2 law exists: question Q1).
+%   wind law at the entry, NaN until the vertical E2 law exists: question Q1), akf_b, akf_g3 (an akf3 flyer's baro R and GNSS row 3 R,
+%   NaN for the others; ap_export's 5 akf columns keep R_am (3) and R_g (1, 2)).
 %   n = P3N_EXPORT(od, fout, Wv, prefix, dref, flyers): files od/<prefix>_<flyer>_<seed>.mat (variable r, P3N_RESULT) for
 %   the seeds of data/s3_segments.csv; Wv default [20 50]; dref 'p0' (default) | 'entry'; flyers default {'e3x0'}.
 %   Features are only what the flyer knows at the final entry (its own estimates); L, cen, ds, dg, nees60 are labels.
@@ -85,6 +86,10 @@ for is = 1:numel(tab)
             ak = [ak, NaN(1, 5 - numel(ak))];
             ak = ak(1:5);
         end
+        ak3 = NaN(1, 2);                    % the 3D extras of an akf3 flyer: the baro R and the GNSS row 3 R (ap_export has 5 akf columns)
+        if isfield(e, 'akf') && ~isempty(e.akf) && isfield(e.akf, 'R_b') && numel(e.akf.R_g) >= 3
+            ak3 = [e.akf.R_b(1), e.akf.R_g(3)];
+        end
         lw = NaN(1, 4);
         if isfield(e, 'e2law') && ~isempty(e.e2law)
             lw = [e.e2law.sig, e.e2law.T, e.e2law.q, e.e2law.sn];
@@ -94,7 +99,7 @@ for is = 1:numel(tab)
             lv = [e.e2law_v.sig, e.e2law_v.T, e.e2law_v.q];
         end
         row = [q.r95, q.kd, cal, e.dn0(:).', e.ram0(:).', e.gust0(:).', ak, lw, q.L, q.cen, q.st, q.nees60, strcmp(dref, 'entry'), ...
-            q.alt_err, q.nees3_60, Z.r.frac_sat, Z.r.frac_clamp, lv];
+            q.alt_err, q.nees3_60, Z.r.frac_sat, Z.r.frac_clamp, lv, ak3];
         fprintf(fid, '%d,%s,%s,%s', tab(is).seed, flyers{im}, tab(is).class, tab(is).vib);
         fprintf(fid, ',%.6g', row);
         fprintf(fid, '\n');

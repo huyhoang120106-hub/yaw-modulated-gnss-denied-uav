@@ -94,11 +94,12 @@ for md = {'iaer', 'vb'}
     assert(dx_(xa, xe) <= tol && dx_(Pa, Pe) <= tol, [md{1} ': am only equals e3x_step']);
     assert(A1.am.n == 1 && A1.b.n == 0 && A1.g.n == 0);
     assert(isfield(ia, 'Q') && isfield(ia, 'x_pred') && isfield(ia, 'P_pred') && isfield(ia, 'R_am'));
-    % the three groups with the real consider mask: sequential differs from batch only through the mask (measured)
+    % the three groups with the real consider mask, no window full yet: sequential = batch (the follow-up of the director)
     [xa, Pa] = akf3_step(x0, P0, gyro, acc, head, zb, zg, em, A);
     [xe, Pe] = e3x_step(x0, P0, gyro, acc, head, zb, zg, em);
-    fprintf('test_akf3 K %s: am only equal; with baro + GNSS and the consider mask |dx| %.2e |dP| %.2e (sequential vs batch, not asserted)\n', ...
-        md{1}, dx_(xa, xe), dx_(Pa, Pe));
+    assert(dx_(xa, xe) <= tol && dx_(Pa, Pe) <= tol, [md{1} ': am + baro + GNSS with the consider mask equals e3x_step']);
+    fprintf('test_akf3 K %s: am only equal; with baro + GNSS and the real consider mask |dx| %.2e |dP| %.2e (asserted <= %g)\n', ...
+        md{1}, dx_(xa, xe), dx_(Pa, Pe), tol);
 end
 
 %% Q kernels on a planted residual series

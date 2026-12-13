@@ -4,7 +4,7 @@
 %   1  planted env: L20, cen20, own-bound stop ds20 / dg20 at c = 0.5, 1, 2, nees60, r95, kd equal hand values
 %   2  OC_NEES on the planted env equals e' P^-1 e; row 0 (E0) of ev / Pp / kd / e is NaN in a real log
 %   3  export header: ap_export's 30 + 2 |Wv| + 2 |Wv| 36 + 2 names in order (read from ap_export's own output), then the 3D
-%      names; planted result files: every value sits in the column of its name (mutation-checked by hand, see the report)
+%      names (incl. akf_b, akf_g3, planted akf3 values); planted result files: every value sits in the column of its name (mutation-checked by hand, see the report)
 %   4  a real short flight: the log is the flyer's error to the truth, OC_NEES / the 2D summaries (S3_SUMMARY,
 %      NM_SUMMARY, unchanged) run on it
 %   5  truth isolation: no truth name in the flyer-side files; the detector fires on a planted file
@@ -95,7 +95,7 @@ for iw = 1:2
     na = 30 + 2*numel(Wh) + 2*numel(Wh)*36 + 2;
     assert(numel(ha) == na, 'ap_export header length %d, expected %d', numel(ha), na);
     assert(isequal(hp(1:na), ha), 'export columns differ from ap_export''s (order or names)');
-    assert(isequal(hp(na + 1:end), {'alt_err', 'nees3_60', 'frac_sat', 'frac_clamp', 'law_v_sig', 'law_v_T', 'law_v_q'}));
+    assert(isequal(hp(na + 1:end), {'alt_err', 'nees3_60', 'frac_sat', 'frac_clamp', 'law_v_sig', 'law_v_T', 'law_v_q', 'akf_b', 'akf_g3'}));
     fprintf('test_p3n_log 3: |Wv| = %d: %d ap_export columns identical, then %s\n', numel(Wh), na, strjoin(hp(na + 1:end), ','));
 end
 % planted result files: one row per (seed, flyer); each value in the column of its name
@@ -130,6 +130,28 @@ assert(col('ds20_6') == 710 && col('dg20_6') == 0 && col('ds20_1') == 1120 && co
 assert(abs(col('nees60') - 2.25) < 1e-6 && col('dref') == 0);
 assert(abs(col('alt_err') - 0.5) < 1e-6 && abs(col('nees3_60') - 2.3125) < 1e-6 && col('frac_sat') == 0.25 && col('frac_clamp') == 0.5);
 assert(col('law_v_sig') == 1.5 && col('law_v_T') == 20 && col('law_v_q') == 0.01);
+% an akf3 flyer: R_am (3), R_b, R_g (3) planted with distinct values; the ap_export columns take R_am and the first two of R_g, the
+% 3D extras akf_b and akf_g3 come after the other 3D columns
+e.akf = struct('mode', 'iaer', 'R_am', [1; 2; 3], 'R_b', 4, 'R_g', [5; 6; 7], 'n', [1; 1; 1]);
+r.flyer = 'iaer';
+r.bank = {'iaer'};
+r.mis.mr.S = struct('env', e);
+od2 = fullfile(tdir, 'res2');
+mkdir(od2);
+save(fullfile(od2, sprintf('pl_iaer_%d.mat', tab(1).seed)), 'r', '-v7');
+fx2 = fullfile(tdir, 'p3n_rows2.csv');
+assert(p3n_export(od2, fx2, [20 50], 'pl', 'p0', {'iaer'}) == 1);
+fid = fopen(fx2);
+h2 = strsplit(strtrim(fgetl(fid)), ',');
+v2 = strsplit(strtrim(fgetl(fid)), ',');
+fclose(fid);
+col2 = @(name) str2double(v2{find(strcmp(h2, name), 1)});
+assert(col2('akf_r1') == 1 && col2('akf_r2') == 2 && col2('akf_r3') == 3 && col2('akf_g1') == 5 && col2('akf_g2') == 6);
+assert(col2('akf_b') == 4 && col2('akf_g3') == 7);
+assert(strcmp(h2{end}, 'akf_g3') && strcmp(h2{end - 1}, 'akf_b') && strcmp(h2{end - 2}, 'law_v_q'));
+assert(isnan(col('akf_b')) && isnan(col('akf_g3')));       % a flyer without the block: NaN
+fprintf('test_p3n_log 3: akf3 planted: r %g %g %g, g %g %g, extras b %g g3 %g in the last two columns\n', ...
+    col2('akf_r1'), col2('akf_r2'), col2('akf_r3'), col2('akf_g1'), col2('akf_g2'), col2('akf_b'), col2('akf_g3'));
 % a mutated column order is caught by the comparison above: the same check on a swapped header must fail
 hm = ha;
 hm([5 6]) = hm([6 5]);
