@@ -8,7 +8,7 @@ function F = p3n_flyer_make(name, p, p3, c, fc, sens0)
 %            estimator side of P3N_PARAMS), fc.u_drag (3 x 1) and fc.u_gust (2 x 1) in [-1, 1] (the estimator's own
 %            model errors, as E3_MODEL), fc.wbar_nom (3 x 1) and fc.sigma_nom (the nominal wind it is given)
 %     sens0  first sensor sample (struct acc (3), head, zb, zg), taken at hover before the first step
-%   Kinds: 'e3x' (the extended E0-3D core, built); 'akf3' and 'e3p' are not built yet.
+%   Kinds: 'e3x' (the extended E0-3D core, built); 'akf3' (IAE-R / VB on the e3x core, ticket T-A, F.A the adaptive block); 'e3p' is not built yet.
 %   F.kind, F.name, F.k (steps done), F.om (body rate used by the controller), F.info (last step), F.post (the E2
 %   post block, empty without fc.post), F.kl. Only sensor samples and the flyer's own model enter: no simulator state.
 F.kind = fc.kind;
@@ -18,7 +18,7 @@ F.info = [];
 F.post = [];            % the E2 post block (E3G_POST_INIT) of the e3x kind when the configuration has fc.post
 F.kl = Inf;             % the step the flyer's own GNSS outage began (Inf while the fixes are there), from its own missed fixes
 switch fc.kind
-    case 'e3x'
+    case {'e3x', 'akf3'}
         em = e3x_model(p, c, p3, fc.u_drag, fc.u_gust, fc.wbar_nom, fc.sigma_nom, fc.n3e, fc.em);
         [F.x, F.P] = e3x_init(sens0.acc, sens0.head, sens0.zb, sens0.zg, em);
         F.em = em;
@@ -35,8 +35,12 @@ switch fc.kind
             end
             F.post = e3g_post_init(g, em);
         end
-    case 'akf3'
-        error('p3n_flyer_make:kind', 'TODO(T-A): the akf3 kind (IAE-R / VB on e3x) is not built yet');
+        if strcmp(fc.kind, 'akf3')
+            % the noise-adaptive block of the competitor (T-A): settings of AKF_PARAMS, scaled by AKF_MEMORY, read per the name
+            a = akf_memory(akf_params(), fc.akf_mem);
+            s = akf3_settings(name, a, em);
+            F.A = akf3_init(s, diag([em.R_acc(:); em.R_head]), em.R_baro, em.R_gnss, em.ix.n);
+        end
     case 'e3p'
         error('p3n_flyer_make:kind', 'TODO(T-e0p1): the e3p kind (PX4 EKF2-class baseline) is not built yet');
     otherwise

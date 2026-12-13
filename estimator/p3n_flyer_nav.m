@@ -4,7 +4,7 @@ function nav = p3n_flyer_nav(F)
 %   gust), dm (the drag model of the feed-forward: d0, D1, D2 of the flyer's nominal law with its drag scale kd
 %   applied, D1 diag(kd), D2 diag(kd)); the same struct P3_CONTROLLER takes as its state.
 switch F.kind
-    case 'e3x'
+    case {'e3x', 'akf3'}
         em = F.em;
         ix = em.ix;
         x = F.x;

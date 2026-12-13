@@ -6,7 +6,7 @@ function fc = p3n_flyers(name, p, p3)
 %            every NM-path competitor) | 'ours' (n3.mis.ours: wide figure-eight with heading changes, all loops)
 %     em     struct of overrides handed to E3X_MODEL (d0, D1, kd_meas, q_wz, sig0_wz); empty: E0-3D settings
 %   The run inputs the estimator may know (n3.e3x, the estimator draws, the nominal wind) are added by P3N_SETUP.
-%   'e3x0' (ticket T-M) and 'e2cm', 'e0cm' (ticket T-Q, horizontal law). TODO(T-A, T-e0p1): configurations of the akf3 / e3p kinds
+%   'e3x0' (ticket T-M), 'e2cm', 'e0cm' (ticket T-Q, horizontal law), 'iaer', 'iaert', 'vb', 'vbt' (ticket T-A). TODO(T-e0p1): configurations of the e3p kind
 %   are added by their tickets, each with the class tags below. fc.post (optional struct): overrides of the E2 post block's
 %   settings (E1G_PARAMS) handed to E3G_POST_INIT; empty = no post block (e3x0).
 %   p, p3 are the params of the run (unused by e3x0; later configurations derive values from them).
@@ -25,8 +25,19 @@ switch name
         fc.em = struct('kd_meas', 'inflate');   % [-] NUMERIC: stage KM (wpn_simulate.m:2937)
         fc.post = struct('e2', true, 'e2_obs', true, 'cal', true, 'cal_pre', false, 'cal_method', 'sm', 'cal_wind', 'filter', ...   % [-] NUMERIC: E2 v2 observed wind, whole-series fit, NM window after the return (env_run.m:113-116)
             'e2_apply', strcmp(name, 'e2cm'));   % e0cm: e2_apply false (wpn_simulate.m:2940-2946)
+    case {'iaer', 'iaert', 'vb', 'vbt'}
+        % stage G3e / RN (wpn_simulate.m:3084-3151): the competitors as a PX4 user would set them up: E0-std with the drag
+        % calibrated by the batch fit on the NM window (as EKF2_BCOEF from a log, cal_wind 'filter'), NO noise awareness, NO gust
+        % measurement, NO E2 law, kd a consider state; plus a published noise-adaptive block on R (AKF3_STEP): IAE-R (Mohamed &
+        % Schwarz 1999) or VB-AKF (Sarkka & Nummenmaa 2009); suffix t: the source's epoch settings read as the same memory in seconds
+        fc.kind = 'akf3';           % [-] NUMERIC: the e3x core with grouped adaptive updates
+        fc.path = 'nm';             % [-] NUMERIC: the NM mission's own figure-eight (every NM-path competitor)
+        fc.em = struct('kd_meas', 'schmidt');   % [-] NUMERIC: kd a consider state (wpn_simulate.m:3084-3090: the competitors have no kd estimation)
+        fc.post = struct('e2', false, 'e2_obs', false, 'cal', true, 'cal_pre', false, 'cal_method', 'batch', 'cal_wind', 'filter', ...   % [-] NUMERIC: the drag calibration only (env_run.m:113-116), no law, no gust update, no noise awareness (wpn_simulate.m:3107, 3118)
+            'gust_update', false, 'noise_adapt', false);
+        fc.akf_mem = 1;             % [-] NUMERIC: memory scale of AKF_MEMORY (stage RN rev. 7); 1 = the published settings
     otherwise
-        error('p3n_flyers:name', 'unknown flyer configuration "%s" (e3x0, e2cm, e0cm are built; see the TODO in this file)', name);
+        error('p3n_flyers:name', 'unknown flyer configuration "%s"', name);
 end
 fc.name = name;                     % [-] NUMERIC: label
 end

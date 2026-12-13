@@ -6,6 +6,7 @@ function [E, em] = e3g_post(E, x, acc, zv, k, k_loss, ge, dt, em)
 %   calibration, the sm fit (E3_DRAGFIT_SM) with the batch fit as fallback (E3_DRAGFIT), g.gust_update. NOT ported: the 2D-only
 %   switches (oracles, e1k, e1j, rehearsals, cal_sig_set, BR), the E1g gust statistic and E1h's structure function (g.wfit),
 %   the calibration before the loss (g.cal_pre must be false); the vertical law waits for Q1.
+%   With g.e2 false (the competitors iaer / vb): no E2 samples and no law update, the calibration window and fit only.
 %   [E, em] = E3G_POST(E, x, acc, zv, k, k_loss, ge, dt, em): x the nominal state (40) AFTER the step, acc (3 x 1) the body
 %   accelerometer sample (x, y used), zv (3 x 1 NED GNSS velocity, NaN between fixes), k the step, k_loss the step the flyer's
 %   own outage began (Inf while the fixes are there), ge the fix interval in steps, dt the step, em the flyer's model.
@@ -17,7 +18,9 @@ function [E, em] = e3g_post(E, x, acc, zv, k, k_loss, ge, dt, em)
 %   step at or after the window's end (the caller applies E.cal with E3G_CAL_APPLY). Nothing is accumulated from k_loss on.
 t = k*dt;
 g = E.g;
-assert(isfield(g, 'e2') && g.e2 && isfield(g, 'e2_obs') && g.e2_obs, 'e3g_post:e2', 'e3g_post needs g.e2 and g.e2_obs');
+e2 = isfield(g, 'e2') && g.e2;          % E2 sampling and law (the e2cm / e0cm flyers); false: the calibration window only (the T-A competitors)
+assert(~e2 || (isfield(g, 'e2_obs') && g.e2_obs), 'e3g_post:e2', 'g.e2 needs g.e2_obs in e3g_post');
+assert(e2 || (isfield(g, 'gust_update') && ~g.gust_update), 'e3g_post:gust', 'without g.e2, g.gust_update must be false');
 assert(~(isfield(g, 'cal_pre') && g.cal_pre), 'e3g_post:cal_pre', 'the calibration before the loss is not ported (g.cal_pre must be false)');
 docal = isfield(g, 'cal') && g.cal;
 cw = [Inf, Inf];
@@ -73,7 +76,7 @@ if mod(k - ge/2 + 1, ge) == 0
             E.Wc(:, end + 1) = E.wf;
             E.Tc(end + 1) = tf;         % the fix's time (E3_DRAGFIT_SM)
         end
-        if tf >= g.t0 && tf >= E.e2_tl + g.e2_dt - dt/2
+        if e2 && tf >= g.t0 && tf >= E.e2_tl + g.e2_dt - dt/2
             % E2 v2: the OBSERVED wind at this fix: the GNSS velocity minus the air velocity that the filter's own drag
             % model gives for the block-mean specific force (accelerometer minus the bias estimate), rotated by R_hat at the fix
             vb = R.'*(x(ix.nv) - ([x(ix.wbar + sh); x(ix.nwz)] + x(ix.wg + sh)));
@@ -95,7 +98,7 @@ if mod(k - ge/2 + 1, ge) == 0
     E.nb = 0;
     E.kf = NaN;
 end
-if ing && (~isfield(g, 'gust_update') || g.gust_update) && t >= g.t0 + g.T_min && t >= E.tu + g.T_upd
+if e2 && ing && (~isfield(g, 'gust_update') || g.gust_update) && t >= g.t0 + g.T_min && t >= E.tu + g.T_upd
     E.tu = t;
     % E2 (PLAN_v5): the wind law of the last e2_win s of its own wind estimates (E2_WIND_LAW) sets the gust state (sigma, T) and
     % the mean wind's random walk (q); frozen from the loss on

@@ -1,10 +1,12 @@
 % TEST_E3X_ISOLATION Stage S5, FIX-2b: static check that the estimator files of e3x never name the truth.
-%   Greps estimator/e3x_*.m and estimator/e3g_pre.m (code outside comments) for 'truth', 'truth_drag', 'p3n_params',
+%   Greps estimator/e3x_*.m, estimator/akf3_*.m and estimator/e3g_pre.m (code outside comments) for 'truth', 'truth_drag', 'p3n_params',
 %   'x_true'. The estimator receives only n3.e3x from the caller. No random draw.
 root = add_project_paths();
 names = {'truth', 'truth_drag', 'p3n_params', 'x_true'};
 files = dir(fullfile(root, 'estimator', 'e3x_*.m'));
-files = [{files.name}, {'e3g_pre.m'}];
+fa = dir(fullfile(root, 'estimator', 'akf3_*.m'));       % ticket T-A: the competitors on e3x
+assert(numel(fa) >= 5);
+files = [{files.name}, {fa.name}, {'e3g_pre.m'}];
 assert(numel(files) >= 8);
 nhit = 0;
 for i = 1:numel(files)

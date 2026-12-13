@@ -1,11 +1,11 @@
 function lg = p3n_flyer_log(F)
 %P3N_FLYER_LOG The flyer's own estimate and covariance for the log (S5_design.md Section 1; ticket T-M).
 %   lg = P3N_FLYER_LOG(F): p (3), Pp (3 x 3 position covariance), v (3), wind (3, mean + gust), kd (3, drag scale),
-%   R (3 x 3, attitude), law, law_v, cal, dn, akf (law, cal, dn from the E2 post block when the flyer has one; akf empty until akf3 exists: TODO(T-A)),
+%   R (3 x 3, attitude), law, law_v, cal, dn, akf (law, cal, dn from the E2 post block when the flyer has one; akf the adapted noise of an akf3 flyer, else empty),
 %   Racc (accelerometer variance used), gust (struct sig, tau: the filter's gust model, horizontal and vertical).
 nav = p3n_flyer_nav(F);
 switch F.kind
-    case 'e3x'
+    case {'e3x', 'akf3'}
         em = F.em;
         ix = em.ix;
         sh = numel(ix.nq) - numel(ix.th);
@@ -27,6 +27,9 @@ switch F.kind
         lg.Racc = em.R_acc(:);
         lg.gust = struct('sig', [em.sig_h; em.sig_v], 'tau', [em.tau_h; em.tau_v]);
         lg.akf = [];
+        if strcmp(F.kind, 'akf3')
+            lg.akf = akf3_snap(F.A);        % the adapted R of the three groups (T-A)
+        end
     otherwise
         error('p3n_flyer_log:kind', 'flyer kind "%s" is not built yet (TODO T-A, T-e0p1)', F.kind);
 end

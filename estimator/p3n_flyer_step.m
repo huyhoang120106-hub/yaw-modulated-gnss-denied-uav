@@ -1,14 +1,19 @@
 function F = p3n_flyer_step(F, sens)
 %P3N_FLYER_STEP One 200 Hz step of a flyer (S5_design.md Section 1; ticket T-M).
 %   F = P3N_FLYER_STEP(F, sens): sens as P3N_SENSORS (t, k, gyro (3), acc (3), head, zb ([] or 1), zg ([] or 3),
-%   zv ([] or 3)). Dispatches on F.kind. For 'e3x' the step is E3X_STEP; the body rate of the corrected gyro is kept
+%   zv ([] or 3)). Dispatches on F.kind. For 'e3x' the step is E3X_STEP, for 'akf3' AKF3_STEP; the body rate of the corrected gyro is kept
 %   for the controller (E3X_DYN, as P3_MISSION keeps om_e). Sensor samples only.
 switch F.kind
-    case 'e3x'
+    case {'e3x', 'akf3'}
         if ~isempty(F.post)
             [F.post, F.em] = e3g_pre(F.post, sens.acc, F.em);       % noise awareness before the step (E1G_PRE)
         end
-        [F.x, F.P, F.info] = e3x_step(F.x, F.P, sens.gyro, sens.acc, sens.head, sens.zb, sens.zg, F.em);
+        if strcmp(F.kind, 'akf3')
+            % IAE-R / VB-AKF on the e3x core (T-A): the same prediction, the measurement update in adaptive groups
+            [F.x, F.P, F.A, F.info] = akf3_step(F.x, F.P, sens.gyro, sens.acc, sens.head, sens.zb, sens.zg, F.em, F.A);
+        else
+            [F.x, F.P, F.info] = e3x_step(F.x, F.P, sens.gyro, sens.acc, sens.head, sens.zb, sens.zg, F.em);
+        end
         [~, ~, F.om] = e3x_dyn(F.x, sens.gyro, sens.acc, F.em);
         if ~isempty(F.post)
             % the E2 post block after the step: block means from sens.zv, the calibration window, the law update. The flyer's own
@@ -33,8 +38,6 @@ switch F.kind
                 [F.x, F.P, F.em] = e3g_cal_apply(F.x, F.P, F.em, F.post.cal);
             end
         end
-    case 'akf3'
-        error('p3n_flyer_step:kind', 'TODO(T-A): the akf3 kind is not built yet');
     case 'e3p'
         error('p3n_flyer_step:kind', 'TODO(T-e0p1): the e3p kind is not built yet');
     otherwise
