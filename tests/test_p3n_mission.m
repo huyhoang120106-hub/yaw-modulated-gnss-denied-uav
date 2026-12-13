@@ -24,6 +24,19 @@ mp = p3_mission_params(pw, p3);
 n3 = p3n_params(pw, p3);
 dt = 1/pw.imu.rate;
 ge = round(pw.imu.rate/p3.gnss.rate);
+% Values shared by several sections, built here because every %% section runs alone under runtests (bug L14): the setup of
+% section 1 (its asserts stay there) with the ramp times v, Tr, Tv that 4, 5 and 6 read, the wind of 2 and 3, the config of 4 and 5.
+cfg1 = struct('c', c, 'T_draw', 30, 'wind', struct('mean', [3; 1; 0], 'sigma_u', 1), ...
+    'wind_nom', struct('mean', [3; 1; 0], 'sigma', 1), 'truth_drag', 'mp', 'pre_fig8', true);   % the B3 pre-loss path for the parity
+[S1, C1] = p3n_setup(pw, p3, mp, n3, 92816, 'e3x0', [], cfg1);
+v = mp.v;
+Tr = C1.mis.T_ramp;
+Tv = C1.mis.T_rev;
+wind = struct('mean', [3; 1; 0], 'sigma_u', 1);
+cfg4 = struct('mode', 'flyer', 'c', c, 'T_draw', 140, 'wind', struct('mean', [-2; 1; 0], 'sigma_u', 0.5), 'wind_nom', struct('mean', [-2; 1; 0], 'sigma', 0.5), ...
+    't_loss', 14.013, ...                                    % TEST ONLY: loss time
+    'cal_sweep', 0, 'pre_fig8', false, 'traj', struct('t_start', 2, 't_stop', 6), ...   % TEST ONLY: straight at 5 m/s from 11 s
+    'mis', struct('Tfwd', 5, 'loops', [1 1], 'horizon', 10, 'back', 10, 'cal_tail', 2, 'f8_amp', 2));   % TEST ONLY
 
 %% 1 P3N_REF equals the 2D MIS_REF (text of wpn_simulate.m) and P3_MISSION_REF
 src = fileread(fullfile(root, 'experiments', 'wpn', 'wpn_simulate.m'));
@@ -40,12 +53,6 @@ fid = fopen(fullfile(tdir, 'p3n_test_mis_ref2d.m'), 'w');
 fwrite(fid, [body, char(10)]);
 fclose(fid);
 addpath(tdir);
-cfg1 = struct('c', c, 'T_draw', 30, 'wind', struct('mean', [3; 1; 0], 'sigma_u', 1), ...
-    'wind_nom', struct('mean', [3; 1; 0], 'sigma', 1), 'truth_drag', 'mp', 'pre_fig8', true);   % the B3 pre-loss path for the parity
-[S1, C1] = p3n_setup(pw, p3, mp, n3, 92816, 'e3x0', [], cfg1);
-v = mp.v;
-Tr = C1.mis.T_ramp;
-Tv = C1.mis.T_rev;
 assert(Tv == 2*Tr && Tr == wpr_params(pw).T_ramp && v == mp.v);
 % a mission-like segment table built with the relearn formulas (wpn_simulate.m:1913-1931, 2061-2076, 2128)
 t_det = 200;
@@ -120,7 +127,6 @@ rmdir(tdir);
 
 %% 2 truth mode: P3N_ADVANCE equals P3_MISSION mode 'truth' (10 s, Dryden wind)
 seed = 92818;
-wind = struct('mean', [3; 1; 0], 'sigma_u', 1);
 o = struct('T', 10, 'mode', 'truth', 'wind', wind);
 out = p3_mission(pw, p3, mp, seed, o);
 cfg = struct('mode', 'truth', 'T_draw', o.T + 10, 'wind', wind, 'truth_drag', 'mp', 'pre_fig8', true);
@@ -154,11 +160,6 @@ assert(abs(S.nsat/S.k - out.frac_sat) <= 1e-12 && abs(S.ncl/S.k - out.frac_clamp
 
 %% 4 scripted short mission: detection, return, regain, back leg, loop, calibration window, run-up, entry, final pass
 seed = 92820;
-wind = struct('mean', [-2; 1; 0], 'sigma_u', 0.5);
-cfg4 = struct('mode', 'flyer', 'c', c, 'T_draw', 140, 'wind', wind, 'wind_nom', struct('mean', [-2; 1; 0], 'sigma', 0.5), ...
-    't_loss', 14.013, ...                                    % TEST ONLY: loss time
-    'cal_sweep', 0, 'pre_fig8', false, 'traj', struct('t_start', 2, 't_stop', 6), ...   % TEST ONLY: straight at 5 m/s from 11 s
-    'mis', struct('Tfwd', 5, 'loops', [1 1], 'horizon', 10, 'back', 10, 'cal_tail', 2, 'f8_amp', 2));   % TEST ONLY
 C0 = struct('p', pw, 'p3', p3, 'mp', mp, 'n3', n3, 'seg', [], 'cfg', cfg4);
 t0 = tic;
 R = p3n_mission(C0, seed, 'e3x0');

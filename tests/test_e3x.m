@@ -27,11 +27,49 @@ assert(isequal(emx, em0));
 emf = e3x_model(pw, c, p3, [0.3; -0.5; 0.8], [0.2; -0.1], [6; 3; 0], 1.5, n3e, struct('q_wz', 0.02));
 assert(emf.q_wz == 0.02 && em0.q_wz == 0);
 assert(ix.n == 39 && ix.wz == 39 && ix.nwz == 40 && isequal(ix.nrest, em3.ix.nrest));
-
-%% J: Jacobians vs central differences (TEST ONLY values: D1, d0, wz)
+% The setup that several sections share (every %% section runs alone under runtests, bug L14): the mixed-drag model of J and
+% the init, the 10 s e3x / E3_EKF_STEP run of E and its end state (xb, Pb), read by I, Q and D2.
 emJ = em0;
 emJ.dm.D1 = diag([0.3 0.25 0.3]);          % TEST ONLY (the value of the ticket)
 emJ.dm.d0 = [0.05; -0.04; 0.02];           % TEST ONLY
+rs = rand_stream(92806);
+acc0 = [0.6; -0.3; -p.g] + 0.02*stream_randn(rs, 3, 1);
+head0 = 0.4;
+zg0 = [10; 5; -30];
+zb0 = 30;
+[x3, P3] = e3_init(acc0, head0, zb0, zg0, em3);
+[x0, P0] = e3x_init(acc0, head0, zb0, zg0, em0);
+n_step = 2000;
+k_gnss = 40;
+k_baro = 10;
+xa = x3;
+Pa = P3;
+xb = x0;
+Pb = P0;
+emE = em0;
+emE.R_acc = [em3.R_acc; em3.R_acc];
+emE.kd_meas = 'schmidt';
+emE.q_wz = 0;
+for k = 1:n_step
+    gyro = [0.01; -0.02; 0.03] + 0.005*stream_randn(rs, 3, 1);
+    acc = [0.6; -0.3; -p.g] + 0.05*stream_randn(rs, 3, 1);
+    head = head0 + 0.01*stream_randn(rs, 1, 1);
+    zb = [];
+    zg = [];
+    if mod(k, k_baro) == 0
+        zb = zb0 + 0.2*stream_randn(rs, 1, 1);
+    end
+    if mod(k, k_gnss) == 0
+        zg = zg0 + 0.3*stream_randn(rs, 3, 1);
+    end
+    [xa, Pa] = e3_ekf_step(xa, Pa, gyro, acc, head, zb, zg, em3);
+    [xb, Pb] = e3x_step(xb, Pb, gyro, acc, head, zb, zg, emE);
+end
+rs = rand_stream(92807);
+gyro = [0.01; -0.02; 0.03];
+acc = [0.6; -0.3; -p.g] + 0.05*stream_randn(rs, 3, 1);
+
+%% J: Jacobians vs central differences (TEST ONLY values: D1, d0, wz)
 rs = rand_stream(92805);
 emax = 0;
 for trial = 1:20
@@ -126,13 +164,6 @@ assert(norm(Abs + D1k, 'fro') <= 1e-15);
 assert(norm(fds + emJ.dm.d0 + D1k*(Rd.'*(vsm - w3))) <= 1e-15);
 
 %% e3x_init equals e3_init when D1 = 0, d0 = 0 (ticket: "as e3_init with the mixed drag inverse")
-rs = rand_stream(92806);
-acc0 = [0.6; -0.3; -p.g] + 0.02*stream_randn(rs, 3, 1);
-head0 = 0.4;
-zg0 = [10; 5; -30];
-zb0 = 30;
-[x3, P3] = e3_init(acc0, head0, zb0, zg0, em3);
-[x0, P0] = e3x_init(acc0, head0, zb0, zg0, em0);
 assert(max(abs(x0(1:39) - x3)) <= 1e-10 && x0(40) == 0);
 assert(max(max(abs(P0(1:38, 1:38) - P3))) <= 1e-10 && all(P0(39, :) == 0) && all(P0(:, 39) == 0));
 % with D1 and d0 the init stays finite and consistent: the drag of the initial wind reproduces the accelerometer
@@ -141,44 +172,15 @@ emD.dm = emJ.dm;
 x1 = e3x_init(acc0, head0, zb0, zg0, emD);
 assert(all(isfinite(x1)) && abs(norm(x1(ix.nq)) - 1) <= 1e-12 && x1(ix.nwz) == 0);
 
-%% E: every extension off equals E3_EKF_STEP (2000 steps = 10 s at 200 Hz)
-n_step = 2000;
-k_gnss = 40;
-k_baro = 10;
-xa = x3;
-Pa = P3;
-xb = x0;
-Pb = P0;
-emE = em0;
-emE.R_acc = [em3.R_acc; em3.R_acc];
-emE.kd_meas = 'schmidt';
-emE.q_wz = 0;
+%% E: every extension off equals E3_EKF_STEP (2000 steps = 10 s at 200 Hz, run in the preamble)
 assert(emE.dm.D1(1) == 0 && all(emE.dm.d0 == 0) && P0(39, 39) == 0);
-for k = 1:n_step
-    gyro = [0.01; -0.02; 0.03] + 0.005*stream_randn(rs, 3, 1);
-    acc = [0.6; -0.3; -p.g] + 0.05*stream_randn(rs, 3, 1);
-    head = head0 + 0.01*stream_randn(rs, 1, 1);
-    zb = [];
-    zg = [];
-    if mod(k, k_baro) == 0
-        zb = zb0 + 0.2*stream_randn(rs, 1, 1);
-    end
-    if mod(k, k_gnss) == 0
-        zg = zg0 + 0.3*stream_randn(rs, 3, 1);
-    end
-    [xa, Pa] = e3_ekf_step(xa, Pa, gyro, acc, head, zb, zg, em3);
-    [xb, Pb] = e3x_step(xb, Pb, gyro, acc, head, zb, zg, emE);
-end
 dxE = max(abs(xb(1:39) - xa));
 dPE = max(max(abs(Pb(1:38, 1:38) - Pa)));
 fprintf('test_e3x E: max |dx| %.2e, max |dP| %.2e, x(40) = %g, max|P(39,:)| %.2e\n', dxE, dPE, xb(40), max(abs(Pb(39, :))));
 assert(dxE <= 1e-10 && dPE <= 1e-10);
 assert(xb(40) == 0 && all(Pb(39, :) == 0) && all(Pb(:, 39) == 0));
 
-%% I: kd_meas 'inflate' (state taken from the end of E)
-rs = rand_stream(92807);
-gyro = [0.01; -0.02; 0.03];
-acc = [0.6; -0.3; -p.g] + 0.05*stream_randn(rs, 3, 1);
+%% I: kd_meas 'inflate' (state taken from the end of E, run in the preamble)
 emI = emE;
 emI.R_acc = [0.04; 0.09];                       % TEST ONLY: per-axis R_acc, distinct
 emI.kd_meas = 'inflate';

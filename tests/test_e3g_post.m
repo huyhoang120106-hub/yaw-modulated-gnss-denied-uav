@@ -23,6 +23,31 @@ sh = numel(ix.nq) - numel(ix.th);
 g0 = e1g_params(pw, wpr_params(pw));
 dt = em0.dt;
 ge = em0.gnss_every;
+% The synthetic block data of PAR, shared by PAR, APPLY and OFF (every %% section runs alone under runtests, bug L14); k_loss
+% is Inf in PAR and APPLY (OFF sets its own).
+rs = rand_stream(92843);
+nk = 14000;                                    % 70 s at 200 Hz
+g = g0;
+g.e2 = true; g.e2_obs = true; g.cal = true; g.cal_pre = false; g.cal_method = 'sm'; g.cal_wind = 'filter';
+g.t0 = 2;                                      % TEST ONLY [s]: the window starts early so that 70 s hold a law update
+g.cal_post = [30, 34];                        % TEST ONLY [s]: a short calibration window (20 fixes: too few to fit) that closes inside the 70 s
+g.s_nom2 = g.acc_nd^2/dt;                     % nominal white variance of the datasheet (set by E3G_POST_INIT in the flyer)
+D2 = em0.dm.D2(1:2, 1:2);
+k_loss = Inf;
+tt = (1:nk)*dt;
+psi = 0.4*sin(2*pi*tt/37);
+vg = [4*cos(2*pi*tt/23); 3*sin(2*pi*tt/31)];
+wb = [5; -1] + 0.5*[sin(2*pi*tt/90); cos(2*pi*tt/110)];
+wgs = 0.8*[sin(2*pi*tt/13 + 1); cos(2*pi*tt/17)] + 0.2*[sin(2*pi*tt/5); cos(2*pi*tt/7)];
+ba = [0.04; -0.02];
+kdv = [1.05; 0.95];
+acc2 = zeros(2, nk);
+for i = 1:nk
+    Rz = [cos(psi(i)) -sin(psi(i)); sin(psi(i)) cos(psi(i))];
+    v = Rz.'*(vg(:, i) - wb(:, i) - wgs(:, i));
+    acc2(:, i) = -(D2*diag(kdv)*(norm(v)*v))/em0.m + ba + 0.05*stream_randn(rs, 2, 1);
+end
+zvn = vg + 0.05*stream_randn(rs, 2, nk);
 
 %% AV: E3_AIR_VELOCITY
 rs = rand_stream(92844);
@@ -57,14 +82,6 @@ fprintf('test_e3g_post AV: planted 3D airspeed error %.2e\n', errv);
 assert(errv <= 1e-8);
 
 %% PAR: zero tilt, zero vertical velocity: E3G_POST equals E1G_POST
-rs = rand_stream(92843);
-nk = 14000;                                    % 70 s at 200 Hz
-g = g0;
-g.e2 = true; g.e2_obs = true; g.cal = true; g.cal_pre = false; g.cal_method = 'sm'; g.cal_wind = 'filter';
-g.t0 = 2;                                      % TEST ONLY [s]: the window starts early so that 70 s hold a law update
-g.cal_post = [30, 34];                        % TEST ONLY [s]: a short calibration window (20 fixes: too few to fit) that closes inside the 70 s
-g.s_nom2 = g.acc_nd^2/dt;                     % nominal white variance of the datasheet (set by E3G_POST_INIT in the flyer)
-D2 = em0.dm.D2(1:2, 1:2);
 E2d = struct('g', g, 'oc', struct('Qd', zeros(23), 'Phi0', eye(23)), 'dn', [0; 0], 'sv', [0; 0], 'sb', [0; 0], 'ns', 0, ...
     'as', [0; 0], 'nb', 0, 'kf', NaN, 'uf', [NaN; NaN], 'T', zeros(1, 0), 'U', zeros(2, 0), 'A', zeros(2, 0), 's', NaN, ...
     'abst', false, 'tu', -Inf, 'em', struct('drag', struct('d0', zeros(2, 1), 'D1', zeros(2), 'D2', D2), 'm', em0.m, ...
@@ -74,21 +91,6 @@ E2d = struct('g', g, 'oc', struct('Qd', zeros(23), 'Phi0', eye(23)), 'dn', [0; 0
     'un', [NaN; NaN], 'pf', NaN, 'Tg', NaN);
 E3d = e3g_post_init(g, em0);
 em = em0;
-k_loss = Inf;
-tt = (1:nk)*dt;
-psi = 0.4*sin(2*pi*tt/37);
-vg = [4*cos(2*pi*tt/23); 3*sin(2*pi*tt/31)];
-wb = [5; -1] + 0.5*[sin(2*pi*tt/90); cos(2*pi*tt/110)];
-wgs = 0.8*[sin(2*pi*tt/13 + 1); cos(2*pi*tt/17)] + 0.2*[sin(2*pi*tt/5); cos(2*pi*tt/7)];
-ba = [0.04; -0.02];
-kdv = [1.05; 0.95];
-acc2 = zeros(2, nk);
-for i = 1:nk
-    Rz = [cos(psi(i)) -sin(psi(i)); sin(psi(i)) cos(psi(i))];
-    v = Rz.'*(vg(:, i) - wb(:, i) - wgs(:, i));
-    acc2(:, i) = -(D2*diag(kdv)*(norm(v)*v))/em0.m + ba + 0.05*stream_randn(rs, 2, 1);
-end
-zvn = vg + 0.05*stream_randn(rs, 2, nk);
 for k = 1:nk
     x2 = zeros(23, 1);
     x2(3:4) = vg(:, k); x2(7) = psi(k); x2(8:9) = ba; x2(13:14) = wb(:, k); x2(15:16) = wgs(:, k); x2(22:23) = kdv;

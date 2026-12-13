@@ -23,27 +23,9 @@ g = pw.g;
 rs = rand_stream(92830);
 em = e3p_model(pw, c, p3, [0.2; -0.4; 0.1], n3.e3p, struct('drag_ctrl', 1, 'bcoef_from_dm', true, 'mcoef', 0));
 ix = em.ix;
-
-%% 1 mapping
 rho = em.rho;
 b0 = [13.5; 17.3];
-m0 = 0;
-calQ = struct('ok', true, 'form', 'Q', 'c', [0.040; 0.030]);
-[bc, mc, used] = e3p_cal_map(calQ, b0, m0, em);
-assert(max(abs(bc - 0.5*rho./calQ.c)) <= 1e-12 && mc == 0 && used == 1);
-calM = struct('ok', true, 'form', 'M', 'c', [0.1 0.04; 0.2 0.03]);
-[bc, mc, used] = e3p_cal_map(calM, b0, m0, em);
-assert(max(abs(bc - 0.5*rho./calM.c(:, 2))) <= 1e-12 && abs(mc - 0.15) <= 1e-12 && used == 1);
-calL = struct('ok', true, 'form', 'L', 'c', [0.3; 0.1]);
-[bc, mc, used] = e3p_cal_map(calL, b0, m0, em);
-assert(all(bc == 0) && abs(mc - 0.2) <= 1e-12 && used == 1);
-[bc, mc, used] = e3p_cal_map(struct('ok', false), b0, 0.15, em);
-assert(all(bc == b0) && mc == 0.15 && used == 0, 'cal.ok = 0 keeps the nominal values');
-[bc, mc, used] = e3p_cal_map([], b0, 0.15, em);
-assert(all(bc == b0) && mc == 0.15 && used == 0);
-fprintf('test_e3p_cal 1: mapping Q / M / L and the nominal fallback\n');
-
-%% 2 end to end on planted data
+% The planted data of section 2 and its fit, shared by 2 and 3 (every %% section runs alone under runtests, bug L14)
 n = 300;
 ctrue = [0.045; 0.036];                            % 1/m: BCOEF = 0.5 rho / c = 13.6, 17.0 kg/m^2
 wt = [-2; 1];
@@ -62,8 +44,27 @@ for j = 1:n
 end
 gc = e1g_params(pw, wpr_params(pw));
 cal = e3_dragfit(U, RB, A, gc, repmat(wt, 1, n));
-assert(cal.ok, 'the planted data calibrate');
 [bc, mc, used] = e3p_cal_map(cal, b0, 0, em);
+
+%% 1 mapping
+m0 = 0;
+calQ = struct('ok', true, 'form', 'Q', 'c', [0.040; 0.030]);
+[bc, mc, used] = e3p_cal_map(calQ, b0, m0, em);
+assert(max(abs(bc - 0.5*rho./calQ.c)) <= 1e-12 && mc == 0 && used == 1);
+calM = struct('ok', true, 'form', 'M', 'c', [0.1 0.04; 0.2 0.03]);
+[bc, mc, used] = e3p_cal_map(calM, b0, m0, em);
+assert(max(abs(bc - 0.5*rho./calM.c(:, 2))) <= 1e-12 && abs(mc - 0.15) <= 1e-12 && used == 1);
+calL = struct('ok', true, 'form', 'L', 'c', [0.3; 0.1]);
+[bc, mc, used] = e3p_cal_map(calL, b0, m0, em);
+assert(all(bc == 0) && abs(mc - 0.2) <= 1e-12 && used == 1);
+[bc, mc, used] = e3p_cal_map(struct('ok', false), b0, 0.15, em);
+assert(all(bc == b0) && mc == 0.15 && used == 0, 'cal.ok = 0 keeps the nominal values');
+[bc, mc, used] = e3p_cal_map([], b0, 0.15, em);
+assert(all(bc == b0) && mc == 0.15 && used == 0);
+fprintf('test_e3p_cal 1: mapping Q / M / L and the nominal fallback\n');
+
+%% 2 end to end on planted data
+assert(cal.ok, 'the planted data calibrate');
 eb = max(abs(bc./(0.5*rho./ctrue) - 1));
 fprintf('test_e3p_cal 2: planted Q law: form %s, BCOEF %.2f %.2f (true %.2f %.2f), MCOEF %.3g, rel. error %.3f\n', cal.form, bc, 0.5*rho./ctrue, mc, eb);
 assert(strcmp(cal.form, 'Q') && eb <= 0.03 && used == 1);

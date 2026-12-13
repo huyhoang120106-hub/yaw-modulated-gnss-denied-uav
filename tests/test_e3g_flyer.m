@@ -20,6 +20,12 @@ mp = p3_mission_params(pw, p3);
 n3 = p3n_params(pw, p3);
 dt = 1/pw.imu.rate;
 ge = round(pw.imu.rate/p3.gnss.rate);
+% The flight setup shared by sections 2 to 5 (every %% section runs alone under runtests, bug L14)
+seed = 92840;
+wind = struct('mean', [-2; 1; 0], 'sigma_u', 0.5);
+cfg = struct('mode', 'flyer', 'c', c, 'T_draw', 140, 'wind', wind, 'wind_nom', struct('mean', [-2; 1; 0], 'sigma', 0.5), ...
+    't_loss', 14.013, 'cal_sweep', 0, 'pre_fig8', false, 'traj', struct('t_start', 2, 't_stop', 6), ...   % TEST ONLY: as test_p3n_mission 4
+    'mis', struct('Tfwd', 5, 'loops', [1 1], 'horizon', 10, 'back', 10, 'cal_tail', 2, 'f8_amp', 2));     % TEST ONLY
 
 %% 1 configurations
 a = p3n_flyers('e2cm', pw, p3);
@@ -34,11 +40,6 @@ assert(isequal(b2, a.post));
 assert(~isfield(z, 'post'));
 
 %% 2 + 3 the scripted short mission with e2cm
-seed = 92840;
-wind = struct('mean', [-2; 1; 0], 'sigma_u', 0.5);
-cfg = struct('mode', 'flyer', 'c', c, 'T_draw', 140, 'wind', wind, 'wind_nom', struct('mean', [-2; 1; 0], 'sigma', 0.5), ...
-    't_loss', 14.013, 'cal_sweep', 0, 'pre_fig8', false, 'traj', struct('t_start', 2, 't_stop', 6), ...   % TEST ONLY: as test_p3n_mission 4
-    'mis', struct('Tfwd', 5, 'loops', [1 1], 'horizon', 10, 'back', 10, 'cal_tail', 2, 'f8_amp', 2));     % TEST ONLY
 C0 = struct('p', pw, 'p3', p3, 'mp', mp, 'n3', n3, 'seg', [], 'cfg', cfg);
 R = p3n_mission(C0, seed, 'e2cm');
 ev = R.events;

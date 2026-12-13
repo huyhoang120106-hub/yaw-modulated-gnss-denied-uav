@@ -36,6 +36,24 @@ dt = em.dt;
 assert(strcmp(em.kd_meas, 'schmidt'));
 Ram0 = diag([em.R_acc(:); em.R_head]);
 
+% Step inputs (TEST ONLY values) shared by K, B and R; in the preamble because every %% section runs alone under runtests
+% (bug L14); rs goes on into R.
+rs = rand_stream(92839);
+acc0 = [0.3; -0.2; -p.g];
+head0 = 0.3;
+zb0 = 0.5;
+zg0 = [1; 2; -3];
+[x0, P0] = e3x_init(acc0, head0, zb0, zg0, em);
+x0(ix.nv) = x0(ix.nv) + 0.3*stream_randn(rs, 3, 1);
+gyro = [0.01; -0.02; 0.05];
+acc = [0.4; -0.1; -p.g];
+head = 0.35;
+zb = 0.55;
+zg = zg0 + [0.4; -0.3; 0.2];
+em2 = em;
+em2.ix.consider = [];                        % the consider mask off (TEST ONLY: sequential = batch needs it)
+dx_ = @(a, b) max(abs(a(:) - b(:)));
+
 %% S settings
 for nm = {'iaer', 'vb'}
     s = akf3_settings(nm{1}, a0, em);
@@ -62,23 +80,6 @@ catch err
     error_id = err.identifier;
 end
 assert(strcmp(error_id, 'akf3_settings:name'));
-
-%% step inputs (TEST ONLY values)
-rs = rand_stream(92839);
-acc0 = [0.3; -0.2; -p.g];
-head0 = 0.3;
-zb0 = 0.5;
-zg0 = [1; 2; -3];
-[x0, P0] = e3x_init(acc0, head0, zb0, zg0, em);
-x0(ix.nv) = x0(ix.nv) + 0.3*stream_randn(rs, 3, 1);
-gyro = [0.01; -0.02; 0.05];
-acc = [0.4; -0.1; -p.g];
-head = 0.35;
-zb = 0.55;
-zg = zg0 + [0.4; -0.3; 0.2];
-em2 = em;
-em2.ix.consider = [];                        % the consider mask off (TEST ONLY: sequential = batch needs it)
-dx_ = @(a, b) max(abs(a(:) - b(:)));
 
 %% K adaptation not yet active
 for md = {'iaer', 'vb'}

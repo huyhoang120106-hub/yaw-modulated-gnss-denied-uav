@@ -24,27 +24,8 @@ n3p = n3.e3p;
 dt = 1/pw.imu.rate;
 rs = rand_stream(92827);
 g = pw.g;
-
-%% 1 table: defaults equal the spec (E0P_spec.md Section 3 and 8; typed from the spec)
-T = {'predict_us', 10000; 'gyr_noise', 0.015; 'acc_noise', 0.35; 'gyr_b_noise', 0.001; 'acc_b_noise', 0.003; 'mag_e_noise', 0.001; ...
-    'mag_b_noise', 0.0001; 'wind_nsd', 0.05; 'wind_nsd_scale', 0.5; 'wind_sig0', 1; 'tilt_sig0', 0.1; 'gyro_bias_sig0', 0.1; ...
-    'accel_bias_sig0', 0.2; 'gyr_b_lim', 0.15; 'acc_b_lim', 0.4; 'mag_i_lim', 1; 'mag_b_lim', 0.5; 'wind_lim', 100; ...
-    'noaid_noise', 10; 'noaid_tout', 5; 'gps_v_noise', 0.3; 'gps_p_noise', 0.5; 'gps_v_gate', 5; 'gps_p_gate', 5; 'vz_factor', 1.5; ...
-    'baro_noise', 3.5; 'baro_gate', 5; 'mag_noise', 0.05; 'mag_gate', 3; 'head_noise', 0.3; 'decl_sig', 0.5; 'drag_noise', 2.5; ...
-    'drag_gate', 5; 'bcoef_def', 100; 'mcoef_def', 0.15; 'drag_avg', 5; 'grav_noise', 1; 'grav_gate', 0.25; 'grav_lo', 0.9; ...
-    'grav_hi', 1.1; 'reset_timeout_max', 7; 'no_aid_timeout_max', 1; 'hgt_timeout', 1; 'bias_gate', 3; 'bias_nsd', 0.13; ...
-    'gauss_per_uT', 0.01; 'rho0', 1.225};
-for i = 1:size(T, 1)
-    assert(isfield(n3p, T{i, 1}), 'n3.e3p.%s missing', T{i, 1});
-    assert(abs(n3p.(T{i, 1}) - T{i, 2}) <= 1e-12*max(1, abs(T{i, 2})), 'n3.e3p.%s = %g, spec %g', T{i, 1}, n3p.(T{i, 1}), T{i, 2});
-end
-assert(n3p.drag_ctrl == 0, 'the shipped default has drag fusion off (EKF2_DRAG_CTRL 0)');
-fprintf('test_e3p 1: %d defaults equal the spec\n', size(T, 1));
-% every value of the block carries a class tag (the file as a whole is checked by p3_param_classes)
-bad = p3_param_classes(fullfile(root, 'config', 'p3n_params.m'));
-assert(isempty(bad), 'untagged values in p3n_params.m: %s', strjoin(bad, '; '));
-
-%% model and a random state used below
+% The model, a random state and the hover helpers, shared by several sections (every %% section runs alone under runtests,
+% bug L14; rs goes on into 3a).
 em = e3p_model(pw, c, p3, [0.2; -0.4; 0.1], n3p);
 ix = e3p_index();
 assert(ix.n == 23 && ix.nx == 24);
@@ -64,6 +45,39 @@ x0(ix.nw) = [-3; 2];
 nerr = @(xa, xb) [e3p_qlog(e3p_qmul(xa(ix.nq), e3p_qinv(xb(ix.nq)))); xa(ix.nv) - xb(ix.nv); xa(ix.np) - xb(ix.np); xa(ix.nbg) - xb(ix.nbg); ...
     xa(ix.nba) - xb(ix.nba); xa(ix.nmi) - xb(ix.nmi); xa(ix.nmb) - xb(ix.nmb); xa(ix.nw) - xb(ix.nw)];
 h_cd = 1e-6;
+% hover helper data (used by 3b, 4, 5, 7)
+psi0 = 0.7;
+Rt = [cos(psi0), -sin(psi0), 0; sin(psi0), cos(psi0), 0; 0, 0, 1];
+pos0 = [5; -3; -40];
+ge = round(pw.imu.rate/p3.gnss.rate);
+be = round(pw.imu.rate/p3.baro.rate);
+zm0 = (Rt.'*p3.mag.B_ned).';
+zm0 = zm0(:);
+sel = @(cc, i) cc{i};
+mk = @(k, on, hdg, dz, dv, dm) struct('t', k*dt, 'k', k, 'gyro', zeros(3, 1), 'acc', [0; 0; -g], 'head', hdg, 'zb', sel({[], -pos0(3)}, 1 + (mod(k, be) == 0)), ...
+    'zg', sel({[], pos0 + dz}, 1 + (on && mod(k, ge) == 0)), 'zv', sel({[], dv}, 1 + (on && mod(k, ge) == 0)), 'zm', zm0 + dm);
+z3 = zeros(3, 1);
+yaw_q = @(x) atan2(2*(x(1)*x(4) + x(2)*x(3)), 1 - 2*(x(3)^2 + x(4)^2));
+yaw_e = @(x) atan2(sin(yaw_q(x(ix.nq)) - psi0), cos(yaw_q(x(ix.nq)) - psi0));
+
+%% 1 table: defaults equal the spec (E0P_spec.md Section 3 and 8; typed from the spec)
+T = {'predict_us', 10000; 'gyr_noise', 0.015; 'acc_noise', 0.35; 'gyr_b_noise', 0.001; 'acc_b_noise', 0.003; 'mag_e_noise', 0.001; ...
+    'mag_b_noise', 0.0001; 'wind_nsd', 0.05; 'wind_nsd_scale', 0.5; 'wind_sig0', 1; 'tilt_sig0', 0.1; 'gyro_bias_sig0', 0.1; ...
+    'accel_bias_sig0', 0.2; 'gyr_b_lim', 0.15; 'acc_b_lim', 0.4; 'mag_i_lim', 1; 'mag_b_lim', 0.5; 'wind_lim', 100; ...
+    'noaid_noise', 10; 'noaid_tout', 5; 'gps_v_noise', 0.3; 'gps_p_noise', 0.5; 'gps_v_gate', 5; 'gps_p_gate', 5; 'vz_factor', 1.5; ...
+    'baro_noise', 3.5; 'baro_gate', 5; 'mag_noise', 0.05; 'mag_gate', 3; 'head_noise', 0.3; 'decl_sig', 0.5; 'drag_noise', 2.5; ...
+    'drag_gate', 5; 'bcoef_def', 100; 'mcoef_def', 0.15; 'drag_avg', 5; 'grav_noise', 1; 'grav_gate', 0.25; 'grav_lo', 0.9; ...
+    'grav_hi', 1.1; 'reset_timeout_max', 7; 'no_aid_timeout_max', 1; 'hgt_timeout', 1; 'bias_gate', 3; 'bias_nsd', 0.13; ...
+    'gauss_per_uT', 0.01; 'rho0', 1.225};
+for i = 1:size(T, 1)
+    assert(isfield(n3p, T{i, 1}), 'n3.e3p.%s missing', T{i, 1});
+    assert(abs(n3p.(T{i, 1}) - T{i, 2}) <= 1e-12*max(1, abs(T{i, 2})), 'n3.e3p.%s = %g, spec %g', T{i, 1}, n3p.(T{i, 1}), T{i, 2});
+end
+assert(n3p.drag_ctrl == 0, 'the shipped default has drag fusion off (EKF2_DRAG_CTRL 0)');
+fprintf('test_e3p 1: %d defaults equal the spec\n', size(T, 1));
+% every value of the block carries a class tag (the file as a whole is checked by p3_param_classes)
+bad = p3_param_classes(fullfile(root, 'config', 'p3n_params.m'));
+assert(isempty(bad), 'untagged values in p3n_params.m: %s', strjoin(bad, '; '));
 
 %% 2 Jacobians vs central differences
 % 2a prediction: error propagation of the nominal state, noise-free (P = 0 gives Q)
@@ -126,18 +140,6 @@ assert(max(abs(nerr(xu, x0) - (-Kk*inn))) <= 1e-9);
 assert(rej2 && ~rej1, 'gate boundary at test_ratio = 1');
 fprintf('test_e3p 3a: scalar update equals the Joseph formula, gate boundary at 5 sigma\n');
 
-% hover helper data (used by 3b, 4, 5, 7)
-psi0 = 0.7;
-Rt = [cos(psi0), -sin(psi0), 0; sin(psi0), cos(psi0), 0; 0, 0, 1];
-pos0 = [5; -3; -40];
-ge = round(pw.imu.rate/p3.gnss.rate);
-be = round(pw.imu.rate/p3.baro.rate);
-zm0 = (Rt.'*p3.mag.B_ned).';
-zm0 = zm0(:);
-sel = @(cc, i) cc{i};
-mk = @(k, on, hdg, dz, dv, dm) struct('t', k*dt, 'k', k, 'gyro', zeros(3, 1), 'acc', [0; 0; -g], 'head', hdg, 'zb', sel({[], -pos0(3)}, 1 + (mod(k, be) == 0)), ...
-    'zg', sel({[], pos0 + dz}, 1 + (on && mod(k, ge) == 0)), 'zv', sel({[], dv}, 1 + (on && mod(k, ge) == 0)), 'zm', zm0 + dm);
-z3 = zeros(3, 1);
 [xh, Ph, sh] = e3p_init([0; 0; -g], psi0, pos0, -pos0(3), em);
 assert(abs(norm(xh(ix.nq)) - 1) <= 1e-12 && size(Ph, 1) == ix.n);
 % the initial covariance: spec Section 3 (position GPS noise, tilt, velocity, biases, mag, wind)
@@ -201,8 +203,6 @@ fprintf('test_e3p 4: hover 10 s, max test ratio (1 = gate): pos %.3g vel %.3g ma
     mx.pos, mx.vel, mx.mag, mx.hgt, mx.baro, nfix);
 assert(all(structfun(@(v) v, mx) < 1));
 assert(norm(xh(ix.np) - pos0) <= 0.05 && norm(xh(ix.nv)) <= 0.05);
-yaw_q = @(x) atan2(2*(x(1)*x(4) + x(2)*x(3)), 1 - 2*(x(3)^2 + x(4)^2));
-yaw_e = @(x) atan2(sin(yaw_q(x(ix.nq)) - psi0), cos(yaw_q(x(ix.nq)) - psi0));
 assert(abs(yaw_e(xh)) <= 0.02);
 assert(nfix == round(10*p3.gnss.rate));
 

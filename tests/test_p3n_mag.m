@@ -18,11 +18,22 @@ p3 = p3_sk8px4(p3_params(pw), c);
 mp = p3_mission_params(pw, p3);
 n3 = p3n_params(pw, p3);
 dt = 1/pw.imu.rate;
-
-%% 1 draw order
+% Values shared by several sections, set here because every %% section runs alone under runtests (bug L14): the draws of
+% section 1 and 2, the state x, f, the test settings p3t / n3t of sections 3 to 5, the field Bn and the quantum lsb.
 seed = 92825;
 T = 10;
 D = p3n_draw_run(pw, p3, n3, seed, T);
+x = zeros(17, 1);
+x(7) = 1;
+f = [0; 0; -pw.g];
+p3t = p3;
+p3t.mag.B_ned = [20; 10; 40];                % TEST ONLY: all three components non-zero
+n3t = n3;
+n3t.mag.noise_range = [0 0];                 % TEST ONLY: noise off
+Bn = p3t.mag.B_ned;
+lsb = p3.mag.lsb;
+
+%% 1 draw order
 ng = floor(T*p3.gnss.rate);
 rs = rand_stream(seed + n3.stream_offset);
 u_td = stream_rand(rs, 2, 1);
@@ -43,9 +54,6 @@ assert(n3.mag.rate == p3.mag.rate && mod(pw.imu.rate, n3.mag.rate) == 0);
 
 %% 2 rate and the optional output
 C = struct('p', pw, 'p3', p3, 'n3', n3, 'mis_on', false, 'vib', []);
-x = zeros(17, 1);
-x(7) = 1;
-f = [0; 0; -pw.g];
 [~, Ss] = p3n_sensors([], [], [], 0, D, C);
 sens = p3n_sensors(Ss, x, f, 1, D, C);
 assert(isfield(sens, 'zm') && isempty(sens.zm), 'no C.pl: no zm');
@@ -64,16 +72,11 @@ assert(isequal(find(has), 4:4:40), 'zm only at the mag rate');
 assert(Sr.im == 10, 'one noise column per sample');
 
 %% 3 the frame: body field R' B, hand formulas, noise off, hard iron / soft iron / motor term off
-p3t = p3;
-p3t.mag.B_ned = [20; 10; 40];                % TEST ONLY: all three components non-zero
-n3t = n3;
-n3t.mag.noise_range = [0 0];                 % TEST ONLY: noise off
 Dt = p3n_draw_run(pw, p3t, n3t, 92826, T);
 Dt.S_si = zeros(3);                          % TEST ONLY
 Dt.k_mc = zeros(3, 1);
 Ct = struct('p', pw, 'p3', p3t, 'n3', n3t, 'mis_on', false, 'vib', [], 'pl', mp.pl);
 [~, St] = p3n_sensors([], [], [], 0, Dt, Ct);
-Bn = p3t.mag.B_ned;
 a = 0.7;
 ca = cos(a);
 sa = sin(a);
@@ -81,7 +84,6 @@ qax = {[cos(a/2); 0; 0; sin(a/2)], [cos(a/2); 0; sin(a/2); 0], [cos(a/2); sin(a/
 hand = {[ca*Bn(1) + sa*Bn(2); -sa*Bn(1) + ca*Bn(2); Bn(3)], ...
         [ca*Bn(1) - sa*Bn(3); Bn(2); sa*Bn(1) + ca*Bn(3)], ...
         [Bn(1); ca*Bn(2) + sa*Bn(3); -sa*Bn(2) + ca*Bn(3)]};
-lsb = p3.mag.lsb;
 for i = 1:3
     xx = x;
     xx(7:10) = qax{i};

@@ -19,6 +19,29 @@ g = e1g_params(p, ww);
 fd = @(x, y) ischar(x)*double(~strcmp(x, y)) + (~ischar(x))*(double(~isequal(size(x), size(y))) + ...
     double(~isequal(isnan(x), isnan(y))) + max([0, reshape(abs(x(isfinite(x) & isfinite(y)) - y(isfinite(x) & isfinite(y))), 1, [])]));
 caldiff = @(a, b) max(cellfun(@(f) fd(a.(f), b.(f)), fieldnames(a)));
+% Shared by several sections, set here because every %% section runs alone under runtests (bug L14): the batch-fit settings and the
+% bias of U2b and T, the tilted attitudes of T and JC1 (RBt; the sections T and JC1 read the other variables of this block as well).
+gb = struct('n_min_cal', 100, 'chunk', 25, 'wmax', 15, 'wstep', 1, 'wtol', 1e-3, 'maxfev', 400, 'sig_floor_rel', 0.02);
+b = [0.04; -0.03];
+n = 300;
+tt = (0:n - 1)*0.2;
+U = 2.8*[sin(2*pi*tt/45); sin(4*pi*tt/45)];
+u3 = 4.0*sin(2*pi*tt/30);                          % vertical ground speed [m/s] (large enough that the 3D and the 2D norm differ)
+psi = (pi/2)*sin(2*pi*2*tt/45);
+tilt = deg2rad(10 + 15*(0.5 + 0.5*sin(2*pi*tt/17)));   % 10 to 25 deg
+dirn = 2*pi*tt/23;                                 % tilt direction (roll / pitch mix)
+w = [3; -2];
+cases = {'L', [0.30; 0.25], [0; 0], 92848; 'Q', [0; 0], [0.02; 0.016], 92847; 'M', [0.20; 0.18], [0.006; 0.005], 92846};
+Vc = [7; -1];
+RBt = zeros(3, 3, n);
+for j = 1:n
+    ph = tilt(j)*cos(dirn(j));
+    th = tilt(j)*sin(dirn(j));
+    Rx = [1 0 0; 0 cos(ph) -sin(ph); 0 sin(ph) cos(ph)];
+    Ry = [cos(th) 0 sin(th); 0 1 0; -sin(th) 0 cos(th)];
+    Rz = [cos(psi(j)) -sin(psi(j)) 0; sin(psi(j)) cos(psi(j)) 0; 0 0 1];
+    RBt(:, :, j) = Rz*Ry*Rx;
+end
 
 %% U2a whole-series fit (the planted data of tests/test_e1g_dragfit_sm.m, seed 92850)
 rs = rand_stream(92850);
@@ -56,8 +79,7 @@ U = 2.8*[sin(2*pi*tt/45); sin(4*pi*tt/45)];
 PSI = (pi/2)*sin(2*pi*2*tt/45);
 w = [3; -2];
 z = stream_randn(rs, 2, n);
-gb = struct('n_min_cal', 100, 'chunk', 25, 'wmax', 15, 'wstep', 1, 'wtol', 1e-3, 'maxfev', 400, 'sig_floor_rel', 0.02);
-c1 = [0.20; 0.18]; c2 = [0.006; 0.005]; b = [0.04; -0.03];
+c1 = [0.20; 0.18]; c2 = [0.006; 0.005];
 RB = zeros(3, 3, n);
 for j = 1:n
     RB(:, :, j) = [cos(PSI(j)) -sin(PSI(j)) 0; sin(PSI(j)) cos(PSI(j)) 0; 0 0 1];
@@ -87,25 +109,6 @@ fprintf('test_e3_dragfit U2b (batch): max field differences %s\n', mat2str(dd, 3
 assert(all(dd <= 1e-10));
 
 %% T synthetic tilted data, known laws (seeds 92848 / 92847 / 92846; TEST ONLY values)
-n = 300;
-tt = (0:n - 1)*0.2;
-U = 2.8*[sin(2*pi*tt/45); sin(4*pi*tt/45)];
-u3 = 4.0*sin(2*pi*tt/30);                          % vertical ground speed [m/s] (large enough that the 3D and the 2D norm differ)
-psi = (pi/2)*sin(2*pi*2*tt/45);
-tilt = deg2rad(10 + 15*(0.5 + 0.5*sin(2*pi*tt/17)));   % 10 to 25 deg
-dirn = 2*pi*tt/23;                                 % tilt direction (roll / pitch mix)
-w = [3; -2];
-cases = {'L', [0.30; 0.25], [0; 0], 92848; 'Q', [0; 0], [0.02; 0.016], 92847; 'M', [0.20; 0.18], [0.006; 0.005], 92846};
-Vc = [7; -1];
-RBt = zeros(3, 3, n);
-for j = 1:n
-    ph = tilt(j)*cos(dirn(j));
-    th = tilt(j)*sin(dirn(j));
-    Rx = [1 0 0; 0 cos(ph) -sin(ph); 0 sin(ph) cos(ph)];
-    Ry = [cos(th) 0 sin(th); 0 1 0; -sin(th) 0 cos(th)];
-    Rz = [cos(psi(j)) -sin(psi(j)) 0; sin(psi(j)) cos(psi(j)) 0; 0 0 1];
-    RBt(:, :, j) = Rz*Ry*Rx;
-end
 U3 = [U; u3];
 for ic = 1:3
     rs = rand_stream(cases{ic, 4});
