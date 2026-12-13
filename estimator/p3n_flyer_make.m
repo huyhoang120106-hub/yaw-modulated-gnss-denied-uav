@@ -1,0 +1,32 @@
+function F = p3n_flyer_make(name, p, p3, c, fc, sens0)
+%P3N_FLYER_MAKE One flyer of an S5 3D flight (S5_design.md Section 1; ticket T-M): a struct F built from a named
+%   configuration. The mission sees a flyer only through P3N_FLYER_MAKE / _STEP / _NAV / _LOG.
+%   F = P3N_FLYER_MAKE(name, p, p3, c, fc, sens0)
+%     name   configuration name (P3N_FLYERS)
+%     p, p3, c   params of the run (p after WPN_SK8PX4, p3 after P3_SK8PX4, c = SK8_PX4_PARAMS)
+%     fc     P3N_FLYERS(name, p, p3) completed by P3N_SETUP with what the estimator may know: fc.n3e (= n3.e3x, the
+%            estimator side of P3N_PARAMS), fc.u_drag (3 x 1) and fc.u_gust (2 x 1) in [-1, 1] (the estimator's own
+%            model errors, as E3_MODEL), fc.wbar_nom (3 x 1) and fc.sigma_nom (the nominal wind it is given)
+%     sens0  first sensor sample (struct acc (3), head, zb, zg), taken at hover before the first step
+%   Kinds: 'e3x' (the extended E0-3D core, built); 'akf3' and 'e3p' are not built yet.
+%   F.kind, F.name, F.k (steps done), F.om (body rate used by the controller), F.info (last step), F.post (the E2
+%   post block, empty). Only sensor samples and the flyer's own model enter: no simulator state.
+F.kind = fc.kind;
+F.name = name;
+F.k = 0;
+F.info = [];
+F.post = [];            % TODO(T-Q): the E2 post block (law, calibration window, gust update) of the e3x kind
+switch fc.kind
+    case 'e3x'
+        em = e3x_model(p, c, p3, fc.u_drag, fc.u_gust, fc.wbar_nom, fc.sigma_nom, fc.n3e, fc.em);
+        [F.x, F.P] = e3x_init(sens0.acc, sens0.head, sens0.zb, sens0.zg, em);
+        F.em = em;
+        F.om = zeros(3, 1);
+    case 'akf3'
+        error('p3n_flyer_make:kind', 'TODO(T-A): the akf3 kind (IAE-R / VB on e3x) is not built yet');
+    case 'e3p'
+        error('p3n_flyer_make:kind', 'TODO(T-e0p1): the e3p kind (PX4 EKF2-class baseline) is not built yet');
+    otherwise
+        error('p3n_flyer_make:kind', 'unknown flyer kind "%s"', fc.kind);
+end
+end

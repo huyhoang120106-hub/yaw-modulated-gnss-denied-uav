@@ -38,4 +38,25 @@ n3.e3x.q_wz = 0;                    % [m/s/sqrt(s)] NUMERIC: random-walk density
 n3.e3x.sig0_wz = 0;                 % [m/s] NUMERIC: prior std of the vertical mean wind, state 39; inert by default (Q1)
 n3.e3x.init_trim_iter = 5;          % [-] NUMERIC: wind / trim fixed-point iterations of the initial state (as e3_init.m:11)
 n3.e3x.init_inv_iter = 20;          % [-] NUMERIC: Newton iterations of the drag inverse of the initial state (as e3_init.m:12)
+
+% --- the NM mission (item M; S5_design.md Section 5, ticket T-M): the values of the 2D cells, so the two cannot drift ---
+n3.mis.back = 25;                   % [m] SOURCE: nm_cells.m:21 relearn.back, stop before the learned edge
+n3.mis.Tfwd = 150;                  % [s] SOURCE: nm_cells.m:22 relearn.Tfwd, back leg time
+n3.mis.cal_tail = 10;               % [s] SOURCE: nm_cells.m:22 relearn.cal_tail, calibration window tail after the speed-up
+n3.mis.ret_max = 120;               % [s] SOURCE: nm_cells.m:22 relearn.ret_max, fallback: on back at most this long until the fixes return
+n3.mis.ret_settle = 2;              % [s] SOURCE: nm_cells.m:23 relearn.ret_settle, re-anchor this long after the regain
+n3.mis.until_regain = true;         % [-] SOURCE: nm_cells.m:22 relearn.until_regain, the fallback is on
+n3.mis.tol = 0.3;                   % [m/s] SOURCE: nm_cells.m:21 relearn.tol, settling tolerance of the wind estimate at the loop ends
+n3.mis.loops = [4 4];               % [-] SOURCE: s3_cells.m:105 relearn.loops, RN revision 8: every flyer flies 4 figure-eight loops
+n3.mis.reenter_max = 30;            % [s] SOURCE: env_run.m:53 M0.reenter_max, time allowed to reach the edge after the speed-up
+n3.mis.horizon = 600;               % [s] CHECK: final pass length, the 2D RN code flies 600 s (env_run.m:52); NM_criteria.md:32 says 300 s (bug L6, decision Q11)
+n3.mis.rev_factor = 2;              % [-] SOURCE: wpn_simulate.m:545 C.mis.T_rev = 2 T_ramp, speed reversal time in ramp times
+n3.mis.T_extra = 1000;              % [s] SOURCE: nm_cells.m:34 t.T_extra, noise and wind drawn beyond the latest loss time
+n3.mis.pre_fig8 = true;             % [-] CHECK: pre-loss path with the WP-R figure-eight as P3_MISSION_REF (design Section 5 step 1); the 2D NM mission has none (env_run.m:119-121 no_fig8): question to the director
+n3.mis.ours.f8_amp = 60;            % [m] SOURCE: s3_cells.m:100 relearn.f8_amp of e2cm, figure-eight half width on our path
+n3.mis.ours.f8_yaw = true;          % [-] SOURCE: s3_cells.m:95 relearn.f8_yaw of e2cm, heading changes in the calibration figure-eight
+n3.mis.ours.cal_all = true;         % [-] SOURCE: s3_cells.m:98 relearn.cal_all of e2cm, calibrate on all loops
+n3.mis.nom_speed = nw.test_speed;   % [m/s] SOURCE: wpn_params test_speed, the nominal wind speed the filters are given (as the 2D runs on measured wind)
+n3.mis.nom_dir = nw.test_dir;       % [rad] SOURCE: wpn_params test_dir, direction of the nominal wind
+n3.mis.nom_sigma = nw.test_sigma;   % [m/s] SOURCE: wpn_params test_sigma, the nominal gust sigma the filters are given
 end
