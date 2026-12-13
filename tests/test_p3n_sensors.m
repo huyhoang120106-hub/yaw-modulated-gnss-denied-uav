@@ -115,7 +115,7 @@ assert(nfix == 0);
 seed = 92803;
 D = p3n_draw_run(pw, p3, n3, seed, 10);
 D.t_loss = 5;
-[lib, sg] = p3n_sensors('vib_lib', root, n3);
+[lib, sg] = p3n_vib_lib(root, n3);
 assert(numel(lib) == 12 && size(lib{1}, 1) == 3 && numel(sg) == 12);
 T3 = textscan(fileread(fullfile(root, 'data', 'vib_real3.csv')), '%f %f %f %f', 'Delimiter', ',', 'HeaderLines', 1);
 T2 = textscan(fileread(fullfile(root, 'data', 'vib_real.csv')), '%f %f %f', 'Delimiter', ',', 'HeaderLines', 1);
@@ -192,3 +192,81 @@ assert(max(max(abs(pl.D2(1:2, 1:2) - diag((1 - sh2).*Mt)))) <= 1e-12);
 [bad, nv] = p3_param_classes(fullfile(root, 'config', 'p3n_params.m'));
 assert(isempty(bad), 'untagged: %s', strjoin(bad, ' | '));
 assert(nv > 0);
+
+%% 7 per-sample equivalence with the sensor block of p3_mission.m:233-254 (vibration off; zv not compared)
+seed = 92804;
+T = 20;
+dt = 1/pw.imu.rate;
+nk = round(T/dt);
+D = p3n_draw_run(pw, p3, n3, seed, T);
+D.t_loss = 12;                                   % scripted loss time (test only), both blocks use it
+C = struct('p', pw, 'p3', p3, 'n3', n3, 'mis_on', false, 'vib', []);
+[~, Ss] = p3n_sensors([], [], [], 0, D, C);
+% replay of p3_mission.m:80-97 (draw constants) and :233-254 (sensor block), written out here
+rs2 = rand_stream(seed + 500000);
+u_drag = 2*stream_rand(rs2, 3, 1) - 1;
+u_gust = 2*stream_rand(rs2, 2, 1) - 1;
+Nh = stream_randn(rs2, 1, nk);
+em = e3_model(pw, c, p3, u_drag, u_gust, [6; 3; 0], 1.5);
+ie = D.ie;
+a_gm = exp(-dt/p3.imu.bg_gm_tau);
+s_gm = p3.imu.bg_gm_sigma*sqrt(1 - a_gm^2);
+bgm = D.bgm0;
+b_bar = D.b_baro/(p3.baro.rho*pw.g);
+s_bar = p3.baro.noise_pa/(p3.baro.rho*pw.g);
+a_b = exp(-1/(p3.gnss.rate*p3.gnss.tau));
+s_b = p3.gnss.sigma_h*[1; 1; p3.gnss.vert]*sqrt(1 - a_b^2);
+beta = D.beta0;
+gw = p3.gnss.white*[1; 1; p3.gnss.vert];
+ib = 0;
+igs = 0;
+t_loss = D.t_loss;
+k_loss = round(t_loss/dt);
+rsx = rand_stream(seed + 123);
+emax = 0;
+nz = 0;
+for k = 0:nk - 1
+    t = k*dt;
+    x = zeros(17, 1);
+    x(1:3) = [3*t; sin(t); -20];
+    x(4:6) = [3; cos(t); 0.1*sin(2*t)];
+    q = [1; 0.1*sin(t); 0.05*cos(t); 0.3*sin(0.5*t)];
+    x(7:10) = q/norm(q);
+    x(11:13) = [0.1*sin(t); 0.2*cos(t); 0.05];
+    f = [0.3*sin(t); -0.2*cos(t); -pw.g];
+    t1 = t + dt;
+    kk = k + 1;
+    dT = pw.imu.temp.dT*min(max((t1 - t_loss)/pw.outage.duration, 0), 1);
+    om = x(11:13);
+    gyro = om + ie.Sg*om + ie.bg0 + ie.cg*dT + bgm + pw.imu.gyro.noise_density*sqrt(pw.imu.rate)*D.Ngyro(:, kk);
+    bgm = a_gm*bgm + s_gm*D.Ngm(:, kk);
+    acc = f + ie.Sa*f + ie.ba0 + ie.ca*dT + pw.imu.acc.noise_density*sqrt(pw.imu.rate)*D.Nacc(:, kk);
+    Rt = quat2rot_hamilton(x(7:10));
+    hd = atan2(Rt(2, 1), Rt(1, 1)) + p3.mag.heading_noise*Nh(kk);
+    zb = [];
+    if mod(kk, em.baro_every) == 0
+        ib = ib + 1;
+        zb = -x(3) + b_bar + s_bar*D.Nbaro(ib);
+    end
+    zg = [];
+    if mod(kk, em.gnss_every) == 0
+        igs = igs + 1;
+        beta = a_b*beta + s_b.*D.Nbeta(:, igs);
+        if kk < k_loss
+            zg = x(1:3) + beta + gw.*D.Ngw(:, igs);
+        end
+    end
+    [sens, Ss] = p3n_sensors(Ss, x, f, kk, D, C);
+    assert(isequal(isempty(zb), isempty(sens.zb)) && isequal(isempty(zg), isempty(sens.zg)), 'epochs differ at k = %d', kk);
+    d = [max(abs(sens.gyro - gyro)), max(abs(sens.acc - acc)), abs(sens.head - hd)];
+    if ~isempty(zb)
+        d = [d, abs(sens.zb - zb)];
+    end
+    if ~isempty(zg)
+        d = [d, max(abs(sens.zg - zg))];
+        nz = nz + 1;
+    end
+    emax = max(emax, max(d));
+end
+assert(nz > 50, 'too few GNSS fixes compared');
+assert(emax <= 1e-12, 'max difference %g', emax);
