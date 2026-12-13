@@ -5,6 +5,7 @@
 %      the flyer's own outage start F.kl is set by its missed fixes (not by the true loss time) and cleared at the regain
 %   3  E3G_PRE is on: the accelerometer variance of the flyer is its fixed tuning plus the measured excess (em.R_acc >= R_acc0)
 %   4  a flyer without a post block (e3x0) is unchanged by P3N_FLYER_CAL
+%   5  the T-L log at the loss (env.dn0, ram0, gust0) agrees with the flyer's own readings at that step
 % Seeds: dev block 92801-92850 (S5 unit and mechanics checks only): 92840 here. No flight on GitHub. Values marked TEST ONLY
 % shorten the mission for the test and are not mission values.
 root = add_project_paths();
@@ -65,4 +66,16 @@ assert(isempty(S0.F.post));
 F1 = p3n_flyer_cal(S0.F, 'open', 12);
 F1 = p3n_flyer_cal(F1, 'close', 20);
 assert(isequaln(F1, S0.F));
+%% 5 the T-L log at the loss (env.dn0, ram0, gust0) agrees with the flyer's own readings at that step
+cfg5 = cfg;
+cfg5.T_draw = 30;
+[S5, C5] = p3n_setup(pw, p3, mp, n3, seed, 'e2cm', [], cfg5);
+S5 = p3n_advance(S5, C5.k_loss, C5);
+assert(S5.k == C5.k_loss);
+lg5 = p3n_flyer_log(S5.F);
+assert(all(isfinite(lg5.dn)) && all(lg5.dn > 0));
+assert(isequal(S5.L.env.dn0, lg5.dn(:)) && isequal(S5.L.env.ram0, lg5.Racc(:)));
+a5 = exp(-C5.dt/lg5.gust.tau(1));
+assert(abs(S5.L.env.gust0(1) - lg5.gust.sig(1)*sqrt(1 - a5^2)) < 1e-15 && S5.L.env.gust0(2) == lg5.gust.tau(1));
+fprintf('test_e3g_flyer 5: dn0 [%.4g %.4g] ram0 [%.4g %.4g] at the loss, equal to the flyer log\n', S5.L.env.dn0, S5.L.env.ram0);
 disp('test_e3g_flyer: pass');
