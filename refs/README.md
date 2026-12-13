@@ -94,9 +94,9 @@ danh sách predatory, hội nghị khu vực / chưa rõ hạng, preprint chưa 
 
 | Mã | Tài liệu | Trạng thái | Dùng cho |
 |---|---|---|---|
-| MS99 | Mohamed, Schwarz, "Adaptive Kalman filtering for INS/GPS", J. Geodesy 73(4) (1999) 193–203, doi:10.1007/s001900050236 | Tóm tắt | đối thủ IAE-R |
+| MS99 | Mohamed, Schwarz, "Adaptive Kalman filtering for INS/GPS", J. Geodesy 73(4) (1999) 193–203, doi:10.1007/s001900050236 | Đọc toàn văn 2026-12-13 (PDF từ user, `refs/pdf/`, không commit) | đối thủ IAE-R; bài báo chọn cửa sổ 100 epoch (tr. 200), luận án 20 epoch |
 | MO99 | Mohamed, luận án tiến sĩ, Univ. Calgary 1999, UCGE 20127 (ucalgary.ca/engo_webdocs/KPS/99.20127.AMohamed.pdf) | Đọc (ch. 4–5, 9) | IAE-R: eq. 4.17, cửa sổ 20 epoch (`estimator/akf_ekf_step.m`, `experiments/p2/akf_params.m`) |
-| SN09 | Särkkä, Nummenmaa, "Recursive noise adaptive Kalman filtering by variational Bayesian approximations", IEEE TAC 54(3) (2009) 596–600, doi:10.1109/TAC.2008.2008348 | Đọc (Algorithm 1) | đối thủ VB-AKF |
+| SN09 | Särkkä, Nummenmaa, "Recursive noise adaptive Kalman filtering by variational Bayesian approximations", IEEE TAC 54(3) (2009) 596–600, doi:10.1109/TAC.2008.2008348 | Đọc toàn văn 2026-12-13 (bản preprint tác giả 5 trang, `refs/pdf/`; chưa đối chiếu bản đăng) | đối thủ VB-AKF (Algorithm 1) |
 | SH13 | Särkkä, Hartikainen, "Variational Bayesian adaptation of noise covariances in non-linear Kalman filtering", arXiv:1302.0681 (2013) | Đọc | dạng EKF của VB-AKF (**đã loại khỏi trích dẫn 2026-12-06**, `excluded.bib`) |
 | SAG | Sage–Husa (1969), ước lượng hiệp phương sai thích nghi | Nhắc tên | xét và không chọn (`LIT_competitors.md`) |
 | MAG | Magill (1965), ước lượng thích nghi nhiều mô hình | Nhắc tên | trọng số MMAE (`ENV1c_criteria.md`) |
@@ -126,9 +126,9 @@ danh sách predatory, hội nghị khu vực / chưa rõ hạng, preprint chưa 
 | LY19 | Lyu et al., Sensors (2019) | Snippet | không chọn (cần LiDAR) |
 | ALL | Allibert et al.; Paparazzi `dragspeed` | Snippet | vận tốc nhờ lực cản |
 | GA | Gallo, arXiv:2102.00883, arXiv:2205.13242, arXiv:2303.03804 | Snippet | cánh bằng mất GNSS, gió giữ ở giá trị cuối (**đã loại khỏi trích dẫn 2026-12-06**, `excluded.bib`) |
-| SAI | Semi-aerodynamic invariant EKF, arXiv:2310.01844 | Snippet | hỗ trợ bằng mô hình khí động |
+| SAI | Ye, Song, Zhang, Zhang, Zeng, "Semi-Aerodynamic Model-Aided Invariant Kalman Filtering for UAV Full-State Estimation", IEEE Sensors J. 24(16):25920–25939 (2024), doi:10.1109/JSEN.2024.3414995 (Crossref 2026-12-13); arXiv:2310.01844 | Đọc toàn văn 2026-12-13 (bản arXiv v1, `refs/pdf/semiaero2023.pdf`; chưa đối chiếu bản đăng) | hỗ trợ bằng mô hình khí động |
 | ASF | Airspeed-aided fixed-wing navigation, Sensors 22(9) (2022) 3156 | Snippet | hỗ trợ bằng tốc độ khí |
-| TA21 | Tagliabue et al., airflow-inertial odometry, arXiv:2105.13506 | Snippet | cần cảm biến luồng khí |
+| TA21 | Tagliabue, How, "Airflow-Inertial Odometry for Resilient State Estimation on Multirotors", ICRA 2021, pp. 5736–5743, doi:10.1109/ICRA48506.2021.9561907 (Crossref 2026-12-13); arXiv:2105.13506 | Đọc toàn văn 2026-12-13 (bản arXiv, `refs/pdf/`; chưa đối chiếu bản đăng) | cần cảm biến luồng khí |
 | MW21 | Mwenegoha et al., J. Navigation (2021) | Snippet | đặc tính sai số điều hướng theo mô hình |
 | US125 | Patent US 12625507, dead reckoning theo độ nghiêng | Snippet | lưu gió trước khi mất GNSS |
 | QU19 | Qu, Wang, Wu, "Wind Estimation with UAVs Using Improved Adaptive Kalman Filter", CCDC 2019, doi:10.1109/CCDC.2019.8832809 | Toàn văn (2026-12-02, PDF từ user, `refs/pdf/`, không commit) | khối 2 không bị trùng: σ, L của Dryden đặt trước theo công thức kinh nghiệm; chỉ thích nghi R, Q (Sage–Husa) + cổng phân kỳ; cần GPS + pitot; xem `LIT_competitors.md` (**đã loại khỏi trích dẫn 2026-12-06**, `excluded.bib`) |
@@ -191,7 +191,7 @@ danh sách predatory, hội nghị khu vực / chưa rõ hạng, preprint chưa 
 | MU16 | Mueller, Crocoll, Trommer, ION ITM 2016, pp. 689–696, doi:10.33012/2016.13466 | Tóm tắt | điều hướng có mô hình + ước lượng gió (drone 4 cánh) |
 | ES08 | El-Sheimy, Hou, Niu, IEEE TIM 57(1):140–149 (2008), doi:10.1109/TIM.2007.908635 | Nhắc tên | phép khớp kiểu Allan variance (E2 tương tự) |
 | AL26 | Allam, Agustinah, Nugraha, ISITIA 2026, pp. 660–665, doi:10.1109/ISITIA71267.2026.11642326 | Tóm tắt | IMM-UKF theo chế độ nhiễu loạn (cánh cố định) (**đã loại khỏi trích dẫn 2026-12-06**, `excluded.bib`) |
-| LI23 | Lindemann, Cleaveland, Shim, Pappas, IEEE RA-L 8(8):5116–5123 (2023), doi:10.1109/LRA.2023.3292071 | Nhắc tên | vùng an toàn bằng conformal (bản đồ an toàn) |
+| LI23 | Lindemann, Cleaveland, Shim, Pappas, IEEE RA-L 8(8):5116–5123 (2023), doi:10.1109/LRA.2023.3292071 (Crossref 2026-12-13) | Đọc toàn văn 2026-12-13 (bản arXiv 2210.10254v2, `refs/pdf/`; chưa đối chiếu bản đăng) | vùng an toàn bằng conformal (bản đồ an toàn) |
 | AB23 | Angelopoulos, Bates, FnT ML 16(4):494–591 (2023), doi:10.1561/2200000101 | Nhắc tên | hướng dẫn conformal |
 | RH25 | Rhudy, Longenberger, "Identifying Stochastic Wind Speed Model Parameters Using Autocovariance", AIAA AVIATION 2025, doi:10.2514/6.2025-3099 | Tóm tắt (OpenAlex, 2026-12-04) | gần E2 nhất ở bước nhận dạng: tham số AR1 của gió từ tự hiệp phương sai, offline, gió đo bằng trạm; ranh giới cái mới (`LIT_E2.md` mục 3) |
 | RH17 | Rhudy, Gross, Gu, "Determination of Stochastic Wind Speed Model Parameters Using Allan Deviation Approach", AIAA MST 2017, doi:10.2514/6.2017-4153 | Nhắc tên (không có tóm tắt) | như trên, bằng Allan deviation |
