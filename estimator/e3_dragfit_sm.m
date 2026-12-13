@@ -4,6 +4,8 @@ function cal = e3_dragfit_sm(U, RB, A, g, law, Tspan, w0, sa)
 %   fix. U is 3 x n (GNSS velocity, NED), RB is 3 x 3 x n (R_hat, body -> NED, at each fix), and
 %     v = R_hat(1:2, 1:2)' (u(1:2) - w) + R_hat(3, 1:2)' u(3)       (the body x, y of R_hat' (u - [w; 0]))
 %   with the vertical wind taken as 0 in the fit. With RB = Rz(psi) and U(3, :) = 0 it equals E1G_DRAGFIT_SM.
+%   The |v| of the quadratic part is the 3D body airspeed norm sqrt(v' v + vz^2), vz = R_hat(:, 3)' (u - [w; 0]): the law E3X_DRAG
+%   flies with (decision of the director 2026-12-13; vz = 0 in the 2D parity case).
 %   The residuals and their Jacobian (J-C1) are in E3_DRAGFIT_RES. Form choice, holdout, sig_rel and the CF options
 %   are unchanged. The estimator reads only sensor-side data: GNSS velocity, its own R_hat, the accelerometer.
 %   Original description (2D): Drag calibration over the whole series with a time-varying wind (stage DS, analysis/staged/env/

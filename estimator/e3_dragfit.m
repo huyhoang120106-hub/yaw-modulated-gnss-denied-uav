@@ -2,7 +2,9 @@ function cal = e3_dragfit(U, RB, A, g, W)
 %E3_DRAGFIT Stage S5, ticket T-C (S5_design.md Section 7 C): E1G_DRAGFIT in 3D. U is 3 x n (GNSS velocity, NED) and
 %   RB 3 x 3 x n (the filter's R_hat at each fix, body -> NED) replace U (2 x n) and PSI: the body x, y air velocity is
 %   v = R_hat(1:2, 1:2)' (u(1:2) - w) + R_hat(3, 1:2)' u(3) (vertical wind taken as 0 in the fit). With RB = Rz(psi) and
-%   U(3, :) = 0 it equals E1G_DRAGFIT. W (optional) stays the horizontal wind per fix (2 x n). Form choice, holdout and
+%   U(3, :) = 0 it equals E1G_DRAGFIT.
+%   The |v| of the quadratic regressor is the 3D body airspeed norm sqrt(v' v + vz^2), vz = R_hat(:, 3)' (u - [w; 0]): the law
+%   E3X_DRAG flies with (decision of the director 2026-12-13; vertical wind 0; vz = 0 in the 2D parity case). W (optional) stays the horizontal wind per fix (2 x n). Form choice, holdout and
 %   sig_rel are unchanged. Original description (2D): Drag calibration of estimator E1g (stage DR, analysis/staged/env/DR_criteria.md): a batch
 %   least-squares fit on GNSS-phase data with heading / speed changes (as on real logs, PLAN_v4 4c), not a
 %   filter. Per GNSS fix j: U(:, j) GNSS velocity (NED), RB(:, :, j) R_hat, A(:, j) accelerometer block mean
@@ -144,8 +146,9 @@ H = zeros(2, n);
 for j = 1:n
     Rj = RB(:, :, j);
     v = Rj(1:2, 1:2).'*(U(1:2, j) - w(:, min(j, size(w, 2)))) + Rj(3, 1:2).'*U(3, j);   % w: one constant wind, or one per fix
+    vz = Rj(1:2, 3).'*(U(1:2, j) - w(:, min(j, size(w, 2)))) + Rj(3, 3)*U(3, j);   % body z airspeed (vertical wind 0)
     if form == 'Q'
-        H(:, j) = norm(v)*v;
+        H(:, j) = sqrt(v.'*v + vz^2)*v;     % |v| = the 3D body airspeed norm, as E3X_DRAG
     elseif form == 'M'
         H(:, j) = v;                % linear part; the quadratic part from HFUN2
     else

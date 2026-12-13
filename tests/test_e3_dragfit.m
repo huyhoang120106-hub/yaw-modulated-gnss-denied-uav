@@ -2,7 +2,10 @@
 %   The 3D fits replace the heading rotation R(psi)' of the 2D fits by the filter's R_hat at the fix, with the
 %   body x, y air velocity v = R_hat' (u3 - [w; 0]) (the vertical wind taken as 0 in the fit).
 %   U2   RB = Rz(psi) and U(3, :) = 0: every field of cal equals E1G_DRAGFIT_SM / E1G_DRAGFIT on the planted data of the two 2D tests (<= 1e-10)
-%   T    synthetic tilted data (tilt 10-25 deg) with known L, Q and M laws: the drag is recovered within 5 %, the right form
+%   T    synthetic tilted data (tilt 10-25 deg, vertical speed up to 4 m/s) with known L, Q and M laws (quadratic part with the
+%        3D norm): the right form, c within 5 % for L and Q; for M the EFFECTIVE drag at the cruise velocity within 5 %
+%        (the linear and quadratic terms of M are nearly collinear over the flown speeds, so their split is not identified)
+%   RES  the whole-series residuals equal an independent evaluation of the law (full R_hat, 3D norm), <= 1e-12
 %   JC1  the residual Jacobian of the whole-series fit vs central differences, <= 1e-6 relative
 % Random draws: dev block 92801-92850 (S5 unit and mechanics checks only), this file takes 92850 downward (92845-92850). No flight.
 root = add_project_paths();
@@ -87,7 +90,7 @@ assert(all(dd <= 1e-10));
 n = 300;
 tt = (0:n - 1)*0.2;
 U = 2.8*[sin(2*pi*tt/45); sin(4*pi*tt/45)];
-u3 = 1.0*sin(2*pi*tt/30);                          % vertical ground speed [m/s]
+u3 = 4.0*sin(2*pi*tt/30);                          % vertical ground speed [m/s] (large enough that the 3D and the 2D norm differ)
 psi = (pi/2)*sin(2*pi*2*tt/45);
 tilt = deg2rad(10 + 15*(0.5 + 0.5*sin(2*pi*tt/17)));   % 10 to 25 deg
 dirn = 2*pi*tt/23;                                 % tilt direction (roll / pitch mix)
@@ -113,7 +116,7 @@ for ic = 1:3
     for j = 1:n
         vb = RBt(:, :, j).'*(U3(:, j) - [w; 0]);
         v = vb(1:2);
-        At(:, j) = -(cl.*v + cq.*(norm(v)*v)) + b + 0.03*z(:, j);
+        At(:, j) = -(cl.*v + cq.*(norm(vb)*v)) + b + 0.03*z(:, j);   % |vb|: the 3D body airspeed, as E3X_DRAG
     end
     gt = gb;
     if cases{ic, 1} == 'M'
@@ -153,6 +156,24 @@ for form = 'LQM'
     use = true(1, nj);
     use(7) = false;
     [r0, J] = e3_dragfit_res(th, Uj, RBj, Aj, blk, K, form, sw, use, sa, g.sm_eps);
+    % RES: the residuals equal an independent evaluation of the law with the full R_hat' (u - [w; 0]) and the 3D norm
+    wk = reshape(th(nc + 3:end), 2, K);
+    cck = reshape(exp(th(1:nc)), 2, []);
+    eexp = zeros(2, nj);
+    for j = 1:nj
+        if use(j)
+            vb = RBj(:, :, j).'*(Uj(:, j) - [wk(:, blk(j)); 0]);
+            vxy = vb(1:2);
+            sn = norm(vb) + g.sm_eps;
+            switch form
+                case 'L', pr = -cck(:, 1).*vxy;
+                case 'Q', pr = -cck(:, 1).*(sn*vxy);
+                otherwise, pr = -(cck(:, 1).*vxy + cck(:, 2).*(sn*vxy));
+            end
+            eexp(:, j) = (Aj(:, j) - pr - th(nc + (1:2)))./sa;
+        end
+    end
+    assert(max(abs(r0(1:2*nj) - eexp(:))) <= 1e-12, 'RES form %s', form);
     Jn = zeros(size(J));
     ep = 1e-6;
     for k = 1:numel(th)
