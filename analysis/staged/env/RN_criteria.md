@@ -447,3 +447,21 @@ default; revisions 10–11 remove that advantage of ours. Python evaluator tests
 - `rn_eval.py` may be run on `results/env/pre/` and its numbers shown, labelled INTERIM (15 segments, about 15 days):
   **no RN label is decided from it, nothing (flyer, setting, rule, threshold) is changed from it**, and the full run
   goes on unchanged. The RN decision comes only from the 150 segments.
+
+## Revision 12 (2026-12-13, before the full run): gates at the small tolerance (the user: "giữ đề làm hướng 1")
+
+**Why.** The user dropped the W 100 / 200 corridors as unusable (2026-12-09) and chose the limit-plus-safe-decision
+paper (PLAN_v5 revision 2026-12-13). Every gate above was written at W 100 / 200.
+
+**Change (fixed now, before any full-run result).**
+- The flights, sets, flyers, OURS (e2cm, frozen in revision 7) and the competitors' rules are unchanged.
+- **Every judged gate is read at W 20 (±10 m) instead of W 200 / W 100.** W 50 is logged with the same rules;
+  W 100 / 200 are no longer reported as gates.
+- **Segments:** the 15 interim segments (`RN_interim.md`), whose W 20 medians were seen on 2026-12-09, are left out of
+  every gate (135 segments, days as in revision 6); their numbers are reported apart.
+- **LAW = LAW-SAFE and LAW-ACC at W 20** (against e0cm and e0cmq5, as revisions 9–10).
+- **C1 at equal danger (new, judged):** each competitor's own bound is scaled by its best c from the export's grid
+  (0.5–4), chosen on half of the wind days and scored on the other half (day folds, both ways, averaged) so that its
+  danger is ≤ 5 %; e2cm keeps its own bound unscaled (danger must be ≤ 10 %). WIN if e2cm's mean safe distance over
+  each competitor's is above 1 with day-bootstrap CI lower > 1; PAR if the CI holds 1; LOSE otherwise.
+- The evaluator for revision 12 is written and committed (with a planted test) before the run is started.

@@ -167,3 +167,21 @@ Each outcome maps to a fixed claim. No metric, threshold or stratum is changed a
 - any change to this plan.
 
 Between those points the work runs on. Every ruling made on the user's behalf is written to `analysis/decisions.md`. Before every plan, criteria file or report, the process audit is run (`analysis/staged/env/AUDIT_2026-11-28.md` lists what it checks).
+
+## Revision 2026-12-13 (the user: "giữ đề làm hướng 1")
+
+The problem and the system of Sections 4–5 stay. What changes is what the paper sells and the tolerance judged:
+
+| | contribution | shown by |
+|---|---|---|
+| **C0 (new, first)** | **The physical limit.** After the loss no estimator, ours included, goes much farther: even perfect knowledge at the loss gives at most about ×2 (earlier CE/OB, pre-audit; to be re-flown), and only knowing the future wind gives ×4–5, which no one can. | oracle flyers (perfect at the loss; knowing the future wind) against the best real flyer at W 20, on the dev and test segments |
+| **C1 (main)** | **The safe decision at small tolerance.** E2 knows its own error, so its own-bound stop / turn-back point is safe (danger ≤ 5–10 %) and as far as the physics allows; competitors that are over-confident overshoot, or must be inflated and stop early. | own-bound safe distance at W 20, and at equal danger (each competitor at its best inflation) |
+| C2 | honesty (NEES per horizon, per class) | as Section 7 |
+| C3 | L\* at parity (bounded by C0) | as Section 7 |
+| C4 | one-step adaptive filters are over-confident in outages | as Section 7 |
+
+- Tolerance: **W 20 (±10 m) main, W 50 logged.** W 100 / 200 are not judged (dropped 2026-12-09).
+- The dev gates move from W 100 / 200 to W 20 in RN revision 12 (`staged/env/RN_criteria.md`). The 15 interim
+  segments whose W 20 numbers were already seen are left out of the gates and reported apart.
+- The oracle runs for C0 are a separate small stage after RN, criteria first.
+- Section 8's table holds with C0 added: whatever C1 gives, C0 and C4 are reported.

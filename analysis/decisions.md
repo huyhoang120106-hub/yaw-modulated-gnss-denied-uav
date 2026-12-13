@@ -750,3 +750,20 @@ Fact behind it (GH run 47549788985, 2D, 15 interim dev segments, `lh_features_rn
 every flyer goes a median 75-88 m after the entry (e0cm 88, e2cm 84, iaer 81, vb 81), so with IMU, magnetometer and
 barometer only, a small error holds for a short distance and the algorithms do not separate there. The new direction
 (what error, which information source) is open: the user decides; PLAN_v5's C1 chain on W 100 / 200 no longer governs.
+
+## 2026-12-13 — Direction: keep the problem, make the limit and the safe decision the paper (the user: "giữ đề làm hướng 1")
+
+- Searched for a way past the wind limit with the onboard sensors only (this session):
+  - magnetic total field as a self-made map (MG0, 60 public Pixhawk 4 logs): WEAK, the same spot repeats to only
+    ~800 nT (`staged/mag/MG0.md`);
+  - ranging to one ground station: works in principle but is published (single-beacon navigation, single-anchor UWB)
+    and needs added infrastructure; not chosen;
+  - hop navigation (land, re-measure the IMU at rest, short IMU-only hops; HOP0 on 24 real liftoffs: 0.9 m median at
+    10 s, 3.9 m at 20 s, WEAK, `staged/mag/HOP0.md`): **dropped by the user as unrealistic** (missions fly on; many
+    places cannot be landed on).
+- **Chosen (user, 2026-12-13): path 1.** The problem stays (onboard sensors only, no GNSS, no camera, gusty wind,
+  continuous flight). The paper is: (C0) the physical limit — no estimator goes much farther, shown with the
+  oracles on measured winds; (C1) the safe decision — E2 knows its own error, so it decides when to stop or turn
+  back, at small tolerance; (C2) honesty; (C3) L\* at parity. The judged tolerance is small: W 20 (±10 m) main,
+  W 50 (±25 m) logged; W 100 / 200 stay dropped (2026-12-09). Written as PLAN_v5 revision 2026-12-13 and RN
+  revision 12; no run until the user names it.
