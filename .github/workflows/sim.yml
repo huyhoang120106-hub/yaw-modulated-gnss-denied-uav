@@ -3,6 +3,9 @@
 #   mode "stage": every job runs env_matlab_run(stage, part, nparts), exactly the user's own MATLAB command, then
 #                 the summary job runs env_matlab_run(post) on all the flight files (the stage's CSV tables).
 #   mode "cells": every job flies a chosen subset through experiments/p2/ci_run.m (set, flyers, seeds, prefix).
+#   mode "p3n":   every job flies (seed, flyer) pairs of the 3D port through experiments/p3d/p3n_run.m (tag, flyers, seeds as a
+#                 list or "rn_pre", split "pair" (default) or "seed"), files results/env/<tag>_<flyer>_<seed>.mat; the summary
+#                 job then runs the request's "post" (for stage S5: s5_check('s5f'), checks/s5_check.m) after ci_summary.
 # MATLAB R2022b is free on GitHub-hosted runners for a public repo (matlab-actions). Octave ("engine": "octave") is
 # for code checks only: its random streams differ from MATLAB's, never mix the two in one comparison.
 # Results are artifacts (kept 90 days), never committed (CLAUDE.md rule 9).
@@ -55,6 +58,20 @@ jobs:
             post=$(q '.post // ""')
             [ -n "$post" ] && post="$init env_matlab_run('$post')"
             tag=$(q .stage)
+          elif [ "$mode" = p3n ]; then
+            fl=$(q '"{" + ([.flyers[] | "'"'"'" + . + "'"'"'"] | join(",")) + "}"')
+            if [ "$(q '.seeds|type')" = string ]; then
+              [ "$(q .seeds)" = rn_pre ] || { echo "p3n: seeds must be a list or rn_pre"; exit 1; }
+              sd="rn_pre_seeds()"
+            else
+              sd=$(q '"[" + (.seeds|map(tostring)|join(" ")) + "]"')
+            fi
+            split=$(q '.split // "pair"')
+            case "$split" in pair|seed) ;; *) echo "p3n: split must be pair or seed"; exit 1;; esac
+            cmd="$init p3n_run(PART, $n, '$(q .tag)', $sd, struct('flyers', {$fl}, 'outdir', fullfile('results', 'env'), 'split', '$split'))"
+            post=$(q '.post // ""')
+            [ -n "$post" ] && post="$init $post"
+            tag=$(q .tag)
           else
             fl=$(q '"{" + ([.flyers[] | "'"'"'" + . + "'"'"'"] | join(",")) + "}"')
             sd=$(q 'if (.seeds|type) == "string" then "'"'"'" + .seeds + "'"'"'" else "[" + (.seeds|map(tostring)|join(" ")) + "]" end')

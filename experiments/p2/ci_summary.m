@@ -2,7 +2,7 @@ function ci_summary(d, out)
 %CI_SUMMARY Tables of a GitHub Actions run's flight files (.github/workflows/sim.yml): per file (CSV ci_flights.csv
 %   next to OUT: file, prefix, flyer, seed, wall time, whether the final pass entered the denied zone on the flown
 %   mission r.mis.mr leg 'nm') and per prefix and flyer (Markdown OUT: n, median and max wall time, entered).
-%   Octave and MATLAB.
+%   The flyer is read from a 2D name <prefix>_..._cl<flyer>_<seed>.mat or a 3D name <tag>_<flyer>_<seed>.mat (P3N_RUN). Octave and MATLAB.
 f = dir(fullfile(d, '*.mat'));
 n = numel(f);
 pre = cell(n, 1);
@@ -24,6 +24,10 @@ for i = 1:n
         end
     end
     tok = regexp(f(i).name, '^([^_]+)_.*_cl([^_]+)_\d+\.mat$', 'tokens', 'once');
+    if isempty(tok)
+        % a 3D file of P3N_RUN: <tag>_<flyer>_<seed>.mat, the flyer name may hold an underscore (e0p_def)
+        tok = regexp(f(i).name, '^([^_]+)_(.+)_\d+\.mat$', 'tokens', 'once');
+    end
     if isempty(tok)
         tok = {strtok(f(i).name, '_'), '?'};
     end
