@@ -22,6 +22,7 @@ switch fc.kind
         em = e3x_model(p, c, p3, fc.u_drag, fc.u_gust, fc.wbar_nom, fc.sigma_nom, fc.n3e, fc.em);
         [F.x, F.P] = e3x_init(sens0.acc, sens0.head, sens0.zb, sens0.zg, em);
         F.em = em;
+        F.em0 = p3n_flyer_emv(em, F.P);     % the filter's settings at the build, for the S5 log
         F.om = zeros(3, 1);
         if isfield(fc, 'post') && ~isempty(fc.post)
             % the settings of the E2 post block: the 2D estimator settings (E1G_PARAMS, which needs experiments/p2 on the path)
@@ -46,6 +47,7 @@ switch fc.kind
         em = e3p_model(p, c, p3, fc.u_drag, fc.n3p, fc.n3p_over);
         [F.x, F.P, F.s] = e3p_init(sens0.acc, sens0.head, sens0.zg, sens0.zb, em);
         F.em = em;
+        F.em0 = p3n_flyer_emv([], []);      % e3p has no gust model or vertical slots
         F.om = zeros(3, 1);
         if isfield(fc.n3p_over, 'cal') && fc.n3p_over.cal
             % the in-flight drag calibration (director 2026-12-13): the settings of the e3x flyers' fit (E1G_PARAMS, batch fit, the

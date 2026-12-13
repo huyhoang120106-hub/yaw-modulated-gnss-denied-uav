@@ -4,7 +4,8 @@ function n = p3n_export(od, fout, Wv, prefix, dref, flyers)
 %   columns alt_err (median |D error| after the entry [m]), nees3_60 (3-DoF NEES 60 s after the entry), frac_sat, frac_clamp
 %   (share of controller steps with the tilt command saturated / a rotor clamped), law_v_sig, law_v_T, law_v_q (the vertical
 %   wind law at the entry, NaN until the vertical E2 law exists: question Q1), akf_b, akf_g3 (an akf3 flyer's baro R and GNSS row 3 R,
-%   NaN for the others; ap_export's 5 akf columns keep R_am (3) and R_g (1, 2)).
+%   NaN for the others; ap_export's 5 akf columns keep R_am (3) and R_g (1, 2)), cal_ok (the calibration fit's ok flag, 1 / 0, NaN for a
+%   flyer without a calibration: bug L13).
 %   n = P3N_EXPORT(od, fout, Wv, prefix, dref, flyers): files od/<prefix>_<flyer>_<seed>.mat (variable r, P3N_RESULT) for
 %   the seeds of data/s3_segments.csv; Wv default [20 50]; dref 'p0' (default) | 'entry'; flyers default {'e3x0'}.
 %   Features are only what the flyer knows at the final entry (its own estimates); L, cen, ds, dg, nees60 are labels.
@@ -98,8 +99,12 @@ for is = 1:numel(tab)
         if isfield(e, 'e2law_v') && ~isempty(e.e2law_v)
             lv = [e.e2law_v.sig, e.e2law_v.T, e.e2law_v.q];
         end
+        cal_ok = NaN;                       % 1 / 0: the calibration fit's ok flag (bug L13: cal_c1 is NaN for a 2 x 2 fit and when ok = 0); NaN: no calibration
+        if ~isempty(c) && isfield(c, 'ok')
+            cal_ok = double(logical(c.ok));
+        end
         row = [q.r95, q.kd, cal, e.dn0(:).', e.ram0(:).', e.gust0(:).', ak, lw, q.L, q.cen, q.st, q.nees60, strcmp(dref, 'entry'), ...
-            q.alt_err, q.nees3_60, Z.r.frac_sat, Z.r.frac_clamp, lv, ak3];
+            q.alt_err, q.nees3_60, Z.r.frac_sat, Z.r.frac_clamp, lv, ak3, cal_ok];
         fprintf(fid, '%d,%s,%s,%s', tab(is).seed, flyers{im}, tab(is).class, tab(is).vib);
         fprintf(fid, ',%.6g', row);
         fprintf(fid, '\n');

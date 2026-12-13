@@ -126,6 +126,7 @@ if e2 && ing && (~isfield(g, 'gust_update') || g.gust_update) && t >= g.t0 + g.T
     law = e2_wind_law(E.e2_t, E.e2_W, g);
     if ~isempty(law)
         E.e2_law = law;
+        E.n_id = E.n_id + 1;                % counted for the S5 log (checks C3a / C3b)
     end
     if ~isempty(law) && (~isfield(g, 'e2_apply') || g.e2_apply)
         % e2_apply false = the law is identified (logged, and used by the drag calibration as E2's) but NOT used by the
@@ -135,6 +136,7 @@ if e2 && ing && (~isfield(g, 'gust_update') || g.gust_update) && t >= g.t0 + g.T
         em.sig_h = max(law.sig, g.sig_floor);
         em.tau_h = law.T;
         em.q_wbar = max(law.q, g.e2_qfloor);
+        E.n_app = E.n_app + 1;
     end
 end
 end

@@ -23,8 +23,7 @@ xp = p3n_export_params();
 dt = 1/pw.imu.rate;
 tdir = tempname();
 mkdir(tdir);
-
-%% 1 planted env and its hand values
+% The planted env of section 1, shared by 1, 2 and 3 (every %% section runs alone under runtests, bug L14)
 % t = 0:300 s after the first loss, the final entry at te = 100 s; the vehicle moves 5 m/s from the loss point (d = 5 t);
 % the error grows 0.125 m/s along N from the entry (exact in binary), the covariance is s(t)^2 I with s = 2 + 0.05 (t - 100)
 te = 100;
@@ -48,8 +47,10 @@ e.kd(3, :) = 1.1;
 e.kd(4, :) = 0.9;
 e.ez = 0.5*ones(1, nt);
 e.Pz = [4*ones(1, nt); zeros(2, nt)];
-q = p3n_export_eval(e, 1, te, [20 50], 'p0', xp);
 chi = 5.991;
+
+%% 1 planted env and its hand values
+q = p3n_export_eval(e, 1, te, [20 50], 'p0', xp);
 % L: first sample after te with |e| > W/2: W 20 -> 0.125 (t - 100) > 10 -> t = 181, L = d = 905; W 50 never: censored at d(end) = 1500
 assert(isequal(q.L, [905 1500]) && isequal(q.cen, [0 1]), 'L / cen');
 % own bound, c = 1 (ic 6), W 20: sqrt(chi) s >= 10 first at t = 142 (s = 4.1; 4.05 at t = 141): d = 710, safe
@@ -96,7 +97,7 @@ for iw = 1:2
     na = 30 + 2*numel(Wh) + 2*numel(Wh)*36 + 2;
     assert(numel(ha) == na, 'ap_export header length %d, expected %d', numel(ha), na);
     assert(isequal(hp(1:na), ha), 'export columns differ from ap_export''s (order or names)');
-    assert(isequal(hp(na + 1:end), {'alt_err', 'nees3_60', 'frac_sat', 'frac_clamp', 'law_v_sig', 'law_v_T', 'law_v_q', 'akf_b', 'akf_g3'}));
+    assert(isequal(hp(na + 1:end), {'alt_err', 'nees3_60', 'frac_sat', 'frac_clamp', 'law_v_sig', 'law_v_T', 'law_v_q', 'akf_b', 'akf_g3', 'cal_ok'}));
     fprintf('test_p3n_log 3: |Wv| = %d: %d ap_export columns identical, then %s\n', numel(Wh), na, strjoin(hp(na + 1:end), ','));
 end
 % planted result files: one row per (seed, flyer); each value in the column of its name
@@ -149,8 +150,8 @@ fclose(fid);
 col2 = @(name) str2double(v2{find(strcmp(h2, name), 1)});
 assert(col2('akf_r1') == 1 && col2('akf_r2') == 2 && col2('akf_r3') == 3 && col2('akf_g1') == 5 && col2('akf_g2') == 6);
 assert(col2('akf_b') == 4 && col2('akf_g3') == 7);
-assert(strcmp(h2{end}, 'akf_g3') && strcmp(h2{end - 1}, 'akf_b') && strcmp(h2{end - 2}, 'law_v_q'));
-assert(isnan(col('akf_b')) && isnan(col('akf_g3')));       % a flyer without the block: NaN
+assert(strcmp(h2{end}, 'cal_ok') && strcmp(h2{end - 1}, 'akf_g3') && strcmp(h2{end - 2}, 'akf_b') && strcmp(h2{end - 3}, 'law_v_q'));
+assert(isnan(col('akf_b')) && isnan(col('akf_g3')) && isnan(col('cal_ok')) && isnan(col2('cal_ok')));       % a flyer without the block / calibration: NaN
 fprintf('test_p3n_log 3: akf3 planted: r %g %g %g, g %g %g, extras b %g g3 %g in the last two columns\n', ...
     col2('akf_r1'), col2('akf_r2'), col2('akf_r3'), col2('akf_g1'), col2('akf_g2'), col2('akf_b'), col2('akf_g3'));
 % a mutated column order is caught by the comparison above: the same check on a swapped header must fail
@@ -227,13 +228,15 @@ SN = nm_summary(od2, 'nm', s0n(1));
 assert(SN.entered(1, 1, 8) == 1 && abs(SN.L(1, 1, 8, 1) - L20) < 1e-12, 'NM_SUMMARY reads the log');
 
 %% 5 truth isolation of the flyer side (static; as T-E's test, with the S5 list and truth_drag)
-pats = {'e3x_*.m', 'e3g_*.m', 'akf3_*.m', 'e3p_*.m', 'p3n_flyer_*.m'};
+pats = {'e3x_*.m', 'e3g_*.m', 'akf3_*.m', 'e3p_*.m', 'p3n_flyer_*.m', 'e3_dragfit*.m', 'e3_air_velocity.m'};   % S5 criteria C4a: the files S5 added outside the first prefixes
 files = {};
 for i = 1:numel(pats)
     dd = dir(fullfile(root, 'estimator', pats{i}));
     files = [files, cellfun(@(f) fullfile(root, 'estimator', f), {dd.name}, 'UniformOutput', false)];   %#ok<AGROW>
 end
 assert(numel(files) >= 12);
+assert(all(ismember({'e3_dragfit.m', 'e3_dragfit_res.m', 'e3_dragfit_sm.m', 'e3_air_velocity.m', 'p3n_flyer_emv.m'}, cellfun(@(f) [f(find(f == filesep, 1, 'last') + 1:end)], files, 'UniformOutput', false))), ...
+    'the isolation list must cover the S5 estimator files');
 bad_tok = {'xt', 'x_true', 'truth', 'truth_drag', 'wind_true'};
 nhit = 0;
 for i = 1:numel(files)

@@ -3,6 +3,9 @@ function lg = p3n_flyer_log(F)
 %   lg = P3N_FLYER_LOG(F): p (3), Pp (3 x 3 position covariance), v (3), wind (3, mean + gust), kd (3, drag scale),
 %   R (3 x 3, attitude), law, law_v, cal, dn, akf (law, cal, dn from the E2 post block when the flyer has one; akf the adapted noise of an akf3 flyer, else empty),
 %   Racc (accelerometer variance used), gust (struct sig, tau: the filter's gust model, horizontal and vertical).
+%   For the S5 log (S5_criteria.md Section 5 item 3): emv (P3N_FLYER_EMV of the filter now), em0 (the same at the flyer's build), n_law
+%   ([identified applied]: the E2 law updates counted by E3G_POST, [0 0] without a post block), dm (the drag model held now: d0, D1, D2, m
+%   of an e3x / akf3 flyer; bcoef, mcoef, rho of an e3p flyer).
 nav = p3n_flyer_nav(F);
 switch F.kind
     case {'e3x', 'akf3'}
@@ -27,6 +30,13 @@ switch F.kind
         lg.Racc = em.R_acc(:);
         lg.gust = struct('sig', [em.sig_h; em.sig_v], 'tau', [em.tau_h; em.tau_v]);
         lg.akf = [];
+        lg.emv = p3n_flyer_emv(em, F.P);
+        lg.em0 = F.em0;
+        lg.n_law = [0 0];
+        if ~isempty(F.post)
+            lg.n_law = [F.post.n_id, F.post.n_app];
+        end
+        lg.dm = struct('d0', em.dm.d0, 'D1', em.dm.D1, 'D2', em.dm.D2, 'm', em.m);
         if strcmp(F.kind, 'akf3')
             lg.akf = akf3_snap(F.A);        % the adapted R of the three groups (T-A)
         end
@@ -57,6 +67,10 @@ switch F.kind
         lg.Racc = [];
         lg.gust = struct('sig', NaN(2, 1), 'tau', NaN(2, 1));
         lg.akf = [];
+        lg.emv = p3n_flyer_emv([], []);
+        lg.em0 = F.em0;
+        lg.n_law = [0 0];
+        lg.dm = struct('bcoef', F.s.bcoef, 'mcoef', F.s.mcoef, 'rho', F.em.rho);
     otherwise
         error('p3n_flyer_log:kind', 'flyer kind "%s" is not built yet (TODO T-A, T-e0p1)', F.kind);
 end

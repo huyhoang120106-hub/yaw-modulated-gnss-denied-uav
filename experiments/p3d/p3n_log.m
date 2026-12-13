@@ -4,7 +4,8 @@ function L = p3n_log(L, S, C, what)
 %     'loss'    at step k_loss: the first-loss point L.p0 (true N, E) and the flyer's own noise state at the first loss
 %               (env.dn0, ram0, gust0 = [gust process noise per step; gust time constant], akf)
 %     'sample'  every n_log steps after k_loss: one column of L.env
-%     'entry'   when the final entry is seen: the flyer's calibration / wind-law readings (env.e1cal, e2law, e2law_v)
+%     'entry'   when the final entry is seen: the flyer's calibration / wind-law readings (env.e1cal, e2law, e2law_v) and, for the
+%               S5 checks, env.em_entry, em0, n_law, dm_entry (P3N_FLYER_LOG emv, em0, n_law, dm)
 %   Truth enters only here, as the error to the flyer's own estimate (logging only, CLAUDE.md rule 5).
 %   L.env, the layout of WPN_SIMULATE's S.env with the flyer at bank index j = 1 (so OC_NEES, S3_SUMMARY and NM_SUMMARY
 %   read it unchanged): t [s after the first loss], d [m from the first-loss point], pt (2 x n true N, E), e (2 x n:
@@ -15,7 +16,7 @@ if strcmp(what, 'init')
     L = struct('p0', [NaN; NaN], 'env', struct('t', zeros(1, 0), 'd', zeros(1, 0), 'pt', zeros(2, 0), 'e', zeros(2, 0), ...
         'ev', zeros(4, 0), 'Pp', zeros(6, 0), 'kd', zeros(4, 0), 'ez', zeros(1, 0), 'Pz', zeros(3, 0), 'tilt', zeros(1, 0), ...
         'wind_hat', zeros(3, 0), 'kd3', zeros(3, 0), 'ptz', zeros(1, 0), 'dn0', NaN(2, 1), 'ram0', NaN(2, 1), ...
-        'gust0', NaN(2, 1), 'akf', [], 'e1cal', [], 'e2law', [], 'e2law_v', []));
+        'gust0', NaN(2, 1), 'akf', [], 'e1cal', [], 'e2law', [], 'e2law_v', [], 'em_entry', [], 'em0', [], 'n_law', [], 'dm_entry', []));
     return;
 end
 lg = p3n_flyer_log(S.F);
@@ -50,6 +51,10 @@ switch what
         env.e1cal = lg.cal;
         env.e2law = lg.law;
         env.e2law_v = lg.law_v;
+        env.em_entry = lg.emv;              % the filter's law-driven settings at the entry (S5 checks C3, V)
+        env.em0 = lg.em0;                   % the same at the flyer's build
+        env.n_law = lg.n_law;               % E2 law updates [identified applied]
+        env.dm_entry = lg.dm;               % the drag model held at the entry (check C2c)
     otherwise
         error('p3n_log:what', 'unknown log event "%s"', what);
 end
