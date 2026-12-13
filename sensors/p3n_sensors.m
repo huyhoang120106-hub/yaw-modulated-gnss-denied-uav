@@ -13,7 +13,9 @@ function [sens, Ss] = p3n_sensors(Ss, x, f, k, D, C)
 %   once per 200 Hz controller step with k = 1, 2, ... (k = step index + 1, after the truth step to time k dt),
 %   x the truth state AFTER the step, f the specific force of its last substep, and pass the returned Ss back.
 %   D must come from P3N_DRAW_RUN (D.t_loss is read; T-M must not change it after init).
-%   sens: t, k, gyro (3), acc (3), head, zb ([] or 1), zg ([] or 3), zv ([] or 3, NED m/s).
+%   sens: t, k, gyro (3), acc (3), head, zb ([] or 1), zg ([] or 3), zv ([] or 3, NED m/s), zm ([] or 3: calibrated 3-axis
+%   magnetometer [uT] in the body frame, only when C.pl (the truth platform, for the motor-current fraction) is given and
+%   k is a multiple of Ss.mag_every = imu rate / n3.mag.rate; hard iron removed; T-S2).
 %   Ss.s_e = the true x(1) at k_loss (zone edge); Ss.vib_iv, Ss.vib_off the replayed vehicle and offset.
 p = C.p;
 p3 = C.p3;
@@ -37,6 +39,9 @@ if k == 0
     Ss.baro_every = round(p.imu.rate/p3.baro.rate);
     Ss.s_e = NaN;
     Ss.s_gv = n3.gnss_vel.sigma_range(1) + D.u_gv*diff(n3.gnss_vel.sigma_range);
+    Ss.mag_every = round(p.imu.rate/n3.mag.rate);
+    Ss.im = 0;
+    Ss.s_mag = n3.mag.noise_range(1) + D.u_mag*diff(n3.mag.noise_range);
     Ss.vib_iv = 0;
     Ss.vib_off = 0;
     Ss.vib = [];
@@ -92,5 +97,17 @@ if mod(k, Ss.gnss_every) == 0
         zv = x(4:6) + Ss.s_gv*[1; 1; n3.gnss_vel.vert].*D.Ngv(:, Ss.igs);
     end
 end
-sens = struct('t', t1, 'k', k, 'gyro', gyro, 'acc', acc, 'head', head, 'zb', zb, 'zg', zg, 'zv', zv);
+zm = [];
+if isfield(C, 'pl') && mod(k, Ss.mag_every) == 0
+    % calibrated magnetometer (T-S2): the P3_MAG field in the body frame, R' B, with the hard iron removed (as after a PX4
+    % ground calibration); soft iron, the motor-current term of the true rotors and white noise stay, then the LSB / range of P3_MAG
+    Ss.im = Ss.im + 1;
+    [~, ~, cr] = p3_rotor(x(14:17), C.pl);
+    Dm = D;
+    Dm.b_hi = zeros(size(D.b_hi));
+    [~, m0] = p3_mag(Rt, mean(cr), Dm, p3);
+    m0 = m0 + Ss.s_mag*D.Nm(:, Ss.im);
+    zm = max(min(p3.mag.lsb*round(m0/p3.mag.lsb), p3.mag.range), -p3.mag.range);
+end
+sens = struct('t', t1, 'k', k, 'gyro', gyro, 'acc', acc, 'head', head, 'zb', zb, 'zg', zg, 'zv', zv, 'zm', zm);
 end

@@ -60,4 +60,8 @@ n3.mis.nom_speed = nw.test_speed;   % [m/s] SOURCE: wpn_params test_speed, the n
 n3.mis.nom_dir = nw.test_dir;       % [rad] SOURCE: wpn_params test_dir, direction of the nominal wind
 n3.mis.nom_sigma = nw.test_sigma;   % [m/s] SOURCE: wpn_params test_sigma, the nominal gust sigma the filters are given
 n3.mis.e_stop = 1000;               % [m] SOURCE: g3d_cells.m:30 e_stop (PLAN_ENV stop): the flight ends once the flyer's horizontal error exceeds it (wpn_simulate.m:1568, 1709; 2D also requires its E0 shadow beyond it, 3D has no shadow)
+
+% --- 3-axis magnetometer output zm for the PX4 baseline e0p (ticket T-S2; E0P_spec.md Section 14 Q-4, Q-10) -----------
+n3.mag.rate = p3.mag.rate;          % [Hz] SOURCE: [IST] IST8310 maximum output data rate 200 Hz (p3.mag.rate), the simulator's mag rate (decision Q-10); must divide the IMU rate
+n3.mag.noise_range = [0 0.3];       % [uT] RANGE: per-axis white noise std before quantisation, drawn per flight (u_mag). The IST8310 data sheet v1.5 Sec. 4.4 gives no noise density (analysis/p3d_step1.md:53), so no sourced value exists in the repo: lower end 0 = the existing p3_mag (quantisation only), upper end one LSB (p3.mag.lsb, 0.3 uT); GIẢ THUYẾT that the true RMS noise lies inside
 end
