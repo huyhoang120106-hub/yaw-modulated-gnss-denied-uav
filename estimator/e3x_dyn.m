@@ -1,7 +1,10 @@
 function [F, a, om, fb] = e3x_dyn(x, gyro, acc, em)
 %E3X_DYN Continuous error-state Jacobian F (39 x 39) of e3x at the nominal x (40), the nominal
 %   acceleration a (NED), the corrected body rate om and the body specific force fb. As E3_DYN with the
-%   mixed drag law (E3X_DRAG, em.dm) and the vertical mean wind x(ix.nwz) in the wind w3 = [wbar; wz] + gust.
+%   mixed drag law (E3X_DRAG, em.dm; errors with id e3x_dyn:D2 if em.dm.D2 ~= em.D2) and the vertical mean wind x(ix.nwz) in the wind w3 = [wbar; wz] + gust.
+if ~isequal(em.dm.D2, em.D2)
+    error('e3x_dyn:D2', 'em.dm.D2 differs from em.D2: set both (E3X_MODEL makes them equal).');
+end
 ix = em.ix;
 n = ix.n;
 g = em.g;

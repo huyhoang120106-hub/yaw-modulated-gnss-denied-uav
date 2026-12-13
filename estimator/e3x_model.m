@@ -4,7 +4,8 @@ function em = e3x_model(p, c, p3, u_drag, u_gust, wbar_nom, sigma_nom, fc)
 %   axis em.R_acc (2 x 1), the vertical mean-wind slot (em.q_wz, prior in em.P0(39, 39)), em.jac_floor and the
 %   initialisation iteration counts. Defaults are in P3N_PARAMS (n3.e3x): every extension off, so e3x equals
 %   E0-3D. fc (optional struct, a flyer configuration) may set d0, D1, kd_meas, q_wz, sig0_wz; any other
-%   field is ignored here. Only the model inputs are read: p, c, p3 are the same inputs as E3_MODEL.
+%   field is ignored here. The estimator's D1 and d0 come from fc (flyer configuration, e.g. a drag calibration),
+%   else 0 from P3N_PARAMS; em.dm.D2 = em.D2 and E3X_DYN errors if they ever differ. Only the model inputs are read: p, c, p3 are the same inputs as E3_MODEL.
 if nargin < 8 || isempty(fc)
     fc = struct();
 end

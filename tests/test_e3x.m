@@ -241,4 +241,23 @@ end
 assert(abs(info2.Q(ix.wz, ix.wz) - em2.q_wz^2*em2.dt) <= 1e-18 && info1.Q(ix.wz, ix.wz) ~= info2.Q(ix.wz, ix.wz));
 assert(info1.Q(ix.wbar(1), ix.wbar(1)) ~= info2.Q(ix.wbar(1), ix.wbar(1)));
 fprintf('test_e3x Q: ok\n');
+
+%% D2: em.D2 and em.dm.D2 must not diverge (error id e3x_dyn:D2, raised by E3X_DYN, hence by E3X_STEP)
+emD2 = em0;
+emD2.D2 = 1.1*em0.D2;                          % TEST ONLY: only em.D2 changed
+id = '';
+try
+    e3x_step(xb, Pb, gyro, acc, head0, [], [], emD2);
+catch err
+    id = err.identifier;
+end
+assert(strcmp(id, 'e3x_dyn:D2'));
+id = '';
+try
+    e3x_dyn(xb, gyro, acc, emD2);
+catch err
+    id = err.identifier;
+end
+assert(strcmp(id, 'e3x_dyn:D2'));
+fprintf('test_e3x D2: ok\n');
 disp('test_e3x: pass');

@@ -2,7 +2,7 @@ function [x, P] = e3x_init(acc, head, zb, zg, em)
 %E3X_INIT Initial e3x state at hover (stage S5, item E): as E3_INIT with the mixed drag inverse. Position from
 %   the GNSS, velocity 0, wind from the drag inverse of the accelerometer x, y (em.dm: d0, D1, D2 horizontal
 %   rows), roll / pitch the trim of that wind (A3_TRIM, which has no d0 term: the d0 of em.dm is not in the
-%   trim), heading from the heading sensor, baro bias from baro and GNSS height, biases 0, kd = 1, scale /
+%   trim, a limitation; only the initial attitude is affected), heading from the heading sensor, baro bias from baro and GNSS height, biases 0, kd = 1, scale /
 %   cross-axis 0, vertical mean wind 0. x is 40 x 1, P = em.P0 (39 x 39).
 ix = em.ix;
 x = zeros(ix.nwz, 1);
