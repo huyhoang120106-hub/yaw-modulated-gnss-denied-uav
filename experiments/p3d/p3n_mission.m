@@ -150,9 +150,12 @@ if regained && ~strcmp(C.stop_after, 'return')
         ev.t_entry = S.k*dt;
         geom.x_entry = S.x(1);
         k_pass = S.k + C.mis.k_hor;
+        assert(k_pass <= C.nk_draw, 'p3n_mission:draws', ['the final pass (to step %d) outlasts the noise draws (%d steps): ' ...
+            'raise n3.mis.T_extra (as the 2D assert, wpn_simulate.m:2160)'], k_pass, C.nk_draw);
         S = p3n_advance(S, k_pass, C);          % the final pass: straight North at v, logged to the end
     end
 end
+R.out = S.out;
 R.events = ev;
 R.geom = geom;
 R.S = S;

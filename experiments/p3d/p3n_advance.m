@@ -7,15 +7,16 @@ function S = p3n_advance(S, k_end, C)
 %   sensors (P3N_SENSORS, truth enters only there) and the flyer's step (P3N_FLYER_STEP).
 %   S = P3N_ADVANCE(S, k_end, C), S and C from P3N_SETUP. The 1 Hz trace S.tr (t, p, v, tilt, wind, p_ref, and the
 %   flyer's own pf, vf) is written at the start of every step whose index is a multiple of the log step, as P3_MISSION.
+%   S.out becomes true when the flyer's horizontal error exceeds C.M.e_stop (checked at the 1 Hz log); advance then returns at once.
 %   The mission zone edge S.mis.s_e is the true x(1) at the step k_loss. Reads the flyer only through P3N_FLYER_NAV.
 dt = C.dt;
 ns = C.ns;
 h = C.h;
 g = C.p.g;
 flyer = strcmp(C.mode, 'flyer');
-assert(k_end <= C.nk_draw, 'p3n_advance:draws', 'step %d outlasts the noise draws (%d steps): raise cfg.T_draw / n3.mis.T_extra', ...
-    k_end, C.nk_draw);
-while S.k < k_end
+while S.k < k_end && ~S.out
+    assert(S.k < C.nk_draw, 'p3n_advance:draws', 'step %d outlasts the noise draws (%d steps): raise cfg.T_draw / n3.mis.T_extra', ...
+        S.k + 1, C.nk_draw);
     k0 = S.k;
     t = k0*dt;
     R = quat2rot_hamilton(S.x(7:10));
@@ -37,6 +38,11 @@ while S.k < k_end
         if flyer
             S.tr.pf(:, j) = nav.p;
             S.tr.vf(:, j) = nav.v;
+            % the flight ends once the flyer is beyond e_stop (2D: wpn_simulate.m:1568, 1709; 2D also needs its E0 shadow beyond)
+            if norm(S.x(1:2) - nav.p(1:2)) > C.M.e_stop
+                S.out = true;
+                return;
+            end
         end
     end
     [w_cmd, info] = p3_controller(nav, rr, C.mp.c, C.pl_ctrl, g);

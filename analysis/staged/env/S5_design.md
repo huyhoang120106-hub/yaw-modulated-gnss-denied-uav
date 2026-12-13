@@ -172,7 +172,7 @@ steps changes the step's Q blocks to the new values (the hook E2 uses).
 ## 5. Item M — the NM mission in 3D (no flyer dependence)
 
 The mission of PLAN_v5 §4.1 and RN, at the fixed altitude `mp.alt` with heading `psi0` held except where stated:
-1. normal mission (pre-loss path of `p3_mission_ref.m:40-47`: WP-R path + take-off heading sweeps), GNSS lost at
+1. normal mission (pre-loss path as the 2D NM mission RN flies: hover, then straight North, no figure-eight, `env_run.m:119-121` `no_fig8`; director 2026-12-13, `n3.mis.pre_fig8 = false`. `true` gives the B3 path of `p3_mission_ref.m:40-47`, WP-R figure-eight + take-off heading sweeps, used only by the parity tests), GNSS lost at
    `t_loss` (draw, `p3_draw_run.m:38`); `s_e` = true `x(1)` at `k_loss`;
 2. detection at the first missed fix: `k_det = ceil(k_loss/ge) ge` (`wpn_simulate.m:392`); the learned edge
    `s_eh` = the flyer's own `x(1)` at detection;
@@ -408,3 +408,4 @@ every RN gate, RN rev. 12), with each segment's own seed so 3D / 2D can be paire
 - **Truth isolation (review b):** the estimator side must not receive the full `n3`. `e3x_model` (and every flyer) takes `n3.e3x` only, so `n3.truth_drag` cannot reach it by construction; T-L's grep list also gets `truth_drag`. Done as part of FIX-2b after T-P commits.
 - **2D/3D pairing (review c):** same seed means the same wind segment only; truth drag share, vibration vehicle and offset are drawn from stream seed+700000 in 3D and differ from 2D. S5 criteria (T-K0) must not assume equal draws.
 - FIX-1 (tests for findings 1–6) now; FIX-2 (nits 7–9, lib_sigma merge) after T-P commits, since both touch `config/p3n_params.m`.
+- **T-M decisions (2026-12-13):** pre-loss path = 2D NM (no figure-eight, see Section 5 step 1). Like 2D, a flight ends once the flyer's horizontal error exceeds `e_stop` = 1000 m (`g3d_cells.m:30`, `wpn_simulate.m:1568,1709`; 3D has no E0 shadow row, so only the flyer is tested), and the final pass asserts it fits the drawn noise (`wpn_simulate.m:2160`); T_extra 1000 s as `nm_cells.m:34`, so a late t_loss can overrun in 3D exactly as in 2D (logged as a bug by the director).

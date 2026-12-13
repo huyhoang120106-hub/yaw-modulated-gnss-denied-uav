@@ -41,7 +41,7 @@ fwrite(fid, [body, char(10)]);
 fclose(fid);
 addpath(tdir);
 cfg1 = struct('c', c, 'T_draw', 30, 'wind', struct('mean', [3; 1; 0], 'sigma_u', 1), ...
-    'wind_nom', struct('mean', [3; 1; 0], 'sigma', 1), 'truth_drag', 'mp');
+    'wind_nom', struct('mean', [3; 1; 0], 'sigma', 1), 'truth_drag', 'mp', 'pre_fig8', true);   % the B3 pre-loss path for the parity
 [S1, C1] = p3n_setup(pw, p3, mp, n3, 92816, 'e3x0', [], cfg1);
 v = mp.v;
 Tr = C1.mis.T_ramp;
@@ -123,7 +123,7 @@ seed = 92818;
 wind = struct('mean', [3; 1; 0], 'sigma_u', 1);
 o = struct('T', 10, 'mode', 'truth', 'wind', wind);
 out = p3_mission(pw, p3, mp, seed, o);
-cfg = struct('mode', 'truth', 'T_draw', o.T + 10, 'wind', wind, 'truth_drag', 'mp');
+cfg = struct('mode', 'truth', 'T_draw', o.T + 10, 'wind', wind, 'truth_drag', 'mp', 'pre_fig8', true);
 [S, C] = p3n_setup(pw, p3, mp, n3, seed, [], [], cfg);
 S = p3n_advance(S, round(o.T/dt), C);
 nl_ = size(out.log.p, 2);
@@ -138,7 +138,7 @@ assert(max(abs(S.tr.tilt(1:nl_) - out.log.tilt)) <= 1e-9);
 seed = 92819;
 o = struct('T', 10, 'mode', 'e0', 'c', c, 'wind', wind, 'wind_nom', struct('mean', [3; 1; 0], 'sigma', 1));
 out = p3_mission(pw, p3, mp, seed, o);
-cfg = struct('mode', 'flyer', 'c', c, 'T_draw', o.T + 10, 'wind', wind, 'wind_nom', o.wind_nom, 'truth_drag', 'mp');
+cfg = struct('mode', 'flyer', 'c', c, 'T_draw', o.T + 10, 'wind', wind, 'wind_nom', o.wind_nom, 'truth_drag', 'mp', 'pre_fig8', true);
 [S, C] = p3n_setup(pw, p3, mp, n3, seed, 'e3x0', [], cfg);
 t0 = tic;
 S = p3n_advance(S, round(o.T/dt), C);
@@ -295,6 +295,16 @@ assert(isempty(bad), 'untagged: %s', strjoin(bad, '; '));
 [bad, nval2] = p3_param_classes(fullfile(root, 'config', 'p3n_flyers.m'));
 assert(isempty(bad), 'untagged: %s', strjoin(bad, '; '));
 fprintf('test_p3n_mission 6: mission values equal the 2D cells; %d + %d tagged values\n', nval, nval2);
+
+%% 6b early stop at e_stop (2D: the flight ends once the flyer is beyond it) and the default pre-loss path
+[~, ~, e_stop2d] = s3_cells('rn');
+assert(n3.mis.e_stop == e_stop2d && n3.mis.pre_fig8 == false);
+cfgE = struct('mode', 'flyer', 'c', c, 'T_draw', 20, 'wind', struct('mean', [3; 1; 0], 'sigma_u', 1), 'mis', struct('e_stop', 0.01));   % TEST ONLY
+[SE, CE] = p3n_setup(pw, p3, mp, n3, 92823, 'e3x0', [], cfgE);
+SE = p3n_advance(SE, round(10/dt), CE);
+assert(SE.out && SE.k < round(10/dt) && SE.ntr >= 1);
+SE = p3n_advance(SE, round(10/dt), CE);             % returns at once once out
+assert(SE.out && SE.k < round(10/dt));
 
 %% 7 static: one flyer behind four functions, no persistent, no truth names in the flyer files
 fm = {'experiments/p3d/p3n_mission.m', 'experiments/p3d/p3n_advance.m', 'experiments/p3d/p3n_check.m', ...

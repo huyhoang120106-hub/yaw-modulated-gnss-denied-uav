@@ -52,11 +52,12 @@ n3.mis.reenter_max = 30;            % [s] SOURCE: env_run.m:53 M0.reenter_max, t
 n3.mis.horizon = 600;               % [s] CHECK: final pass length, the 2D RN code flies 600 s (env_run.m:52); NM_criteria.md:32 says 300 s (bug L6, decision Q11)
 n3.mis.rev_factor = 2;              % [-] SOURCE: wpn_simulate.m:545 C.mis.T_rev = 2 T_ramp, speed reversal time in ramp times
 n3.mis.T_extra = 1000;              % [s] SOURCE: nm_cells.m:34 t.T_extra, noise and wind drawn beyond the latest loss time
-n3.mis.pre_fig8 = true;             % [-] CHECK: pre-loss path with the WP-R figure-eight as P3_MISSION_REF (design Section 5 step 1); the 2D NM mission has none (env_run.m:119-121 no_fig8): question to the director
+n3.mis.pre_fig8 = false;            % [-] CHECK: no pre-loss figure-eight, as the 2D NM mission RN flies (env_run.m:119-121 no_fig8; director 2026-12-13); true gives the B3 path of P3_MISSION_REF
 n3.mis.ours.f8_amp = 60;            % [m] SOURCE: s3_cells.m:100 relearn.f8_amp of e2cm, figure-eight half width on our path
 n3.mis.ours.f8_yaw = true;          % [-] SOURCE: s3_cells.m:95 relearn.f8_yaw of e2cm, heading changes in the calibration figure-eight
 n3.mis.ours.cal_all = true;         % [-] SOURCE: s3_cells.m:98 relearn.cal_all of e2cm, calibrate on all loops
 n3.mis.nom_speed = nw.test_speed;   % [m/s] SOURCE: wpn_params test_speed, the nominal wind speed the filters are given (as the 2D runs on measured wind)
 n3.mis.nom_dir = nw.test_dir;       % [rad] SOURCE: wpn_params test_dir, direction of the nominal wind
 n3.mis.nom_sigma = nw.test_sigma;   % [m/s] SOURCE: wpn_params test_sigma, the nominal gust sigma the filters are given
+n3.mis.e_stop = 1000;               % [m] SOURCE: g3d_cells.m:30 e_stop (PLAN_ENV stop): the flight ends once the flyer's horizontal error exceeds it (wpn_simulate.m:1568, 1709; 2D also requires its E0 shadow beyond it, 3D has no shadow)
 end

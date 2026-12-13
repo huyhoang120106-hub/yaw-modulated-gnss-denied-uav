@@ -136,7 +136,7 @@ x = p3_trim(pl, p.g, w_init, r0.psi);
 x(1:3) = r0.p;
 [~, f0] = p3_deriv(x, x(14:17), w_init, pl, p.g);
 S = struct('k', 0, 'x', x, 'f', f0, 'xg', zeros(5, 1), 'Vd', NaN, 'Dd', [], 'kg', 0, 'wg', zeros(3, 1), ...
-    'wtot', w_init(:), 'Ss', Ss, 'F', [], 'mis', mis0, 'nsat', 0, 'ncl', 0, 'ntr', 0);
+    'wtot', w_init(:), 'Ss', Ss, 'F', [], 'mis', mis0, 'nsat', 0, 'ncl', 0, 'ntr', 0, 'out', false);
 % --- the flyer, from the first sensor sample (hover, no noise on the accelerometer, as P3_MISSION)
 if flyer
     ie = D.ie;
