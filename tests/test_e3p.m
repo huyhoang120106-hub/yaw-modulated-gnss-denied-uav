@@ -252,8 +252,10 @@ for cfgs = {ce, em}
     if cd.drag_ctrl > 0
         fprintf('test_e3p 6: drag fusion on: wind state (%.2f, %.2f) after 60 s, true (%.1f, %.1f), %d drag fusions\n', xd(ix.nw(1)), xd(ix.nw(2)), wt(1), wt(2), nfd);
         % criterion (set after the first run, which gave (-3.11, 0.73); the first guess was a 0.3 m/s norm): the along-track component is
-        % observable in a steady flight (0.3 m/s); the cross component only moves toward the truth (GIẢ THUYẾT: it is coupled with the roll
-        % error, 0.45 m/s^2 per m/s against 5 m/s^2 per rad)
+        % observable in a steady flight (0.3 m/s); the cross component only moves toward the truth. Cause (T-e0p1 B diagnostic, analysis/s5_e3p_drag_diag.m,
+        % analysis/s5_e3p_loss5.m): the cross wind is confounded with the yaw error, posterior correlation corr(w_E, th_z) = -0.98 at 30 s and
+        % 150 s; a planted 90 degree yaw turn does not remove it (w_E 0.72 -> 0.95 only, std 0.86 -> 0.73), the same structure as PX4 EKF2 (yaw
+        % from the mag with free mag_I, mag_B states). So this is the filter's structure, not a defect of the drag H
         assert(abs(xd(ix.nw(1)) - wt(1)) <= 0.3 && sign(xd(ix.nw(2))) == sign(wt(2)) && abs(xd(ix.nw(2)) - wt(2)) <= 0.75*abs(wt(2)) && nfd >= 40*50);
         assert(info.wind_on);
         % gate: 5 sigma fixed. Probe the innovation variance, then plant offsets on all raw samples
