@@ -784,3 +784,14 @@ Purpose, fixed before use: S5 unit and mechanics checks only (no segment flights
   on every code push); code tickets go to nv-lap-trinh / nv-kiem-thu (sonnet), Opus only for design,
   criteria and judgement; one review layer (CI tests + planted-bug check) for small tickets; agent reports
   ≤ 15 lines; no polling monitors.
+
+## 2026-12-13 — Director answers to T-K0 (S5_criteria.md)
+- Vertical "common MIL ratio" = reading (A): σ_v keeps the value fixed when the filter is built (current code),
+  identical for every flyer; not tied to E2's learned horizontal law. The ratio is swept as a RANGE sensitivity.
+- Port band [1/3, 3] and ≤ 2/90 competitor non-entries approved as sanity checks (CHECK:), not result gates;
+  the 0.6 spread behind the band is an assumption and is written as such.
+- Seed ledger 92801–92850: used 92801–92810, 92815–92829, 92836–92850; free 92811–92814, 92830–92835 (L12).
+- Before 5f, one ticket (nv-lap-trinh, after T-e0p1 commits, since it touches the same flyer-log files):
+  log fields (em_entry, em0, law update count, dm_entry, r.out, r.cfg_sim, r.commit), a `cal_ok` export column,
+  wider truth-isolation grep (e3_dragfit*, e3_air_velocity), the sim.yml `p3n` mode, s5_check.m / s5_eval.py
+  with planted-bug tests, ci_summary 3D flyer names. Review by Engineering once.
