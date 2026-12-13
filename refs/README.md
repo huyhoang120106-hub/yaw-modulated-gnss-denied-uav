@@ -111,7 +111,7 @@ danh sách predatory, hội nghị khu vực / chưa rõ hạng, preprint chưa 
 |---|---|---|---|
 | KS18 | Khaghani, Skaloud, "Assessment of VDM-based autonomous navigation of a UAV under operational conditions", Robotics and Autonomous Systems 106 (2018) 152–164, doi:10.1016/j.robot.2018.05.007 | Đọc | đối thủ kdall (VDM) |
 | KS16a | Khaghani, Skaloud, ISPRS Archives XL-3/W4 (2016) | Đọc | VDM |
-| KS16b | Khaghani, Skaloud, NAVIGATION (2016), doi:10.1002/navi.140 | Snippet | VDM |
+| KS16b | Khaghani, Skaloud, NAVIGATION (2016), doi:10.1002/navi.140 | Đọc toàn văn 2026-12-13 (PDF ở refs/pdf/) | VDM cánh bằng; gió = random walk, Q đặt tay (σ 0,1 m/s², tr. 354); không nhận dạng luật gió |
 | KS-EPFL | EPFL infoscience 221060, "Evaluation of wind effects on UAV autonomous navigation based on vehicle dynamic model" | Snippet | ảnh hưởng của gió lên VDM |
 | CR15 | Crocoll, *Modellbasierte Quadrokopter-Navigation mit Laserstützung*, luận án KIT 2015 (tên kiểm theo trang bìa PDF, 2026-11-30), publikationen.bibliothek.kit.edu/1000047229 | Đọc (ch. 6) | VDM cho quadrotor (§6.3, eq. 6.56–6.58) |
 | CR13 | Crocoll, Görcke, Trommer, Holzapfel, "Unified Model Technique for Inertial Navigation Aided by Vehicle Dynamics Model", NAVIGATION 60(3) (2013) 179–193, doi:10.1002/navi.39 (Crossref 2026-11-30) | Đọc toàn văn 2026-12-13 (PDF từ user, `refs/pdf/`, không commit) | nền tảng ghép INS+VDM (Unified Model); mô phỏng máy bay DA42, gió là trạng thái Gauss–Markov bậc 1 (p. 191); không nhận dạng tham số gió |
