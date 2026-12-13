@@ -53,9 +53,9 @@ for sd = seeds(:).'
         C0 = struct('p', pw, 'p3', p3, 'mp', mp, 'n3', n3, 'seg', struct('Bk', Bk, 'sr', tab(row)), 'cfg', sim);
         t0 = tic;
         Rm = p3n_mission(C0, sd, flyers{i});
-        r = struct('seed', sd, 'flyer', flyers{i}, 'events', Rm.events, 'geom', Rm.geom, 'regained', Rm.regained, ...
-            'entered', Rm.entered, 'fallback', Rm.fallback, 'tr', Rm.S.tr, 'ntr', Rm.S.ntr, 'frac_sat', Rm.S.nsat/Rm.S.k, ...
-            'frac_clamp', Rm.S.ncl/Rm.S.k, 'seg_row', tab(row).row, 'wall', toc(t0));
+        r = p3n_result(Rm, flyers{i});
+        r.seg_row = tab(row).row;
+        r.wall = toc(t0);
         save(f, 'r', '-v7');
         fprintf('p3n %s %s seed %d: wall %.0f s\n', tag, flyers{i}, sd, r.wall);
     end

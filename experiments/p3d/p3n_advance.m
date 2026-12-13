@@ -83,10 +83,18 @@ while S.k < k_end && ~S.out
     if flyer
         [sens, S.Ss] = p3n_sensors(S.Ss, S.x, S.f, S.k, C.D, C.sc);
         S.F = p3n_flyer_step(S.F, sens);
+        if S.k == C.k_loss
+            S.L = p3n_log(S.L, S, C, 'loss');
+        elseif S.k > C.k_loss && mod(S.k - C.k_loss, C.n_log) == 0
+            S.L = p3n_log(S.L, S, C, 'sample');         % 1 Hz from the first loss, as the 2D env log (wpn_simulate.m:1521)
+        end
     end
     if ~isempty(S.mis.stop)
         [S, done] = p3n_check(S, C, S.k);
         if done
+            if flyer && strcmp(S.mis.result, 'entered')
+                S.L = p3n_log(S.L, S, C, 'entry');
+            end
             return;
         end
     end

@@ -158,6 +158,7 @@ if flyer
     fc.sigma_nom = snom;
     S.F = p3n_flyer_make(fname, p, p3, cfg.c, fc, sens0);
 end
+S.L = p3n_log([], [], C, 'init');          % the 1 Hz env log of ticket T-L (flyer mode)
 % --- 1 Hz trace of the flight (the full log of ticket T-L is built on top)
 nt = ceil(T_draw/mp.log_dt) + 1;
 S.tr = struct('t', zeros(1, nt), 'p', zeros(3, nt), 'v', zeros(3, nt), 'tilt', zeros(1, nt), 'wind', zeros(3, nt), ...
