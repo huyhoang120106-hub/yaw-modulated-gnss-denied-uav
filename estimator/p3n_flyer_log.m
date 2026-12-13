@@ -42,6 +42,17 @@ switch F.kind
         lg.law = [];
         lg.law_v = [];
         lg.cal = [];
+        if isfield(F.s, 'cal')
+            % which drag coefficients the flyer uses: the in-flight calibration ('cal') or the nominal law ('nominal': never fitted, or cal.ok = 0)
+            lg.cal = struct('ok', false);
+            if ~isempty(F.s.cal.res)
+                lg.cal = F.s.cal.res;
+            end
+            lg.cal.used = 'nominal';
+            if F.s.cal_used
+                lg.cal.used = 'cal';
+            end
+        end
         lg.dn = [];
         lg.Racc = [];
         lg.gust = struct('sig', NaN(2, 1), 'tau', NaN(2, 1));

@@ -58,7 +58,7 @@ for j = 1:n
     RB(:, :, j) = Rz*Ry*Rx;
     U(:, j) = [12*(stream_rand(rs, 2, 1) - 0.5); 0];
     vb = RB(:, :, j).'*(U(:, j) - [wt; 0]);
-    A(:, j) = -ctrue.*norm(vb)*vb(1:2);
+    A(:, j) = -ctrue.*vb(1:2)*norm(vb);
 end
 gc = e1g_params(pw, wpr_params(pw));
 cal = e3_dragfit(U, RB, A, gc, repmat(wt, 1, n));
@@ -68,16 +68,27 @@ eb = max(abs(bc./(0.5*rho./ctrue) - 1));
 fprintf('test_e3p_cal 2: planted Q law: form %s, BCOEF %.2f %.2f (true %.2f %.2f), MCOEF %.3g, rel. error %.3f\n', cal.form, bc, 0.5*rho./ctrue, mc, eb);
 assert(strcmp(cal.form, 'Q') && eb <= 0.03 && used == 1);
 % the DRAG law of E3P_MEAS with these coefficients reproduces the planted accelerations (units: BCOEF in kg/m^2, rho in kg/m^3)
-emc = em; emc.bcoef = bc; emc.mcoef = mc;
-xs = zeros(ix.nx, 1);
+% (PX4 blends BCOEF_x, BCOEF_y elliptically and uses the same value on both axes, so the x / y difference of a calibration is lost, E0P_spec.md
+% Section 6; the law is reproduced exactly when both axes are equal)
+c2 = 0.04;
+[bc2, mc2] = e3p_cal_map(struct('ok', true, 'form', 'Q', 'c', [c2; c2]), b0, 0, em);
+emc = em; emc.bcoef = bc2; emc.mcoef = mc2;
 j = 17;
-q4 = [sqrt(1 + trace(RB(:, :, j)))/2; 0; 0; 0];
-q4(2:4) = [RB(3, 2, j) - RB(2, 3, j); RB(1, 3, j) - RB(3, 1, j); RB(2, 1, j) - RB(1, 2, j)]/(4*q4(1));
+R17 = RB(:, :, j);
+q4 = [sqrt(1 + trace(R17))/2; 0; 0; 0];
+q4(2:4) = [R17(3, 2) - R17(2, 3); R17(1, 3) - R17(3, 1); R17(2, 1) - R17(1, 2)]/(4*q4(1));
+xs = zeros(ix.nx, 1);
 xs(ix.nq) = q4/norm(q4);
 xs(ix.nv) = U(:, j);
 xs(ix.nw) = wt;
+vb = R17.'*(U(:, j) - [wt; 0]);
 h = e3p_meas('drag', xs, emc);
-assert(max(abs(h - A(:, j))) <= 0.03*max(abs(A(:, j))) + 1e-9, 'E3P_MEAS drag law = the planted law');
+assert(max(abs(h - (-c2*vb(1:2)*norm(vb)))) <= 1e-9, 'E3P_MEAS drag law = the planted law (equal axes)');
+% unequal axes: the elliptic blend is between the two single-axis laws
+emc.bcoef = bc;
+h = e3p_meas('drag', xs, emc);
+ha = -ctrue.*vb(1:2)*norm(vb);
+assert(max(abs(h - ha)./abs(ha)) <= 0.3, 'unequal axes: within the blend');
 
 %% 3 the window and the step
 % hover with GNSS fixes: the window collects fixes but the data carry no speed or heading change
@@ -113,6 +124,15 @@ s2.cal.res = cal;
 [x2, P2, s2] = e3p_step(x, P, s2, mk(round(32/dt) + 1), em);
 [x2, P2, s2] = e3p_step(x2, P2, s2, mk(round(32/dt) + 2), em);
 assert(s2.cal_used == 1 && max(abs(s2.bcoef - bc)) <= 1e-12 && s2.mcoef == mc, 'the step takes the calibration''s coefficients');
+
+% the drag fusion uses s.bcoef: the same moving state and sensors with two coefficient sets give different wind updates
+xa = x; xa(ix.nv) = [8; 0; 0]; xb = xa; Pa = P; Pb = P;
+sa = s; sa.cal.win = [Inf, Inf]; sa.cal.done = true; sb = sa; sb.bcoef = 2*sa.bcoef;
+for kk = 1:10
+    [xa, Pa, sa] = e3p_step(xa, Pa, sa, mk(kk), em);
+    [xb, Pb, sb] = e3p_step(xb, Pb, sb, mk(kk), em);
+end
+assert(norm(xa(ix.nw) - xb(ix.nw)) > 1e-6, 'the drag fusion uses the coefficients in s');
 
 %% 4 the flyer
 fcj = p3n_flyers('e0p', pw, p3);

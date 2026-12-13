@@ -15,6 +15,7 @@ em.dt = n3p.predict_us/n3p.us_per_s;
 em.imu_rate = p.imu.rate;
 em.sub = round(p.imu.rate*em.dt);             % raw IMU samples per filter step (2)
 em.dt_raw = 1/p.imu.rate;
+em.ge = round(p.imu.rate/p3.gnss.rate);     % raw IMU samples per GNSS interval (the calibration's block length)
 em.rho = n3p.rho0;
 em.dm = struct('d0', zeros(3, 1), 'D1', zeros(3), 'D2', p3.plat(1).D2*diag(1 + p.drag.est_rel_error*u_drag(:)));
 em.bcoef = [n3p.bcoef_def; n3p.bcoef_def];

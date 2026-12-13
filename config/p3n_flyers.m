@@ -43,7 +43,7 @@ switch name
         fc.kind = 'e3p';            % [-] NUMERIC: the PX4 EKF2-class filter
         fc.path = 'nm';             % [-] NUMERIC: the NM mission's own figure-eight (every NM-path competitor)
         if strcmp(name, 'e0p')
-            fc.n3p_over = struct('drag_ctrl', 1, 'bcoef_from_dm', true, 'mcoef', 0);   % [-] NUMERIC: drag fusion on, coefficients from the nominal drag law (D1 = 0 so MCOEF 0)
+            fc.n3p_over = struct('drag_ctrl', 1, 'bcoef_from_dm', true, 'mcoef', 0, 'cal', true);   % [-] NUMERIC: drag fusion on, coefficients from the nominal drag law (D1 = 0 so MCOEF 0) until the in-flight calibration (E3P_CAL, E3P_CAL_MAP; cal.ok = 0 keeps them)
         else
             fc.n3p_over = struct('drag_ctrl', 0);   % [-] NUMERIC: the shipped defaults (EKF2_DRAG_CTRL 0, BCOEF 100, MCOEF 0.15)
         end

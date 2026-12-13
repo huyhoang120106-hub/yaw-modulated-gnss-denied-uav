@@ -20,6 +20,18 @@ s.gsum = s.gsum + sens.gyro(:);
 s.asum = s.asum + sens.acc(:);
 s.nraw = s.nraw + 1;
 s.om = sens.gyro(:) - x(ix.nbg);
+% in-flight drag calibration (a flyer made with the collector only): data every raw sample, the coefficients once at the fit
+if isfield(s, 'cal')
+    zvc = NaN(3, 1);
+    if ~isempty(sens.zv)
+        zvc = sens.zv(:);
+    end
+    s.cal = e3p_cal(s.cal, 'step', sens.k, sens.t, sens.acc(1:2), zvc, quat2rot_hamilton(x(ix.nq)), x(ix.nw));
+    if s.cal.new
+        s.cal.new = false;
+        [s.bcoef, s.mcoef, s.cal_used] = e3p_cal_map(s.cal.res, em.bcoef, em.mcoef, em);
+    end
+end
 % samples kept for the step
 if ~isempty(sens.zm)
     s.zm = sens.zm(:);
@@ -173,7 +185,10 @@ if em.drag_ctrl > 0 && s.dready
         P(:, ix.w) = 0;
         P(ix.w, ix.w) = em.wind_sig0^2*eye(2);
     end
-    [h, H] = e3p_meas('drag', x, em);
+    emd = em;
+    emd.bcoef = s.bcoef;
+    emd.mcoef = s.mcoef;
+    [h, H] = e3p_meas('drag', x, emd);
     meas = s.dacc - x(ix.nba(1:2));
     Sd = zeros(2, 1);
     Sd(1) = H(1, :)*P*H(1, :).' + em.R_drag;

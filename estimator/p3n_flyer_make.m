@@ -47,6 +47,15 @@ switch fc.kind
         [F.x, F.P, F.s] = e3p_init(sens0.acc, sens0.head, sens0.zg, sens0.zb, em);
         F.em = em;
         F.om = zeros(3, 1);
+        if isfield(fc.n3p_over, 'cal') && fc.n3p_over.cal
+            % the in-flight drag calibration (director 2026-12-13): the settings of the e3x flyers' fit (E1G_PARAMS, batch fit, the
+            % filter's own wind per fix), the window set by the mission (P3N_FLYER_CAL)
+            w = wpr_params(p);
+            w.t_straight = fc.t_straight;
+            gc = e1g_params(p, w);
+            gc.cal_wind = 'filter';
+            F.s.cal = e3p_cal([], 'init', gc, em);
+        end
     otherwise
         error('p3n_flyer_make:kind', 'unknown flyer kind "%s"', fc.kind);
 end
