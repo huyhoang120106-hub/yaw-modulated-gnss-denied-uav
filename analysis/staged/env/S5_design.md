@@ -391,3 +391,14 @@ every RN gate, RN rev. 12), with each segment's own seed so 3D / 2D can be paire
   L\* are far shorter than either, but censoring and run time (S6) depend on it. Which one does 3D use?
 - **Q10 — the mission outcome of C1** ("back in GNSS before a violation", PLAN_v5 §7) needs a flown turn-back; RN
   rev. 12 judges the own-bound stop offline from the straight pass, so M builds only the straight pass. Confirm.
+
+## 11. Director's answers (2026-12-13)
+
+- **Q1 (vertical E2 law):** first the no-flight observability-Gramian check the design proposes (ticket after T-E). Until it reports, the vertical law is not built. Option (ii), a thrust model, is a user decision and is not taken.
+- **Q2:** IAE/VB sit on e3x (same base filter as OURS, PROJECT_MAP §1).
+- **Q3:** e0p fuses what PX4 EKF2 fuses in the named release (GNSS velocity, 3-axis magnetometer). Giving the competitor more data is the conservative side; T-e0p0 writes it down from the source.
+- **Q4:** H and R are not built unless RN's result keeps them.
+- **Q5:** confirmed: G and the C0 oracles come after RN, criteria first.
+- **Q6:** confirmed: 15 interim RN segments for 5f/5g (they are out of the RN gates); new dev block 92801–92850 for non-segment checks, purpose: S5 unit and mechanics checks only (checked unused, `git grep`).
+- **Q8, Q9, Q10:** confirmed as designed.
+- **Q11 (final-pass length):** bug L6. The 3D port flies the same 600 s as the 2D RN code now running, so 2D and 3D stay comparable; NM_criteria's 300 s is the text to correct. At W 20 / W 50 every flyer violates well before 300 s, so no judged number depends on it (GIẢ THUYẾT, checked on RN's tables when they arrive).
