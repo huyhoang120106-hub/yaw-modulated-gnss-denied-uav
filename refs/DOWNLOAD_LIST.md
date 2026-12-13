@@ -9,6 +9,7 @@
 | mueller2016wind | Mueller, Crocoll, Trommer, Model-Aided Navigation with Wind Estimation…, ION ITM 2016 | https://doi.org/10.33012/2016.13466 |
 | goodall2008online | Goodall, El-Sheimy, Syed, On-line Tuning of an EKF…, ION GNSS 2008 | https://www.ion.org/publications/browse.cfm (tìm tên bài) |
 | mohamed1999adaptive | Mohamed, Schwarz, Adaptive Kalman Filtering for INS/GPS, J. Geodesy 1999 | https://doi.org/10.1007/s001900050236 |
+| sarkka2009vb | Särkkä, Nummenmaa, Recursive Noise Adaptive Kalman Filtering by Variational Bayesian Approximations, IEEE TAC 2009 (source of the VB competitor; added 2026-12-13) | https://doi.org/10.1109/TAC.2008.2008348 |
 | tagliabue2021 | Tagliabue, How, Airflow-Inertial Odometry…, ICRA 2021 | https://doi.org/10.1109/ICRA48506.2021.9561907 (miễn phí: https://arxiv.org/abs/2105.13506) |
 | semiaero2023 | Ye et al., Semi-Aerodynamic Model-Aided Invariant KF…, IEEE Sensors J. 2024 | https://doi.org/10.1109/JSEN.2024.3414995 (miễn phí: https://arxiv.org/abs/2310.01844) |
 | lindemann2023conformal | Lindemann et al., Safe Planning in Dynamic Environments Using Conformal Prediction, IEEE RA-L 2023 | https://doi.org/10.1109/LRA.2023.3292071 |
@@ -20,3 +21,5 @@
 | vovk2005 | Vovk et al., Algorithmic Learning in a Random World, Springer 2005 | https://doi.org/10.1007/b106715 |
 | ukfwind2026a | Folk, Real Time Local Wind Inference for Robust Autonomous Navigation (PhD, UPenn 2026) | https://arxiv.org/abs/2604.00343 (miễn phí) |
 
+
+Không cần tải (bản miễn phí, Claude tự đọc): tagliabue2021, semiaero2023, ukfwind2026a.
