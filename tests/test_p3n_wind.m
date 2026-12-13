@@ -72,3 +72,91 @@ catch e
     err = e.identifier;
 end
 assert(strcmp(err, 'p3n_wind_seg:short'));
+
+%% 5 W-a vertical row of P3N_WIND_AT: ASIT = interpolated (bank row 3 / cm_per_m minus the whole-segment mean); MoTUS = 0
+tab = p3n_seg_table(fullfile(root, 'data', 's3_segments.csv'));
+Bk = load(fullfile(root, 'data', 's3_wind.mat'));
+Tneed = 1500;
+fs = double(Bk.fs);
+rs = rand_stream(92809);
+tt_all = Tneed*stream_rand(rs, 1, 100);
+tt = tt_all*fs;
+i0 = floor(tt);
+fr = tt - i0;
+ia = [find(strcmp({tab.source}, 'asit'), 1), find(strcmp({tab.source}, 'wfip2_z21_son21m'), 1)];
+for row = ia
+    W = p3n_wind_seg(Bk, tab(row), Tneed, p3, n3);
+    zf = double(squeeze(Bk.segs_cms(tab(row).row, 3, :))).'/n3.wind.cm_per_m;
+    zf = zf - mean(zf);
+    ref = zf(i0 + 1).*(1 - fr) + zf(i0 + 2).*fr;
+    w = p3n_wind_at(W, tt_all);
+    assert(max(abs(w(3, :) - ref)) <= 1e-12, 'row 3 differs from the interpolation (segment %d)', row);
+    assert(max(abs(ref)) > 0.01, 'the vertical reference is not informative');
+end
+for row = find(strcmp({tab.source}, 'motus'), 1)
+    W = p3n_wind_seg(Bk, tab(row), Tneed, p3, n3);
+    w = p3n_wind_at(W, tt_all);
+    assert(isequal(w(3, :), zeros(1, 100)), 'MoTUS row 3 must be exactly 0');
+end
+
+%% 6 W-b T_need = the full segment: N = 32002, last sample in all 3 rows, one more sample errors p3n_wind_seg:short
+tab = p3n_seg_table(fullfile(root, 'data', 's3_segments.csv'));
+Bk = load(fullfile(root, 'data', 's3_wind.mat'));
+fs = double(Bk.fs);
+T_need = size(Bk.segs_cms, 3)/fs;
+for row = [find(strcmp({tab.source}, 'asit'), 1), find(strcmp({tab.source}, 'motus'), 1)]
+    W = p3n_wind_seg(Bk, tab(row), T_need, p3, n3);
+    assert(size(Bk.segs_cms, 3) == 32000 && size(W.wh, 2) == 32002, 'N = %d', size(W.wh, 2));
+    full = double(squeeze(Bk.segs_cms(tab(row).row, :, :)))/n3.wind.cm_per_m;
+    last = full(:, end);
+    if strcmp(tab(row).source, 'motus')
+        last(3) = 0;
+    else
+        last(3) = last(3) - mean(full(3, :));
+    end
+    w = p3n_wind_at(W, T_need);
+    assert(max(abs(w - last)) <= 1e-12, 'last sample, segment %d', row);
+    % the hold region: both held samples equal the last
+    assert(max(max(abs(W.wh(:, end - 1:end) - last(1:2)))) <= 1e-12);
+    if ~isempty(W.wz)
+        assert(max(abs(W.wz(end - 1:end) - last(3))) <= 1e-12);
+    end
+    err = '';
+    try
+        p3n_wind_seg(Bk, tab(row), T_need + 1/fs, p3, n3);
+    catch e
+        err = e.identifier;
+    end
+    assert(strcmp(err, 'p3n_wind_seg:short'), 'T_need + 1/fs: got "%s"', err);
+end
+
+%% 7 W-c the split guards: p3n_wind_seg:split and p3n_seg_table:split
+tab = p3n_seg_table(fullfile(root, 'data', 's3_segments.csv'));
+Bk = load(fullfile(root, 'data', 's3_wind.mat'));
+sr = tab(1);
+sr.split = 'test';
+err = '';
+try
+    p3n_wind_seg(Bk, sr, 100, p3, n3);
+catch e
+    err = e.identifier;
+end
+assert(strcmp(err, 'p3n_wind_seg:split'), 'wind_seg split guard: got "%s"', err);
+lines = strsplit(strrep(fileread(fullfile(root, 'data', 's3_segments.csv')), char(13), ''), char(10));
+lines = lines(~cellfun(@isempty, lines));
+assert(numel(lines) == 151);
+li = 40;
+assert(~isempty(regexp(lines{li}, 'calibration/dev$', 'once')), 'row text: %s', lines{li});
+lines{li} = regexprep(lines{li}, 'calibration/dev$', 'test');
+fn = [tempname() '.csv'];
+fid = fopen(fn, 'w');
+fprintf(fid, '%s\n', lines{:});
+fclose(fid);
+err = '';
+try
+    p3n_seg_table(fn);
+catch e
+    err = e.identifier;
+end
+delete(fn);
+assert(strcmp(err, 'p3n_seg_table:split'), 'seg_table split guard: got "%s"', err);

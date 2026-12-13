@@ -179,11 +179,13 @@ nL.truth_drag.case = 'L';
 pl = p3n_truth_drag(pl0, [0.4; 0.4], nL);
 assert(isequal(pl.D1, pw.drag.linear_fit.D1));
 assert(isequal(pl.D2, zeros(3)));
-% the 2D formula of wpn_simulate.m:399-403 on x, y
+% the 2D formula of wpn_simulate.m:399-403 on x, y, with the 2D truth model's own D2 (not the 3D pl0.D2)
 td = struct('range', [0.68 0.98], 'V_ref', 10);
 u2 = [0.35; 0.8];
 sh2 = td.range(1) + u2*(td.range(2) - td.range(1));
-Mt = diag(pl0.D2(1:2, 1:2));
+tm2 = p2d_truth_model(pw);
+Mt = diag(tm2.drag.D2(1:2, 1:2));
+assert(isequal(size(Mt), [2 1]) && all(Mt > 0));
 pl = p3n_truth_drag(pl0, u2, n3);
 assert(max(max(abs(pl.D1(1:2, 1:2) - diag(sh2.*Mt*td.V_ref)))) <= 1e-12);
 assert(max(max(abs(pl.D2(1:2, 1:2) - diag((1 - sh2).*Mt)))) <= 1e-12);
@@ -193,7 +195,7 @@ assert(max(max(abs(pl.D2(1:2, 1:2) - diag((1 - sh2).*Mt)))) <= 1e-12);
 assert(isempty(bad), 'untagged: %s', strjoin(bad, ' | '));
 assert(nv > 0);
 
-%% 7 per-sample equivalence with the sensor block of p3_mission.m:233-254 (vibration off; zv not compared)
+%% 7 per-sample equivalence with the sensor block of p3_mission.m:233-254 (vibration off; S-a: zv compared at every fix)
 seed = 92804;
 T = 20;
 dt = 1/pw.imu.rate;
@@ -220,6 +222,7 @@ beta = D.beta0;
 gw = p3.gnss.white*[1; 1; p3.gnss.vert];
 ib = 0;
 igs = 0;
+s_gv = n3.gnss_vel.sigma_range(1) + D.u_gv*diff(n3.gnss_vel.sigma_range);   % S-a: recomputed from D.u_gv
 t_loss = D.t_loss;
 k_loss = round(t_loss/dt);
 rsx = rand_stream(seed + 123);
@@ -265,8 +268,64 @@ for k = 0:nk - 1
     if ~isempty(zg)
         d = [d, max(abs(sens.zg - zg))];
         nz = nz + 1;
+        assert(~isempty(sens.zv), 'zv missing with a fix at k = %d', kk);
+        zv = x(4:6) + s_gv*[1; 1; n3.gnss_vel.vert].*D.Ngv(:, igs);
+        assert(max(abs(sens.zv - zv)) <= 1e-12, 'zv differs at k = %d', kk);
+    else
+        assert(isempty(sens.zv), 'zv without a fix at k = %d', kk);
     end
     emax = max(emax, max(d));
 end
 assert(nz > 50, 'too few GNSS fixes compared');
 assert(emax <= 1e-12, 'max difference %g', emax);
+
+%% 8 S-b vehicle choice and offset of the replayed vibration, independently, with k past the wrap of the vehicle's rows
+n3 = p3n_params(pw, p3);
+[lib, sg] = p3n_vib_lib(root, n3);
+T3 = textscan(fileread(fullfile(root, 'data', 'vib_real3.csv')), '%f %f %f %f', 'Delimiter', ',', 'HeaderLines', 1);
+T2 = textscan(fileread(fullfile(root, 'data', 'vib_real.csv')), '%f %f %f', 'Delimiter', ',', 'HeaderLines', 1);
+x = zeros(17, 1);
+x(7) = 1;
+f = [0; 0; -pw.g];
+n_noneg = 0;     % cases with a vehicle index > 0 within the group
+n_off = 0;       % cases with an offset > 0
+n_wrap = 0;      % cases checked at a k past the wrap
+for seed = 92810:92815
+    D = p3n_draw_run(pw, p3, n3, seed, 155);
+    D.t_loss = 5;
+    for lab = {'vrlo', 'vrmid', 'vrhi', 'vrall'}
+        switch lab{1}
+            case 'vrlo'
+                gr = find(sg < n3.vib.lim(1));
+            case 'vrmid'
+                gr = find(sg >= n3.vib.lim(1) & sg < n3.vib.lim(2));
+            case 'vrhi'
+                gr = find(sg >= n3.vib.lim(2));
+            case 'vrall'
+                gr = 1:numel(sg);
+        end
+        Cv = struct('p', pw, 'p3', p3, 'n3', n3, 'mis_on', true, 'vib', struct('lib', {lib}, 'label', lab{1}));
+        Cn = Cv;
+        Cn.vib = [];
+        [~, Sv] = p3n_sensors([], [], [], 0, D, Cv);
+        [~, Sn] = p3n_sensors([], [], [], 0, D, Cn);
+        iv = gr(1 + min(floor(D.u_vib(1)*numel(gr)), numel(gr) - 1));
+        assert(Sv.vib_iv == iv, 'seed %d %s: vehicle %d, expected %d', seed, lab{1}, Sv.vib_iv, iv);
+        rows = find(T3{1} == iv);
+        off = floor(D.u_vib(2)*numel(rows));
+        assert(Sv.vib_off == off, 'seed %d %s: offset %d, expected %d', seed, lab{1}, Sv.vib_off, off);
+        n_noneg = n_noneg + (iv ~= gr(1));
+        n_off = n_off + (off > 0);
+        % k = 1, a mid k, and the first k past the wrap (off + k - 1 = numel(rows) + 2)
+        for k = [1 1000 numel(rows) - off + 3]
+            [sv, ~] = p3n_sensors(Sv, x, f, k, D, Cv);
+            [sn, ~] = p3n_sensors(Sn, x, f, k, D, Cn);
+            r = rows(1 + mod(off + k - 1, numel(rows)));
+            want = [T2{2}(r); T2{3}(r); T3{4}(r)];
+            assert(max(abs((sv.acc - sn.acc) - want)) < 1e-12, 'seed %d %s: vib sample k = %d', seed, lab{1}, k);
+        end
+        assert(off + (numel(rows) - off + 3) - 1 >= numel(rows));
+        n_wrap = n_wrap + 1;
+    end
+end
+assert(n_noneg >= 6 && n_off >= 20 && n_wrap == 24, 'the cases are not informative: %d %d %d', n_noneg, n_off, n_wrap);
