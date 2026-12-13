@@ -16,8 +16,8 @@ The vertical mean wind (state 39) was given the same prior std (0.7 m/s) and pro
 **The vertical law is NOT identifiable in any of the 18 runs, 60 s or 150 s, with or without GNSS vertical velocity**
 ("vertical law identifiable ... 0 / 0" in every block).
 
-Gust D (the slot that carries sigma_v, T_v): g between 0.001 and 0.107 in all 18 runs (NOT in 14 of 18 at 60 s; WEAK only in f8_60 cross6, g 0.102-0.107, and f8_60 head6 vel3 at 0.098 is still NOT).
-Horizontal gusts: g 0.67-0.84 in all runs (IDENT). So the information on the vertical gust is about 1/8 to 1/100 of the horizontal one (g ratio, 0.006-0.107 vs 0.67-0.84).
+Gust D (the slot that carries sigma_v, T_v): g between 0.006 and 0.107 at 150 s in all 18 runs (NOT in 15 of 18; WEAK only in the three f8_60 cross6 runs, g 0.103-0.107).
+Horizontal gusts: g 0.67-0.84 in all runs (IDENT). So the vertical gust g is 6 to 140 times smaller than the horizontal gust g (0.67-0.84 vs 0.006-0.107).
 Gust D posterior std stays at 0.79-0.83 m/s against prior 0.835 (150 s, all runs).
 
 Mean wind D (state 39), g at 150 s:
@@ -26,7 +26,7 @@ Mean wind D (state 39), g at 150 s:
 - f8_60: 0.67 (head6) and 0.76-0.77 (cross6), IDENT; at 60 s only cross6 reaches IDENT (0.55-0.56), head6 is WEAK (0.45-0.47).
 - Horizontal mean wind: g 0.29-0.40 (cruise), 0.35-0.52 (figure-eight) at 60 s/150 s, i.e. WEAK to borderline; so mean wind D on the large figure-eight is as well or better observed than the horizontal mean wind. That f8_60 nominal sits at the 45 deg tilt clamp (`max tilt 45.0 deg` in the output), outside the normal flight envelope (GIẢ THUYẾT: the gain comes from strong tilt, since the e3x vertical wind enters only through body x/y drag with tilt coupling, `e3x_dyn`; this was not tested separately).
 
-GNSS vertical velocity (vel3 vs velH): changes g of the vertical states by at most 0.001-0.003 (e.g. f8_60 head6 gust D 0.097 -> 0.098, wbar D 0.468 -> 0.468). It does not help (ĐÃ KIỂM CHỨNG).
+GNSS vertical velocity (vel3 vs velH): changes g of the vertical states by at most about 0.002 (e.g. f8_60 head6 gust D 0.097 -> 0.098 at 60 s, wbar D 0.468 -> 0.468). It does not help (ĐÃ KIỂM CHỨNG).
 GNSS horizontal velocity (velH vs base) raises the horizontal gust g by about 0.02-0.06 and leaves the vertical states about unchanged (hypothetical measurement, e3x does not fuse it).
 
 ## Why (GIẢ THUYẾT)
