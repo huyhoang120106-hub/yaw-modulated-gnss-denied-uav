@@ -14,8 +14,18 @@ c = sk8_px4_params(p);
 pw = wpn_sk8px4(p, wpr_params(p), c, 'WORST');
 p3 = p3_sk8px4(p3_params(pw), c);
 em3 = e3_model(pw, c, p3, [0.3; -0.5; 0.8], [0.2; -0.1], [6; 3; 0], 1.5);
-em0 = e3x_model(pw, c, p3, [0.3; -0.5; 0.8], [0.2; -0.1], [6; 3; 0], 1.5);
+n3 = p3n_params(pw, p3);
+n3e = n3.e3x;                              % the estimator side gets only this substruct
+em0 = e3x_model(pw, c, p3, [0.3; -0.5; 0.8], [0.2; -0.1], [6; 3; 0], 1.5, n3e);
 ix = em0.ix;
+% a struct with NO truth_drag field is enough to build the model, and it is the same model
+n3x = rmfield(n3, 'truth_drag');
+assert(~isfield(n3x, 'truth_drag'));
+emx = e3x_model(pw, c, p3, [0.3; -0.5; 0.8], [0.2; -0.1], [6; 3; 0], 1.5, n3x.e3x);
+assert(isequal(emx, em0));
+% optional flyer configuration is the 9th argument
+emf = e3x_model(pw, c, p3, [0.3; -0.5; 0.8], [0.2; -0.1], [6; 3; 0], 1.5, n3e, struct('q_wz', 0.02));
+assert(emf.q_wz == 0.02 && em0.q_wz == 0);
 assert(ix.n == 39 && ix.wz == 39 && ix.nwz == 40 && isequal(ix.nrest, em3.ix.nrest));
 
 %% J: Jacobians vs central differences (TEST ONLY values: D1, d0, wz)
