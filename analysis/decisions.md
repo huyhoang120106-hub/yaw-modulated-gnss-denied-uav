@@ -795,3 +795,14 @@ Purpose, fixed before use: S5 unit and mechanics checks only (no segment flights
   log fields (em_entry, em0, law update count, dm_entry, r.out, r.cfg_sim, r.commit), a `cal_ok` export column,
   wider truth-isolation grep (e3_dragfit*, e3_air_velocity), the sim.yml `p3n` mode, s5_check.m / s5_eval.py
   with planted-bug tests, ci_summary 3D flyer names. Review by Engineering once.
+
+## 2026-12-13 — User: compare the competitors as published (own bound, no scaling)
+User: "cho nó dùng như thuật toán nó dùng thôi, rồi so với thuật toán mình dùng". S8 primary comparison =
+every flyer as published, stopping on its own 95 % bound unscaled: safe distance AND lost rate (danger), at
+±10 m (primary) and ±25 m (secondary). The equal-danger comparison (competitors' bound scaled by c chosen on
+calibration days) stays as a secondary, generous-to-competitors check. Disclosure: set after seeing the RN
+own-bound numbers below (descriptive, not RN gates; committed `rn12_eval.own`, 132 dev segments); S8 judges
+only unseen test segments, criteria to be committed before S8.
+RN own bound, W 20: e2cm 42.3 m / 0.8 % lost; e0p 41.6 / 3.8; iaer 42.9 / 6.8; iaert 42.1 / 6.8; vb 43.5 / 4.5;
+vbt 42.9 / 5.3; e0cm 39.0 / 3.0. W 50: e2cm 101.7 / 0.8; e0p 75.9 / 15.9; iaer 73.9 / 22.7; iaert 75.9 / 19.7;
+vb 75.1 / 20.5; vbt 75.7 / 19.7; e0cm 84.2 / 1.5.
