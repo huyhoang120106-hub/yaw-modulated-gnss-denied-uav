@@ -5,7 +5,8 @@ on:
   push:
     branches: ['claude/**']
     paths: ['estimator/**', 'model/**', 'sensors/**', 'wind/**', 'config/**', 'tests/**',
-            'experiments/p3d/**', '.github/workflows/tests.yml', 'ci/run_s5_tests.m']
+            'experiments/p3d/**', 'experiments/p2/ci_summary.m', 'checks/s5_check.m', 'experiments/ml/s5_eval.py',
+            'experiments/ml/test_s5_eval.py', '.github/workflows/tests.yml', 'ci/run_s5_tests.m']
   workflow_dispatch:
 concurrency:
   group: tests-${{ github.ref }}
@@ -20,7 +21,18 @@ jobs:
         with:
           release: R2022b
           cache: true
-      - name: Run the S5 unit tests (each file as one script, see ci/run_s5_tests.m)
+      - name: Run the S5 unit tests (runtests on each file, see ci/run_s5_tests.m)
         uses: matlab-actions/run-command@v2
         with:
           command: addpath('ci'); addpath('checks'); add_project_paths; run_s5_tests
+  s5-eval:
+    # the planted-table test of the S5 evaluator (no MATLAB): every check of S5_criteria.md fails on its planted violation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -q pandas numpy
+      - run: python -I experiments/ml/test_s5_eval.py
