@@ -28,4 +28,14 @@ n3.vib.n_cols = 4;                  % [-] NUMERIC: columns of the file (vehicle,
 % --- measured wind segment (item W; data/s3_wind.mat) ----------------------------------------------
 n3.wind.cm_per_m = 100;             % [cm/s per m/s] SOURCE: unit of data/s3_wind.mat segs_cms (int16 cm/s; analysis/staged/env/S5_design.md Section 2)
 n3.wind.n_hold = 2;                 % [samples] NUMERIC: samples read past the flight window by the linear interpolation, held at the last value (as wpn_simulate.m:348-353)
+
+% --- e3x defaults: every extension off, so e3x equals E0-3D (item E; S5_design.md Section 4) ----------
+n3.e3x.jac_floor = 1e-9;            % [m/s] NUMERIC: |v_b| below which the drag Jacobian drops the quadratic part (as e3_drag.m:10)
+n3.e3x.kd_meas = 'schmidt';         % [-] NUMERIC: drag-scale channel, 'schmidt' (E0-3D) or 'inflate' (stage KM; e2cm, e0cm set it in their flyer configuration)
+n3.e3x.d0 = zeros(3, 1);            % [N] NUMERIC: constant drag term of the estimator's nominal law; E0-3D has none (flyer configurations set it)
+n3.e3x.D1 = zeros(3);               % [N s/m] NUMERIC: linear drag matrix of the estimator's nominal law; E0-3D has none (flyer configurations set it)
+n3.e3x.q_wz = 0;                    % [m/s/sqrt(s)] NUMERIC: random-walk density of the vertical mean wind, state 39; inert by default, its use waits for Q1 (S5_design.md Section 11)
+n3.e3x.sig0_wz = 0;                 % [m/s] NUMERIC: prior std of the vertical mean wind, state 39; inert by default (Q1)
+n3.e3x.init_trim_iter = 5;          % [-] NUMERIC: wind / trim fixed-point iterations of the initial state (as e3_init.m:11)
+n3.e3x.init_inv_iter = 20;          % [-] NUMERIC: Newton iterations of the drag inverse of the initial state (as e3_init.m:12)
 end
