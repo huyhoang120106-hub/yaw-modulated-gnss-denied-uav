@@ -771,3 +771,16 @@ barometer only, a small error holds for a short distance and the algorithms do n
 ## 2026-12-13 — Dev seed block 92801–92850 registered (S5)
 
 Purpose, fixed before use: S5 unit and mechanics checks only (no segment flights, nothing judged). Checked unused (`git grep`). Taken so far: 92801–92804 test_p3n_*, 92805–92807 test_e3x, 92808+ T-P.
+
+## 2026-12-13 — User answers: vertical wind, PX4 drag, tolerance, token budget
+- Thrust model: not added (S5_Q1_thrust verdict NONE). E2 identifies the horizontal law only; vertical wind
+  stays in the truth, common MIL ratio for every flyer, ratio swept as a sensitivity range.
+- PX4 drag fusion (user: "nếu nó ko ổn bỏ mô hình lực cản"): if the T-e0p1 (B) check finds no clear bug that
+  explains drag-ON doing worse, both PX4 variants fly and the judged competitor is the stronger of the two
+  on the calibration set (fixed before S8), so the competitor is never weakened by a broken feature.
+- Tolerance (user: no mission-specific value, use both): S8 judges ±10 m (W 20) as primary and ±25 m (W 50)
+  as secondary, both pre-registered, plus the advantage-vs-tolerance curve. Not re-judged on RN data.
+- Token budget (user): routine checking goes to GitHub (`.github/workflows/tests.yml` runs the S5 unit tests
+  on every code push); code tickets go to nv-lap-trinh / nv-kiem-thu (sonnet), Opus only for design,
+  criteria and judgement; one review layer (CI tests + planted-bug check) for small tickets; agent reports
+  ≤ 15 lines; no polling monitors.

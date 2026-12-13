@@ -1,0 +1,30 @@
+# Unit tests of the S5 3D port on MATLAB R2022b, run by GitHub on every push that touches code or tests
+# (user 2026-12-13: hand the routine checking to GitHub to save session tokens). No flights, no results.
+name: tests
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['estimator/**', 'model/**', 'sensors/**', 'wind/**', 'config/**', 'tests/**',
+            'experiments/p3d/**', '.github/workflows/tests.yml']
+  workflow_dispatch:
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  s5-tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: matlab-actions/setup-matlab@v2
+        with:
+          release: R2022b
+          cache: true
+      - name: Run the S5 unit tests
+        uses: matlab-actions/run-command@v2
+        with:
+          command: >-
+            addpath('checks'); add_project_paths; addpath(genpath('experiments/p3d'));
+            f = [dir('tests/test_p3n_*.m'); dir('tests/test_e3*.m'); dir('tests/test_akf3*.m')];
+            r = runtests(fullfile('tests', {f.name}));
+            disp(table(r)); assertSuccess(r);
