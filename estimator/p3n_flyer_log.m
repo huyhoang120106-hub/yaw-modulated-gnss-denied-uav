@@ -1,7 +1,7 @@
 function lg = p3n_flyer_log(F)
 %P3N_FLYER_LOG The flyer's own estimate and covariance for the log (S5_design.md Section 1; ticket T-M).
 %   lg = P3N_FLYER_LOG(F): p (3), Pp (3 x 3 position covariance), v (3), wind (3, mean + gust), kd (3, drag scale),
-%   R (3 x 3, attitude), law, law_v, cal, dn, akf (empty until the E2 post block / akf3 exist: TODO(T-Q), T-A),
+%   R (3 x 3, attitude), law, law_v, cal, dn, akf (law, cal, dn from the E2 post block when the flyer has one; akf empty until akf3 exists: TODO(T-A)),
 %   Racc (accelerometer variance used), gust (struct sig, tau: the filter's gust model, horizontal and vertical).
 nav = p3n_flyer_nav(F);
 switch F.kind
@@ -19,6 +19,11 @@ switch F.kind
         lg.law_v = [];
         lg.cal = [];
         lg.dn = [];
+        if ~isempty(F.post)
+            lg.law = F.post.e2_law;         % E2's horizontal law (sig, T, q, sn); the vertical law waits for Q1
+            lg.cal = F.post.cal;
+            lg.dn = F.post.dn;
+        end
         lg.Racc = em.R_acc(:);
         lg.gust = struct('sig', [em.sig_h; em.sig_v], 'tau', [em.tau_h; em.tau_v]);
         lg.akf = [];

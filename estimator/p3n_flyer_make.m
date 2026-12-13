@@ -10,18 +10,31 @@ function F = p3n_flyer_make(name, p, p3, c, fc, sens0)
 %     sens0  first sensor sample (struct acc (3), head, zb, zg), taken at hover before the first step
 %   Kinds: 'e3x' (the extended E0-3D core, built); 'akf3' and 'e3p' are not built yet.
 %   F.kind, F.name, F.k (steps done), F.om (body rate used by the controller), F.info (last step), F.post (the E2
-%   post block, empty). Only sensor samples and the flyer's own model enter: no simulator state.
+%   post block, empty without fc.post), F.kl. Only sensor samples and the flyer's own model enter: no simulator state.
 F.kind = fc.kind;
 F.name = name;
 F.k = 0;
 F.info = [];
-F.post = [];            % TODO(T-Q): the E2 post block (law, calibration window, gust update) of the e3x kind
+F.post = [];            % the E2 post block (E3G_POST_INIT) of the e3x kind when the configuration has fc.post
+F.kl = Inf;             % the step the flyer's own GNSS outage began (Inf while the fixes are there), from its own missed fixes
 switch fc.kind
     case 'e3x'
         em = e3x_model(p, c, p3, fc.u_drag, fc.u_gust, fc.wbar_nom, fc.sigma_nom, fc.n3e, fc.em);
         [F.x, F.P] = e3x_init(sens0.acc, sens0.head, sens0.zb, sens0.zg, em);
         F.em = em;
         F.om = zeros(3, 1);
+        if isfield(fc, 'post') && ~isempty(fc.post)
+            % the settings of the E2 post block: the 2D estimator settings (E1G_PARAMS, which needs experiments/p2 on the path)
+            % completed by the configuration's fc.post
+            w = wpr_params(p);
+            w.t_straight = fc.t_straight;       % this flight's own straight leg, as P3N_SETUP's w
+            g = e1g_params(p, w);
+            fo = fieldnames(fc.post);
+            for i = 1:numel(fo)
+                g.(fo{i}) = fc.post.(fo{i});
+            end
+            F.post = e3g_post_init(g, em);
+        end
     case 'akf3'
         error('p3n_flyer_make:kind', 'TODO(T-A): the akf3 kind (IAE-R / VB on e3x) is not built yet');
     case 'e3p'

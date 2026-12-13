@@ -156,6 +156,7 @@ if flyer
     fc.u_gust = D.u_gust;
     fc.wbar_nom = wnom;
     fc.sigma_nom = snom;
+    fc.t_straight = w.t_straight;          % the end of the straight leg of this flight (its trajectory), for the E2 post block's window start
     S.F = p3n_flyer_make(fname, p, p3, cfg.c, fc, sens0);
 end
 S.L = p3n_log([], [], C, 'init');          % the 1 Hz env log of ticket T-L (flyer mode)

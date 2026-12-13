@@ -5,9 +5,34 @@ function F = p3n_flyer_step(F, sens)
 %   for the controller (E3X_DYN, as P3_MISSION keeps om_e). Sensor samples only.
 switch F.kind
     case 'e3x'
+        if ~isempty(F.post)
+            [F.post, F.em] = e3g_pre(F.post, sens.acc, F.em);       % noise awareness before the step (E1G_PRE)
+        end
         [F.x, F.P, F.info] = e3x_step(F.x, F.P, sens.gyro, sens.acc, sens.head, sens.zb, sens.zg, F.em);
         [~, ~, F.om] = e3x_dyn(F.x, sens.gyro, sens.acc, F.em);
-        % TODO(T-Q): the E2 post block (block means from sens.zv, calibration window, law update) runs here
+        if ~isempty(F.post)
+            % the E2 post block after the step: block means from sens.zv, the calibration window, the law update. The flyer's own
+            % outage start F.kl comes from its missed fixes at the epochs (it does not know the true loss time)
+            ge = F.em.gnss_every;
+            if mod(sens.k, ge) == 0
+                if isempty(sens.zg)
+                    if isinf(F.kl)
+                        F.kl = sens.k;
+                    end
+                else
+                    F.kl = Inf;
+                end
+            end
+            zv = NaN(3, 1);
+            if ~isempty(sens.zv)
+                zv = sens.zv(:);
+            end
+            [F.post, F.em] = e3g_post(F.post, F.x, sens.acc, zv, sens.k, F.kl, ge, F.em.dt, F.em);
+            if F.post.cal_new
+                F.post.cal_new = false;
+                [F.x, F.P, F.em] = e3g_cal_apply(F.x, F.P, F.em, F.post.cal);
+            end
+        end
     case 'akf3'
         error('p3n_flyer_step:kind', 'TODO(T-A): the akf3 kind is not built yet');
     case 'e3p'

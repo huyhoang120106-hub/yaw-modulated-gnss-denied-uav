@@ -7,7 +7,7 @@ function R = p3n_mission(C0, seed, fname)
 %   back under s_e; 4 fallback (no fix at the stop point): on back at v until the fixes return, at most ret_max, the
 %   reference re-anchored ret_settle s after the regain on the flyer's own estimate; 5 back leg Tfwd, then the figure-eight
 %   loops (M.loops), the calibration window = all loops or the last one + speed-up + cal_tail (the flyer's own window
-%   is the E2 post block: TODO(T-Q)); 6 speed-up from rest into the zone, entry (true x(1) back on s_e), then the final
+%   is the E2 post block, opened and closed by P3N_FLYER_CAL); 6 speed-up from rest into the zone, entry (true x(1) back on s_e), then the final
 %   pass straight North at v for M.horizon s, no stop (C1 is judged offline, RN revision 12; no flown turn-back, Q10).
 %   R: events (t_loss, t_det, t_regain, t_back (stop point), t_leg (back leg start), t_f8, t_runup, t_cal_end,
 %   t_entry, t_anchor, fallback, n_loops; NaN when not reached), geom (s_e, s_eh, s_h, s_hy, s_f, r0 = [s, v] at the
@@ -115,11 +115,14 @@ if regained && ~strcmp(C.stop_after, 'return')
     S = p3n_advance(S, k8, C);
     S.mis.f8 = [t8, T8, s_f, C.f8.amp, Inf];
     S.mis.f8_yaw = C.f8.yaw;
-    % TODO(T-Q): open the flyer's calibration window here (all loops if C.f8.cal_all, else at the start of each loop)
     wl = zeros(2, 0);
     nl = 0;
     while true
         nl = nl + 1;
+        if ~(C.f8.cal_all && nl > 1)
+            % the flyer's calibration window opens at this loop's start (the last loop unless the settling rule asks for another)
+            S.F = p3n_flyer_cal(S.F, 'open', t8 + (nl - 1)*T8);
+        end
         kk = k8 + round(nl*T8/dt);
         S = p3n_advance(S, kk, C);
         nav = p3n_flyer_nav(S.F);
@@ -131,6 +134,7 @@ if regained && ~strcmp(C.stop_after, 'return')
     end
     t_c = t8 + nl*T8;
     S.mis.f8(5) = nl;
+    S.F = p3n_flyer_cal(S.F, 'close', t_c + Tr + M.cal_tail);      % the calibration window ends cal_tail s after the speed-up
     % 6 speed-up from rest, forward through the stop point into the zone
     S.mis.seg(end + 1, :) = [t_c, s_f, 0, v, Tr];
     k_max = kk + round((Tr + (s_eh - s_f + v*Tr/2)/v + M.reenter_max)/dt);
