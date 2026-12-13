@@ -1,0 +1,241 @@
+
+== cruise, wind head6, loss at 60 s, max tilt 29.3 deg
+  g at the loss (A = without thrust, B = with):
+    wbar N    A  0.288  B  0.294
+    wbar E    A  0.305  B  0.305
+    wbar D    A  0.011  B  0.097
+    gust N    A  0.753  B  0.765
+    gust E    A  0.747  B  0.747
+    gust D    A  0.037  B  0.602
+    tilt 1    A  0.370  B  0.370
+    tilt 2    A  0.120  B  0.069
+    tilt 3    A  0.738  B  0.738
+  horizontal position sigma [m] after the loss, open loop, at 0 / 30 / 60 / 120 s:
+    A     2.809   28.779   64.646  137.445
+    B     2.810   29.867   66.503  138.811
+    ratio B/A   1.000  1.038  1.029  1.010
+
+== cruise, wind head6, loss at 150 s, max tilt 29.3 deg
+  g at the loss (A = without thrust, B = with):
+    wbar N    A  0.370  B  0.379
+    wbar E    A  0.402  B  0.402
+    wbar D    A  0.001  B  0.084
+    gust N    A  0.806  B  0.817
+    gust E    A  0.796  B  0.796
+    gust D    A  0.037  B  0.605
+    tilt 1    A  0.415  B  0.415
+    tilt 2    A  0.124  B  0.080
+    tilt 3    A  0.756  B  0.756
+  horizontal position sigma [m] after the loss, open loop, at 0 / 30 / 60 / 120 s:
+    A     2.898   28.364   62.843  130.431
+    B     2.899   29.423   64.602  131.633
+    ratio B/A   1.000  1.037  1.028  1.009
+
+== cruise, wind cross6, loss at 60 s, max tilt 14.0 deg
+  g at the loss (A = without thrust, B = with):
+    wbar N    A  0.292  B  0.292
+    wbar E    A  0.284  B  0.284
+    wbar D    A -0.007  B  0.047
+    gust N    A  0.743  B  0.743
+    gust E    A  0.734  B  0.734
+    gust D    A  0.008  B  0.501
+    tilt 1    A  0.207  B  0.192
+    tilt 2    A  0.152  B  0.134
+    tilt 3    A  0.964  B  0.963
+  horizontal position sigma [m] after the loss, open loop, at 0 / 30 / 60 / 120 s:
+    A     2.810   29.133   65.806  138.897
+    B     2.810   29.887   66.990  139.833
+    ratio B/A   1.000  1.026  1.018  1.007
+
+== cruise, wind cross6, loss at 150 s, max tilt 14.0 deg
+  g at the loss (A = without thrust, B = with):
+    wbar N    A  0.382  B  0.382
+    wbar E    A  0.367  B  0.367
+    wbar D    A -0.023  B  0.031
+    gust N    A  0.796  B  0.796
+    gust E    A  0.790  B  0.789
+    gust D    A  0.008  B  0.502
+    tilt 1    A  0.242  B  0.231
+    tilt 2    A  0.180  B  0.166
+    tilt 3    A  0.965  B  0.965
+  horizontal position sigma [m] after the loss, open loop, at 0 / 30 / 60 / 120 s:
+    A     2.898   28.673   63.828  131.293
+    B     2.899   29.404   64.939  132.088
+    ratio B/A   1.000  1.025  1.017  1.006
+
+== f8_10, wind head6, loss at 60 s, max tilt 22.8 deg
+  g at the loss (A = without thrust, B = with):
+    wbar N    A  0.346  B  0.334
+    wbar E    A  0.356  B  0.356
+    wbar D    A  0.066  B  0.211
+    gust N    A  0.777  B  0.766
+    gust E    A  0.720  B  0.720
+    gust D    A  0.006  B  0.383
+    tilt 1    A  0.898  B  0.896
+    tilt 2    A  0.834  B  0.454
+    tilt 3    A  0.996  B  0.996
+  horizontal position sigma [m] after the loss, open loop, at 0 / 30 / 60 / 120 s:
+    A     2.809   26.028   60.706  126.896
+    B     2.810   27.734   63.081  129.624
+    ratio B/A   1.000  1.066  1.039  1.022
+
+== f8_10, wind head6, loss at 150 s, max tilt 22.8 deg
+  g at the loss (A = without thrust, B = with):
+    wbar N    A  0.489  B  0.478
+    wbar E    A  0.520  B  0.519
+    wbar D    A  0.166  B  0.368
+    gust N    A  0.814  B  0.809
+    gust E    A  0.755  B  0.755
+    gust D    A  0.006  B  0.384
+    tilt 1    A  0.923  B  0.922
+    tilt 2    A  0.899  B  0.656
+    tilt 3    A  0.996  B  0.996
+  horizontal position sigma [m] after the loss, open loop, at 0 / 30 / 60 / 120 s:
+    A     2.898   25.520   59.228  122.162
+    B     2.898   27.169   61.448  124.632
+    ratio B/A   1.000  1.065  1.037  1.020
+
+== f8_10, wind cross6, loss at 60 s, max tilt 17.2 deg
+  g at the loss (A = without thrust, B = with):
+    wbar N    A  0.336  B  0.297
+    wbar E    A  0.343  B  0.345
+    wbar D    A  0.042  B  0.277
+    gust N    A  0.758  B  0.744
+    gust E    A  0.770  B  0.774
+    gust D    A  0.012  B  0.491
+    tilt 1    A  0.874  B  0.851
+    tilt 2    A  0.714  B  0.434
+    tilt 3    A  0.998  B  0.998
+  horizontal position sigma [m] after the loss, open loop, at 0 / 30 / 60 / 120 s:
+    A     2.809   26.602   61.586  128.659
+    B     2.810   28.723   64.567  133.232
+    ratio B/A   1.000  1.080  1.048  1.036
+
+== f8_10, wind cross6, loss at 150 s, max tilt 17.2 deg
+  g at the loss (A = without thrust, B = with):
+    wbar N    A  0.498  B  0.428
+    wbar E    A  0.485  B  0.492
+    wbar D    A  0.107  B  0.462
+    gust N    A  0.798  B  0.793
+    gust E    A  0.808  B  0.811
+    gust D    A  0.012  B  0.498
+    tilt 1    A  0.916  B  0.905
+    tilt 2    A  0.838  B  0.606
+    tilt 3    A  0.998  B  0.998
+  horizontal position sigma [m] after the loss, open loop, at 0 / 30 / 60 / 120 s:
+    A     2.898   26.276   60.303  123.863
+    B     2.899   28.232   62.947  127.533
+    ratio B/A   1.000  1.074  1.044  1.030
+
+== f8_60, wind head6, loss at 60 s, max tilt 45.0 deg
+  g at the loss (A = without thrust, B = with):
+    wbar N    A  0.360  B  0.359
+    wbar E    A  0.364  B  0.365
+    wbar D    A  0.446  B  0.747
+    gust N    A  0.765  B  0.769
+    gust E    A  0.746  B  0.778
+    gust D    A  0.085  B  0.459
+    tilt 1    A  0.964  B  0.959
+    tilt 2    A  0.916  B  0.895
+    tilt 3    A  0.997  B  0.997
+  horizontal position sigma [m] after the loss, open loop, at 0 / 30 / 60 / 120 s:
+    A     2.807   27.747   59.934  123.120
+    B     2.809   30.159   63.659  128.413
+    ratio B/A   1.000  1.087  1.062  1.043
+
+== f8_60, wind head6, loss at 150 s, max tilt 45.0 deg
+  g at the loss (A = without thrust, B = with):
+    wbar N    A  0.519  B  0.518
+    wbar E    A  0.525  B  0.526
+    wbar D    A  0.667  B  0.868
+    gust N    A  0.797  B  0.801
+    gust E    A  0.780  B  0.810
+    gust D    A  0.086  B  0.470
+    tilt 1    A  0.967  B  0.963
+    tilt 2    A  0.934  B  0.923
+    tilt 3    A  0.997  B  0.997
+  horizontal position sigma [m] after the loss, open loop, at 0 / 30 / 60 / 120 s:
+    A     2.896   27.399   58.916  119.041
+    B     2.897   29.803   62.545  123.923
+    ratio B/A   1.000  1.088  1.062  1.041
+
+== f8_60, wind cross6, loss at 60 s, max tilt 45.0 deg
+  g at the loss (A = without thrust, B = with):
+    wbar N    A  0.362  B  0.360
+    wbar E    A  0.355  B  0.358
+    wbar D    A  0.548  B  0.609
+    gust N    A  0.745  B  0.747
+    gust E    A  0.667  B  0.739
+    gust D    A  0.102  B  0.255
+    tilt 1    A  0.938  B  0.937
+    tilt 2    A  0.915  B  0.874
+    tilt 3    A  0.994  B  0.994
+  horizontal position sigma [m] after the loss, open loop, at 0 / 30 / 60 / 120 s:
+    A     2.808   22.807   52.744  113.681
+    B     2.810   26.638   58.444  121.901
+    ratio B/A   1.001  1.168  1.108  1.072
+
+== f8_60, wind cross6, loss at 150 s, max tilt 45.0 deg
+  g at the loss (A = without thrust, B = with):
+    wbar N    A  0.523  B  0.522
+    wbar E    A  0.517  B  0.520
+    wbar D    A  0.755  B  0.792
+    gust N    A  0.774  B  0.775
+    gust E    A  0.695  B  0.768
+    gust D    A  0.103  B  0.255
+    tilt 1    A  0.945  B  0.944
+    tilt 2    A  0.931  B  0.912
+    tilt 3    A  0.994  B  0.994
+  horizontal position sigma [m] after the loss, open loop, at 0 / 30 / 60 / 120 s:
+    A     2.897   22.388   51.373  109.364
+    B     2.898   26.170   56.948  117.271
+    ratio B/A   1.001  1.169  1.109  1.072
+
+===== SUMMARY (base configuration), ratio sigma_h(with)/sigma_h(without), 12 cases =====
+  case                     30 s   60 s  120 s
+  cruise   head6    60 s    1.038  1.029  1.010
+  cruise   head6   150 s    1.037  1.028  1.009
+  cruise   cross6   60 s    1.026  1.018  1.007
+  cruise   cross6  150 s    1.025  1.017  1.006
+  f8_10    head6    60 s    1.066  1.039  1.022
+  f8_10    head6   150 s    1.065  1.037  1.020
+  f8_10    cross6   60 s    1.080  1.048  1.036
+  f8_10    cross6  150 s    1.074  1.044  1.030
+  f8_60    head6    60 s    1.087  1.062  1.043
+  f8_60    head6   150 s    1.088  1.062  1.041
+  f8_60    cross6   60 s    1.168  1.108  1.072
+  f8_60    cross6  150 s    1.169  1.109  1.072
+  MEDIAN over cases         1.070  1.041  1.026   (min 1.025 1.017 1.006, max 1.169 1.109 1.072)
+VERDICT (median ratio60 = 1.0415): NONE
+
+Median g at the loss over the 12 cases (A without / B with thrust); min-max over cases of B in brackets:
+  wbar N    A  0.366   B  0.369  [ 0.292  0.522]
+  wbar E    A  0.366   B  0.366  [ 0.284  0.526]
+  wbar D    A  0.086   B  0.322  [ 0.031  0.868]
+  gust N    A  0.775   B  0.772  [ 0.743  0.817]
+  gust E    A  0.751   B  0.771  [ 0.720  0.811]
+  gust D    A  0.024   B  0.480  [ 0.255  0.605]
+  tilt 1    A  0.907   B  0.900  [ 0.192  0.963]
+  tilt 2    A  0.836   B  0.530  [ 0.069  0.923]
+  tilt 3    A  0.995   B  0.995  [ 0.738  0.998]
+
+Vertical wind g at the loss, B, per case (wbar D, gust D):
+  cruise   head6    60 s   A  0.011  0.037   B  0.097  0.602
+  cruise   head6   150 s   A  0.001  0.037   B  0.084  0.605
+  cruise   cross6   60 s   A -0.007  0.008   B  0.047  0.501
+  cruise   cross6  150 s   A -0.023  0.008   B  0.031  0.502
+  f8_10    head6    60 s   A  0.066  0.006   B  0.211  0.383
+  f8_10    head6   150 s   A  0.166  0.006   B  0.368  0.384
+  f8_10    cross6   60 s   A  0.042  0.012   B  0.277  0.491
+  f8_10    cross6  150 s   A  0.107  0.012   B  0.462  0.498
+  f8_60    head6    60 s   A  0.446  0.085   B  0.747  0.459
+  f8_60    head6   150 s   A  0.667  0.086   B  0.868  0.470
+  f8_60    cross6   60 s   A  0.548  0.102   B  0.609  0.255
+  f8_60    cross6  150 s   A  0.755  0.103   B  0.792  0.255
+
+SENSITIVITY (not used for the verdict): median ratio over the 12 cases at 30 / 60 / 120 s, and median g of wbar D, gust D, tilt 1, tilt 2
+  nu_rel 0.005     1.070  1.041  1.026   g  0.327  0.498  0.900  0.530   NONE
+  nu_rel 0.05      1.070  1.042  1.026   g  0.304  0.413  0.900  0.529   NONE
+  eps_std 0.05     1.070  1.041  1.026   g  0.356  0.481  0.900  0.530   NONE
+  eps_std 0.30     1.070  1.041  1.026   g  0.311  0.480  0.900  0.530   NONE
+  q_eps 0          1.069  1.041  1.025   g  0.334  0.591  0.900  0.530   NONE
