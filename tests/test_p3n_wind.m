@@ -8,6 +8,7 @@ p = params_default();
 c = sk8_px4_params(p);
 pw = wpn_sk8px4(p, wpr_params(p), c, 'WORST');
 p3 = p3_sk8px4(p3_params(pw), c);
+n3 = p3n_params(p, p3);
 
 %% 1 table: 150 rows, sources, split, seeds in order
 tab = p3n_seg_table(fullfile(root, 'data', 's3_segments.csv'));
@@ -29,7 +30,7 @@ fs = double(Bk.fs);
 rs = rand_stream(92801);
 tt_all = Tneed*stream_rand(rs, 1, 100);
 for row = [1 60 150]
-    W = p3n_wind_seg(Bk, tab(row), Tneed, p3);
+    W = p3n_wind_seg(Bk, tab(row), Tneed, p3, n3);
     wd = double(squeeze(Bk.segs_cms(tab(row).row, 1:2, :)))/100;
     w = p3n_wind_at(W, tt_all);
     tt = tt_all*fs;
@@ -46,14 +47,19 @@ Bk = load(fullfile(root, 'data', 's3_wind.mat'));
 Tneed = 1500;
 im = find(strcmp({tab.source}, 'motus'), 1);
 ia = find(strcmp({tab.source}, 'asit'), 1);
-Wm = p3n_wind_seg(Bk, tab(im), Tneed, p3);
+Wm = p3n_wind_seg(Bk, tab(im), Tneed, p3, n3);
 assert(strcmp(Wm.vert, 'dryden'));
 assert(isempty(Wm.wz));
 assert(abs(Wm.sigma_w - tab(im).sigma_u*p3.wind.sigma_w/p3.wind.sigma_u) <= 1e-12);
-Wa = p3n_wind_seg(Bk, tab(ia), Tneed, p3);
+Wa = p3n_wind_seg(Bk, tab(ia), Tneed, p3, n3);
 assert(strcmp(Wa.vert, 'measured'));
-assert(abs(mean(Wa.wz)) <= 1e-12);
 assert(numel(Wa.wz) == size(Wa.wh, 2));
+% the mean is removed over the WHOLE segment (p3_mission.m:57-59), then the flight window is sliced
+full = double(squeeze(Bk.segs_cms(tab(ia).row, 3, :)))/100;
+full = (full - mean(full)).';
+assert(abs(mean(full)) <= 1e-12);
+nw = round(Tneed*double(Bk.fs)) + 2;
+assert(max(abs(Wa.wz(1:nw) - full(1:nw))) <= 1e-12);
 
 %% 4 a request longer than the segment raises p3n_wind_seg:short
 tab = p3n_seg_table(fullfile(root, 'data', 's3_segments.csv'));
@@ -61,7 +67,7 @@ Bk = load(fullfile(root, 'data', 's3_wind.mat'));
 Tlong = 2*size(Bk.segs_cms, 3)/double(Bk.fs);
 err = '';
 try
-    p3n_wind_seg(Bk, tab(1), Tlong, p3);
+    p3n_wind_seg(Bk, tab(1), Tlong, p3, n3);
 catch e
     err = e.identifier;
 end

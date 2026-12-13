@@ -24,4 +24,8 @@ n3.gnss_vel.vert = p3.gnss.vert;    % [-] RANGE: vertical / horizontal ratio, ta
 n3.vib.file = 'vib_real3.csv';      % [-] SOURCE: data/vib_real3.csv, 12 healthy vehicles of RV2, ax, ay, az high-passed (README_vib.md)
 n3.vib.lim = [0.6 1.3];             % [m/s^2] CHECK: group bounds of the horizontal per-sample sigma (low < 0.6 <= mid < 1.3 <= high), as env_run.m:235
 n3.vib.n_cols = 4;                  % [-] NUMERIC: columns of the file (vehicle, ax, ay, az)
+
+% --- measured wind segment (item W; data/s3_wind.mat) ----------------------------------------------
+n3.wind.cm_per_m = 100;             % [cm/s per m/s] SOURCE: unit of data/s3_wind.mat segs_cms (int16 cm/s; analysis/staged/env/S5_design.md Section 2)
+n3.wind.n_hold = 2;                 % [samples] NUMERIC: samples read past the flight window by the linear interpolation, held at the last value (as wpn_simulate.m:348-353)
 end
