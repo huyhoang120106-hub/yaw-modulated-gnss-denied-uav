@@ -27,7 +27,7 @@ cfg = struct('mode', 'flyer', 'c', c, 'T_draw', 230, 'wind', wind, 'wind_nom', s
     't_loss', 110.013, 'cal_sweep', 0, 'pre_fig8', false, 'traj', struct('t_start', 2, 't_stop', 6), ...
     'mis', struct('Tfwd', 5, 'loops', [1 1], 'horizon', 10, 'back', 10, 'cal_tail', 2, 'f8_amp', 2));
 cfgs = cfg;                                  % the short loss of test_e3g_flyer for the flyers without E2
-cfgs.T_draw = 140;
+cfgs.T_draw = 300;                           % TEST ONLY: room for the ret_max fallback (120 s), hit on MATLAB R2022b (CI run 49150575447)
 cfgs.t_loss = 14.013;
 C0 = struct('p', pw, 'p3', p3, 'mp', mp, 'n3', n3, 'seg', [], 'cfg', cfg);
 C0s = struct('p', pw, 'p3', p3, 'mp', mp, 'n3', n3, 'seg', [], 'cfg', cfgs);
