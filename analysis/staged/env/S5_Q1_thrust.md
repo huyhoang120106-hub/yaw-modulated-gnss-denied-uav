@@ -35,9 +35,7 @@ g at the loss, median of the 12 cases, A -> B (range of B over cases):
 - tilt: tilt 1 0.907 -> 0.900, tilt 2 0.836 -> 0.530 [0.069, 0.923] (worse), tilt 3 0.995 -> 0.995
 
 So the thrust model does what the earlier analysis predicted for the vertical channel: gust D goes from NOT (g 0.006-0.103) to
-g 0.26-0.61 (cruise 0.50-0.61, f8_10 0.38-0.50, f8_60 0.26-0.47), and mean D rises in all 12 cases. Under the old g classes both vertical
-states reach IDENT (g >= 0.5) only in cruise cross6 (gust D 0.50, mean D 0.03-0.05: NOT) , i.e. in none of the 12 cases: gust D is IDENT in 4 of 12
-(cruise 3: 0.60, 0.61, 0.50, 0.50; f8_10 cross6 150 s 0.498 is just below), mean D and gust D both IDENT only in none (f8_60 head6 has mean D 0.75-0.87 but gust D 0.46-0.47).
+g 0.26-0.61 (cruise 0.50-0.61, f8_10 0.38-0.50, f8_60 0.26-0.47), and mean D rises in all 12 cases. Under the old g classes (IDENT g >= 0.5): gust D is IDENT in 4 of 12 cases (cruise, g 0.60, 0.61, 0.50, 0.50), mean D is IDENT in 4 of 12 (f8_60, g 0.61-0.87), both together in none of the 12 (f8_60 gust D 0.26-0.47; cruise mean D 0.03-0.10), so the vertical law is still not identifiable by the committed S5_Q1 rule.
 Horizontal wind and horizontal position do not benefit.
 
 Sensitivity (not used for the verdict), median ratio60 over the 12 cases: nu std 0.5 % 1.041; 5 % 1.042; eps prior 0.05 1.041; 0.30 1.041;
