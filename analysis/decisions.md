@@ -806,3 +806,12 @@ only unseen test segments, criteria to be committed before S8.
 RN own bound, W 20: e2cm 42.3 m / 0.8 % lost; e0p 41.6 / 3.8; iaer 42.9 / 6.8; iaert 42.1 / 6.8; vb 43.5 / 4.5;
 vbt 42.9 / 5.3; e0cm 39.0 / 3.0. W 50: e2cm 101.7 / 0.8; e0p 75.9 / 15.9; iaer 73.9 / 22.7; iaert 75.9 / 19.7;
 vb 75.1 / 20.5; vbt 75.7 / 19.7; e0cm 84.2 / 1.5.
+
+## 2026-12-13 — Competitor settings after reading the full texts (MS99, SN09)
+Full-text check (nv-tai-lieu, 7cf732f): `akf3_group_update.m` matches Mohamed & Schwarz 1999 eq. 18–21 (IAE-R)
+and Särkkä & Nummenmaa 2009 Algorithm 1 (VB); no provable equation mismatch. Both published sources set the
+window / forgetting by hand: IAE N = 20 epochs (Mohamed's dissertation, "suitable") but N = 100 in the journal
+test (J. Geodesy 73, p. 200); VB ρ = 1 − e⁻⁴, 2 iterations (SN09 p. 3–4).
+Decision (as published, user 2026-12-13): IAE flies with BOTH published windows, N = 20 and N = 100 epochs;
+like PX4, the judged IAE is the stronger of the two on the calibration set (fixed before S8). VB keeps its
+single published setting. Flyer config for N = 100 is added with the S6 flyer list.
