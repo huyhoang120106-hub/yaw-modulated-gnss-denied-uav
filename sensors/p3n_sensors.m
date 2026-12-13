@@ -6,9 +6,9 @@ function [sens, Ss] = p3n_sensors(Ss, x, f, k, D, C)
 %     [sens, Ss] = P3N_SENSORS(Ss, x, f, k, D, C)  sample k (1-based, after the truth step to time k dt)
 %   x truth (17 x 1: p, v, q, omega, Om) and f the specific force of the last truth substep: truth enters
 %   only here, in the sensors, never in the estimator. D = P3N_DRAW_RUN. C: p, p3, n3 (P3N_PARAMS),
-%   mis_on (logical: the mission zone rule is active), vib ([] = no vibration, or struct lib, label:
+%   mis_on (logical: the mission zone rule is active), vib ([] = no vibration, or struct lib, sg, label:
 %   'vrlo' | 'vrmid' | 'vrhi' | 'vrall', the group of the segment's table column vib).
-%   The vibration library lib is loaded by P3N_VIB_LIB(root, n3).
+%   lib and sg (horizontal per-sample sigma per vehicle) both come from [lib, sg] = P3N_VIB_LIB(root, n3).
 %   Contract for the mission (T-M): initialise once per flight with k = 0 (first output unused), then call
 %   once per 200 Hz controller step with k = 1, 2, ... (k = step index + 1, after the truth step to time k dt),
 %   x the truth state AFTER the step, f the specific force of its last substep, and pass the returned Ss back.
@@ -42,7 +42,7 @@ if k == 0
     Ss.vib = [];
     if ~isempty(C.vib)
         lib = C.vib.lib;
-        sg = lib_sigma(lib);
+        sg = C.vib.sg;
         switch C.vib.label
             case 'vrlo'
                 gr = find(sg < n3.vib.lim(1));
@@ -93,11 +93,4 @@ if mod(k, Ss.gnss_every) == 0
     end
 end
 sens = struct('t', t1, 'k', k, 'gyro', gyro, 'acc', acc, 'head', head, 'zb', zb, 'zg', zg, 'zv', zv);
-end
-
-function sg = lib_sigma(lib)
-sg = zeros(1, numel(lib));
-for i = 1:numel(lib)
-    sg(i) = sqrt(mean(mean(diff(lib{i}(1:2, :), 1, 2).^2, 2)/2));
-end
 end

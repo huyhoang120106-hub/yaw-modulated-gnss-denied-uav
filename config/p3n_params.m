@@ -8,7 +8,7 @@ nw = wpn_params(p);                % SOURCE: the 2D settings (GNSS velocity rang
 
 % --- random draws (S5_design.md Section 0) -------------------------------------------------------
 n3.stream_offset = 700000;          % [-] NUMERIC: seed offset of the S5 stream; no RAND_STREAM(seed + 700000) existed (grep 2026-12-13), B3 streams use seed, +500000, +600000
-n3.stream_offset_b3b = 500000;    % [-] SOURCE: p3_mission.m:80, the B3b second stream (estimator draws, heading noise), kept for the E0-3D family
+n3.stream_offset_b3b = 500000;    % [-] NUMERIC: seed offset of the B3b second stream (estimator draws, heading noise), as p3_mission.m:80; kept for the E0-3D family
 
 % --- truth drag per seed (tdb2a in 3D; env_run.m:216-219, wpn_simulate.m:399-403) --------------------
 n3.truth_drag.case = 'tdb2a';       % [-] NUMERIC: truth drag law, 'tdb2a' (share drawn per seed) or 'L' (CB linear fit, S7 sensitivity case)

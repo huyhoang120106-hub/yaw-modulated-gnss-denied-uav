@@ -9,6 +9,9 @@ if nargin < 1 || isempty(file)
     file = fullfile(fileparts(fileparts(fileparts(mfilename('fullpath')))), 'data', 's3_segments.csv');
 end
 txt = fileread(file);
+cols = {'seed', 'row', 'class', 'vib', 'source', 'day', 'seg', 'start_sample', 'u_mean_20m', 'sigma_u', 'split'};
+hdr = strtrim(strsplit(strtrim(txt(1:find(txt == char(10), 1) - 1)), ','));
+assert(isequal(hdr, cols), 'p3n_seg_table:header', 'header of %s is not the 11 expected columns (%s)', file, strjoin(cols, ','));
 T = textscan(txt, '%f %f %s %s %s %f %f %f %f %f %s', 'Delimiter', ',', 'HeaderLines', 1);
 n = numel(T{1});
 for j = 1:numel(T)

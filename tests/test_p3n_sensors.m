@@ -1,7 +1,7 @@
 % TEST_P3N_SENSORS Stage S5, ticket T-S (analysis/staged/env/S5_tickets.md, S5_design.md Section 3):
 % S5's added draws on the stream seed + 700000 (B3 draws unchanged), the 3-axis real vibration, the GNSS
 % velocity, the zone rule, the tdb2a truth drag in 3D. No flight: seeds 1-3 (draw identity) and the dev
-% block 92801-92850 (S5 unit and mechanics checks only, decisions.md 2026-12-13).
+% block 92801-92850 (S5 unit and mechanics checks only, analysis/decisions.md "2026-12-13 — Dev seed block 92801–92850 registered").
 % Runs with RUNTESTS and with RUN in Octave. Sections are independent: shared setup is above the first %%.
 root = add_project_paths();
 for d = {'wpr', 'wpn', 'p3d'}
@@ -120,7 +120,7 @@ assert(numel(lib) == 12 && size(lib{1}, 1) == 3 && numel(sg) == 12);
 T3 = textscan(fileread(fullfile(root, 'data', 'vib_real3.csv')), '%f %f %f %f', 'Delimiter', ',', 'HeaderLines', 1);
 T2 = textscan(fileread(fullfile(root, 'data', 'vib_real.csv')), '%f %f %f', 'Delimiter', ',', 'HeaderLines', 1);
 for lab = {'vrlo', 'vrmid', 'vrhi', 'vrall'}
-    Cv = struct('p', pw, 'p3', p3, 'n3', n3, 'mis_on', true, 'vib', struct('lib', {lib}, 'label', lab{1}));
+    Cv = struct('p', pw, 'p3', p3, 'n3', n3, 'mis_on', true, 'vib', struct('lib', {lib}, 'sg', sg, 'label', lab{1}));
     Cn = Cv;
     Cn.vib = [];
     [~, Sv] = p3n_sensors([], [], [], 0, D, Cv);
@@ -225,7 +225,6 @@ igs = 0;
 s_gv = n3.gnss_vel.sigma_range(1) + D.u_gv*diff(n3.gnss_vel.sigma_range);   % S-a: recomputed from D.u_gv
 t_loss = D.t_loss;
 k_loss = round(t_loss/dt);
-rsx = rand_stream(seed + 123);
 emax = 0;
 nz = 0;
 for k = 0:nk - 1
@@ -304,7 +303,7 @@ for seed = 92810:92815
             case 'vrall'
                 gr = 1:numel(sg);
         end
-        Cv = struct('p', pw, 'p3', p3, 'n3', n3, 'mis_on', true, 'vib', struct('lib', {lib}, 'label', lab{1}));
+        Cv = struct('p', pw, 'p3', p3, 'n3', n3, 'mis_on', true, 'vib', struct('lib', {lib}, 'sg', sg, 'label', lab{1}));
         Cn = Cv;
         Cn.vib = [];
         [~, Sv] = p3n_sensors([], [], [], 0, D, Cv);

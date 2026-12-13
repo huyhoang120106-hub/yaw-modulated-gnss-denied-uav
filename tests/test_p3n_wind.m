@@ -8,7 +8,7 @@ p = params_default();
 c = sk8_px4_params(p);
 pw = wpn_sk8px4(p, wpr_params(p), c, 'WORST');
 p3 = p3_sk8px4(p3_params(pw), c);
-n3 = p3n_params(p, p3);
+n3 = p3n_params(pw, p3);
 
 %% 1 table: 150 rows, sources, split, seeds in order
 tab = p3n_seg_table(fullfile(root, 'data', 's3_segments.csv'));
@@ -160,3 +160,22 @@ catch e
 end
 delete(fn);
 assert(strcmp(err, 'p3n_seg_table:split'), 'seg_table split guard: got "%s"', err);
+
+%% 8 the header guard: p3n_seg_table:header (a temp CSV with two columns swapped must error)
+lines = strsplit(strrep(fileread(fullfile(root, 'data', 's3_segments.csv')), char(13), ''), char(10));
+lines = lines(~cellfun(@isempty, lines));
+lines{1} = strrep(lines{1}, 'class,vib', 'vib,class');
+assert(strcmp(lines{1}, 'seed,row,vib,class,source,day,seg,start_sample,u_mean_20m,sigma_u,split'));
+fn = [tempname() '.csv'];
+fid = fopen(fn, 'w');
+fprintf(fid, '%s\n', lines{:});
+fclose(fid);
+err = '';
+try
+    p3n_seg_table(fn);
+catch e
+    err = e.identifier;
+end
+delete(fn);
+assert(strcmp(err, 'p3n_seg_table:header'), 'seg_table header guard: got "%s"', err);
+disp('test_p3n_wind: header guard ok');
