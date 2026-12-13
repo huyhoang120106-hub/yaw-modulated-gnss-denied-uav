@@ -83,7 +83,7 @@ sens = {struct('name', 'nu_rel 0.005', 'f', 'nu_rel', 'v', 0.005), struct('name'
 if smoke
     sens = {};
 end
-out = struct('traj', {}, 'wind', {}, 'tloss', {}, 'g_A', {}, 'g_B', {}, 'sig_A', {}, 'sig_B', {}, 'ratio', {});
+out = struct('traj', {}, 'wind', {}, 'tloss', {}, 'g_A', {}, 'g_B', {}, 'sig_A', {}, 'sig_B', {}, 'ratio', {}, 'sens', {});
 for it = 1:numel(trajs)
     for iw = 1:numel(winds)
         tr = trajs{it};
@@ -95,6 +95,7 @@ for it = 1:numel(trajs)
             o.g_A = rA.g(il, :); o.g_B = rB.g(il, :);
             o.sig_A = rA.sig(il, :); o.sig_B = rB.sig(il, :);
             o.ratio = rB.sig(il, :)./rA.sig(il, :);
+            o.sens = [];
             out(end + 1) = o; %#ok<AGROW>
             if ~smoke
                 fprintf('\n== %s, wind %s, loss at %d s, max tilt %.1f deg\n', o.traj, o.wind, o.tloss, rA.tilt_max*180/pi);
