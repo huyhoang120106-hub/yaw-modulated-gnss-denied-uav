@@ -197,7 +197,7 @@ assert(abs(St.k*dt - (ev.t_entry + mm.horizon)) < dt);
 ib = find(abs(St.tr.t(1:St.ntr) - round(ev.t_back)) < 1e-9, 1);
 assert(abs(St.tr.p(1, ib) - g.s_h) < 5 && abs(St.tr.v(1, ib)) < 2, 'not at the stop point at t_back');
 assert(St.tr.p(1, St.ntr) - g.s_e > 0.8*v*(mm.horizon - 1));
-assert(all(isfinite(St.tr.pf(:, 1:St.ntr)(:))));
+pft = St.tr.pf(:, 1:St.ntr); assert(all(isfinite(pft(:))));
 lg = p3n_flyer_log(St.F);
 assert(isequal(size(lg.Pp), [3 3]) && numel(lg.p) == 3);
 assert(all(isfinite(lg.Pp(:))) && lg.Pp(1, 1) > 0);
@@ -354,7 +354,7 @@ for sr = tab([ia, im_])
     [S, C] = p3n_setup(pw, p3, mp, n3, seed, 'e3x0', struct('Bk', Bk, 'sr', sr), cfg8);
     assert(strcmp(C.W.vert, 'measured') == strcmp(sr.source, 'asit'));
     S = p3n_advance(S, round(15/dt), C);
-    assert(all(isfinite(S.tr.pf(:, 1:S.ntr)(:))) && S.k == round(15/dt));
+    pfs = S.tr.pf(:, 1:S.ntr); assert(all(isfinite(pfs(:))) && S.k == round(15/dt));
     % the truth wind in the log is the segment at the log time (horizontal), 1:1 in time
     jl = S.ntr - 1;
     w15 = p3n_wind_at(C.W, S.tr.t(jl));

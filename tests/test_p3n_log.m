@@ -72,7 +72,8 @@ assert(abs(q.alt_err - 0.5) < 1e-12 && abs(q.nees3_60 - (2.25 + 0.25/4)) < 1e-12
 %% 2 OC_NEES on the planted layout
 qo = oc_nees(e, 1, te, 60);
 assert(abs(qo.nees - 2.25) < 1e-12 && abs(qo.e - 7.5) < 1e-12 && abs(qo.s - sqrt(50)) < 1e-12);
-assert(all(isnan(e.ev(1:2, :)(:))) && all(isnan(e.Pp(1:3, :)(:))) && all(isnan(e.e(1, :))));   % row 0 = the 2D E0 row
+ev0 = e.ev(1:2, :); Pp0 = e.Pp(1:3, :);   % no chained indexing (MATLAB R2022b)
+assert(all(isnan(ev0(:))) && all(isnan(Pp0(:))) && all(isnan(e.e(1, :))));   % row 0 = the 2D E0 row
 
 %% 3 export header and columns
 Wv = [20 50 100 200];
