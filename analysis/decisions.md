@@ -767,3 +767,7 @@ barometer only, a small error holds for a short distance and the algorithms do n
   back, at small tolerance; (C2) honesty; (C3) L\* at parity. The judged tolerance is small: W 20 (±10 m) main,
   W 50 (±25 m) logged; W 100 / 200 stay dropped (2026-12-09). Written as PLAN_v5 revision 2026-12-13 and RN
   revision 12; no run until the user names it.
+
+## 2026-12-13 — Dev seed block 92801–92850 registered (S5)
+
+Purpose, fixed before use: S5 unit and mechanics checks only (no segment flights, nothing judged). Checked unused (`git grep`). Taken so far: 92801–92804 test_p3n_*, 92805–92807 test_e3x, 92808+ T-P.

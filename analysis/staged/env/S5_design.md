@@ -402,3 +402,9 @@ every RN gate, RN rev. 12), with each segment's own seed so 3D / 2D can be paire
 - **Q6:** confirmed: 15 interim RN segments for 5f/5g (they are out of the RN gates); new dev block 92801–92850 for non-segment checks, purpose: S5 unit and mechanics checks only (checked unused, `git grep`).
 - **Q8, Q9, Q10:** confirmed as designed.
 - **Q11 (final-pass length):** bug L6. The 3D port flies the same 600 s as the 2D RN code now running, so 2D and 3D stay comparable; NM_criteria's 300 s is the text to correct. At W 20 / W 50 every flyer violates well before 300 s, so no judged number depends on it (GIẢ THUYẾT, checked on RN's tables when they arrive).
+
+### Review of T-W / T-S (head of Engineering, 2026-12-13): director's decisions
+
+- **Truth isolation (review b):** the estimator side must not receive the full `n3`. `e3x_model` (and every flyer) takes `n3.e3x` only, so `n3.truth_drag` cannot reach it by construction; T-L's grep list also gets `truth_drag`. Done as part of FIX-2b after T-P commits.
+- **2D/3D pairing (review c):** same seed means the same wind segment only; truth drag share, vibration vehicle and offset are drawn from stream seed+700000 in 3D and differ from 2D. S5 criteria (T-K0) must not assume equal draws.
+- FIX-1 (tests for findings 1–6) now; FIX-2 (nits 7–9, lib_sigma merge) after T-P commits, since both touch `config/p3n_params.m`.
