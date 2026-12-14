@@ -220,6 +220,7 @@ for ib = 1:size(mut, 1)
     addpath(tdir, '-begin');
     rehash;
     clear e3g_post e3_vbz_fixed e2_wind_law_v3 e2_v3_noise;
+    lbl = {'NOT CAUGHT', 'caught'};
     chk = mut{ib, 4};
     caught = false;
     msg = '';
@@ -234,7 +235,7 @@ for ib = 1:size(mut, 1)
     clear e3g_post e3_vbz_fixed e2_wind_law_v3 e2_v3_noise;
     delete(fullfile(tdir, mut{ib, 1}));
     rmdir(tdir);
-    fprintf('test_e3g_v3 BUG %d (%s in %s): %s (%s)\n', ib, mut{ib, 4}, mut{ib, 1}, char({'NOT CAUGHT', 'caught'}{caught + 1}), msg);
+    fprintf('test_e3g_v3 BUG %d (%s in %s): %s (%s)\n', ib, mut{ib, 4}, mut{ib, 1}, lbl{caught + 1}, msg);
     assert(caught, 'BUG %d in %s was not caught by check %s', ib, mut{ib, 1}, mut{ib, 4});
     nc = nc + 1;
 end
