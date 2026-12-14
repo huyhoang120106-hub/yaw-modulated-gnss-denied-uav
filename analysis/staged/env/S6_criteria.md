@@ -32,7 +32,7 @@ takes it to the user. No threshold below is changed after a 3D number is seen.
 - **"Stronger" of two published settings, chosen on CALIBRATION data only (S7), fixed at the S7 freeze, never on test
   data.** Pairs: IAE (the four iaer, iaert, iaer100, iaert100; per reading the two windows), PX4 (e0p, e0p_def); VB keeps its
   readings vb / vbt. Two scores, one winner per score (generous to the competitor, never weakened by a broken setting):
-  - for the C1 comparison (own-bound stop): mean over calibration segments of `ds20_6 * (1 - dg20_6)` at W 20, the
+  - for the C1 comparison (own-bound stop): mean over calibration segments of `ds20_6 * (1 - dg20_6)` at W 20, the [Note 2026-12-14: `_6` is c = 1 on the old grid 0.5:0.1:4 used by every run up to the S6 re-run 7e77d74; from commit 53ee4d7 the grid is 0.1:0.1:4 and c = 1 is column `_10`; evaluators find it by value.]
     definition of `rn12_eval.own` (`rn12_eval.py:39-42`);
   - for the C3 / C0 comparison (L\*): median `L20` over calibration segments.
   Ties (equal to 3 digits) go to the shorter window / the e0p. Both winners and their scores are written into the S7

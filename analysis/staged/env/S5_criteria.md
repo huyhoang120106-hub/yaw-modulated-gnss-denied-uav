@@ -161,7 +161,7 @@ On every entered flight (100 %), from the log at the final entry (fields of §5)
 
 ### N Own bound and NEES (RN rev. 12 needs; LOGGED ONLY in 5f and 5g, never a gate in S5)
 
-- Per flyer, alone: own-bound danger at W 20 and W 50 = mean of `dg20_6` / `dg50_6` (scale c = 1, index `I_C1` of
+- Per flyer, alone: own-bound danger at W 20 and W 50 = mean of `dg20_6` / `dg50_6` (scale c = 1, index `I_C1` of [Note 2026-12-14: `_6` is c = 1 on the old grid 0.5:0.1:4 used by every run up to the S6 re-run 7e77d74; from commit 53ee4d7 the grid is 0.1:0.1:4 and c = 1 is column `_10`; evaluators find it by value.]
   `lh_eval.py:27`, the definition of `rn12_eval.py:39-42`) over its entered segments; `nees60`, `nees3_60` medians.
 - e2cm's W 20 danger is written next to the RN revision 12 reference (≤ 10 %) as a number, with no PASS / FAIL.
   15 interim segments are too few and outside every RN gate; the RN gate is read only at S7 / S8.
