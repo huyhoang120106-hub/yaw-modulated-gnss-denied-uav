@@ -1,6 +1,6 @@
 % TEST_E3X_ISOLATION Stage S5, FIX-2b and S5_criteria.md C4a: static check that the estimator files of S5 never name the truth.
 %   Greps (code outside comments) for 'truth', 'truth_drag', 'p3n_params', 'x_true' in estimator/e3x_*.m, akf3_*.m, e3g_pre.m (FIX-2b) and,
-%   added for check C4a, estimator/e3_dragfit*.m, e3_air_velocity.m, e3_wind_law_v.m (when it exists) and e3p_*.m. The estimator
+%   added for check C4a, estimator/e3_dragfit*.m, e3_air_velocity.m, e3_wind_law_v.m (when it exists), e3p_*.m and the E2 v3 files e3_vbz_fixed.m, e2_v3_noise.m, e2_wind_law_v3.m. The estimator
 %   receives only n3.e3x / n3.e3p from the caller. No random draw. A planted file with each name must be found by the same scan.
 root = add_project_paths();
 names = {'truth', 'truth_drag', 'p3n_params', 'x_true'};
@@ -16,6 +16,8 @@ files = [{files.name}, {fa.name}, {fd.name}, {fp.name}, {'e3g_pre.m', 'e3_air_ve
 if exist(fullfile(est, 'e3_wind_law_v.m'), 'file')
     files{end + 1} = 'e3_wind_law_v.m';
 end
+fv3 = {'e3_vbz_fixed.m', 'e2_v3_noise.m', 'e2_wind_law_v3.m'};    % E2 v3 (L28 fix): sensor-only vbz, known noise, law fit with known noise
+files = [files, fv3];
 assert(numel(files) >= 30);
 assert(all(cellfun(@(f) exist(fullfile(est, f), 'file') == 2, files)), 'a listed estimator file does not exist');
 assert(all(ismember({'e3_dragfit.m', 'e3_dragfit_res.m', 'e3_dragfit_sm.m', 'e3_air_velocity.m', 'e3p_step.m', 'e3p_cal.m'}, files)));

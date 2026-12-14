@@ -46,6 +46,12 @@ switch fc.kind
             for i = 1:numel(fo)
                 g.(fo{i}) = fc.post.(fo{i});
             end
+            if isfield(g, 'e2_v3') && g.e2_v3
+                % E2 v3 (L28 fix): sigma_w / sigma_u of the MIL-F-8785C low-altitude Dryden model at the flight altitude, the leaked vertical wind's intensity
+                % per horizontal intensity (E2_V3_NOISE). The altitude is the flight's own (P3_MISSION_PARAMS mp.alt = p3.wind.altitude); the model
+                % constants are the specification's
+                [~, g.v3_wratio] = mil_low_altitude(p3.wind.altitude, p3.wind.mil);   % [-] SOURCE: MIL-F-8785C sigma_w/sigma_u = (0.177 + 0.000823 h)^0.4, h in ft (wind/mil_low_altitude.m:8-9; config/params_default.m:75-78)
+            end
             F.post = e3g_post_init(g, em);
         end
         if strcmp(fc.kind, 'e3o')

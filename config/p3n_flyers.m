@@ -12,6 +12,7 @@ function fc = p3n_flyers(name, p, p3)
 %   are added by their tickets, each with the class tags below. fc.post (optional struct): overrides of the E2 post block's
 %   settings (E1G_PARAMS) handed to E3G_POST_INIT; empty = no post block (e3x0).
 %   'e2cm2', 'e0cm2', 'iaer2', 'iaert2', 'iaer1002', 'iaert1002', 'vb2', 'vbt2' (E2 v2 base): the base flyer plus fc.vel = true (GNSS velocity fused).
+%   'e2cm3', 'e0cm3' (E2 v3, the L28 fix): the v2 base flyers with fc.post.e2_v3 (sensor-only body z airspeed, known-noise law fit).
 %   p, p3 are the params of the run (unused by e3x0; later configurations derive values from them).
 switch name
     case 'e3x0'
@@ -51,6 +52,14 @@ switch name
         % Everything else (path, em, post, akf_mem) is the base flyer's, so the L27 re-made samples of E3G_POST stay active for e2cm2.
         fc = p3n_flyers(name(1:end - 1), p, p3);    % [-] NUMERIC: the base flyer's configuration (suffix 2 dropped)
         fc.vel = true;              % [-] NUMERIC: fuse the GNSS velocity (noise from sacc, P3N_FLYER_MAKE)
+    case {'e2cm3', 'e0cm3'}
+        % E2 v3 (director 2026-12-14, L28 fix): the v2 base flyer (e2cm2 / e0cm2: GNSS velocity fused) with the sensor-only body z airspeed in E2's
+        % observed wind (E3_VBZ_FIXED) and the known tilt-dependent noise of the leaked vertical wind in the law fit (E2_WIND_LAW_V3). e0cm3 = e2cm3
+        % without the law applied (e2_apply false, as e0cm), the same in everything else. The MIL ratio sigma_w / sigma_u is set by P3N_FLYER_MAKE.
+        fc = p3n_flyers([name(1:end - 1) '2'], p, p3);  % [-] NUMERIC: the v2 base flyer's configuration (e2cm2 / e0cm2)
+        fc.post.e2_v3 = true;       % [-] NUMERIC: E3G_POST's v3 branch on (no other flyer has the field)
+        fc.post.v3_iter = 6;        % [-] NUMERIC: rounds of the fixed point of vbz, the 4-6 the diagnosis used (diag2 ana3.m: 6)
+        fc.post.v3_tol = 1e-3;      % [m/s] NUMERIC: the fixed point stops when the change of vbz is below this (1 mm/s, far below the 0.2-0.7 m/s observation error)
     case {'e2oi3', 'e2of3'}
         % stage C0 (analysis/staged/env/C0_criteria.md Section 2; ticket C0-1): the 3D oracle flyers, for the oracle-based performance
         % bound only (never an estimator, never exported as a flyer for the maps or C1). e2oi3 (O-init) = e2cm + ONE labelled truth read at the
