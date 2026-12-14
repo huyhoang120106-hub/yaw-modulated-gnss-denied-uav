@@ -68,6 +68,7 @@ jobs:
             fi
             split=$(q '.split // "pair"')
             case "$split" in pair|seed) ;; *) echo "p3n: split must be pair or seed"; exit 1;; esac
+            init="$init addpath(fullfile('experiments', 'p3d'));"   # p3n_run lives in experiments/p3d (it adds the rest)
             cmd="$init p3n_run(PART, $n, '$(q .tag)', $sd, struct('flyers', {$fl}, 'outdir', fullfile('results', 'env'), 'split', '$split'))"
             post=$(q '.post // ""')
             [ -n "$post" ] && post="$init $post"
