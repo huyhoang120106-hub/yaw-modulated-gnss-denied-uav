@@ -1,0 +1,52 @@
+(user's MATLAB, 2026-11-30, env_matlab_run('s3b') then env_matlab_run('summarys3b'))
+S3b: E2 v2 (law from the observed wind) on S3's measured wind segments (NM mission, final pass), seeds 92651-92800
+missing files per flyer (E2 v2, E2, E1h q x10, E0 (PX4), IAE-R, IAE-R(s), VB, VB(s)): [0 0 0 0 0 0 0 0]
+
+light (50 segments)
+  flyer      entered | median L* W20 / W50 [m] | rho(30) rho(60) rho(120)
+  E2 v2      1.00 |    98   192 |  1.06  1.06  1.24
+  E2         1.00 |    93   166 |  1.52  1.40  0.80
+  E1h q x10  1.00 |    93   211 |  1.06  1.08  0.87
+  E0 (PX4)   0.72 |    37    67 | 13.97 10.98  8.44
+  IAE-R      1.00 |    97   152 |  1.25  3.57  3.30
+  IAE-R(s)   0.94 |    92   158 |  0.72  1.33  1.82
+  VB         0.98 |    96   151 |  1.10  3.59  2.82
+  VB(s)      0.98 |    90   152 |  1.01  3.95  3.04
+  W 20: E2 v2 / best (IAE-R) 1.19 [1.03, 1.41] (50); / E2 1.04 [0.96, 1.16]; / E1h q x10 1.02 [0.94, 1.15]
+  W 50: E2 v2 / best (IAE-R(s)) 1.38 [1.15, 1.69] (47); / E2 1.09 [1.00, 1.22]; / E1h q x10 1.03 [0.90, 1.21]
+  E2 v2 law at the entry (median): sigma 0.60 m/s, T 5 s, q 0.104 m/s/sqrt(s), s_n 0.23 m/s
+  E2 law at the entry (median): sigma 0.59 m/s, T 16 s, q 0.091 m/s/sqrt(s), s_n 0.00 m/s
+
+moderate (50 segments)
+  flyer      entered | median L* W20 / W50 [m] | rho(30) rho(60) rho(120)
+  E2 v2      1.00 |    93   169 |  1.09  1.24  1.44
+  E2         1.00 |    90   148 |  1.83  1.60  1.92
+  E1h q x10  1.00 |    98   158 |  1.24  1.22  0.85
+  E0 (PX4)   0.76 |    40    68 | 12.06  6.87  8.00
+  IAE-R      0.98 |    73   123 |  2.27  4.34  4.68
+  IAE-R(s)   1.00 |    74   124 |  1.68  2.37  3.21
+  VB         1.00 |    77   123 |  2.27  4.57  6.71
+  VB(s)      1.00 |    77   122 |  2.26  5.31  7.48
+  W 20: E2 v2 / best (VB(s)) 1.21 [1.07, 1.41] (50); / E2 1.05 [1.00, 1.14]; / E1h q x10 1.02 [0.95, 1.08]
+  W 50: E2 v2 / best (IAE-R(s)) 1.47 [1.25, 1.81] (50); / E2 1.07 [1.00, 1.19]; / E1h q x10 1.06 [0.99, 1.20]
+  E2 v2 law at the entry (median): sigma 0.68 m/s, T 3 s, q 0.081 m/s/sqrt(s), s_n 0.26 m/s
+  E2 law at the entry (median): sigma 0.74 m/s, T 4 s, q 0.079 m/s/sqrt(s), s_n 0.09 m/s
+
+strong (50 segments)
+  flyer      entered | median L* W20 / W50 [m] | rho(30) rho(60) rho(120)
+  E2 v2      1.00 |    80   125 |  1.97  2.99  2.19
+  E2         1.00 |    68   116 |  2.09  2.71  2.03
+  E1h q x10  1.00 |    81   140 |  2.15  2.24  2.45
+  E0 (PX4)   0.90 |    40    69 | 10.92 23.94 15.05
+  IAE-R      1.00 |    67   109 |  8.22 11.93 24.88
+  IAE-R(s)   0.98 |    69   113 |  2.90  4.96  5.49
+  VB         1.00 |    66   108 |  6.24 12.90 23.24
+  VB(s)      1.00 |    67   108 |  7.16 12.64 21.91
+  W 20: E2 v2 / best (IAE-R(s)) 1.10 [0.97, 1.22] (49); / E2 1.07 [1.01, 1.15]; / E1h q x10 0.99 [0.92, 1.06]
+  W 50: E2 v2 / best (IAE-R(s)) 1.17 [1.03, 1.33] (49); / E2 1.03 [0.98, 1.12]; / E1h q x10 0.94 [0.80, 1.03]
+  E2 v2 law at the entry (median): sigma 0.79 m/s, T 4 s, q 0.098 m/s/sqrt(s), s_n 0.35 m/s
+  E2 law at the entry (median): sigma 0.76 m/s, T 7 s, q 0.097 m/s/sqrt(s), s_n 0.18 m/s
+
+Rules (S3b_criteria.md = S3's): G1 rho(60) of E2 v2 in [0.67, 1.5] in 2 of 3 classes (>= 2): PASS
+G2 E2 v2 / best competitor >= 0.90 in 6 of 6 points (>= 5): PASS
+S3b PASS

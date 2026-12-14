@@ -69,9 +69,14 @@ p.wind.sigma_u = 1.5;               % [m/s] ASSUMPTION: PLAN.md; CB report no tu
 p.wind.altitude = 20;               % [m] ASSUMPTION: PLAN.md
 p.wind.V_min = 2;                   % [m/s] ASSUMPTION: PLAN.md, floor on the Dryden convection speed
 p.wind.standard = 'MIL-F-8785C';    % ASSUMPTION: PLAN.md and CLAUDE.md rule 1, own shaping filters
-% MIL-F-8785C low altitude (h < 1000 ft): L_u = L_v = h/(0.177 + 0.000823 h)^1.2,
-% sigma_v = sigma_u, h and L in ft (local function MIL_LOW_ALTITUDE_LENGTH).
-p.wind.L_u = mil_low_altitude_length(p.wind.altitude);   % [m] SOURCE: MIL-F-8785C low-altitude scale length, computed from p.wind.altitude (116 m at 20 m)
+% MIL-F-8785C low altitude (h < 1000 ft): L_u = L_v = h/(a + b h)^e_L, sigma_v = sigma_u,
+% sigma_w/sigma_u = (a + b h)^e_s, h and L in ft (MIL_LOW_ALTITUDE converts from metres).
+p.wind.mil.ft = 0.3048;             % [m] SOURCE: international foot (1959), the unit of the MIL-F-8785C formulas
+p.wind.mil.a = 0.177;               % [-] SOURCE: MIL-F-8785C low-altitude Dryden, L_u = h/(0.177 + 0.000823 h)^1.2, h in ft
+p.wind.mil.b = 0.000823;            % [1/ft] SOURCE: MIL-F-8785C low-altitude Dryden
+p.wind.mil.e_L = 1.2;               % [-] SOURCE: MIL-F-8785C low-altitude Dryden, exponent of L_u
+p.wind.mil.e_s = 0.4;               % [-] SOURCE: MIL-F-8785C low-altitude Dryden, sigma_w/sigma_u = (0.177 + 0.000823 h)^0.4
+p.wind.L_u = mil_low_altitude_length(p.wind.altitude, p.wind.mil);   % [m] SOURCE: MIL-F-8785C low-altitude scale length, computed from p.wind.altitude (116 m at 20 m)
 
 % --- IMU: TDK InvenSense ICM-20689 ----------------------------------------------
 % CB name only "Pixhawk in-built IMU" (Table II); the part is the user's choice.
@@ -258,7 +263,12 @@ e.q_wbar = 0.01;                    % [m/s/sqrt(s)] ASSUMPTION: mean-wind random
 % temp_coef*dT over the outage (uniform draw, std bound/sqrt(3)).
 e.q_ba = p.imu.acc.temp_coef_bound/sqrt(3)*p.imu.temp.dT/sqrt(p.outage.duration);    % [m/s^2/sqrt(s)] SOURCE: computed from ICM Table 2 and p.imu.temp.dT
 e.q_bg = p.imu.gyro.temp_coef_bound/sqrt(3)*p.imu.temp.dT/sqrt(p.outage.duration);   % [rad/s/sqrt(s)] SOURCE: computed from ICM Table 1 and p.imu.temp.dT
-e.acc_model_sigma = 0.05;           % [m/s^2] ASSUMPTION: white error of the accelerometer model other than the drag coefficient (scale factor, cross-axis: 2% of ~2 m/s^2)
+e.acc_model_sigma = sqrt(2.5);      % [m/s^2] SOURCE: PX4 EKF2 EKF2_DRAG_NOISE default 2.5 (m/s^2)^2 (PX4-Autopilot params_drag.yaml,
+                                    % read 2026-11-17, LIT_competitors.md): the per-sample error of the drag-aided accelerometer
+                                    % model. Stage RN (user 2026-12-02, analysis/staged/env/RN_criteria.md): replaces the
+                                    % unsourced white 0.05, which made every filter hundreds of times over-confident in its
+                                    % bias under measured wind (KS_debug.md). Before RN: 0.05 (all results up to KS / BR)
+e.acc_model_sigma_range = [0.5 sqrt(2.5)];   % [m/s^2] RANGE / NO_SOURCE (a swept sensitivity range): stage RN (0.5 was the most accurate in the reduced model)
 e.drag_inverse_iter = 20;           % [-] ASSUMPTION: numerical, Newton iterations of P2D_DRAG_INVERSE
 q.est = e;
 % Gate 2 (PLAN.md). Criterion 2 is run with every gyro scale factor set to
@@ -282,11 +292,10 @@ q.mc.dev_seed0 = 10001;             % [-] ASSUMPTION: development and tuning see
 p.proto2d = q;
 end
 
-function L = mil_low_altitude_length(h)
-% MIL-F-8785C low-altitude Dryden scale length L_u = L_v [m] at altitude h [m].
-ft = 0.3048;                        % [m] international foot
-h_ft = h/ft;
-L = ft*h_ft/(0.177 + 0.000823*h_ft)^1.2;
+function L = mil_low_altitude_length(h, mil)
+% MIL-F-8785C low-altitude Dryden scale length L_u = L_v [m] at altitude h [m] (as MIL_LOW_ALTITUDE).
+h_ft = h/mil.ft;
+L = mil.ft*h_ft/(mil.a + mil.b*h_ft)^mil.e_L;
 end
 
 function J = inertia_x_frame(uav)

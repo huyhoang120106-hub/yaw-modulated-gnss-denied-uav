@@ -1,0 +1,42 @@
+# Unit tests of the S5 3D port on MATLAB R2022b, run by GitHub on every push that touches code or tests
+# (user 2026-12-13: hand the routine checking to GitHub to save session tokens). No flights, no results.
+name: tests
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['estimator/**', 'model/**', 'sensors/**', 'wind/**', 'config/**', 'tests/**',
+            'experiments/p3d/**', 'experiments/p2/ci_summary.m', 'checks/s5_check.m', 'experiments/ml/s5_eval.py',
+            'experiments/ml/test_s5_eval.py', 'experiments/ml/dg_eval.py', 'experiments/ml/test_dg_eval.py', 'experiments/ml/s78_eval.py',
+            'experiments/ml/dg2_eval.py', 'experiments/ml/dg2_segments.py', 'experiments/ml/test_dg2_eval.py', 'analysis/staged/env/DG2_dev_segments.csv', 'experiments/p2/dg2_seeds.m',
+            'analysis/staged/env/DG_dev_segments.csv', 'experiments/p2/s6_seeds.m', '.github/workflows/tests.yml', 'ci/run_s5_tests.m']
+  workflow_dispatch:
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  s5-tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: matlab-actions/setup-matlab@v2
+        with:
+          release: R2022b
+          cache: true
+      - name: Run the S5 unit tests (runtests on each file, see ci/run_s5_tests.m)
+        uses: matlab-actions/run-command@v2
+        with:
+          command: addpath('ci'); addpath('checks'); add_project_paths; run_s5_tests
+  s5-eval:
+    # the planted-table test of the S5 evaluator (no MATLAB): every check of S5_criteria.md fails on its planted violation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -q pandas numpy scipy
+      - run: python -I experiments/ml/test_s5_eval.py
+      - run: python -I experiments/ml/test_dg_eval.py   # gate DG: planted PASS / FAIL / VOID cases (DG_dev_criteria.md), no MATLAB
+      - run: python -I experiments/ml/test_dg2_eval.py  # gate DG2: planted PASS / FAIL / VOID, one-c fails but regime passes, label-leak cases (DG2_criteria.md), no MATLAB

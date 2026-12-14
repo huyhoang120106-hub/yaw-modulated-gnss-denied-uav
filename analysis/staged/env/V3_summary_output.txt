@@ -1,0 +1,30 @@
+V3 [v3]: real coloured vibration; E1k (block-rate fusion) against E1h; E1j, E0 reported; seeds 92301-92350, 300 s branch
+missing files: 0; infeasible flights: 84
+  E1k  lost control before / after the loss: 0 / 0
+  E1h  lost control before / after the loss: 0 / 0
+  E1j  lost control before / after the loss: 0 / 0
+  E0   lost control before / after the loss: 0 / 0
+
+noise-estimate error |log(estimate / truth long-run)| (279 pairs): median E1k 0.68 (x1.97), E1h 1.51 (x4.53); difference -0.83, 95 % CI [-0.96, -0.64]
+
+light_v5_tdb2a+vrlo  (core); vehicles drawn: [3 5 9]
+  W 20 m: median L* [m] E1k 95, E1h 66, E1j 66, E0 49; E1k / E1h 1.28 [1.14, 1.54] (50) up; E1h / E0 1.69 [1.22, 2.42]; E1k / E0 2.23 [1.67, 3.05]; E1j / E1h 1.03 [0.89, 1.19]
+  W 50 m: median L* [m] E1k 238, E1h 146, E1j 162, E0 98; E1k / E1h 1.40 [1.22, 1.67] (50) up; E1h / E0 1.61 [1.18, 2.31]; E1k / E0 2.40 [1.85, 3.13]; E1j / E1h 1.06 [0.89, 1.25]
+moderate_v5_tdb2a+vrlo  (core); vehicles drawn: [3 5 9]
+  W 20 m: median L* [m] E1k 68, E1h 60, E1j 53, E0 44; E1k / E1h 1.17 [1.06, 1.28] (43) up; E1h / E0 1.44 [1.13, 1.86]; E1k / E0 1.66 [1.35, 2.12]; E1j / E1h 0.93 [0.80, 1.01]
+  W 50 m: median L* [m] E1k 129, E1h 105, E1j 84, E0 85; E1k / E1h 1.18 [1.07, 1.35] (43) up; E1h / E0 1.26 [1.05, 1.62]; E1k / E0 1.55 [1.33, 1.92]; E1j / E1h 0.84 [0.75, 0.96]
+light_v5_tdb2a+vrmid  (core); vehicles drawn: [1 7 8 10]
+  W 20 m: median L* [m] E1k 121, E1h 130, E1j 63, E0 11; E1k / E1h 0.98 [0.89, 1.07] (50); E1h / E0 11.31 [8.23, 16.59]; E1k / E0 11.16 [7.95, 15.97]; E1j / E1h 0.57 [0.39, 0.73]
+  W 50 m: median L* [m] E1k 253, E1h 270, E1j 121, E0 26; E1k / E1h 0.92 [0.82, 1.01] (50); E1h / E0 9.47 [7.35, 12.56]; E1k / E0 8.99 [6.90, 11.85]; E1j / E1h 0.53 [0.41, 0.70]
+moderate_v5_tdb2a+vrmid  (core); vehicles drawn: [1 7 8 10]
+  W 20 m: median L* [m] E1k 72, E1h 74, E1j 48, E0 15; E1k / E1h 1.00 [0.91, 1.11] (43); E1h / E0 5.81 [4.36, 7.85]; E1k / E0 5.73 [3.95, 8.37]; E1j / E1h 0.67 [0.49, 0.78]
+  W 50 m: median L* [m] E1k 135, E1h 136, E1j 84, E0 29; E1k / E1h 0.94 [0.79, 1.07] (43); E1h / E0 5.50 [4.04, 7.59]; E1k / E0 4.86 [3.60, 6.57]; E1j / E1h 0.64 [0.43, 0.76]
+light_v5_tdb2a+vrhi  (core); vehicles drawn: [2 4 6 11 12]
+  W 20 m: median L* [m] E1k 111, E1h 132, E1j 31, E0 15; E1k / E1h 0.94 [0.88, 1.00] (50) DOWN; E1h / E0 9.74 [7.22, 13.31]; E1k / E0 8.71 [6.42, 12.08]; E1j / E1h 0.22 [0.14, 0.32]
+  W 50 m: median L* [m] E1k 261, E1h 303, E1j 65, E0 37; E1k / E1h 0.91 [0.82, 0.99] (50) DOWN; E1h / E0 9.09 [6.73, 12.37]; E1k / E0 8.08 [5.78, 10.79]; E1j / E1h 0.27 [0.20, 0.35]
+moderate_v5_tdb2a+vrhi  (core); vehicles drawn: [2 4 6 11 12]
+  W 20 m: median L* [m] E1k 74, E1h 72, E1j 38, E0 14; E1k / E1h 1.05 [0.96, 1.15] (43); E1h / E0 5.29 [3.94, 6.83]; E1k / E0 5.40 [4.24, 6.84]; E1j / E1h 0.43 [0.33, 0.53]
+  W 50 m: median L* [m] E1k 142, E1h 166, E1j 72, E0 35; E1k / E1h 0.94 [0.81, 1.06] (43); E1h / E0 4.87 [3.61, 6.26]; E1k / E0 4.15 [3.20, 5.42]; E1j / E1h 0.38 [0.31, 0.47]
+
+(a) core cells x W with E1k below E1h: 2; (b) cells with E1k above E1h at both W: 2, noise-error CI below 0: yes; missing 0
+DECISION V3: REJECT (E1h stays)

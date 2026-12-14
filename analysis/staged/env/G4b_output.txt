@@ -1,0 +1,20 @@
+G4b: honesty of E1h's predicted safe distance (covariance scale per measured-vibration group and W); fit v3 (279 flights), validation ohr (288 flights)
+measured-vibration groups (fit / validation flights): [95 94 90] / [98 88 102]
+raw (kappa 1), fit set: miss 0.186 / 0.254, median L^/L* 0.58 / 0.69 (W 20 / 50)
+raw (kappa 1), validation set: miss 0.142 / 0.236, median L^/L* 0.56 / 0.70
+group 1: kappa_hat W 20 / 50 = 2.37 / 5.62 (sigma x 1.54 / 2.37)
+group 2: kappa_hat W 20 / 50 = 1.45 / 2.66 (sigma x 1.21 / 1.63)
+group 3: kappa_hat W 20 / 50 = 1.30 / 1.78 (sigma x 1.14 / 1.33)
+fit set at kappa_hat: miss 0.036 / 0.039, median L^/L* 0.41 / 0.43
+validation set at kappa_hat: miss 0.035 / 0.042 (95 % CI [0.019, 0.063] / [0.024, 0.071]), median L^/L* 0.39 / 0.42
+  validation group 1 (98 flights): miss 0.051 / 0.061, median L^/L* 0.37 / 0.42
+  validation group 2 (88 flights): miss 0.034 / 0.011, median L^/L* 0.40 / 0.40
+  validation group 3 (102 flights): miss 0.020 / 0.049, median L^/L* 0.40 / 0.44
+per validation cell (miss W20, miss W50, median ratio W20, W50, flights):
+  light_v5_tdb2a+vrlo          0.10 0.12 0.37 0.40 50
+  moderate_v5_tdb2a+vrlo       0.00 0.00 0.37 0.43 46
+  light_v5_tdb2a+vrmid         0.04 0.02 0.41 0.43 50
+  moderate_v5_tdb2a+vrmid      0.02 0.00 0.38 0.37 46
+  light_v5_tdb2a+vrhi          0.02 0.10 0.37 0.47 50
+  moderate_v5_tdb2a+vrhi       0.02 0.00 0.40 0.36 46
+DECISION G4b: FAIL

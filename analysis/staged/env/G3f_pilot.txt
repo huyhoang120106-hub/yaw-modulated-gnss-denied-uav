@@ -1,0 +1,59 @@
+G3f pilot (Octave 8.4; pilot seeds 92101-92102; light wind, mid vibration; 20 flights; development, not results).
+Findings and the revisions made before the large run (disclosed in G3f_criteria.md):
+1. IAE-Q(s) seed 92101 flew at about 14 m/s from the loss on (commanded 5 m/s) with its error below 7 m: the true-distance L* would reward a vehicle that does not fly the mission. Revision: a speed fault (true ground speed, median over the first 30 s after the loss, more than 50 % off the command) counts as a loss of control at the loss (L* = 0, L^ = 0); counted and printed per method. In the pilot: E0 1, IAE-Q(s) 1.
+2. Part B on 2 seeds has one flight per half: the fit is meaningless (miss rates 0.5). Revisions: a group with fewer than 10 usable fit flights takes the method's pooled kappa; with no usable flight at all, the most cautious kappa (grid end).
+
+G3f [g3fpilot]: E1h against the competitors (each as its source), real coloured vibration, seeds 92101-92102, 300 s branch
+missing files: 100; infeasible flights: 0
+  E0        lost control before / after the loss: 1 / 0 (of which speed faults: 1)
+  A2        lost control before / after the loss: 0 / 0 (of which speed faults: 0)
+  Crocoll   lost control before / after the loss: 0 / 1 (of which speed faults: 0)
+  IAE-R     lost control before / after the loss: 0 / 0 (of which speed faults: 0)
+  IAE-R(s)  lost control before / after the loss: 0 / 0 (of which speed faults: 0)
+  IAE-Q     lost control before / after the loss: 1 / 0 (of which speed faults: 0)
+  IAE-Q(s)  lost control before / after the loss: 2 / 0 (of which speed faults: 1)
+  VB        lost control before / after the loss: 0 / 0 (of which speed faults: 0)
+  VB(s)     lost control before / after the loss: 0 / 0 (of which speed faults: 0)
+  E1h       lost control before / after the loss: 0 / 0 (of which speed faults: 0)
+A. SAFE DISTANCE L*
+light_v5_tdb2a+vrmid  (decision cell)
+  W 20 m: median L* [m] E0 10, A2 15, Crocoll 39, IAE-R 83, IAE-R(s) 73, IAE-Q 32, IAE-Q(s) 0, VB 79, VB(s) 84, E1h 99, best competitor VB(s)
+    E1h / best (VB(s)) HL NaN [NaN, NaN] (2)
+    E1h / E0        HL NaN [NaN, NaN] (2)
+    E1h / A2        HL NaN [NaN, NaN] (2)
+    E1h / Crocoll   HL NaN [NaN, NaN] (2)
+    E1h / IAE-R     HL NaN [NaN, NaN] (2)
+    E1h / IAE-R(s)  HL NaN [NaN, NaN] (2)
+    E1h / IAE-Q     HL NaN [NaN, NaN] (2)
+    E1h / IAE-Q(s)  HL NaN [NaN, NaN] (2)
+    E1h / VB        HL NaN [NaN, NaN] (2)
+  W 50 m: median L* [m] E0 18, A2 28, Crocoll 56, IAE-R 277, IAE-R(s) 295, IAE-Q 72, IAE-Q(s) 0, VB 239, VB(s) 235, E1h 168, best competitor IAE-R(s)
+    E1h / best (IAE-R(s)) HL NaN [NaN, NaN] (2)
+    E1h / E0        HL NaN [NaN, NaN] (2)
+    E1h / A2        HL NaN [NaN, NaN] (2)
+    E1h / Crocoll   HL NaN [NaN, NaN] (2)
+    E1h / IAE-R     HL NaN [NaN, NaN] (2)
+    E1h / IAE-Q     HL NaN [NaN, NaN] (2)
+    E1h / IAE-Q(s)  HL NaN [NaN, NaN] (2)
+    E1h / VB        HL NaN [NaN, NaN] (2)
+    E1h / VB(s)     HL NaN [NaN, NaN] (2)
+decision cells passing at W 20 / 50: 0 / 0 of 4; low cells not below at both W: 0 of 2; missing 100
+DECISION G3f: FAIL
+B. GUARANTEED SAFE DISTANCE L^ (honest at 95 %, every method calibrated the same way, 2-fold cross-fitted)
+  E0        miss rate (validation halves) W 20 / 50: 0.000 / 0.000
+  A2        miss rate (validation halves) W 20 / 50: 0.500 / 0.500
+  Crocoll   miss rate (validation halves) W 20 / 50: 0.500 / 0.500
+  IAE-R     miss rate (validation halves) W 20 / 50: 0.500 / 0.500
+  IAE-R(s)  miss rate (validation halves) W 20 / 50: 0.500 / 0.500
+  IAE-Q     miss rate (validation halves) W 20 / 50: 0.000 / 0.000
+  IAE-Q(s)  miss rate (validation halves) W 20 / 50: 0.000 / 0.000
+  VB        miss rate (validation halves) W 20 / 50: 0.500 / 0.500
+  VB(s)     miss rate (validation halves) W 20 / 50: 0.500 / 0.500
+  E1h       miss rate (validation halves) W 20 / 50: 0.500 / 0.500
+light_v5_tdb2a+vrmid  (decision cell)
+  W 20 m: median L^ [m] E0 0, A2 79, Crocoll 32, IAE-R 82, IAE-R(s) 70, IAE-Q 1, IAE-Q(s) 0, VB 75, VB(s) 80, E1h 110, best competitor IAE-R
+    E1h / best (IAE-R) HL NaN [NaN, NaN] (2)
+  W 50 m: median L^ [m] E0 0, A2 116, Crocoll 52, IAE-R 285, IAE-R(s) 287, IAE-Q 1, IAE-Q(s) 0, VB 239, VB(s) 238, E1h 200, best competitor IAE-R(s)
+    E1h / best (IAE-R(s)) HL NaN [NaN, NaN] (2)
+decision cells with E1h's guaranteed distance above the best at W 20 / 50: 0 / 0 of 4
+DECISION G3f-guaranteed: FAIL

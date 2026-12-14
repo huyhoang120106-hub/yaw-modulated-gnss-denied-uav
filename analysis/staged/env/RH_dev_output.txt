@@ -1,0 +1,22 @@
+(user's MATLAB, 2026-11-17; env_matlab_run('summaryrh'); development run on G3f's seeds, no decision)
+RH [dev]: E1hr against E1h and IAE-R / IAE-R(s) / VB / VB(s); seeds 92401-92450
+missing / infeasible files per flyer IAE-R IAE-R(s) VB VB(s) E1h E1hr: [21 21 21 21 21 21]
+check (i) E1hr = E1h when candidate 1 is kept: 85 of 85 flights identical
+check (ii) completed rehearsals as expected: 279 of 279 flights
+check (iii) choices per cell (1 measured, 2 middle, 3 nominal, 4 nominal x 2):
+  light vrlo [13 13 13 11]; moderate vrlo [9 8 13 13]; light vrmid [20 11 13 6]; moderate vrmid [12 12 11 8];
+  light vrhi [19 8 16 7]; moderate vrhi [12 9 10 12]
+cell / W: median L* best competitor | E1h | E1hr;  HL: E1hr/best | E1hr/E1h | E1h/best
+light vrlo     W20: IAE-R 75 | 65 | 79;       1.02 [0.87,1.20] | 1.29 [1.15,1.44] | 0.84 [0.69,1.05]
+               W50: IAE-R 159 | 116 | 130;    0.96 [0.75,1.16] | 1.29 [1.15,1.48] | 0.79 [0.60,1.03]
+moderate vrlo  W20: VB 72 | 57 | 70;          0.96 [0.87,1.09] | 1.19 [1.08,1.31] | 0.87 [0.73,0.99]
+               W50: IAE-R(s) 139 | 105 | 116; 0.91 [0.78,1.08] | 1.16 [1.06,1.27] | 0.80 [0.66,0.97]
+light vrmid    W20: IAE-R(s) 82 | 115 | 126;  1.31 [1.12,1.59] | 1.10 [1.01,1.24] | 1.26 [1.03,1.63]
+               W50: IAE-R 197 | 270 | 285;    1.36 [1.17,1.65] | 1.13 [1.01,1.27] | 1.28 [1.08,1.63]
+moderate vrmid W20: IAE-R(s) 81 | 80 | 81;    1.00 [0.91,1.13] | 0.99 [0.95,1.05] | 0.99 [0.89,1.11]
+               W50: IAE-R(s) 162 | 164 | 159; 1.04 [0.91,1.29] | 1.00 [0.94,1.02] | 1.11 [0.92,1.38]
+light vrhi     W20: IAE-R(s) 85 | 123 | 122;  1.36 [1.20,1.60] | 1.03 [0.91,1.16] | 1.38 [1.17,1.67]
+               W50: IAE-R(s) 196 | 336 | 324; 1.41 [1.21,1.65] | 1.05 [0.96,1.14] | 1.46 [1.22,1.74]
+moderate vrhi  W20: IAE-R(s) 77 | 78 | 86;    1.09 [0.99,1.24] | 1.02 [0.95,1.09] | 1.06 [0.93,1.25]
+               W50: VB(s) 165 | 188 | 177;    1.17 [1.03,1.50] | 0.99 [0.92,1.05] | 1.23 [1.06,1.47]
+cells with E1hr above the best at W 20 / 50: 2 / 3 of 6; not below anywhere: yes

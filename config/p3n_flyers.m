@@ -1,0 +1,98 @@
+function fc = p3n_flyers(name, p, p3)
+%P3N_FLYERS Named flyer configurations of stage S5 (S5_design.md Section 1; ticket T-M).
+%   fc = P3N_FLYERS(name, p, p3): the configuration of one flyer, a struct with
+%     kind   'e3x' | 'akf3' | 'e3p' | 'e3o'   (which estimator family P3N_FLYER_STEP runs)
+%     path   'nm' (the NM mission's figure-eight: designed half width, heading held, calibration on the last loop;
+%            every NM-path competitor) | 'ours' (n3.mis.ours: wide figure-eight with heading changes, all loops)
+%     em     struct of overrides handed to E3X_MODEL (d0, D1, kd_meas, q_wz, sig0_wz); empty: E0-3D settings
+%   The run inputs the estimator may know (n3.e3x, the estimator draws, the nominal wind) are added by P3N_SETUP.
+%   'e2oi3', 'e2of3' (stage C0, ticket C0-1: the oracle flyers, kind 'e3o', fc.oracle = their settings; no real flyer has the field oracle),
+%   'e3x0' (ticket T-M), 'e2cm', 'e0cm' (ticket T-Q, horizontal law), 'iaer', 'iaert', 'vb', 'vbt' (ticket T-A), 'iaer100', 'iaert100' (S6 ticket W1: iaer / iaert with the IAE window
+%   N = 100, the journal setting of Mohamed & Schwarz 1999 p. 200; AKF_MEMORY scale 5 of the published 20). TODO(T-e0p1): configurations of the e3p kind
+%   are added by their tickets, each with the class tags below. fc.post (optional struct): overrides of the E2 post block's
+%   settings (E1G_PARAMS) handed to E3G_POST_INIT; empty = no post block (e3x0).
+%   'e2cm2', 'e0cm2', 'iaer2', 'iaert2', 'iaer1002', 'iaert1002', 'vb2', 'vbt2' (E2 v2 base): the base flyer plus fc.vel = true (GNSS velocity fused).
+%   'e2cm3', 'e0cm3' (E2 v3, the L28 fix): the v2 base flyers with fc.post.e2_v3 (sensor-only body z airspeed, known-noise law fit).
+%   p, p3 are the params of the run (unused by e3x0; later configurations derive values from them).
+switch name
+    case 'e3x0'
+        fc.kind = 'e3x';            % [-] NUMERIC: E0-3D settings on the e3x core (every extension off)
+        fc.path = 'nm';             % [-] NUMERIC: the NM mission's own figure-eight
+        fc.em = struct();           % [-] NUMERIC: no override of E3X_MODEL, so e3x equals E0-3D (check E of T-E)
+    case {'e2cm', 'e0cm'}
+        % stage RN revision 3 / 4 (RN_criteria.md; wpn_simulate.m:2927-2943): OURS = E2 YC (the wind law identified in flight from
+        % the observed wind, the drag calibrated on the whole series, its claimed uncertainty carried as accelerometer noise
+        % 'inflate', the accelerometer noise estimated, E3G_PRE) on our wide figure-eight with all loops; e0cm = e2cm WITHOUT its
+        % mechanism (the law identified and used by the calibration, but the filter's wind slots stay nominal)
+        fc.kind = 'e3x';            % [-] NUMERIC: the e3x core
+        fc.path = 'ours';           % [-] NUMERIC: n3.mis.ours, wide figure-eight with heading changes, all loops (s3_cells e2cm / e0cm)
+        fc.em = struct('kd_meas', 'inflate');   % [-] NUMERIC: stage KM (wpn_simulate.m:2937)
+        fc.post = struct('e2', true, 'e2_obs', true, 'cal', true, 'cal_pre', false, 'cal_method', 'sm', 'cal_wind', 'filter', ...   % [-] NUMERIC: E2 v2 observed wind, whole-series fit, NM window after the return (env_run.m:113-116)
+            'e2_apply', strcmp(name, 'e2cm'));   % e0cm: e2_apply false (wpn_simulate.m:2940-2946)
+    case {'iaer', 'iaert', 'vb', 'vbt', 'iaer100', 'iaert100'}
+        % stage G3e / RN (wpn_simulate.m:3084-3151): the competitors as a PX4 user would set them up: E0-std with the drag
+        % calibrated by the batch fit on the NM window (as EKF2_BCOEF from a log, cal_wind 'filter'), NO noise awareness, NO gust
+        % measurement, NO E2 law, kd a consider state; plus a published noise-adaptive block on R (AKF3_STEP): IAE-R (Mohamed &
+        % Schwarz 1999) or VB-AKF (Sarkka & Nummenmaa 2009); suffix t: the source's epoch settings read as the same memory in seconds
+        fc.kind = 'akf3';           % [-] NUMERIC: the e3x core with grouped adaptive updates
+        fc.path = 'nm';             % [-] NUMERIC: the NM mission's own figure-eight (every NM-path competitor)
+        fc.em = struct('kd_meas', 'schmidt');   % [-] NUMERIC: kd a consider state (wpn_simulate.m:3084-3090: the competitors have no kd estimation)
+        fc.post = struct('e2', false, 'e2_obs', false, 'cal', true, 'cal_pre', false, 'cal_method', 'batch', 'cal_wind', 'filter', ...   % [-] NUMERIC: the drag calibration only (env_run.m:113-116), no law, no gust update, no noise awareness (wpn_simulate.m:3107, 3118)
+            'gust_update', false, 'noise_adapt', false);
+        fc.akf_mem = 1;             % [-] NUMERIC: memory scale of AKF_MEMORY (stage RN rev. 7); 1 = the published settings
+        if any(strcmp(name, {'iaer100', 'iaert100'}))
+            % S6 W1 (S6_criteria.md Section 1; decisions.md 2026-12-13): the journal window N = 100 = 5 x the dissertation's 20 epochs / 20 s
+            % (akf_memory(akf_params(), 5): iae_N 100, iae_T 100); P3N_FLYER_MAKE builds the settings from the base name (iaer / iaert)
+            fc.akf_mem = 5;         % [-] SOURCE: Mohamed & Schwarz, J. Geodesy 73 (1999) p. 200, N = 100 epochs; 100 / 20 (akf_params.m:7)
+        end
+    case {'e2cm2', 'e0cm2', 'iaer2', 'iaert2', 'iaer1002', 'iaert1002', 'vb2', 'vbt2'}
+        % E2 v2 base (director 2026-12-14; PX4 diagnosis on 120 dev logs: the e3x base fuses the GNSS position only, its velocity at the loss
+        % 0.57 m/s against PX4's 0.12 m/s): the configuration of the flyer without the suffix 2 plus the GNSS velocity measurement
+        % (E3X_STEP_V2 / AKF3_STEP_V2) in the filter. The SAME base for E2 and every competitor, so any E2 lead comes from the wind law, not the base.
+        % Everything else (path, em, post, akf_mem) is the base flyer's, so the L27 re-made samples of E3G_POST stay active for e2cm2.
+        fc = p3n_flyers(name(1:end - 1), p, p3);    % [-] NUMERIC: the base flyer's configuration (suffix 2 dropped)
+        fc.vel = true;              % [-] NUMERIC: fuse the GNSS velocity (noise from sacc, P3N_FLYER_MAKE)
+    case {'e2cm3', 'e0cm3'}
+        % E2 v3 (director 2026-12-14, L28 fix): the v2 base flyer (e2cm2 / e0cm2: GNSS velocity fused) with the sensor-only body z airspeed in E2's
+        % observed wind (E3_VBZ_FIXED) and the known tilt-dependent noise of the leaked vertical wind in the law fit (E2_WIND_LAW_V3). e0cm3 = e2cm3
+        % without the law applied (e2_apply false, as e0cm), the same in everything else. The MIL ratio sigma_w / sigma_u is set by P3N_FLYER_MAKE.
+        fc = p3n_flyers([name(1:end - 1) '2'], p, p3);  % [-] NUMERIC: the v2 base flyer's configuration (e2cm2 / e0cm2)
+        fc.post.e2_v3 = true;       % [-] NUMERIC: E3G_POST's v3 branch on (no other flyer has the field)
+        fc.post.v3_iter = 6;        % [-] NUMERIC: rounds of the fixed point of vbz, the 4-6 the diagnosis used (diag2 ana3.m: 6)
+        fc.post.v3_tol = 1e-3;      % [m/s] NUMERIC: the fixed point stops when the change of vbz is below this (1 mm/s, far below the 0.2-0.7 m/s observation error)
+        fc.post.v3_shape = true;    % [-] NUMERIC: the known noise has the structure function of a Gauss-Markov process of T_w = L_w / V (director 2026-12-14; white over-subtracts at the short lags, test_e3g_v3 LAW)
+        fc.post.v3_Vmin = 2;        % [m/s] NUMERIC: floor of the mean airspeed in T_w = L_w / V (no division blow-up); below the 4.2 m/s lowest body airspeed seen on the dev calibration windows
+    case {'e2oi3', 'e2of3'}
+        % stage C0 (analysis/staged/env/C0_criteria.md Section 2; ticket C0-1): the 3D oracle flyers, for the oracle-based performance
+        % bound only (never an estimator, never exported as a flyer for the maps or C1). e2oi3 (O-init) = e2cm + ONE labelled truth read at the
+        % first filter step with the GNSS fix missing after the final-pass entry: position, velocity, attitude, gyro and accelerometer bias, the
+        % truth's 10 s low-pass wind (3 axes, gust slot 0) and the truth drag law, each with the covariance it implies; nothing is read after.
+        % e2of3 (O-full) = e2oi3 + the truth wind written into the filter at every step of that outage. The truth reaches only
+        % estimator/e3o_*.m, through P3N_ADVANCE's separate argument of P3N_FLYER_STEP (never through fc); fc.oracle holds settings only.
+        fc = p3n_flyers('e2cm', p, p3);     % [-] NUMERIC: the e2cm configuration (path 'ours', E2 law on, same calibration), C0_criteria Section 2
+        fc.kind = 'e3o';                    % [-] NUMERIC: the e3x core of e2cm with the oracle block (E3O_STEP)
+        fc.oracle.wfull = strcmp(name, 'e2of3');    % [-] NUMERIC: true = O-full (future wind written at every outage step), false = O-init
+        fc.oracle.T_lp = 10;                % [s] SOURCE: C0_criteria.md Section 2 / OB: the truth's 10 s low-pass wind (wpn_simulate.m:1745-1760)
+        fc.oracle.p_pos = 1e-4;             % [m^2] NUMERIC: position floor, 1 cm: keeps P positive definite, below every position sensor noise (GIẢ THUYẾT, engineer's choice, C0_criteria Section 2)
+        fc.oracle.p_vel = 1e-4;             % [m^2/s^2] NUMERIC: velocity floor, as the wind floor of OB (wpn_simulate.m oracle_p0)
+        fc.oracle.p_att = 1e-8;             % [rad^2] NUMERIC: attitude floor of OB (wpn_simulate.m oracle_pt)
+        fc.oracle.p_ba = 1e-6;              % [m^2/s^4] NUMERIC: accelerometer bias floor of OB (wpn_simulate.m oracle_pb)
+        fc.oracle.p_bg = 1e-10;             % [rad^2/s^2] NUMERIC: gyro bias floor, (1e-5 rad/s)^2, the gyro analogue of OB's accelerometer floor (GIẢ THUYẾT, engineer's choice)
+        fc.oracle.p_wind = 1e-4;            % [m^2/s^2] NUMERIC: mean-wind floor of OB (wpn_simulate.m oracle_p0); also the floor of every slot written by O-full
+        fc.oracle.p_kd = 1e-6;              % [-] NUMERIC: relative variance of the drag-scale states once the truth law is written (0.1 % sigma)
+    case {'e0p', 'e0p_def'}
+        % the PX4 EKF2 v1.15.4-class competitor (ticket T-e0p1, E0P_spec.md Section 14 Q-2): e0p = the judged variant, drag fusion ON with
+        % BCOEF = 0.5 rho m / D2 and MCOEF = D1 / m of the estimator's nominal law (spec Section 6; GIẢ THUYẾT for T-C's calibrated
+        % coefficients: the in-flight fit of the calibration window is not used by e3p); e0p_def = the shipped default (drag off), logged only
+        fc.kind = 'e3p';            % [-] NUMERIC: the PX4 EKF2-class filter
+        fc.path = 'nm';             % [-] NUMERIC: the NM mission's own figure-eight (every NM-path competitor)
+        if strcmp(name, 'e0p')
+            fc.n3p_over = struct('drag_ctrl', 1, 'bcoef_from_dm', true, 'mcoef', 0, 'cal', true);   % [-] NUMERIC: drag fusion on, coefficients from the nominal drag law (D1 = 0 so MCOEF 0) until the in-flight calibration (E3P_CAL, E3P_CAL_MAP; cal.ok = 0 keeps them)
+        else
+            fc.n3p_over = struct('drag_ctrl', 0);   % [-] NUMERIC: the shipped defaults (EKF2_DRAG_CTRL 0, BCOEF 100, MCOEF 0.15)
+        end
+    otherwise
+        error('p3n_flyers:name', 'unknown flyer configuration "%s"', name);
+end
+fc.name = name;                     % [-] NUMERIC: label
+end

@@ -1,0 +1,10 @@
+G3d [g3d]: safe distance in closed loop (each flies its own flight; competitors as their sources), seeds 92133-92182, 300 s branch
+missing files: 0; infeasible flights: 60
+  E0        lost control before / after the loss: 0 / 0
+  A2        lost control before / after the loss: 71 / 7
+  kdall     lost control before / after the loss: 37 / 89
+  E1g       lost control before / after the loss: 0 / 0
+  E0+noise  lost control before / after the loss: 0 / 0
+(per-cell lines as printed on the user's MATLAB console, 2026-11-15; tabulated in G3d.md)
+core cells passing at W 20 / W 50: 4 / 4 of 6; missing files 0
+DECISION G3d: FAIL

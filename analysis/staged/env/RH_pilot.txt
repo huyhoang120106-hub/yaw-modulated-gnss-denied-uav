@@ -1,0 +1,12 @@
+RH pilot (Octave 8.4, pilot seeds 92101-92102, light wind, mid vibration; E1hr flying)
+
+1. Run time per flight: 652 / 507 s (E1h: 395 s on the same platform), i.e. about x1.3-1.65.
+2. Rehearsals (env.reh): seed 92101 t_loss 454.9 s: 12 completed (expected floor((t_loss - 65)/30) = 12); seed 92102
+   t_loss 248.9 s: 6 completed (expected 6).
+3. Choices and mean scores (log m, candidates measured / middle / nominal / nominal x 2):
+   92101: [2.46 2.41 2.49 2.76] -> candidate 2 (middle); 92102: [2.29 2.31 2.32 2.61] -> candidate 1 (E1h's own).
+   Candidate 4 is the worst in both; the others differ by 0.03-0.08 in log (3-8 %).
+4. Identity: 92102 (candidate 1 kept) equals E1h's G3f pilot flight at every logged error and covariance value
+   (max |difference| 0). 92101 (candidate 2): the gust model and the wind error at the loss equal E1h's (the
+   rehearsals change nothing before the loss); the branch then differs, as intended.
+5. rh_summary('dev', ..., pilot sets) runs on real files: checks (i) 1 of 1 identical, (ii) 2 of 2 as expected.
