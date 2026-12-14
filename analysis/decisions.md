@@ -848,3 +848,10 @@ The future test build (S8) must apply the same `wind_qc.py` before use.
 User: iaert100 flies (both published IAE windows for iaer and iaert); a wind-only flyability rule fixed before S7;
 the C0 init oracle knows the full state at the loss (position and velocity included). Director: run budget 12 h;
 two "stronger" scores (own-bound for C1, L20 for C3 / C0). Q3 waits for the raw-data inventory.
+
+## 2026-12-14 — S7/S8 wind build (S7_data_criteria.md)
+
+Director, on the recommended options (the user may overrule): flyability rule H (steady wind <= 14.68 m/s from the
+45 deg PX4 tilt limit, 1 s gust thrust <= 4 x 52.70 N; removes 4 of 143 dev segments); cap 8 segments per source-day;
+S7 may reuse dev days (not dev segments); WFIP2 z21 21 m only (deviates from WD_plan.md section 7: same sensor as
+the dev bank; the scarcity is strong days, not sensors); S8 blinding procedural + separate data branch + checks B1-B7.
