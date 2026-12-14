@@ -881,3 +881,14 @@ change their algorithms (user 2026-12-13: competitors as published). R_vel = the
 model's own report, never truth), without PX4's 0.3 m/s EKF2_GPS_V_NOISE floor: that floor is a PX4 tuning, kept in the PX4 port only.
 The user rejected "E2 plugged into PX4" (reviewers would call it a combination); E2 itself must beat PX4 drag-off at equal safety on
 dev (gate DG, criteria committed before the run) before S7.
+
+## 2026-12-14 — Main claim: E2 identifies the wind regime itself and uses a regime-dependent safety scale (user)
+User: no single safety scale for all winds; in real flight the drone cannot know "light / moderate / strong" in advance, it feels
+the force first, so it must LEARN to identify the regime from what it senses ("phải cho nó học thì thuật toán mới biết được nhận diện").
+- Regime identification is part of E2 itself (its in-flight wind law: sigma, T, q, plus its own mean-wind estimate and tilt at the loss),
+  never the truth class labels light / moderate / strong of the data bank (those stay for reporting only).
+- The grouping and the per-group scale are LEARNED on calibration flights only (S7; for a dev gate, cross-fitted by day halves), then
+  frozen; in flight the drone assigns itself to a group from what it sensed; each group must keep lost <= the safety target on its own.
+- The law is re-identified every 10 s over the window, so the regime follows the wind's phases up to the loss.
+- Competitors (PX4, IAE, VB) do not identify the wind (user: "các thuật toán đối thủ làm gì có"): they keep their own bound with one
+  calibrated scale, as before. Replaces the 2026-12-14 "one c per flyer" main claim for E2; the one-c result for E2 stays logged.
