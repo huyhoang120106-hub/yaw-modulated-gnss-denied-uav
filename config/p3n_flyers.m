@@ -6,7 +6,8 @@ function fc = p3n_flyers(name, p, p3)
 %            every NM-path competitor) | 'ours' (n3.mis.ours: wide figure-eight with heading changes, all loops)
 %     em     struct of overrides handed to E3X_MODEL (d0, D1, kd_meas, q_wz, sig0_wz); empty: E0-3D settings
 %   The run inputs the estimator may know (n3.e3x, the estimator draws, the nominal wind) are added by P3N_SETUP.
-%   'e3x0' (ticket T-M), 'e2cm', 'e0cm' (ticket T-Q, horizontal law), 'iaer', 'iaert', 'vb', 'vbt' (ticket T-A). TODO(T-e0p1): configurations of the e3p kind
+%   'e3x0' (ticket T-M), 'e2cm', 'e0cm' (ticket T-Q, horizontal law), 'iaer', 'iaert', 'vb', 'vbt' (ticket T-A), 'iaer100', 'iaert100' (S6 ticket W1: iaer / iaert with the IAE window
+%   N = 100, the journal setting of Mohamed & Schwarz 1999 p. 200; AKF_MEMORY scale 5 of the published 20). TODO(T-e0p1): configurations of the e3p kind
 %   are added by their tickets, each with the class tags below. fc.post (optional struct): overrides of the E2 post block's
 %   settings (E1G_PARAMS) handed to E3G_POST_INIT; empty = no post block (e3x0).
 %   p, p3 are the params of the run (unused by e3x0; later configurations derive values from them).
@@ -25,7 +26,7 @@ switch name
         fc.em = struct('kd_meas', 'inflate');   % [-] NUMERIC: stage KM (wpn_simulate.m:2937)
         fc.post = struct('e2', true, 'e2_obs', true, 'cal', true, 'cal_pre', false, 'cal_method', 'sm', 'cal_wind', 'filter', ...   % [-] NUMERIC: E2 v2 observed wind, whole-series fit, NM window after the return (env_run.m:113-116)
             'e2_apply', strcmp(name, 'e2cm'));   % e0cm: e2_apply false (wpn_simulate.m:2940-2946)
-    case {'iaer', 'iaert', 'vb', 'vbt'}
+    case {'iaer', 'iaert', 'vb', 'vbt', 'iaer100', 'iaert100'}
         % stage G3e / RN (wpn_simulate.m:3084-3151): the competitors as a PX4 user would set them up: E0-std with the drag
         % calibrated by the batch fit on the NM window (as EKF2_BCOEF from a log, cal_wind 'filter'), NO noise awareness, NO gust
         % measurement, NO E2 law, kd a consider state; plus a published noise-adaptive block on R (AKF3_STEP): IAE-R (Mohamed &
@@ -36,6 +37,11 @@ switch name
         fc.post = struct('e2', false, 'e2_obs', false, 'cal', true, 'cal_pre', false, 'cal_method', 'batch', 'cal_wind', 'filter', ...   % [-] NUMERIC: the drag calibration only (env_run.m:113-116), no law, no gust update, no noise awareness (wpn_simulate.m:3107, 3118)
             'gust_update', false, 'noise_adapt', false);
         fc.akf_mem = 1;             % [-] NUMERIC: memory scale of AKF_MEMORY (stage RN rev. 7); 1 = the published settings
+        if any(strcmp(name, {'iaer100', 'iaert100'}))
+            % S6 W1 (S6_criteria.md Section 1; decisions.md 2026-12-13): the journal window N = 100 = 5 x the dissertation's 20 epochs / 20 s
+            % (akf_memory(akf_params(), 5): iae_N 100, iae_T 100); P3N_FLYER_MAKE builds the settings from the base name (iaer / iaert)
+            fc.akf_mem = 5;         % [-] SOURCE: Mohamed & Schwarz, J. Geodesy 73 (1999) p. 200, N = 100 epochs; 100 / 20 (akf_params.m:7)
+        end
     case {'e0p', 'e0p_def'}
         % the PX4 EKF2 v1.15.4-class competitor (ticket T-e0p1, E0P_spec.md Section 14 Q-2): e0p = the judged variant, drag fusion ON with
         % BCOEF = 0.5 rho m / D2 and MCOEF = D1 / m of the estimator's nominal law (spec Section 6; GIẢ THUYẾT for T-C's calibrated

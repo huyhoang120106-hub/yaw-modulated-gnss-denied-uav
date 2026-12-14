@@ -16,6 +16,7 @@ F.name = name;
 F.k = 0;
 F.info = [];
 F.post = [];            % the E2 post block (E3G_POST_INIT) of the e3x kind when the configuration has fc.post
+F.akf_set = [];         % the settings an akf3 flyer was built with (P3N_FLYER_LOG), empty for the other kinds
 F.kl = Inf;             % the step the flyer's own GNSS outage began (Inf while the fixes are there), from its own missed fixes
 switch fc.kind
     case {'e3x', 'akf3'}
@@ -38,9 +39,26 @@ switch fc.kind
         end
         if strcmp(fc.kind, 'akf3')
             % the noise-adaptive block of the competitor (T-A): settings of AKF_PARAMS, scaled by AKF_MEMORY, read per the name
-            a = akf_memory(akf_params(), fc.akf_mem);
-            s = akf3_settings(name, a, em);
+            % the names iaer100 / iaert100 (S6 ticket W1) are iaer / iaert with the memory scale of their configuration (fc.akf_mem = 5):
+            % the settings are built from the base name. For an IAE flyer only the window follows the memory scale: AKF_MEMORY also
+            % scales vb_rho, which an IAE flyer does not use, so its other settings stay those of iaer / iaert (S6_criteria Section 3 A)
+            base = regexprep(name, '100$', '');
+            a0 = akf_params();
+            a = akf_memory(a0, fc.akf_mem);
+            if any(strcmp(base, {'iaer', 'iaert'}))
+                a.vb_rho = a0.vb_rho;
+            end
+            s = akf3_settings(base, a, em);
             F.A = akf3_init(s, diag([em.R_acc(:); em.R_head]), em.R_baro, em.R_gnss, em.ix.n);
+            % the settings as built, and the window the built state holds (NaN for VB: no window), for the S6 check A
+            F.akf_set = s;
+            F.akf_set.N_used = NaN(3, 1);
+            if strcmp(s.mode, 'iaer')
+                F.akf_set.N_used = [F.A.am.N; F.A.b.N; F.A.g.N];
+            end
+            F.akf_set.dt = em.dt;
+            F.akf_set.baro_every = em.baro_every;
+            F.akf_set.gnss_every = em.gnss_every;
         end
     case 'e3p'
         % the PX4 EKF2 v1.15.4-class baseline (T-e0p1): only fc.n3p (= n3.e3p), fc.n3p_over and the estimator's drag draw enter

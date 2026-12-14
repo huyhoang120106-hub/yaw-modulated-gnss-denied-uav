@@ -2,7 +2,7 @@ function L = p3n_log(L, S, C, what)
 %P3N_LOG The 1 Hz log of an S5 3D flight in the 2D env layout (S5_design.md Section 6; ticket T-L).
 %   L = P3N_LOG([], [], C, 'init')   empty log;  L = P3N_LOG(L, S, C, what) with what
 %     'loss'    at step k_loss: the first-loss point L.p0 (true N, E) and the flyer's own noise state at the first loss
-%               (env.dn0, ram0, gust0 = [gust process noise per step; gust time constant], akf)
+%               (env.dn0, ram0, gust0 = [gust process noise per step; gust time constant], akf, akf_set)
 %     'sample'  every n_log steps after k_loss: one column of L.env
 %     'entry'   when the final entry is seen: the flyer's calibration / wind-law readings (env.e1cal, e2law, e2law_v) and, for the
 %               S5 checks, env.em_entry, em0, n_law, dm_entry (P3N_FLYER_LOG emv, em0, n_law, dm)
@@ -16,7 +16,7 @@ if strcmp(what, 'init')
     L = struct('p0', [NaN; NaN], 'env', struct('t', zeros(1, 0), 'd', zeros(1, 0), 'pt', zeros(2, 0), 'e', zeros(2, 0), ...
         'ev', zeros(4, 0), 'Pp', zeros(6, 0), 'kd', zeros(4, 0), 'ez', zeros(1, 0), 'Pz', zeros(3, 0), 'tilt', zeros(1, 0), ...
         'wind_hat', zeros(3, 0), 'kd3', zeros(3, 0), 'ptz', zeros(1, 0), 'dn0', NaN(2, 1), 'ram0', NaN(2, 1), ...
-        'gust0', NaN(2, 1), 'akf', [], 'e1cal', [], 'e2law', [], 'e2law_v', [], 'em_entry', [], 'em0', [], 'n_law', [], 'dm_entry', []));
+        'gust0', NaN(2, 1), 'akf', [], 'akf_set', [], 'e1cal', [], 'e2law', [], 'e2law_v', [], 'em_entry', [], 'em0', [], 'n_law', [], 'dm_entry', []));
     return;
 end
 lg = p3n_flyer_log(S.F);
@@ -30,6 +30,7 @@ switch what
         a = exp(-C.dt./lg.gust.tau(1));
         env.gust0 = [lg.gust.sig(1)*sqrt(1 - a^2); lg.gust.tau(1)];
         env.akf = lg.akf;
+        env.akf_set = lg.akf_set;           % the settings the akf3 flyer was built with (S6 check A)
     case 'sample'
         x = S.x;
         ev = lg.p(1:2) - x(1:2);

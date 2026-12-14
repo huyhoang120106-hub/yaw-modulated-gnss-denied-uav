@@ -90,6 +90,8 @@ for sd = seeds
                 e.em0 = build;
                 e.em_entry = build;
                 e.akf = struct('mode', 'iaer', 'R_am', [1; 2; 3], 'R_b', 4, 'R_g', [5; 6; 7], 'n', [1; 1; 1]);
+                e.akf_set = struct('mode', 'iaer', 'N_am', 100, 'N_b', 100, 'N_g', 100, 'rho_am', 0.75, 'rho_b', 0.5, 'rho_g', 0.25, 'n_iter', 2, ...
+                    'alpha0', 1, 'N_used', [100; 100; 100], 'dt', 0.005, 'baro_every', 20, 'gnss_every', 40);   % TEST ONLY values (S6 check A columns)
                 e.dm_entry = dm3;
             case 'e0p'
                 e.e1cal = calok;
@@ -130,6 +132,13 @@ assert(cv('c3a_err', 1) <= 1e-15 && cv('c3_move', 1) > 1e-6 && cv('v_err', 1) ==
 assert(cv('em_q_wz', 1) == 0 && cv('em_P39', 1) == 0 && cv('law_present', 1) == 1 && cv('law_sig', 1) == 1.5);
 assert(cv('c3a_err', 6) <= 1e-15 && cv('law_sig', 6) == 0.01 && cv('em_sig_h', 6) == g1.sig_floor && cv('em_q_wbar', 6) == g1.e2_qfloor, ...
     'a law below the floors: the filter holds the floors');
+% the settings of an akf3 flyer (S6 check A): read from env.akf_set; NaN for the flyers without one
+for k = [3 8]
+    assert(cv('akf_N_am', k) == 100 && cv('akf_N_b', k) == 100 && cv('akf_N_g', k) == 100 && cv('akf_Nu_g', k) == 100 && cv('akf_n_iter', k) == 2);
+    assert(cv('akf_rho_am', k) == 0.75 && cv('akf_rho_g', k) == 0.25 && cv('akf_alpha0', k) == 1 && cv('akf_dt', k) == 0.005 ...
+        && cv('akf_baro_every', k) == 20 && cv('akf_gnss_every', k) == 40);
+end
+assert(isnan(cv('akf_N_am', 1)) && isnan(cv('akf_Nu_am', 1)) && isnan(cv('akf_dt', 4)) && isnan(cv('akf_N_g', 5)));
 % e0cm: law identified, filter at its build values
 assert(cv('law_present', 2) == 1 && cv('c3_move', 2) == 0 && cv('n_law_id', 2) == 4 && cv('n_law_app', 2) == 0);
 % calibration: cal_ok 1, n 150, the drag model is the calibrated one; the competitors have no law

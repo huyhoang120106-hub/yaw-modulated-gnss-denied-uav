@@ -4,7 +4,8 @@ function T = s5_check(tag, od, ref_dir, ref_tag, ex)
 %   the file exists, with every field the checks C1-C5, V, W, D read) and <tag>_features.csv (P3N_EXPORT with dref 'entry'). It
 %   judges nothing: every threshold lives in experiments/ml/s5_eval.py (constants marked CHECK), which reads these two CSVs.
 %   T = S5_CHECK(tag, od, ref_dir, ref_tag, ex)
-%     tag      's5f' (seeds 92651 92701 92751) or 's5g' (RN_PRE_SEEDS), flyers e2cm e0cm iaer iaert vb vbt e0p e0p_def (Section 1)
+%     tag      's5f' (seeds 92651 92701 92751) or 's5g' (RN_PRE_SEEDS), flyers e2cm e0cm iaer iaert vb vbt e0p e0p_def (Section 1);
+%              's6' (S6_SEEDS, S6_criteria.md Section 2), the same flyers with iaer100 and iaert100 after iaert (Section 1)
 %     od       folder of the files <tag>_<flyer>_<seed>.mat (default results/env, the GitHub workflow's)
 %     ref_dir, ref_tag   (optional) folder and tag of the 5f files, for the determinism check D (5g on the 5f seeds)
 %     ex       (optional, tests) struct with seeds and flyers overriding the expected set of the tag
@@ -15,7 +16,10 @@ function T = s5_check(tag, od, ref_dir, ref_tag, ex)
 %   cal_ok = 1), the E2 law and the filter's settings at the entry (law_*, n_law_id, n_law_app, em_*, em0_*; c3a_err = worst relative
 %   difference of em.sig_h, tau_h, q_wbar from the law with the floors of E3G_POST, c3_move = worst relative difference of the same
 %   three from their build values, v_err = the same for sig_v, tau_v), the first-loss error e_first, the entry error e_entry,
-%   frac_sat, frac_clamp, tilt_max, and det / det_same_commit against ref_dir.
+%   frac_sat, frac_clamp, tilt_max, and det / det_same_commit against ref_dir. The settings an akf3 flyer was built with (S6 check A,
+%   env.akf_set at the first loss): akf_N_am, akf_N_b, akf_N_g (window sizes of the settings), akf_rho_am/b/g, akf_n_iter, akf_alpha0, akf_dt,
+%   akf_baro_every, akf_gnss_every (the steps the seconds reading used), akf_Nu_am/b/g (the window of the built state; NaN for VB). NaN
+%   for the other flyers.
 root = add_project_paths();
 for d = {'wpr', 'wpn', 'p3d', 'p2'}
     addpath(fullfile(root, 'experiments', d{1}));
@@ -35,6 +39,9 @@ switch tag
         seeds = [92651 92701 92751];
     case 's5g'
         seeds = rn_pre_seeds();
+    case 's6'
+        seeds = s6_seeds();
+        flyers = {'e2cm', 'e0cm', 'iaer', 'iaert', 'iaer100', 'iaert100', 'vb', 'vbt', 'e0p', 'e0p_def'};
     otherwise
         assert(nargin >= 5 && isfield(ex, 'seeds'), 's5_check:tag', 'tag "%s" has no expected set (s5f | s5g, or pass ex)', tag);
         seeds = ex.seeds;
@@ -56,7 +63,9 @@ hd = [{'tag', 'seed', 'flyer', 'exists', 'readable', 'log_finite', 'regained', '
     'mode', 'cfg_sim_n', 'commit', 'wall'}, ev_names, {'fallback', 'n_loops', 'pass_cut', 'cal_present', 'cal_ok', 'cal_n', 'dm_err', ...
     'law_present', 'law_sig', 'law_T', 'law_q', 'n_law_id', 'n_law_app', 'em_sig_h', 'em_tau_h', 'em_q_wbar', 'em_sig_v', ...
     'em_tau_v', 'em_q_wz', 'em_P39', 'em0_sig_h', 'em0_tau_h', 'em0_q_wbar', 'em0_sig_v', 'em0_tau_v', 'c3a_err', 'c3_move', ...
-    'v_err', 'e_first', 'e_entry', 'frac_sat', 'frac_clamp', 'tilt_max', 'det', 'det_same_commit'}];
+    'v_err', 'e_first', 'e_entry', 'frac_sat', 'frac_clamp', 'tilt_max', 'det', 'det_same_commit', 'akf_N_am', 'akf_N_b', 'akf_N_g', ...
+    'akf_rho_am', 'akf_rho_b', 'akf_rho_g', 'akf_n_iter', 'akf_alpha0', 'akf_dt', 'akf_baro_every', 'akf_gnss_every', 'akf_Nu_am', ...
+    'akf_Nu_b', 'akf_Nu_g'}];
 rows = {};
 for sd = seeds(:).'
     for i = 1:numel(flyers)
@@ -152,6 +161,19 @@ for k = 1:numel(ev_names)
 end
 R.last_event = last;
 env = fld(r, 'env', struct());
+% the settings of an akf3 flyer as built (S6 check A)
+ak = fld(env, 'akf_set', []);
+if isstruct(ak)
+    for q = {'N_am', 'N_b', 'N_g', 'rho_am', 'rho_b', 'rho_g', 'n_iter', 'alpha0', 'dt', 'baro_every', 'gnss_every'}
+        R.(['akf_' q{1}]) = fld(ak, q{1}, NaN);
+    end
+    nu = fld(ak, 'N_used', NaN(3, 1));
+    if numel(nu) == 3
+        R.akf_Nu_am = nu(1);
+        R.akf_Nu_b = nu(2);
+        R.akf_Nu_g = nu(3);
+    end
+end
 % the 1 Hz log of check C1a: t, d, the error rows, the covariance rows, ez, Pz
 R.log_finite = 0;
 need = {'t', 'd', 'ev', 'Pp', 'ez', 'Pz'};
