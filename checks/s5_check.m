@@ -5,7 +5,8 @@ function T = s5_check(tag, od, ref_dir, ref_tag, ex)
 %   judges nothing: every threshold lives in experiments/ml/s5_eval.py (constants marked CHECK), which reads these two CSVs.
 %   T = S5_CHECK(tag, od, ref_dir, ref_tag, ex)
 %     tag      's5f' (seeds 92651 92701 92751) or 's5g' (RN_PRE_SEEDS), flyers e2cm e0cm iaer iaert vb vbt e0p e0p_def (Section 1);
-%              's6' (S6_SEEDS, S6_criteria.md Section 2), the same flyers with iaer100 and iaert100 after iaert (Section 1)
+%              's6' (S6_SEEDS, S6_criteria.md Section 2), the same flyers with iaer100 and iaert100 after iaert (Section 1);
+%              'dg' (S6_SEEDS, DG_dev_criteria.md Section 10), the flyers e2cm2 e0cm2 iaer2 iaert2 iaer1002 iaert1002 vb2 vbt2 e0p e0p_def
 %     od       folder of the files <tag>_<flyer>_<seed>.mat (default results/env, the GitHub workflow's)
 %     ref_dir, ref_tag   (optional) folder and tag of the 5f files, for the determinism check D (5g on the 5f seeds)
 %     ex       (optional, tests) struct with seeds and flyers overriding the expected set of the tag
@@ -42,6 +43,9 @@ switch tag
     case 's6'
         seeds = s6_seeds();
         flyers = {'e2cm', 'e0cm', 'iaer', 'iaert', 'iaer100', 'iaert100', 'vb', 'vbt', 'e0p', 'e0p_def'};
+    case 'dg'
+        seeds = s6_seeds();
+        flyers = {'e2cm2', 'e0cm2', 'iaer2', 'iaert2', 'iaer1002', 'iaert1002', 'vb2', 'vbt2', 'e0p', 'e0p_def'};
     otherwise
         assert(nargin >= 5 && isfield(ex, 'seeds'), 's5_check:tag', 'tag "%s" has no expected set (s5f | s5g, or pass ex)', tag);
         seeds = ex.seeds;
@@ -57,6 +61,7 @@ end
 p = params_default();
 c = sk8_px4_params(p);
 pw = wpn_sk8px4(p, wpr_params(p), c, 'WORST');
+p3 = p3_sk8px4(p3_params(pw), c);
 g1 = e1g_params(pw, wpr_params(pw));             % the floors E3G_POST applies to the law (sig_floor, e2_qfloor)
 ev_names = {'t_loss', 't_det', 't_regain', 't_back', 't_f8', 't_runup', 't_cal_end', 't_entry'};
 hd = [{'tag', 'seed', 'flyer', 'exists', 'readable', 'log_finite', 'regained', 'entered', 'nonentry_class', 'last_event', 'out', ...
@@ -65,11 +70,17 @@ hd = [{'tag', 'seed', 'flyer', 'exists', 'readable', 'log_finite', 'regained', '
     'em_tau_v', 'em_q_wz', 'em_P39', 'em0_sig_h', 'em0_tau_h', 'em0_q_wbar', 'em0_sig_v', 'em0_tau_v', 'c3a_err', 'c3_move', ...
     'v_err', 'e_first', 'e_entry', 'frac_sat', 'frac_clamp', 'tilt_max', 'det', 'det_same_commit', 'akf_N_am', 'akf_N_b', 'akf_N_g', ...
     'akf_rho_am', 'akf_rho_b', 'akf_rho_g', 'akf_n_iter', 'akf_alpha0', 'akf_dt', 'akf_baro_every', 'akf_gnss_every', 'akf_Nu_am', ...
-    'akf_Nu_b', 'akf_Nu_g'}];
+    'akf_Nu_b', 'akf_Nu_g', 'vel_fused', 'v_first'}];
+% vel_fused: fc.vel of the flyer's configuration (config/p3n_flyers.m), 1 / 0; written for every readable flight (DG_dev_criteria.md Section 10)
+vf = struct();
+for i = 1:numel(flyers)
+    fc = p3n_flyers(flyers{i}, pw, p3);
+    vf.(flyers{i}) = double(isfield(fc, 'vel') && isequal(logical(fc.vel), true));
+end
 rows = {};
 for sd = seeds(:).'
     for i = 1:numel(flyers)
-        rows(end + 1, :) = flight_row(tag, od, flyers{i}, sd, hd, ev_names, g1, ref_dir, ref_tag); %#ok<AGROW>
+        rows(end + 1, :) = flight_row(tag, od, flyers{i}, sd, hd, ev_names, g1, ref_dir, ref_tag, vf.(flyers{i})); %#ok<AGROW>
     end
 end
 T = [hd; rows];
@@ -84,7 +95,7 @@ fprintf('s5_check %s: %d expected flights, %d files, %d entered with an export r
     sum(cell2mat(rows(:, strcmp(hd, 'exists')))), n, od);
 end
 
-function row = flight_row(tag, od, fl, sd, hd, ev_names, g1, ref_dir, ref_tag)
+function row = flight_row(tag, od, fl, sd, hd, ev_names, g1, ref_dir, ref_tag, vel_fused)
 % one expected flight: every column of hd, NaN / '' where the file or the field is absent
 R = cell2struct(cell(1, numel(hd)), hd, 2);
 for k = 1:numel(hd)
@@ -111,6 +122,7 @@ if exist(f, 'file') == 2
     end
     if R.readable
         R = fill_row(R, r, ev_names, g1);
+        R.vel_fused = vel_fused;
         if ~isempty(ref_dir)
             fr = fullfile(ref_dir, sprintf('%s_%s_%d.mat', ref_tag, fl, sd));
             if exist(fr, 'file') == 2
@@ -191,6 +203,7 @@ R.tilt_max = NaN;
 if isfield(env, 'tilt') && ~isempty(env.tilt)
     R.tilt_max = max(env.tilt);
 end
+R = law_fields(R, env, g1);
 % non-entry (C1): the class from the file; entered flights have none
 ent = isequal(R.entered, 1) || isequal(R.entered, true);
 R.entered = double(ent);
@@ -222,7 +235,11 @@ if ~isempty(cal) && isfield(cal, 'ok')
         R.dm_err = dm_error(fld(env, 'dm_entry', []), cal);
     end
 end
-% the E2 law and the filter's settings at the entry (C3, V)
+end
+
+function R = law_fields(R, env, g1)
+% the E2 law and the filter's settings at the entry (C3, V); called for EVERY readable flight (a flight without an entry has an empty law:
+% law_present 0, the law values and counts NaN, since P3N_LOG writes them at the entry only)
 law = fld(env, 'e2law', []);
 R.law_present = double(~isempty(law));
 if ~isempty(law)
