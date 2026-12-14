@@ -1,5 +1,5 @@
 """WQC on the dev segments (analysis/staged/env/WQC_criteria.md): clean data/s3_wind.mat, add qc columns to
-data/s3_segments.csv, keep the uncleaned file as data/s3_wind_raw.mat, evaluate gates G1-G3 and print the interim set
+data/s3_qc.csv (QC columns per seed; s3_segments.csv unchanged), keep the uncleaned file as data/s3_wind_raw.mat, evaluate gates G1-G3 and print the interim set
 (rn_pre) under the extended replacement rule. Idempotent: always starts from data/s3_wind_raw.mat once it exists.
 Usage: python3 experiments/wd/s3_qc_apply.py <repo data dir>
 """
@@ -58,11 +58,13 @@ def main(dd):
         rep.append((sd, r['source'], r['class'], info, h0.max(), h1.max(), dm, ds))
     scipy.io.savemat(cur, {'segs_cms': out, 'fs': fs, 'components': 'north east down (toward)',
                            'qc': 'WQC_criteria.md (wind_qc.py); uncleaned: s3_wind_raw.mat'}, do_compression=True)
-    with open(os.path.join(dd, 's3_segments.csv'), 'w', newline='') as f:
+    # QC columns go to their own file: the 11-column s3_segments.csv is parsed with a fixed format by
+    # p3n_seg_table / s3_cells / qs_diag / wl_truth_law, so it is left unchanged.
+    with open(os.path.join(dd, 's3_qc.csv'), 'w', newline='') as f:
         wr = csv.writer(f)
-        wr.writerow(keys + ['qc_stuck', 'qc_spike', 'qc_ok'])
+        wr.writerow(['seed', 'qc_stuck', 'qc_spike', 'qc_ok'])
         for r in rows:
-            wr.writerow([r[k] for k in keys] + [r['qc_stuck'], r['qc_spike'], r['qc_ok']])
+            wr.writerow([r['seed'], r['qc_stuck'], r['qc_spike'], r['qc_ok']])
     # report
     for src in sorted(set(r['source'] for r in rows)):
         for cl in ('light', 'moderate', 'strong'):

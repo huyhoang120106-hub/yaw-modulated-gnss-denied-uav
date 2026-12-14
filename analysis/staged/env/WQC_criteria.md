@@ -58,3 +58,9 @@ Report: `analysis/staged/env/WQC.md` (counts per source and class, rejected seed
 RN (2D) ran on the uncleaned segments. Its paired comparisons used the same wind for every flyer; its absolute numbers
 may be affected on the faulty segments. RN stays exploratory; the official numbers are S8 on cleaned test segments.
 Whether RN is re-run is a later decision of the user.
+
+## Amendment 2026-12-14 (output location only, no threshold or rule changed)
+
+The QC columns are written to `data/s3_qc.csv` (seed, qc_stuck, qc_spike, qc_ok) instead of being appended to
+`data/s3_segments.csv`: four MATLAB readers parse that file with a fixed 11-column format and a header assert
+(`p3n_seg_table`), so extra columns would break them. Found after the first apply, before any commit of data.
