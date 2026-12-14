@@ -1,7 +1,7 @@
 > **User decisions 2026-12-14** (`analysis/decisions.md`): main claim = equal-safety distance with c calibrated on S7
 > (Q6 yes); delta 0.10, S7 lost <= 20/600 (Q1); safety map per flight = pre-registered secondary (design still to be
 > written here); no drag-calibrated IAE / VB variants; PX4 EKF2_ABL_LIM 0.8. Q2-Q5, Q8-Q10 as recommended below.
-> Still a draft until the map section, `s78_eval.py` and its planted tests exist.
+> The map design is Section 12 (written 2026-12-14). Still a draft until `s78_eval.py` and its planted tests exist.
 
 # S7 / S8 main comparison at EQUAL SAFETY: pre-registration (DRAFT 2026-12-14)
 
@@ -30,7 +30,8 @@ chosen so that its lost rate is at most 5 % with stated probability), E2 (`e2cm`
   conformal rule below replaces it for S7 / S8. RN's own gates stay as written.
 
 **Definitions (SOURCE: `experiments/p3d/p3n_export_eval.m`, `stoprule`, lines 75-110; `experiments/ml/rn12_eval.py` `own`).**
-- Grid CF = 0.5:0.1:4 (`ap_export.m:47`, `lh_eval.CF`); columns `ds20_i`, `dg20_i` (and `ds50_i`, `dg50_i`) for i = 1..36.
+- Grid CF = 0.5:0.1:4 today (`config/p3n_export_params.m:5`, `ap_export.m:47`, `lh_eval.CF`); columns `ds20_i`, `dg20_i` (and `ds50_i`,
+  `dg50_i`) for i = 1..36. **Section 12.5 proposes CF = 0.1:0.1:4 (40 columns) BEFORE S7; where this draft says 0.5 / 36 / index 6 read the new grid.**
 - Stop at the first sample with sqrt(chi2_95 c^2 lambda_max(P)) >= W/2. `ds` = distance flown at the stop; `dg` = 1 (LOST) if the true
   horizontal error exceeded W/2 at or before the stop, or the log ended first; else 0.
 - **Safe distance** S(c) = ds * (1 - dg): a lost flight earns 0.
@@ -264,7 +265,7 @@ sd_diff * sqrt(DEFF / 600). Assumptions (none measured; the S7 flights will meas
 - **Q6 supersede the 2026-12-13 decision** (own bound primary) and revise PLAN_v5 C1 text: needs the user's explicit yes (a plan change, `rk-gates`).
 - **Q7 E2 changes.** **Recommend none**; the calibration handles a too-large bound (Section 5).
 - **Q8 non-entry = lost for every flyer.** **Recommend yes.** Alternative (drop) is generous to a flyer that fails to re-enter.
-- **Q9 grid floor 0.5 / ceiling 4.** Recommend keep; extend only before S7 if the S6 dev export shows e2cm at the floor.
+- **Q9 grid floor 0.5 / ceiling 4.** SUPERSEDED by Section 12.5 / Q11: extend the floor to 0.1 before S7 (the map, not the global c, needs it).
 - **Q10 five families judged separately** (IAE-R and IAE-R(s) kept apart, as "both readings") vs IAE collapsed to one best: **recommend five**
   (the harder test); the user may collapse to three.
 
@@ -279,3 +280,100 @@ sd_diff * sqrt(DEFF / 600). Assumptions (none measured; the S7 flights will meas
   wind and badly over-confident in strong wind needs one big c, and that is a property of the competitor but also of the class mix we chose);
   (4) the MoTUS light cell is 48 of 600 and has no moderate or strong test days, so class and source are partly confounded.
 Decision input: Proceed, after Q1-Q6. Main risks: day shift between S7 and S8; strong-class supply; PX4 port faults leaking into the competitor rows.
+
+## 12. SECONDARY result: per-flight safety map (pre-registered, non-confirmatory; user 2026-12-14, `decisions.md`)
+
+Reads: PLAN_v5 ("bản đồ loại gió -> bản đồ an toàn -> điểm dừng"; this is the flyer-side, per-flight version: no class label at flight time);
+AP.md / LH.md (2D safe-distance predictor: +9 % / +12 % for E2 v2 at best, "no feature known at the loss carries the tail", H2); `RN_criteria.md` revision 12.
+Nothing run; no test-day data read.
+
+### 12.1 Why a map, and what dev says (descriptive, S6 run 49204927524, 60 dev segments, from the director's brief; not re-read here)
+One global c per flyer gives E2 about 25 % over its own bound (c 0.8: 55.7 m) while the median L20 is 117 m: the per-segment required scale c*_i varies about 2x
+(p5 / p50 / p95 of c*: 0.08 / 0.37 / 0.75); the tail is segments that exceed 10 m early (7-11 s) with high gust sigma. A map is worth testing only if flyer-side
+features at the entry predict c*_i. **Prior from AP (GIẢ THUYẾT, not a result):** in 2D the same kind of features bought at most +12 % on L*; a first-passage
+quantity is harder than the median, so a modest gain (< 1.15) is the expected case and "no gain" a live outcome. Note: c* values 0.08 / 0.37 are below
+today's grid floor 0.5, so the 36-column export cannot produce them; **how they were computed is chưa kiểm** (director to confirm; if from a finer re-stop,
+that code is the template for 12.5).
+
+### 12.2 Definition (fixed now). One procedure, every flyer-version, W 20 only (W 50 logged with the same code)
+Label: c*_i of Section 1 (smallest grid c with `dg` = 0; +inf if lost at all c; non-entry = +inf). Lost at c = {c*_i > c}, exactly as the global rule.
+Map: **c(x) = q * g(x)**, with g a 1-2 feature log-linear shape fitted on S7 part A, and ONE level q calibrated on S7 part B by the Section 3.2 conformal rule
+(normalised split conformal: score s_i = c*_i / g(x_i), q = the k-th smallest of the n_B scores, k from the Beta-Binomial rule of 3.3-3.4 with n = n_B,
+m = 600). Then P(lost) has the same distribution as in 3.3 with n_B instead of n, whatever g is (g is fixed before B is seen).
+1. **Split (frozen before S7 flights):** S7 days (source, day) are sorted by SHA-256 of "<source>|<day>|s7map"; the first half of the days = A, the rest = B
+   (about 300 segments each; the segment count of A and B is logged). Same split for every flyer.
+2. **Feature pool.** `MAP-COMMON` (primary): export columns from this list that are non-constant and non-NaN on A for EVERY one of the 10 flyer-versions:
+   `r95_0, kd1, kd2, dn1, dn2, ram1, ram2, gq, gtau` (the flyer-side columns of `p3n_export.m:38-40`, all estimates the flyer holds at the final entry).
+   Which of them exist for all 10 is **chưa kiểm** (`e0p_def` has no calibration; `cal_*`, `akf_*`, `law_*` are excluded from COMMON for that reason); the
+   evaluator prints the surviving list at the S7 freeze. `MAP-OWN` (secondary): every flyer's own non-constant flyer-side columns, E2 including `law_sig,
+   law_T, law_q, law_sn` and `cal_*`; competitors get all they have (so the test is not rigged against them). Never inputs: `cls`, `vib`, `L*`, `cen*`,
+   `ds*`, `dg*`, `nees*`, `alt_err`, `frac_*`, `dref`, any truth-side or post-flight column, and the wind class (check in the evaluator: a column
+   whitelist, not a blacklist; a new column is refused).
+3. **Shape g (A only).** Features are rank-normalised (normal scores of A's empirical ranks, clipped to [-2.5, 2.5]; frozen constants). log c*_i (c* = +inf set to the
+   ceiling 4; c* at the grid floor kept as is, left-censored: logged) is regressed on at most TWO features by ridge least squares (lambda = 1, a CHECK).
+   Subset choice: forward selection, day-grouped 5-fold CV on A, accepting a feature only if it raises CV R^2 of log c* by >= 0.05 (CHECK; between 1 and 2 features,
+   or 0). With 0 features g = 1 and the map IS the global rule on part B ("map = null"), reported as such. Parameters: at most 3 (intercept absorbed in q).
+4. **Level q (B only).** Scores s_i; k from 3.4 with (n_B, m = 600) and the common DEFF of 3.4 (n_eff = n_B / DEFF, m_eff = 600 / DEFF; DEFF is the one frozen
+   max over flyer-versions). Reference numbers (scipy `betabinom`, scratchpad 2026-12-14, delta 0.10, alpha 0.05, n_B = 300): DEFF 1: k 291, target lost
+   3.00 % (global rule, n = 600: 3.33 %); DEFF 1.5: 2.50 % (n_eff 200); DEFF 2: 2.00 % (n_eff 150); DEFF 3: 1.00 % (n_eff 100). The map therefore pays
+   0.3-0.7 pp of lost target for halving the calibration set; that cost is in the endpoint, not hidden.
+5. **Deployed c.** c(x) = q * g(x), rounded UP to the next grid value (rounding up can only lower the lost rate), clipped to [0.1, 4]. Frozen at the S7 freeze
+   (`S7_freeze.md`: features, ranks, coefficients, q, k, A/B counts) before any S8 data exist. One map per flyer-version and W.
+6. **Version choice stays that of Section 4** (global-c score); a map never chooses a version (no second selection on S7).
+
+### 12.3 Endpoint, success and what the paper says (fixed now)
+All on the S8 600 segments, same day-block bootstrap (2000 reps, percentile CI) and non-entry-as-lost rule as Section 6; S as in Section 1.
+- **M1 (does the map help E2?)** R_map = mean S(e2cm, map-COMMON) / mean S(e2cm, global c20). MAP-WIN if lower CI > 1.00; reported label "useful" if lower >= 1.05 (CHECK;
+  the map is more machinery, so a gain under 5 % is not worth claiming). Same ratio for MAP-OWN and for every competitor (descriptive: does the map help others more).
+- **M2 (E2 still farther when everyone has a map?)** For each of the 5 competitor families (S7-chosen version): R_f,map = mean S(e2cm, map) / mean S(f, map).
+  M2 holds if lower CI > 1 for ALL five (intersection-union, as P1). Also reported: E2-map / competitor-map in MAP-OWN, and E2-GLOBAL / competitor-map
+  (if a competitor-map beats E2-global, Section 6's claim must carry the sentence "a competitor with a flight-wise c closes / reverses the gap").
+- **M3 (careful enough):** the lost rate of every map at S8 <= x_max from the Beta-Binomial 95th percentile at (n_eff, k) (DEFF 1: 34 of 600 = 5.67 % for
+  n_B = 300; recomputed for other DEFF at the freeze); Clopper-Pearson interval printed. A map failing M3 is reported with its numbers and not used in M1 / M2 conclusions
+  (its distances are not at equal safety); no re-calibration on S8.
+- **M4 (descriptive, never a gate):** Spearman correlation of g(x) with c*_i on S8 per flyer; lost rate and mean S by tercile of g; the share of segments where
+  c(x) < the global c (map shortens) vs >.
+- **Reading.** SUCCESS = M3 holds for e2cm AND MAP-WIN (M1). M2 only decides whether the sentence "also when every flyer has a map" is allowed.
+  Paper if success: "a flight-wise stop scale from flyer-side features adds R_map (CI) at the same lost-rate guarantee; E2 stays / does not stay ahead (M2)".
+  Paper if M1 is PAR (CI holds 1) or the shape selects 0 features: "a single stop scale per flyer is enough; flyer-side features at the loss do not predict the
+  per-flight need (consistent with AP H2); safety map stays future work (needs wind-class information)", and the C1-EQ claim is unaffected (it is global-c).
+  Paper if M1 LOSE (map worse than global, upper < 1): reported as is (halved calibration set costs more than the features give). The map NEVER replaces the Section 6
+  primary, and no metric, feature list, threshold or split changes after S7 or S8 numbers.
+- **What this cannot show:** no causal reading (features predict need, nothing is intervened); the oracle-class map (7.4) stays the analysis-side upper bound;
+  the A/B split halves power: the MDE of M1 is larger than that of P1 (SE of the paired difference unchanged in order of magnitude, GIẢ THUYẾT; recomputed on S7
+  before S8 together with Section 8).
+
+### 12.4 Code needed (tickets; all before S7; none started)
+1. `experiments/ml/s78_eval.py`, added functions (Python, pandas/numpy/scipy only; ridge by `numpy.linalg.solve`; no new dependency):
+   `day_split(days, tag)` (hash split); `feature_pool(df, flyers, whitelist)` (COMMON / OWN; refuses a non-whitelisted column);
+   `rank_normal(a_train, x)`; `fit_shape(Xa, cstar_a, groups)` (forward selection, CV R^2, ridge; returns feature list, coefficients, "null" flag);
+   `level_q(scores_b, n_eff, m_eff, alpha, delta)` (shared with 3.2: ONE function for global and map); `deploy(x, shape, q, grid)` (round-up, clip);
+   `map_endpoint(df_s8, maps, globals_)` (M1-M4 with the day bootstrap of Section 6). Reuse `level_q` and the bootstrap of Sections 3 / 6, not a copy.
+2. **Planted tests** (`experiments/ml/test_s78_map.py`): (a) c* = 0.5 exp(0.8 z) with z a feature: shape selects z, Spearman near 1, MAP-WIN, lost rate within x_max
+   on a synthetic exchangeable S8; (b) c* independent of every feature: shape selects 0 features, map == global on B, M1 PAR; (c) a leak column (a copy of c*, or `cls`)
+   in the table: refused by the whitelist; (d) a feature pooled with a constant: dropped; (e) normalised-conformal coverage: 2000 synthetic S7/S8 draws reproduce
+   P(X <= 30) within Monte Carlo error for n_B = 300; (f) rounding up never raises lost; (g) non-entry = lost, +inf c* handled; (h) day split is deterministic and
+   disjoint, A and B each hold whole days; (i) a competitor-map built with the same code on its own features (MAP-OWN) works when it lacks `law_*`.
+3. Export (MATLAB, Section 12.5): `config/p3n_export_params.m` CF; `tests/test_p3n_log.m:60`; the 36 -> 40 column count wherever documented.
+
+### 12.5 Grid change BEFORE S7 (explicit code change)
+Today CF = 0.5:0.1:4 (36 values). E2's median need on dev (0.37) lies below the floor, so a flight-wise map cannot shrink an easy flight below c = 0.5 and
+the map's upside is truncated (c* at the floor is censored). Proposal: **CF = 0.1:0.1:4 (40 values)**, index of c = 1 becomes 10 (was 6). Needed edits:
+`config/p3n_export_params.m:5`; `tests/test_p3n_log.m:60` (CF(1) = 0.1, CF(10) = 1, CF(20) = 2, numel 40); `lh_eval.CF` / `I_C1` (I_C1 is computed from CF, check
+`test_evaluators.py:161` and `rn12_eval.py:41` still pass); doc strings naming "0.5:0.1:4" (`S5_criteria.md:164` index `dg20_6` -> `dg20_10`). `p3n_export.m`
+and `p3n_export_eval.m` take CF from the params (no hard-coded index; checked by grep). Cost: +4 stop evaluations per (flight, W) and 8 columns per row. The
+global rule (Section 3) is unaffected for flyers whose c is above 0.5; the step 0.1 is coarse (25 % at c = 0.4): a finer low end (e.g. 0.05 steps below 0.5)
+is possible but not recommended (simplicity). If the S6 3D re-run (request commit 7e77d74) already started on the old grid, the dev export must be redone on the new
+grid before any map number is read; the S6 PASS checks do not depend on the grid.
+
+### 12.6 Questions for the user (recommendation first)
+- **Q11 Extend the grid floor to 0.1 before S7** (12.5). Recommend yes: a one-line parameter, otherwise the map cannot be tested fairly for E2. Alternative: keep 0.5 and
+  report the map as "not testable below 0.5" (weaker, saves one S6 re-run if it is already flying).
+- **Q12 Map model class.** Recommend the normalised-conformal ridge shape on <= 2 rank-normalised features, one level q (simple, <= 3 parameters, exact finite-sample
+  guarantee). Alternative: Mondrian terciles of one feature (3 levels, n about 100 per bin, lost target about 1 % at DEFF 3: too costly). Not recommended: LightGBM
+  quantile as in AP (hundreds of parameters, no evidence it helps).
+- **Q13 Feature pool.** Recommend MAP-COMMON primary, MAP-OWN secondary (E2 with `law_*`, competitors with everything). Alternative: only own as primary (more
+  favourable to E2 and less fair; the COMMON map isolates the filter, OWN the whole flyer).
+- **Q14 Success bar.** Recommend M1 lower CI > 1.00 with "useful" label at 1.05; alternative 1.10 as the gate (stricter, matches Q4's label).
+- **Q15 A/B halving of S7.** Recommend yes (exact guarantee). Alternative: cross-conformal (CV+) uses all 600 for q but the guarantee is only 1 - 2 delta-type;
+  weaker statement, not recommended.
