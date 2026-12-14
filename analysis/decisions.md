@@ -892,3 +892,11 @@ the force first, so it must LEARN to identify the regime from what it senses ("p
 - The law is re-identified every 10 s over the window, so the regime follows the wind's phases up to the loss.
 - Competitors (PX4, IAE, VB) do not identify the wind (user: "các thuật toán đối thủ làm gì có"): they keep their own bound with one
   calibrated scale, as before. Replaces the 2026-12-14 "one c per flyer" main claim for E2; the one-c result for E2 stays logged.
+
+## 2026-12-14 — S7/S8 main claim: E2 v3 with ONE calibrated scale; regime scale secondary (user, after DG2)
+DG2 PASS (analysis/staged/env/DG2_dev.md): e2cm3 regime / e0p_def 1.205 [1.064, 1.357]; but e2cm3 one-c / e0p_def 1.227 [1.068, 1.375],
+regime / one-c 0.982 PAR, placebo groupings equal. The L28 root fix made E2's bound even across wind classes (NEES60 1.3 / 0.85 / 1.4),
+so one scale fits. User: "Dùng hệ số chung đi".
+- Main claim at S7/S8: E2 = e2cm3 with one scale c calibrated on S7 (lost <= 3.33 %), vs every competitor with its own one c.
+- The self-identified regime scale (DG2 rule, learned on S7) is a pre-registered SECONDARY result; so is own-bound (c = 1).
+- Flyer set at S7/S8: e2cm3, e0cm3 (ablation), the v2-base competitors (iaer2, iaert2, iaer1002, iaert1002, vb2, vbt2), e0p, e0p_def.
