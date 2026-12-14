@@ -330,6 +330,35 @@ dg = @(a) g*og(a)/sqrt(1 - og(a)^2);
 [~, ~, ~, ib] = e3p_step(xq, Pq, sq, mkp(k_s + 2, dg(1.02)), em);
 assert(~ia.rej.grav && ib.rej.grav, 'gravity gate: 0.25 sigma');
 fprintf('test_e3p 7: GNSS loss: height ref GNSS -> baro at 1 s, GNSS flag off at 7 s, gravity and declination fused afterwards; gravity gate 0.25 sigma\n');
+% 7c restart (L19, gps_control.cpp:66-70, 152-172): the checks stay latched, GNSS restarts at the first sample after it
+% returns (after 19 s off), resetting the position to it even 40 m away
+dz7 = [40; 0; 0];
+k7 = numel(ref);
+k_on = NaN;
+for k = k7 + (1:round(2/dt))
+    [xh, Ph, sh, info] = e3p_step(xh, Ph, sh, mk(k, true, psi0, dz7, z3, z3), em);
+    if info.gps && isnan(k_on)
+        k_on = k;
+        p_on = xh(ix.np);
+    end
+end
+assert(~isnan(k_on) && (k_on - k7)*dt <= 2*ge*dt + dt, 'GNSS restarts at the first sample after it returns');
+assert(norm(p_on(1:2) - (pos0(1:2) + dz7(1:2))) < 1, 'the restart resets the position to the GNSS sample');
+% 7d fusion timeout (shouldResetGpsFusion, gps_control.cpp:118-145, 304-330): velocity fuses, position is rejected 100 m off
+% -> no reset before 2 x reset_timeout_max = 14 s, a reset by 14.5 s
+[xh, Ph, sh] = e3p_init([0; 0; -g], psi0, pos0, -pos0(3), em);
+xh(ix.np(1)) = xh(ix.np(1)) + 100;
+k_rs = NaN;
+for k = 1:round(15/dt)
+    [xh, Ph, sh, info] = e3p_step(xh, Ph, sh, mk(k, true, psi0, z3, z3, z3), em);
+    if info.reset && isnan(k_rs)
+        k_rs = k;
+    end
+end
+assert(~isnan(k_rs) && k_rs*dt > 13.5 && k_rs*dt <= 14.5, 'position-fusion timeout resets to GNSS at 2 x reset_timeout_max');
+assert(abs(xh(ix.np(1)) - pos0(1)) < 1, 'after the timeout reset the position follows the GNSS');
+fprintf('test_e3p 7c: GNSS restart %.2f s after it returns, position reset to the sample; 7d: rejected position reset at %.2f s\n', ...
+    (k_on - k7)*dt, k_rs*dt);
 
 %% 8 the flyer behind the four functions, and a short mission
 fcj = p3n_flyers('e0p', pw, p3);

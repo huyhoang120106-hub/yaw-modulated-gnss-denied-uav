@@ -53,7 +53,7 @@ pw = wpn_sk8px4(p, wpr_params(p), c, 'WORST');
 g1 = e1g_params(pw, wpr_params(pw));             % the floors E3G_POST applies to the law (sig_floor, e2_qfloor)
 ev_names = {'t_loss', 't_det', 't_regain', 't_back', 't_f8', 't_runup', 't_cal_end', 't_entry'};
 hd = [{'tag', 'seed', 'flyer', 'exists', 'readable', 'log_finite', 'regained', 'entered', 'nonentry_class', 'last_event', 'out', ...
-    'mode', 'cfg_sim_n', 'commit', 'wall'}, ev_names, {'fallback', 'n_loops', 'cal_present', 'cal_ok', 'cal_n', 'dm_err', ...
+    'mode', 'cfg_sim_n', 'commit', 'wall'}, ev_names, {'fallback', 'n_loops', 'pass_cut', 'cal_present', 'cal_ok', 'cal_n', 'dm_err', ...
     'law_present', 'law_sig', 'law_T', 'law_q', 'n_law_id', 'n_law_app', 'em_sig_h', 'em_tau_h', 'em_q_wbar', 'em_sig_v', ...
     'em_tau_v', 'em_q_wz', 'em_P39', 'em0_sig_h', 'em0_tau_h', 'em0_q_wbar', 'em0_sig_v', 'em0_tau_v', 'c3a_err', 'c3_move', ...
     'v_err', 'e_first', 'e_entry', 'frac_sat', 'frac_clamp', 'tilt_max', 'det', 'det_same_commit'}];
@@ -143,6 +143,7 @@ for k = 1:numel(ev_names)
 end
 R.fallback = fld(ev, 'fallback', NaN);
 R.n_loops = fld(ev, 'n_loops', NaN);
+R.pass_cut = fld(ev, 'pass_cut', NaN);         % L18: seconds of the final pass cut at the last draw
 last = '';
 for k = 1:numel(ev_names)
     if isfinite(R.(ev_names{k}))

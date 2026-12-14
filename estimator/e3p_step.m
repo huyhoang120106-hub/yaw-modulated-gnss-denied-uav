@@ -9,7 +9,7 @@ function [x, P, s, info] = e3p_step(x, P, s, sens, em)
 %   (innovation variances), R, gps (GNSS flag), hgt_ref (1 GNSS, 2 baro), wind_on. Only sensor samples and em enter (no truth).
 ix = em.ix;
 nn = NaN;
-info = struct('stepped', false, 'gps', s.gps, 'hgt_ref', 1 + (s.t_fix >= em.hgt_timeout || ~s.gps), 'wind_on', s.wind_on, ...
+info = struct('stepped', false, 'reset', false, 'gps', s.gps, 'hgt_ref', 1 + (s.t_fix >= em.hgt_timeout || ~s.gps), 'wind_on', s.wind_on, ...
     'fused', struct('mag', false, 'dec', false, 'vel', false, 'pos', false, 'hgt', false, 'baro', false, 'drag', false, 'grav', false), ...
     'rej', struct('mag', false, 'vel', false, 'pos', false, 'hgt', false, 'baro', false, 'drag', false, 'grav', false), ...
     'tr', struct('mag', nn, 'vel', nn, 'pos', nn, 'hgt', nn, 'baro', nn, 'drag', nn, 'grav', nn), ...
@@ -75,29 +75,33 @@ if s.wind_on
 end
 s.hr = s.hr + (x(ix.nv(3)) - s.hr)*dt/em.hr_tau;
 % GNSS flag and height reference: from the time since the last fix received
+% Start / restart (L19 fix, gps_control.cpp:66-70, 152-172): the quality checks latch once they have passed for
+% EKF2_REQ_GPS_H of time (t_ok, counted in time and cleared only by a data gap, not between samples), and stay latched
+% after stopGpsFusion (it zeroes the fail time, gps_control.cpp:440-447), so GNSS restarts at the first sample after it
+% returns, resetting velocity and position to it.
 have_g = ~isempty(s.zg);
+s.t_pf = s.t_pf + dt;
+s.t_vf = s.t_vf + dt;
 if have_g
     s.t_fix = 0;
-    if ~s.gps
-        s.t_ok = s.t_ok + dt;
-        if s.t_ok >= em.req_gps_h
-            s.gps = true;
-            s.t_ok = 0;
-            x(ix.np) = s.zg;
-            if ~isempty(s.zv)
-                x(ix.nv) = s.zv;
-            end
-            P(ix.p, :) = 0; P(:, ix.p) = 0; P(ix.v, :) = 0; P(:, ix.v) = 0;
-            P(ix.p, ix.p) = diag(em.P0.p);
-            P(ix.v, ix.v) = diag(em.P0.v);
-        end
-    end
 else
     s.t_fix = s.t_fix + dt;
-    s.t_ok = 0;
-    if s.gps && s.t_fix >= em.reset_timeout_max
-        s.gps = false;
+end
+if ~s.chk
+    if s.t_fix < em.hgt_timeout
+        s.t_ok = s.t_ok + dt;       % data flowing: healthy time grows between samples too
+    else
+        s.t_ok = 0;                 % a data gap clears the healthy time before the checks latch
     end
+    s.chk = s.t_ok >= em.req_gps_h;
+end
+if have_g && ~s.gps && s.chk
+    s.gps = true;
+    [x, P] = gnss_reset(x, P, s, em, ix);
+    s.t_pf = 0;
+    s.t_vf = 0;
+elseif ~have_g && s.gps && s.t_fix >= em.reset_timeout_max
+    s.gps = false;                  % "GPS data stopped", gps_control.cpp:91-96
 end
 % (a sample is used only when it just arrived; clear after the step)
 use_g = have_g && s.gps;
@@ -157,6 +161,7 @@ if use_g && ~isempty(s.zv)
             [x, P] = e3p_upd(x, P, H, x(ix.nv(i)) - s.zv(i), em.R_vel(i), Inf, ix);
         end
         info.fused.vel = true;
+        s.t_vf = 0;
     end
 end
 if use_g
@@ -174,6 +179,15 @@ if use_g
             [x, P] = e3p_upd(x, P, H, x(ix.np(i)) - s.zg(i), em.R_pos, Inf, ix);
         end
         info.fused.pos = true;
+        s.t_pf = 0;
+    end
+    % fusion timeout (L19 fix, shouldResetGpsFusion, gps_control.cpp:118-145, 304-330): no horizontal GNSS fusion for
+    % reset_timeout_max (both sources), or no position fusion for twice that, resets velocity and position to GNSS
+    if (s.t_pf >= em.reset_timeout_max && s.t_vf >= em.reset_timeout_max) || s.t_pf >= 2*em.reset_timeout_max
+        [x, P] = gnss_reset(x, P, s, em, ix);
+        s.t_pf = 0;
+        s.t_vf = 0;
+        info.reset = true;
     end
 end
 % ---- 4 drag specific force (x then y, Jacobians at the state before the x update)
@@ -286,4 +300,16 @@ for k = 1:size(sets, 1)
         P(i, i) = max(min(P(i, i), sets{k, 2}(2)), sets{k, 2}(1));
     end
 end
+end
+
+function [x, P] = gnss_reset(x, P, s, em, ix)
+% resetVelocityToGnss / resetHorizontalPositionToGnss (gps_control.cpp:288-302): the state to the sample, its covariance
+% rows and columns cleared and set to the initial variances (as the start in this port)
+x(ix.np) = s.zg;
+if ~isempty(s.zv)
+    x(ix.nv) = s.zv;
+end
+P(ix.p, :) = 0; P(:, ix.p) = 0; P(ix.v, :) = 0; P(:, ix.v) = 0;
+P(ix.p, ix.p) = diag(em.P0.p);
+P(ix.v, ix.v) = diag(em.P0.v);
 end

@@ -823,3 +823,14 @@ single published setting. Flyer config for N = 100 is added with the S6 flyer li
   free now 92813–92814, 92832–92835.
 - The 5f/5g verdict needs the green CI tests run id for C4a/C4b (`--tests-green`), else INCOMPLETE; check D
   (determinism) runs by hand with the 5f files as ref_dir.
+
+## 2026-12-14 — 5f fixes (user: "sửa đi rồi chạy lại 5f")
+
+- L18: the planned fix (T_extra 1200 s) is impossible: the measured wind segments are 1600 s long (`data/s3_wind.mat`,
+  150 x 3 x 32000 at 20 Hz), the same for every split. Instead the final pass ends at the last draw and the cut is logged
+  (`events.pass_cut`, flights-table column `pass_cut`). A cut of at most about 120 s leaves at least 480 s of final pass;
+  a flyer still inside a corridor at the cut becomes a censored row, which S5 C5c (cen = 0) and later stages report. No
+  criterion changed.
+- L19: the PX4 port never restarted GNSS after an outage longer than 7 s (a port bug, not a PX4 property). Fixed to the
+  PX4 v1.15.4 rules (restart at the first sample with a velocity / position reset; reset after a fusion timeout). Both PX4
+  variants stay in the flyer list; the 2D result is not affected (2D PX4 is a different code path).

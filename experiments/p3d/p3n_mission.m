@@ -23,7 +23,7 @@ Tv = C.mis.T_rev;
 T8 = C.mis.T8;
 nan = NaN;
 ev = struct('t_loss', C.k_loss*dt, 't_det', C.k_det*dt, 't_regain', nan, 't_back', nan, 't_leg', nan, 't_f8', nan, ...
-    't_runup', nan, 't_cal_end', nan, 't_entry', nan, 't_anchor', nan, 'fallback', false, 'n_loops', 0);
+    't_runup', nan, 't_cal_end', nan, 't_entry', nan, 't_anchor', nan, 'fallback', false, 'n_loops', 0, 'pass_cut', nan);
 geom = struct('s_e', nan, 's_eh', nan, 's_h', nan, 's_hy', nan, 's_f', nan, 'r0', [nan nan], 'x_regain', nan, ...
     'x_entry', nan, 'xa', [nan nan]);
 R = struct('events', ev, 'geom', geom, 'regained', false, 'entered', false, 'fallback', false, 'S', [], 'C', C);
@@ -154,8 +154,11 @@ if regained && ~strcmp(C.stop_after, 'return')
         ev.t_entry = S.k*dt;
         geom.x_entry = S.x(1);
         k_pass = S.k + C.mis.k_hor;
-        assert(k_pass <= C.nk_draw, 'p3n_mission:draws', ['the final pass (to step %d) outlasts the noise draws (%d steps): ' ...
-            'raise n3.mis.T_extra (as the 2D assert, wpn_simulate.m:2160)'], k_pass, C.nk_draw);
+        % L18: the measured wind segments are 1600 s long (data/s3_wind.mat), so the draws cannot be lengthened; a final
+        % pass that would outlast them is cut at the last draw and the cut is logged. A flyer still inside a corridor at
+        % the cut is a censored row (cen = 1 in the export), never a silent value.
+        ev.pass_cut = max(k_pass - C.nk_draw, 0)*dt;
+        k_pass = min(k_pass, C.nk_draw);
         S = p3n_advance(S, k_pass, C);          % the final pass: straight North at v, logged to the end
     end
 end

@@ -198,6 +198,16 @@ assert(abs(St.k*dt - (ev.t_entry + mm.horizon)) < dt);
 ib = find(abs(St.tr.t(1:St.ntr) - round(ev.t_back)) < 1e-9, 1);
 assert(abs(St.tr.p(1, ib) - g.s_h) < 5 && abs(St.tr.v(1, ib)) < 2, 'not at the stop point at t_back');
 assert(St.tr.p(1, St.ntr) - g.s_e > 0.8*v*(mm.horizon - 1));
+assert(ev.pass_cut == 0, 'a final pass inside the draws is not cut');
+% L18: draws that end 5 s before the horizon cut the pass there, log the cut, and the flight still ends cleanly
+cfg4c = cfg4;
+cfg4c.T_draw = ev.t_entry + mm.horizon - 5;         % TEST ONLY
+Rc = p3n_mission(struct('p', pw, 'p3', p3, 'mp', mp, 'n3', n3, 'seg', [], 'cfg', cfg4c), seed, 'e3x0');
+assert(Rc.entered, 'the shorter draws change the wind, the flight still enters');
+cut = Rc.events.t_entry + mm.horizon - cfg4c.T_draw;   % the draws are drawn over T_draw, so the entry may move a little
+assert(cut > 0 && abs(Rc.events.pass_cut - cut) < 2*dt, 'the cut is logged');
+assert(Rc.S.k == Rc.C.nk_draw, 'the pass ends at the last draw');
+fprintf('test_p3n_mission 4c: draws end before the horizon: pass cut %.2f s at step %d of %d\n', Rc.events.pass_cut, Rc.S.k, Rc.C.nk_draw);
 pft = St.tr.pf(:, 1:St.ntr); assert(all(isfinite(pft(:))));
 lg = p3n_flyer_log(St.F);
 assert(isequal(size(lg.Pp), [3 3]) && numel(lg.p) == 3);
