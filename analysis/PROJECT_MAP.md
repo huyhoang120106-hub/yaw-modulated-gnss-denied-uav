@@ -10,6 +10,14 @@ One page. Read it before anything else, then only what the task needs.
   - lessons: `analysis/LESSONS.jsonl`;
   - number checks: `.claude/skills/rk-verify`.
 
+## 0. Latest (2026-12-14)
+
+- 3D port S5: pilots **5f PASS** (run 49187872679) and **5g PASS** on QC-cleaned wind (run 49193111314,
+  `analysis/staged/env/S5_5g.md`). Fixed on the way: L18 (draw overrun), L19 (PX4 GNSS restart).
+- Wind QC (`analysis/staged/env/WQC.md`): 7 of 150 segments rejected (6 WFIP2 stuck, 92772 by the user);
+  `data/s3_qc.csv`; `p3n_run` refuses rejected seeds. RN 2D used uncleaned wind (re-run = user decision).
+- Next: S6 (flyer list, IAE N = 20 / 100, run sizing: GIẢ THUYẾT 0.82 h per 1000 3D flights on 40 jobs), C0 criteria.
+
 ## 1. The research
 
 - **Problem (advisor and user).** A quadrotor (SK8, Pixhawk 4 sensors, no camera, no airspeed sensor) loses GNSS without warning in random wind, on an empty straight course.
