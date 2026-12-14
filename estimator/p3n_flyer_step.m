@@ -4,7 +4,8 @@ function F = p3n_flyer_step(F, sens, orc)
 %   zv ([] or 3)). Dispatches on F.kind. For 'e3x' the step is E3X_STEP, for 'akf3' AKF3_STEP; the body rate of the corrected gyro is kept
 %   for the controller (E3X_DYN, as P3_MISSION keeps om_e). Sensor samples only.
 %   F = P3N_FLYER_STEP(F, sens, orc): the third argument is the ORACLE's truth read (stage C0, P3N_ORC), accepted ONLY by a flyer of kind
-%   'e3o' (E3O_STEP); a flyer of any other kind that is handed a non-empty orc errors with id p3n_flyer_step:orc (CLAUDE.md rule 5).
+%   'e3o' (E3O_STEP); with F.em.vel_fuse (E2 v2 base, set by P3N_FLYER_MAKE from fc.vel) the e3x / akf3 step is E3X_STEP_V2 / AKF3_STEP_V2
+%   (the GNSS velocity sens.zv fused too); without the field the old steps run unchanged. A flyer of any other kind that is handed a non-empty orc errors with id p3n_flyer_step:orc (CLAUDE.md rule 5).
 if nargin < 3
     orc = [];
 end
@@ -16,11 +17,20 @@ switch F.kind
         if ~isempty(F.post)
             [F.post, F.em] = e3g_pre(F.post, sens.acc, F.em);       % noise awareness before the step (E1G_PRE)
         end
+        vel = isfield(F.em, 'vel_fuse') && F.em.vel_fuse;       % E2 v2 base (flyers e2cm2 ...): the GNSS velocity is fused as well; absent in every older flyer
         if strcmp(F.kind, 'akf3')
             % IAE-R / VB-AKF on the e3x core (T-A): the same prediction, the measurement update in adaptive groups
-            [F.x, F.P, F.A, F.info] = akf3_step(F.x, F.P, sens.gyro, sens.acc, sens.head, sens.zb, sens.zg, F.em, F.A);
+            if vel
+                [F.x, F.P, F.A, F.info] = akf3_step_v2(F.x, F.P, sens.gyro, sens.acc, sens.head, sens.zb, sens.zg, sens.zv, F.em, F.A);
+            else
+                [F.x, F.P, F.A, F.info] = akf3_step(F.x, F.P, sens.gyro, sens.acc, sens.head, sens.zb, sens.zg, F.em, F.A);
+            end
         else
-            [F.x, F.P, F.info] = e3x_step(F.x, F.P, sens.gyro, sens.acc, sens.head, sens.zb, sens.zg, F.em);
+            if vel
+                [F.x, F.P, F.info] = e3x_step_v2(F.x, F.P, sens.gyro, sens.acc, sens.head, sens.zb, sens.zg, sens.zv, F.em);
+            else
+                [F.x, F.P, F.info] = e3x_step(F.x, F.P, sens.gyro, sens.acc, sens.head, sens.zb, sens.zg, F.em);
+            end
         end
         [~, ~, F.om] = e3x_dyn(F.x, sens.gyro, sens.acc, F.em);
         if ~isempty(F.post)

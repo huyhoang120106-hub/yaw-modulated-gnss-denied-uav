@@ -22,6 +22,17 @@ switch fc.kind
     case {'e3x', 'akf3', 'e3o'}
         em = e3x_model(p, c, p3, fc.u_drag, fc.u_gust, fc.wbar_nom, fc.sigma_nom, fc.n3e, fc.em);
         [F.x, F.P] = e3x_init(sens0.acc, sens0.head, sens0.zb, sens0.zg, em);
+        bname = name;
+        if isfield(fc, 'vel') && fc.vel
+            % E2 v2 base (flyers e2cm2 ... vbt2, fc.vel true): the GNSS velocity is fused as well (E3X_STEP_V2 / AKF3_STEP_V2). Its variance
+            % comes from the receiver's reported speed accuracy sacc and the vertical factor of the PX4 port's own settings (E3P_MODEL:
+            % vs = sacc, [vs^2; vs^2; (vz_factor vs)^2], floor r_floor^2), handed in as fc.n3p; the per-flight true velocity noise is never read
+            n3p = fc.n3p;
+            vs = n3p.sacc;
+            em.vel_fuse = true;
+            em.R_vel = max([vs^2; vs^2; (n3p.vz_factor*vs)^2], n3p.r_floor^2);
+            bname = name(1:end - 1);        % the configuration's base name (e2cm2 -> e2cm), for the competitors' settings below
+        end
         F.em = em;
         F.em0 = p3n_flyer_emv(em, F.P);     % the filter's settings at the build, for the S5 log
         F.om = zeros(3, 1);
@@ -45,7 +56,7 @@ switch fc.kind
             % the names iaer100 / iaert100 (S6 ticket W1) are iaer / iaert with the memory scale of their configuration (fc.akf_mem = 5):
             % the settings are built from the base name. For an IAE flyer only the window follows the memory scale: AKF_MEMORY also
             % scales vb_rho, which an IAE flyer does not use, so its other settings stay those of iaer / iaert (S6_criteria Section 3 A)
-            base = regexprep(name, '100$', '');
+            base = regexprep(bname, '100$', '');
             a0 = akf_params();
             a = akf_memory(a0, fc.akf_mem);
             if any(strcmp(base, {'iaer', 'iaert'}))

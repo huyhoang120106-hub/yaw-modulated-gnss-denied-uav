@@ -11,6 +11,7 @@ function fc = p3n_flyers(name, p, p3)
 %   N = 100, the journal setting of Mohamed & Schwarz 1999 p. 200; AKF_MEMORY scale 5 of the published 20). TODO(T-e0p1): configurations of the e3p kind
 %   are added by their tickets, each with the class tags below. fc.post (optional struct): overrides of the E2 post block's
 %   settings (E1G_PARAMS) handed to E3G_POST_INIT; empty = no post block (e3x0).
+%   'e2cm2', 'e0cm2', 'iaer2', 'iaert2', 'iaer1002', 'iaert1002', 'vb2', 'vbt2' (E2 v2 base): the base flyer plus fc.vel = true (GNSS velocity fused).
 %   p, p3 are the params of the run (unused by e3x0; later configurations derive values from them).
 switch name
     case 'e3x0'
@@ -43,6 +44,13 @@ switch name
             % (akf_memory(akf_params(), 5): iae_N 100, iae_T 100); P3N_FLYER_MAKE builds the settings from the base name (iaer / iaert)
             fc.akf_mem = 5;         % [-] SOURCE: Mohamed & Schwarz, J. Geodesy 73 (1999) p. 200, N = 100 epochs; 100 / 20 (akf_params.m:7)
         end
+    case {'e2cm2', 'e0cm2', 'iaer2', 'iaert2', 'iaer1002', 'iaert1002', 'vb2', 'vbt2'}
+        % E2 v2 base (director 2026-12-14; PX4 diagnosis on 120 dev logs: the e3x base fuses the GNSS position only, its velocity at the loss
+        % 0.57 m/s against PX4's 0.12 m/s): the configuration of the flyer without the suffix 2 plus the GNSS velocity measurement
+        % (E3X_STEP_V2 / AKF3_STEP_V2) in the filter. The SAME base for E2 and every competitor, so any E2 lead comes from the wind law, not the base.
+        % Everything else (path, em, post, akf_mem) is the base flyer's, so the L27 re-made samples of E3G_POST stay active for e2cm2.
+        fc = p3n_flyers(name(1:end - 1), p, p3);    % [-] NUMERIC: the base flyer's configuration (suffix 2 dropped)
+        fc.vel = true;              % [-] NUMERIC: fuse the GNSS velocity (noise from sacc, P3N_FLYER_MAKE)
     case {'e2oi3', 'e2of3'}
         % stage C0 (analysis/staged/env/C0_criteria.md Section 2; ticket C0-1): the 3D oracle flyers, for the oracle-based performance
         % bound only (never an estimator, never exported as a flyer for the maps or C1). e2oi3 (O-init) = e2cm + ONE labelled truth read at the
