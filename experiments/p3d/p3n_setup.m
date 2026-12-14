@@ -109,6 +109,11 @@ fc = struct('path', 'nm');
 if flyer
     fc = p3n_flyers(fname, p, p3);
 end
+C.oracle = isfield(fc, 'oracle');          % stage C0: the oracle flyers (kind e3o) get the harness's truth read P3N_ORC; no real flyer's configuration has the field
+C.nlp = 0;
+if C.oracle
+    C.nlp = round(fc.oracle.T_lp/dt);       % steps of the truth's low-pass wind of the oracle
+end
 C.f8 = struct('amp', q0.traj.amp, 'yaw', [], 'cal_all', false);
 if strcmp(fc.path, 'ours')
     C.f8.amp = M.ours.f8_amp;
@@ -137,6 +142,9 @@ x(1:3) = r0.p;
 [~, f0] = p3_deriv(x, x(14:17), w_init, pl, p.g);
 S = struct('k', 0, 'x', x, 'f', f0, 'xg', zeros(5, 1), 'Vd', NaN, 'Dd', [], 'kg', 0, 'wg', zeros(3, 1), ...
     'wtot', w_init(:), 'Ss', Ss, 'F', [], 'mis', mis0, 'nsat', 0, 'ncl', 0, 'ntr', 0, 'out', false);
+S.k_entry = Inf;                            % stage C0: the step the final pass was entered (the mission sets it); Inf until then. Read only by P3N_ORC
+S.whist = zeros(3, C.nlp);                  % stage C0: the truth wind of the last C.nlp steps (a ring buffer; empty for a real flyer)
+S.nwh = 0;
 % --- the flyer, from the first sensor sample (hover, no noise on the accelerometer, as P3_MISSION)
 if flyer
     ie = D.ie;

@@ -1,11 +1,12 @@
 function fc = p3n_flyers(name, p, p3)
 %P3N_FLYERS Named flyer configurations of stage S5 (S5_design.md Section 1; ticket T-M).
 %   fc = P3N_FLYERS(name, p, p3): the configuration of one flyer, a struct with
-%     kind   'e3x' | 'akf3' | 'e3p'   (which estimator family P3N_FLYER_STEP runs)
+%     kind   'e3x' | 'akf3' | 'e3p' | 'e3o'   (which estimator family P3N_FLYER_STEP runs)
 %     path   'nm' (the NM mission's figure-eight: designed half width, heading held, calibration on the last loop;
 %            every NM-path competitor) | 'ours' (n3.mis.ours: wide figure-eight with heading changes, all loops)
 %     em     struct of overrides handed to E3X_MODEL (d0, D1, kd_meas, q_wz, sig0_wz); empty: E0-3D settings
 %   The run inputs the estimator may know (n3.e3x, the estimator draws, the nominal wind) are added by P3N_SETUP.
+%   'e2oi3', 'e2of3' (stage C0, ticket C0-1: the oracle flyers, kind 'e3o', fc.oracle = their settings; no real flyer has the field oracle),
 %   'e3x0' (ticket T-M), 'e2cm', 'e0cm' (ticket T-Q, horizontal law), 'iaer', 'iaert', 'vb', 'vbt' (ticket T-A), 'iaer100', 'iaert100' (S6 ticket W1: iaer / iaert with the IAE window
 %   N = 100, the journal setting of Mohamed & Schwarz 1999 p. 200; AKF_MEMORY scale 5 of the published 20). TODO(T-e0p1): configurations of the e3p kind
 %   are added by their tickets, each with the class tags below. fc.post (optional struct): overrides of the E2 post block's
@@ -42,6 +43,24 @@ switch name
             % (akf_memory(akf_params(), 5): iae_N 100, iae_T 100); P3N_FLYER_MAKE builds the settings from the base name (iaer / iaert)
             fc.akf_mem = 5;         % [-] SOURCE: Mohamed & Schwarz, J. Geodesy 73 (1999) p. 200, N = 100 epochs; 100 / 20 (akf_params.m:7)
         end
+    case {'e2oi3', 'e2of3'}
+        % stage C0 (analysis/staged/env/C0_criteria.md Section 2; ticket C0-1): the 3D oracle flyers, for the oracle-based performance
+        % bound only (never an estimator, never exported as a flyer for the maps or C1). e2oi3 (O-init) = e2cm + ONE labelled truth read at the
+        % first filter step with the GNSS fix missing after the final-pass entry: position, velocity, attitude, gyro and accelerometer bias, the
+        % truth's 10 s low-pass wind (3 axes, gust slot 0) and the truth drag law, each with the covariance it implies; nothing is read after.
+        % e2of3 (O-full) = e2oi3 + the truth wind written into the filter at every step of that outage. The truth reaches only
+        % estimator/e3o_*.m, through P3N_ADVANCE's separate argument of P3N_FLYER_STEP (never through fc); fc.oracle holds settings only.
+        fc = p3n_flyers('e2cm', p, p3);     % [-] NUMERIC: the e2cm configuration (path 'ours', E2 law on, same calibration), C0_criteria Section 2
+        fc.kind = 'e3o';                    % [-] NUMERIC: the e3x core of e2cm with the oracle block (E3O_STEP)
+        fc.oracle.wfull = strcmp(name, 'e2of3');    % [-] NUMERIC: true = O-full (future wind written at every outage step), false = O-init
+        fc.oracle.T_lp = 10;                % [s] SOURCE: C0_criteria.md Section 2 / OB: the truth's 10 s low-pass wind (wpn_simulate.m:1745-1760)
+        fc.oracle.p_pos = 1e-4;             % [m^2] NUMERIC: position floor, 1 cm: keeps P positive definite, below every position sensor noise (GIẢ THUYẾT, engineer's choice, C0_criteria Section 2)
+        fc.oracle.p_vel = 1e-4;             % [m^2/s^2] NUMERIC: velocity floor, as the wind floor of OB (wpn_simulate.m oracle_p0)
+        fc.oracle.p_att = 1e-8;             % [rad^2] NUMERIC: attitude floor of OB (wpn_simulate.m oracle_pt)
+        fc.oracle.p_ba = 1e-6;              % [m^2/s^4] NUMERIC: accelerometer bias floor of OB (wpn_simulate.m oracle_pb)
+        fc.oracle.p_bg = 1e-10;             % [rad^2/s^2] NUMERIC: gyro bias floor, (1e-5 rad/s)^2, the gyro analogue of OB's accelerometer floor (GIẢ THUYẾT, engineer's choice)
+        fc.oracle.p_wind = 1e-4;            % [m^2/s^2] NUMERIC: mean-wind floor of OB (wpn_simulate.m oracle_p0); also the floor of every slot written by O-full
+        fc.oracle.p_kd = 1e-6;              % [-] NUMERIC: relative variance of the drag-scale states once the truth law is written (0.1 % sigma)
     case {'e0p', 'e0p_def'}
         % the PX4 EKF2 v1.15.4-class competitor (ticket T-e0p1, E0P_spec.md Section 14 Q-2): e0p = the judged variant, drag fusion ON with
         % BCOEF = 0.5 rho m / D2 and MCOEF = D1 / m of the estimator's nominal law (spec Section 6; GIẢ THUYẾT for T-C's calibrated

@@ -152,6 +152,7 @@ if regained && ~strcmp(C.stop_after, 'return')
     R.entered = entered;
     if entered
         ev.t_entry = S.k*dt;
+        S.k_entry = S.k;                        % stage C0: the oracle flyers read the truth from here (P3N_ORC)
         geom.x_entry = S.x(1);
         k_pass = S.k + C.mis.k_hor;
         % L18: the measured wind segments are 1600 s long (data/s3_wind.mat), so the draws cannot be lengthened; a final

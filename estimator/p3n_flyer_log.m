@@ -8,7 +8,7 @@ function lg = p3n_flyer_log(F)
 %   of an e3x / akf3 flyer; bcoef, mcoef, rho of an e3p flyer).
 nav = p3n_flyer_nav(F);
 switch F.kind
-    case {'e3x', 'akf3'}
+    case {'e3x', 'akf3', 'e3o'}
         em = F.em;
         ix = em.ix;
         sh = numel(ix.nq) - numel(ix.th);

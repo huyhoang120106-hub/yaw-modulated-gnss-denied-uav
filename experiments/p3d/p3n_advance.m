@@ -76,13 +76,21 @@ while S.k < k_end && ~S.out
         end
     end
     S.wtot = wsub(:, ns);
+    if C.oracle
+        S.whist(:, mod(k0, C.nlp) + 1) = S.wtot;      % stage C0: the truth wind of the step, for the oracle's low-pass
+        S.nwh = min(S.nwh + 1, C.nlp);
+    end
     S.k = k0 + 1;
     if C.mis_on && S.k == C.k_loss
         S.mis.s_e = S.x(1);                 % zone edge: the true along-track position at t_loss
     end
     if flyer
         [sens, S.Ss] = p3n_sensors(S.Ss, S.x, S.f, S.k, C.D, C.sc);
-        S.F = p3n_flyer_step(S.F, sens);
+        orc = [];
+        if C.oracle
+            orc = p3n_orc(S, C);            % stage C0: the oracle flyers' separate truth argument ([] before the final-pass entry); real flyers get []
+        end
+        S.F = p3n_flyer_step(S.F, sens, orc);
         if S.k == C.k_loss
             S.L = p3n_log(S.L, S, C, 'loss');
         elseif S.k > C.k_loss && mod(S.k - C.k_loss, C.n_log) == 0

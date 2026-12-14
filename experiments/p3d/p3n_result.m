@@ -22,6 +22,11 @@ r.P_diag = [Pn(1, :); Pn(3, :); env.Pz(1, :)];
 r.events = ev;
 r.params = struct('M', C.M, 'truth_D1', diag(C.pl.D1), 'truth_D2', diag(C.pl.D2), 'u_drag', C.D.u_drag, ...
     'u_gust', C.D.u_gust, 'u_td', C.D.u_td, 'mode', C.mode);
+if C.oracle
+    % stage C0 (C0_criteria.md Section 2): an oracle flight is labelled; its reads are logged (t_read, n_future, ...). A real flight has neither
+    r.params.mode = 'oracle';
+    r.oracle = S.F.o;
+end
 r.geom = R.geom;
 r.regained = R.regained;
 r.entered = R.entered;

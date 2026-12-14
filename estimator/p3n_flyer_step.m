@@ -1,10 +1,18 @@
-function F = p3n_flyer_step(F, sens)
+function F = p3n_flyer_step(F, sens, orc)
 %P3N_FLYER_STEP One 200 Hz step of a flyer (S5_design.md Section 1; ticket T-M).
 %   F = P3N_FLYER_STEP(F, sens): sens as P3N_SENSORS (t, k, gyro (3), acc (3), head, zb ([] or 1), zg ([] or 3),
 %   zv ([] or 3)). Dispatches on F.kind. For 'e3x' the step is E3X_STEP, for 'akf3' AKF3_STEP; the body rate of the corrected gyro is kept
 %   for the controller (E3X_DYN, as P3_MISSION keeps om_e). Sensor samples only.
+%   F = P3N_FLYER_STEP(F, sens, orc): the third argument is the ORACLE's truth read (stage C0, P3N_ORC), accepted ONLY by a flyer of kind
+%   'e3o' (E3O_STEP); a flyer of any other kind that is handed a non-empty orc errors with id p3n_flyer_step:orc (CLAUDE.md rule 5).
+if nargin < 3
+    orc = [];
+end
+if ~isempty(orc) && ~strcmp(F.kind, 'e3o')
+    error('p3n_flyer_step:orc', 'a flyer of kind "%s" must not be handed the truth (orc is for the oracle flyers only)', F.kind);
+end
 switch F.kind
-    case {'e3x', 'akf3'}
+    case {'e3x', 'akf3', 'e3o'}
         if ~isempty(F.post)
             [F.post, F.em] = e3g_pre(F.post, sens.acc, F.em);       % noise awareness before the step (E1G_PRE)
         end
@@ -37,6 +45,9 @@ switch F.kind
                 F.post.cal_new = false;
                 [F.x, F.P, F.em] = e3g_cal_apply(F.x, F.P, F.em, F.post.cal);
             end
+        end
+        if strcmp(F.kind, 'e3o')
+            F = e3o_step(F, sens, orc);     % stage C0: the oracle's one read and the future wind (the only truth a flyer sees)
         end
     case 'e3p'
         [F.x, F.P, F.s, F.info] = e3p_step(F.x, F.P, F.s, sens, F.em);      % T-e0p1: the PX4 EKF2 v1.15.4-class filter
