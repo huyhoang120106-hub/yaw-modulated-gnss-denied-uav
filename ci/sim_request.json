@@ -1,9 +1,22 @@
 {
-  "purpose": "Stage S5 pilot 5f (analysis/staged/env/S5_criteria.md; checks/s5_check.m + experiments/ml/s5_eval.py): 3D mechanics only, 3 interim RN segments x 8 flyers = 24 flights, one per job. Not a result; no flyer compared with another. User 2026-12-14 named it: 'Chạy 5f, đạt thì chạy luôn 5g'.",
+  "purpose": "Stage S5 pilot 5f, second run after the L18 / L19 fixes (analysis/staged/env/S5_criteria.md; checks/s5_check.m + experiments/ml/s5_eval.py): 3D mechanics only, 3 interim RN segments x 8 flyers = 24 flights, one per job. Not a result; no flyer compared with another. User 2026-12-14: 'sửa đi rồi chạy lại 5f' (5g only if 5f passes, user's earlier choice).",
   "mode": "p3n",
   "tag": "s5f",
-  "flyers": ["e2cm", "e0cm", "iaer", "iaert", "vb", "vbt", "e0p", "e0p_def"],
-  "seeds": [92651, 92701, 92751],
+  "flyers": [
+    "e2cm",
+    "e0cm",
+    "iaer",
+    "iaert",
+    "vb",
+    "vbt",
+    "e0p",
+    "e0p_def"
+  ],
+  "seeds": [
+    92651,
+    92701,
+    92751
+  ],
   "split": "pair",
   "post": "s5_check('s5f')",
   "engine": "matlab",
