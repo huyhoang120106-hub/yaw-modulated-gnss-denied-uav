@@ -834,3 +834,11 @@ single published setting. Flyer config for N = 100 is added with the S6 flyer li
 - L19: the PX4 port never restarted GNSS after an outage longer than 7 s (a port bug, not a PX4 property). Fixed to the
   PX4 v1.15.4 rules (restart at the first sample with a velocity / position reset; reset after a fusion timeout). Both PX4
   variants stay in the flyer list; the 2D result is not affected (2D PX4 is a different code path).
+
+## 2026-12-14 — Wind QC (WQC)
+
+User approved a pre-committed wind QC (VM97/EddyPro despike + stuck-value rule, `WQC_criteria.md`), applied to all
+150 segments. 6 WFIP2 segments rejected (stuck). G3 FAIL on 92772 (one 199.6 m/s sample); the user rejected it.
+Cleaned data in `data/s3_wind.mat`, original in `data/s3_wind_raw.mat`, flags in `data/s3_qc.csv`; `p3n_run`
+refuses rejected seeds. rn_pre / 5g: 92775 -> 92776. RN 2D numbers came from uncleaned data (noted in reports).
+The future test build (S8) must apply the same `wind_qc.py` before use.

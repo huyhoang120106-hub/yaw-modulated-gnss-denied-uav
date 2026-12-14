@@ -18,6 +18,7 @@ FAULT25 = (92753, 92759, 92775, 92787)      # CHECK: G1, the segments with value
 G2_MAX = 30.0                               # CHECK: G2 [m/s]
 G3_MEAN = 0.1                               # CHECK: G3 [m/s]
 G3_SIG = 0.10                               # CHECK: G3 relative
+USER_REJECT = (92772,)    # CHECK: G3 FAIL (one 199.6 m/s fault sample); the user rejected it 2026-12-14 (WQC.md)
 RN_PRE_OLD = [92651, 92663, 92675, 92688, 92700, 92701, 92713, 92725, 92738, 92702, 92751, 92763, 92775, 92788, 92800]
 
 
@@ -55,6 +56,9 @@ def main(dd):
         if info['ok'] and (dm > G3_MEAN or ds > G3_SIG):
             g3 = False
             print('G3: seed %d mean change %.3f m/s, sigma change %.3f' % (sd, dm, ds))
+        if sd in USER_REJECT:            # after the gates: G3 is reported on the segment as cleaned
+            info = dict(info, ok=False)
+            r['qc_ok'] = 0
         rep.append((sd, r['source'], r['class'], info, h0.max(), h1.max(), dm, ds))
     scipy.io.savemat(cur, {'segs_cms': out, 'fs': fs, 'components': 'north east down (toward)',
                            'qc': 'WQC_criteria.md (wind_qc.py); uncleaned: s3_wind_raw.mat'}, do_compression=True)

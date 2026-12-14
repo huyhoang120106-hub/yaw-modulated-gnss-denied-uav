@@ -36,6 +36,12 @@ mp = p3_mission_params(pw, p3);
 n3 = p3n_params(pw, p3);
 tab = p3n_seg_table(fullfile(root, 'data', 's3_segments.csv'));
 Bk = load(fullfile(root, 'data', 's3_wind.mat'));
+qcf = fullfile(root, 'data', 's3_qc.csv');               % WQC (analysis/staged/env/WQC.md): refuse rejected segments
+if exist(qcf, 'file')
+    Q = textscan(fileread(qcf), '%f %f %f %f', 'Delimiter', ',', 'HeaderLines', 1);
+    bad = intersect(seeds(:).', Q{1}(Q{4} == 0).');
+    assert(isempty(bad), 'p3n_run:qc', 'segment(s) %s failed wind QC (data/s3_qc.csv)', mat2str(bad));
+end
 split = 'seed';
 if isfield(cfg, 'split')
     split = cfg.split;

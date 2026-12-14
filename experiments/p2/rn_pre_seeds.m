@@ -5,5 +5,7 @@ function s = rn_pre_seeds()
 %   day is already taken is replaced by the next seed (wrapping) on a new day. Computed from data/s3_segments.csv.
 s = [92651 92663 92675 92688 92700 ...   % light    CHECK: the rule above
      92701 92713 92725 92738 92702 ...   % moderate
-     92751 92763 92775 92788 92800];     % strong
+     92751 92763 92776 92788 92800];     % strong
+% 2026-12-14 (WQC.md): 92775 failed wind QC (stuck values, L21) and is replaced by 92776 under the same rule (next
+% seed of its class that passes QC, on a day not taken). The interim RN flights of 2026-12-09 used 92775.
 end

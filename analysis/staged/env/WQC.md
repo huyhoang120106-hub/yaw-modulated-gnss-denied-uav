@@ -42,3 +42,9 @@ cleaning changes the rest by about 2 %. The gate cannot tell "removed a fault th
 ## Note
 
 RN 2D (run 49085875941) flew the uncleaned file; its numbers include the faulty segments.
+
+## User decision (2026-12-14)
+
+The user rejected 92772 ("ko ảnh hưởng bỏ"): `USER_REJECT` in `s3_qc_apply.py`, applied after the gates, so G3 stays
+reported as FAIL on the cleaned segment. Final: 7 of 150 rejected (6 WFIP2 stuck, 1 ASIT by user decision);
+143 accepted. `p3n_run` now refuses any seed with qc_ok = 0 (`data/s3_qc.csv`). rn_pre unchanged by this decision.
