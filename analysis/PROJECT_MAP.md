@@ -10,6 +10,14 @@ One page. Read it before anything else, then only what the task needs.
   - lessons: `analysis/LESSONS.jsonl`;
   - number checks: `.claude/skills/rk-verify`.
 
+## 0. Latest (2026-12-14, afternoon)
+- **S6 re-run PASS** (run 49227633116; `staged/env/S6.md`). S5/S6 mechanics done. L23-L26 closed.
+- Main claim changed (user): **equal safety -> E2 flies farther**; S7 calibrates one scale c per flyer (lost <= 20/600),
+  per-flight safety map = secondary (`staged/env/S78_criteria_draft.md`, evaluator `experiments/ml/s78_eval.py`).
+- **Warning (dev, descriptive):** with ABL_LIM 0.8 the PX4 port without drag fusion (e0p_def) ties E2 on L20 (ratio 1.04,
+  31/60) and at a single 5 % scale reaches 78.9 m vs E2 55.7 m. Under investigation before S7.
+- Open: E2 bound diagnosis (lag of the own wind estimate; user: predict ahead to compensate); S7 loader ready (set s7).
+
 ## 0. Latest (2026-12-14)
 
 - 3D port S5: pilots **5f PASS** (run 49187872679) and **5g PASS** on QC-cleaned wind (run 49193111314,
