@@ -44,7 +44,7 @@ N_EXPECTED = len(S6_SEEDS) * len(FLYERS)             # 600
 # ---- the rule (CHECK, fixed before any DG flight) ----
 W = S78.W_MAIN                  # 20: corridor width [m] (+-10 m)
 CF, I_C1 = S78.CF, S78.I_C1     # the 40 stop scales 0.1:0.1:4 and the index of c = 1
-LOST_MAX = 0.05                 # CHECK: lost rate allowed on the selection half (<= floor(0.05 n)) and on each judged half (<= 0.05)
+LOST_MAX = 0.05                 # CHECK: lost rate allowed on the selection half (<= floor(0.05 n)) and pooled over the judged segments (<= floor(0.05 n))
 RATIO_MIN = 1.00                # CHECK: the paired ratio and its 90 % lower bound must exceed this
 BOOT_LOWER_PCT = 5.0            # CHECK: lower end of the two-sided 90 % percentile interval (= a one-sided 95 % bound; the stricter reading of '90 % lower bound')
 BOOT_UPPER_PCT = 95.0           # CHECK: logged upper end of that 90 % interval
@@ -281,7 +281,10 @@ def gate(fds, seg, w=W, reps=BOOT_REPS):
         c = out['cmp'][r]
         rows[r] = bool(np.isfinite(c['R']) and np.isfinite(c['lo']) and c['R'] > RATIO_MIN and c['lo'] > RATIO_MIN and c['invalid'] <= BOOT_INVALID_MAX * reps)
     out['G1'], out['G3'] = rows['e0p_def'], rows['e0p']
-    out['G2'] = bool(lostA <= LOST_MAX + 1e-12 and lostB <= LOST_MAX + 1e-12)
+    # G2 pooled over the 60 judged segments (director 2026-12-14, before any DG flight, Q1 of DG_dev_criteria.md): <= floor(0.05 n) lost
+    nl = int(round(lostA * len(ia))) + int(round(lostB * len(ib)))
+    out['lost_pooled'] = (nl, n)
+    out['G2'] = bool(nl <= int(np.floor(LOST_MAX * n + 1e-9)))
     out['PASS'] = out['G1'] and out['G2'] and out['G3']
     return out
 
@@ -308,7 +311,7 @@ def report_lines(fds, seg, ft, fl, g):
         c = g['cmp'][r]
         L.append(f'{gid} {OURS} / {r}: R = {c["R"]:.3f}, 90 % interval [{c["lo"]:.3f}, {c["hi"]:.3f}] (rule: R > {RATIO_MIN:.2f} and lower > {RATIO_MIN:.2f}; invalid replicates {c["invalid"]}): '
                  f'{"PASS" if g[gid] else "FAIL"}')
-    L.append(f'G2 {OURS} lost rate on the judged halves: A {la:.4f} ({int(round(la * g["nA"]))} of {g["nA"]}), B {lb:.4f} ({int(round(lb * g["nB"]))} of {g["nB"]}) (rule: both <= {LOST_MAX:.2f}): '
+    L.append(f'G2 {OURS} lost on the judged segments, pooled: {g["lost_pooled"][0]} of {g["lost_pooled"][1]} (A {la:.4f}, B {lb:.4f}) (rule: <= floor({LOST_MAX:.2f} n)): '
              f'{"PASS" if g["G2"] else "FAIL"}')
     L.append('Logged secondary comparisons (never gates), R = mean S ' + OURS + ' / mean S flyer, same cross-fit, 90 % interval:')
     sa, la_ = per_segment(cf, OURS, n, g['ia'], g['ib'])

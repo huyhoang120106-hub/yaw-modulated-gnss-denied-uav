@@ -178,20 +178,25 @@ def main():
     cases['beats drag-on, loses to drag-off'] = ((fl, ft), 'FAIL', dict(G1=False, G2=True, G3=True))
     fl, ft = planted(mult={D.OURS: 1.04}, noise=0.25)                        # a small gain inside the noise: the lower bound cannot clear 1
     cases['small gain, large noise'] = ((fl, ft), 'FAIL', dict(G1=False, G3=False))
-    # lost rate on a judged half: A tolerates 1 lost (its own c*), B has TWO required scales above the c chosen on A -> 2 of 30 = 6.7 % on judged B
-    a_hi, b_hi = of_half('A')[0], of_half('B')[:2]
+    # G2 is pooled over the 60 judged segments (director 2026-12-14, before any DG flight): <= floor(0.05 * 60) = 3 lost.
+    # A tolerates 1 lost (its own c*), B has TWO required scales above the c chosen on A -> 1 + 2 = 3 of 60: exactly allowed
+    a_hi, b_hi = of_half('A')[0], of_half('B')[:3]
     kk = {D.OURS: {a_hi: 16, b_hi[0]: 14, b_hi[1]: 14}}
     fl, ft = planted(mult={D.OURS: 1.5}, kidx=kk)
-    cases['2 of 30 lost on judged half B'] = ((fl, ft), 'FAIL', dict(G1=True, G2=False, G3=True))
+    cases['3 of 60 lost pooled (boundary)'] = ((fl, ft), 'PASS', dict(G1=True, G2=True, G3=True))
+    # one more required scale above the chosen c in B -> 4 of 60 = 6.7 %: G2 fails
+    kk4 = {D.OURS: {a_hi: 16, b_hi[0]: 14, b_hi[1]: 14, b_hi[2]: 14}}
+    fl, ft = planted(mult={D.OURS: 1.5}, kidx=kk4)
+    cases['4 of 60 lost pooled'] = ((fl, ft), 'FAIL', dict(G2=False))
     # the boundary: ONE of 30 lost on a judged half is exactly allowed (3.3 % <= 5 %)
     kk1 = {D.OURS: {a_hi: 16, b_hi[0]: 14}}
     fl, ft = planted(mult={D.OURS: 1.5}, kidx=kk1)
     cases['1 of 30 lost on each judged half'] = ((fl, ft), 'PASS', dict(G1=True, G2=True, G3=True))
-    # a clean non-entry of E2 is lost at every c: two in half B make half B judge 2 lost
+    # a clean non-entry of E2 is lost at every c: two in each half make 4 of 60 lost pooled
     fl, ft = planted(mult={D.OURS: 1.5})
-    for sd in of_half('B')[:2]:
+    for sd in of_half('A')[:2] + of_half('B')[:2]:
         fl, ft = drop_entered(fl, ft, D.OURS, sd)
-    cases['2 non-entries of e2cm2 in half B'] = ((fl, ft), 'FAIL', dict(G2=False))
+    cases['4 non-entries of e2cm2 (2 per half)'] = ((fl, ft), 'FAIL', dict(G2=False))
     # one non-entry of E2 in half B: 1 of 30 lost, allowed; the other flyers are untouched
     fl, ft = planted(mult={D.OURS: 1.5})
     fl, ft = drop_entered(fl, ft, D.OURS, of_half('B')[0])

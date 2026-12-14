@@ -80,8 +80,9 @@ bound used is the **5th percentile** (lower end of the two-sided 90 % interval =
 
 PASS = all mechanism checks pass (Section 7) AND all three:
 - **G1** R(e2cm2 / e0p_def) > 1.00 AND its bootstrap 5th percentile > 1.00;
-- **G2** the lost rate of `e2cm2` on judged half A (c chosen on B) is <= 0.05 AND on judged half B (c chosen on A) is <= 0.05 (<= 1 of 30 lost on each;
-  non-entries count as lost);
+- **G2** the lost count of `e2cm2` pooled over the 60 judged segments (half A judged with the c chosen on B, half B with the c chosen on A) is
+  <= floor(0.05 x 60) = 3 (non-entries count as lost). Amended 2026-12-14 by the director BEFORE any DG flight (Q1 below; the per-half rule
+  falsely fails a calibrated E2 23-69 % of the time, Section 9);
 - **G3** R(e2cm2 / e0p) > 1.00 AND its 5th percentile > 1.00 (E2 is also not worse than PX4 with drag on).
 
 Both G1 and G3 are required (intersection-union), so no multiplicity correction is applied. FAIL = a mechanism-clean run where any of G1-G3 fails; the
@@ -147,7 +148,8 @@ NEES at 60 s (1 and 3 DoF), velocity error at the loss (median of the column `v_
 4. Added mechanism checks beyond the brief: M2 (export complete), M4b (the ablation is inert), M5 (the v2 base ran), M6 (S5 / S6 sanity constants).
 5. INFEASIBLE convention (fewest lost) and the salt `dg-half` (Section 4) are my choices, written here before any flight.
 6. **Q1 (user, via the director):** keep G2 per half (chance of a false FAIL for a calibrated E2 about 23-69 %, Section 9) or judge the lost rate pooled over
-   the 60 judged segments (<= 3 lost)? Recommendation: pooled, because the gate then answers the question about E2's safety with less noise. Not applied.
+   the 60 judged segments (<= 3 lost)? Recommendation: pooled, because the gate then answers the question about E2's safety with less noise.
+   **Decided 2026-12-14 by the director, before any DG flight: pooled** (a design detail under rk-gates; evaluator and tests changed in the same commit).
 7. **Q2:** a PASS is unlikely on the old numbers (Section 9). Whether a gate that probably FAILS is worth 0.55 h is the user's call; it costs little and
    it settles the question before S7.
 
