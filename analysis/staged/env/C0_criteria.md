@@ -98,3 +98,12 @@ Dev numbers (60 segments) are a range and a mechanics check: **never quoted as a
 - **A4** The oracle's drag law: truth drag of the seed (`p3n_truth_drag`, tdb2a) read at the loss instant (this draft) vs at the calibration (OB). Only the loss instant is used, so that "truth at the loss" is the single read.
 - **Q-C2** The best-real-flyer rule (calibration-chosen, with the post-hoc test-best as a conservative check) vs a single rule: recommend as drafted.
 - **Q-C3** Whether C0 dev should fly before S7 (recommended: after S6, parallel with the S7 data build, 120 flights, 3 flights per job, GIẢ THUYẾT about 7 min at 150 s each).
+
+## Notes from the C0-1 review (2026-12-14; nv-soat-loi, no blocking finding)
+
+- Read instant: the oracle reads at the first GNSS epoch without a fix after the final-pass entry (test: 0.185 s after
+  the entry, nothing read in between). This is "within one GNSS period of the entry"; the C0 report states it.
+- Low-pass wind: `p3n_orc` averages the total truth wind (mean + Dryden gust) over 10 s; the 2D `loss_reset` averaged
+  the measured wind only. Stated in the C0 report next to the 2D/3D differences.
+- Drag calibration cannot overwrite the oracle's drag after the read: S5 check C2a requires t_cal_end < t_entry
+  (105/105 in 5g), so the calibration is applied before the read. The C0 dev run logs t_cal_end and t_entry per flight.
