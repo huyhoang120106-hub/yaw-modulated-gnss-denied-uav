@@ -35,6 +35,8 @@ cfg4 = struct('mode', 'flyer', 'c', c, 'T_draw', 140, 'wind', struct('mean', [-2
     'mis', struct('Tfwd', 5, 'loops', [1 1], 'horizon', 10, 'back', 10, 'cal_tail', 2, 'f8_amp', 2));
 % a flyer as P3N_SETUP builds it, from the estimator-side inputs only (TEST ONLY draws)
 mk = @(nm) c0_test_helper('flyer', nm, pw, p3, c, n3, sens0);
+real = {'e3x0', 'e2cm', 'e0cm', 'iaer', 'iaert', 'vb', 'vbt', 'iaer100', 'iaert100', 'e0p', 'e0p_def'};   % non-oracle flyers (preamble: L14)
+sens = struct('t', dt, 'k', 1, 'gyro', zeros(3, 1), 'acc', [0; 0; -p.g], 'head', 0, 'zb', [], 'zg', [], 'zv', []);   % TEST ONLY sample (preamble: L14)
 
 %% 1 isolation, static
 tdir = tempname();
