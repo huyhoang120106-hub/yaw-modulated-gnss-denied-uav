@@ -397,8 +397,11 @@ for fname = {'e0p', 'e0p_def'}
     fprintf('test_e3p 8b: %s through a loss at 8 s, 30 s flown: |p_hat - p| %.2f m at the loss, %.2f m at the end, max tilt %.1f deg, GNSS flag %d, wall %.1f s\n', ...
         fname{1}, eL(9), eL(end), 180/pi*max(S.tr.tilt(1:nl_)), S.F.s.gps, wallL);
     % the post-loss drift is an outcome of the random wind, not a code property (bug L15: drag OFF reaches 177 m on seed 92832
-    % in Octave); the mechanics checked: still flying on its own estimate, GNSS flag off, tracking at the loss as with the GNSS
-    assert(all(isfinite(eL)) && ~S.out && ~S.F.s.gps && eL(9) <= 10, 'the flyer keeps flying after the loss');
+    % in Octave); the mechanics checked: still flying on its own estimate, tracking at the loss as with the GNSS, and the GNSS
+    % flag off unless fixes came back (the vehicle drifted back out of the zone): then, since the L19 fix, the filter has
+    % restarted on them and tracks again (MATLAB run 49186707616: e0p_def flag 1, 3.84 m)
+    assert(all(isfinite(eL)) && ~S.out && eL(9) <= 10, 'the flyer keeps flying after the loss');
+    assert(~S.F.s.gps || (S.F.s.t_fix < 1 && eL(end) <= 10), 'GNSS flag on only when fixes returned, then tracking again');
 end
 
 %% 9 truth isolation of estimator/e3p_*.m (static)
