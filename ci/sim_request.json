@@ -1,16 +1,16 @@
 {
-  "purpose": "Stage S6 3D pilot RE-RUN after L23 (re-entry cut), L24 (C5b t_loss <= t_det) and L25 (PX4 EKF2_ABL_LIM 0.8) (analysis/staged/env/S6_criteria.md section 9; checks/s5_check.m('s6') + experiments/ml/s5_eval.py tag s6): 60 dev segments x 10 real flyers = 600 flights. Not a result. User 2026-12-14: 'Bay l\u1ea1i s6'.",
+  "purpose": "Stage DG dev gate (analysis/staged/env/DG_dev_criteria.md; checks/s5_check.m('dg') + experiments/ml/dg_eval.py): E2 v2 base (GNSS velocity) vs PX4, 60 S6 dev segments x 10 flyers = 600 flights. Development go/no-go, never a paper result. User 2026-12-14: 'Ch\u1ea1y luon \u0111i' (DG).",
   "mode": "p3n",
-  "tag": "s6",
+  "tag": "dg",
   "flyers": [
-    "e2cm",
-    "e0cm",
-    "iaer",
-    "iaert",
-    "iaer100",
-    "iaert100",
-    "vb",
-    "vbt",
+    "e2cm2",
+    "e0cm2",
+    "iaer2",
+    "iaert2",
+    "iaer1002",
+    "iaert1002",
+    "vb2",
+    "vbt2",
     "e0p",
     "e0p_def"
   ],
@@ -77,7 +77,7 @@
     92799
   ],
   "split": "pair",
-  "post": "s5_check('s6')",
+  "post": "s5_check('dg')",
   "engine": "matlab",
   "nparts": 40,
   "max_parallel": 40
