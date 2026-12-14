@@ -11,20 +11,24 @@ direction toward which the air moves, the start time (UTC), day or night (local 
 longitude, 06-18 h = day), and the class (P1 rule R1 at 20 m).
 
 Sources:
-  wfip2 <station> <sonic> <height m> <yyyymmdd> <raw dir> <out dir> [--test]
+  wfip2 <station> <sonic> <height m> <yyyymmdd> <raw dir> <out dir> [--s8] [--days FILE]
       WFIP2 met.<station>.00 RM Young 81000 files (WFIP2_CONVERT format), fetched from the Wind Data Hub
       (account from WDH_USER / WDH_PASS); the day's side comes from data/wfip2_days.csv (the z21 R4 split,
-      shared by all stations); test days are refused without --test. Raw files are deleted after conversion.
-  asit <sonic_20_min_Tower.tar> <work dir> <out dir> [--test]
+      shared by all stations); test days are refused without --s8 (day_guard.py). Raw files are deleted after conversion.
+  asit <sonic_20_min_Tower.tar> <work dir> <out dir> [--s8] [--days FILE]
       ASIT offshore tower (Zenodo 12802958, CC BY 4.0), 20-min files of the 20 Hz sonic. Each file holds the
       streamwise speed WITH its mean and trend ('streamwise'), the rotated and DETRENDED components ('uRot1'; the
       cross-stream one is used) and the file's mean direction the wind comes from ('wdir1', deg). Rebuilt per file
       as streamwise along the mean direction plus the cross-stream fluctuation across it; so within a file the
       direction is constant up to the fluctuation and it steps at file boundaries (a limitation, stated in
       WD_plan.md). File time: 'yday' is the file's middle (checked on 2019-10-16). Days and sides from
-      data/asit_days.csv; test days refused without --test. Extracted files are deleted.
-  csv <source> <site lon deg> <height m> <yyyymmdd> <day csv> <out dir> [<split>]
-      an already converted day (n_toward, e_toward, down, valid at 20 Hz; or n, e, valid: down set to 0).
+      data/asit_days.csv; test days refused without --s8. Extracted files are deleted.
+  csv <source> <site lon deg> <height m> <yyyymmdd> <day csv> <out dir> [<split>] [--s8] [--days FILE]
+      an already converted day (n_toward, e_toward, down, valid at 20 Hz; or n, e, valid: down set to 0). The split comes
+      from the day list (day_guard.py); a <split> argument that disagrees with it is an error.
+Flags (all modes, S7_data_criteria.md T2): --s8 = the explicit S8 flag, test days only (without it test days raise
+TestDayError before any network or file access); --days FILE = one day per line (yyyymmdd or yyyy-mm-dd, '#' comments),
+only these days are processed, each is guard-checked. A day whose <source>_<day>.mat and segments.csv rows exist is skipped.
 Output per day: <out dir>/<source>_<yyyymmdd>.mat (int16 cm/s, segments x 3 x samples: north, east, down; scipy v5
 MAT, readable by MATLAB) and rows appended to <out dir>/segments.csv.
 """
@@ -40,6 +44,8 @@ import scipy.io
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', 'p1'))
+sys.path.insert(0, HERE)
+import day_guard  # noqa: E402
 from wind_classify import ALPHA, Z_FLY, cls  # noqa: E402  R1 classes at 20 m, R2 profile exponent
 
 FS = 20.0                 # [Hz] SOURCE: the sonics' rate (RM Young 81000 / Gill WindMaster at 20 Hz)
@@ -98,11 +104,22 @@ def cut(a, source, day, lon, z, split, t_first=0.0):
     return rows, (np.stack(segs) if segs else np.zeros((0, 3, n), np.int16))
 
 
+def done(out, source, day):
+    """True if the day was finished: its .mat exists and segments.csv holds its rows (the .mat is written first, atomically)."""
+    tab = os.path.join(out, 'segments.csv')
+    if not (os.path.exists(os.path.join(out, '%s_%s.mat' % (source, day))) and os.path.exists(tab)):
+        return False
+    with open(tab, newline='') as f:
+        return any(r['source'] == source and r['day'] == day for r in csv.DictReader(f))
+
+
 def write(out, source, day, rows, segs):
     os.makedirs(out, exist_ok=True)
-    scipy.io.savemat(os.path.join(out, '%s_%s.mat' % (source, day)),
-                     {'segs_cms': segs, 'fs': FS, 'seg_s': SEG_S, 'components': 'north east down (toward)'},
-                     do_compression=True)
+    fin = os.path.join(out, '%s_%s.mat' % (source, day))
+    with open(fin + '.part', 'wb') as g:           # a crash leaves no half-written .mat under the final name
+        scipy.io.savemat(g, {'segs_cms': segs, 'fs': FS, 'seg_s': SEG_S, 'components': 'north east down (toward)'},
+                         do_compression=True)
+    os.replace(fin + '.part', fin)
     tab = os.path.join(out, 'segments.csv')
     new = not os.path.exists(tab)
     with open(tab, 'a', newline='') as f:
@@ -156,18 +173,18 @@ def wfip2_day(files):
 
 
 def wfip2_split(day):
-    for r in csv.DictReader(open(os.path.join(HERE, '..', '..', 'data', 'wfip2_days.csv'))):
-        if r['day'] == day:
-            return r['split']
-    return None
+    return day_guard.split_table('wfip2').get(day_guard.norm_day(day))
 
 
-def wfip2(station, sonic, z, day, raw, out, allow_test=False):
+def wfip2(station, sonic, z, day, raw, out, s8=False):
+    day = day_guard.norm_day(day)
+    split = day_guard.check_day('wfip2', day, s8)       # first: before any network access (B3)
+    src = 'wfip2_%s_%s' % (station, sonic)
+    if done(out, src, day):
+        print('%s %s: already built, skipped' % (station, day))
+        return
     import base64
     from doe_dap_dl import DAP
-    split = wfip2_split(day)
-    assert split is not None, 'day %s has no z21 R4 split (data/wfip2_days.csv): not used (WD_plan.md)' % day
-    assert split.startswith('calibration') or allow_test, 'day %s is %s: refused without --test' % (day, split)
     a = DAP('wdh.energy.gov', confirm_downloads=False)
     tok = base64.b64encode(('%s:%s' % (os.environ['WDH_USER'], os.environ['WDH_PASS'])).encode()).decode()
     a._auth = {'Authorization': 'Basic ' + tok}
@@ -195,7 +212,6 @@ def wfip2(station, sonic, z, day, raw, out, allow_test=False):
     for f in glob.glob(os.path.join(rd, '**', '*'), recursive=True):
         if os.path.isfile(f):
             os.remove(f)
-    src = 'wfip2_%s_%s' % (station, sonic)
     rows, segs = cut(a_day, src, day, WFIP2_LON[station], z, split, t_first)
     write(out, src, day, rows, segs)
 
@@ -204,15 +220,20 @@ ASIT_LON = -70.567        # [deg] ASIT tower, south of Martha's Vineyard (for lo
 ASIT_Z = 21.0             # [m] sonic height above mean sea level (dataset description)
 
 
-def asit(tar, work, out, allow_test=False):
+def asit(tar, work, out, s8=False, days_file=None):
     import datetime
     import tarfile
     import zipfile
-    days = [r for r in csv.DictReader(open(os.path.join(HERE, '..', '..', 'data', 'asit_days.csv')))
-            if r['split'] == 'calibration/dev' or (allow_test and r['split'] == 'test')]
+    splits = day_guard.split_table('asit')
+    days = day_guard.select_days('asit', days_file, s8)       # guard-checked before the tar is opened
+    days = [d for d in days if not done(out, 'asit', d)]
+    print('asit: %d days to build' % len(days))
+    if not days:
+        return
     T = tarfile.open(tar)
     names = [m for m in T.getmembers() if m.isfile()]
-    for r in days:
+    for d in days:
+        r = {'day': day_guard.iso_day(d), 'split': splits[d]}
         dt = datetime.date.fromisoformat(r['day'])
         key = '%d%03d' % (dt.year, dt.timetuple().tm_yday)
         mem = [m for m in names if os.path.basename(m.name).startswith(key)]
@@ -256,15 +277,52 @@ def asit(tar, work, out, allow_test=False):
         write(out, 'asit', r['day'].replace('-', ''), rows, segs)
 
 
+def parse_flags(argv):
+    """Strip --s8 and --days FILE from argv; --test is gone (it is --s8 now, and reads test days only)."""
+    args, s8, days = [], False, None
+    i = 0
+    while i < len(argv):
+        if argv[i] == '--s8':
+            s8 = True
+        elif argv[i] == '--days':
+            i += 1
+            days = argv[i]
+        elif argv[i] == '--test':
+            raise SystemExit('--test was replaced by --s8 (test days only); see S7_data_criteria.md T2')
+        else:
+            args.append(argv[i])
+        i += 1
+    return args, s8, days
+
+
+def single_day_ok(source, day, s8, days_file):
+    """Guard for the single-day modes; with --days the day must also be in the file (else it is filtered out)."""
+    split = day_guard.check_day(source, day, s8)
+    if days_file is not None:
+        if day_guard.norm_day(day) not in day_guard.select_days(source, days_file, s8):
+            print('%s %s: not in the --days file, skipped' % (source, day))
+            return None
+    return split
+
+
 if __name__ == '__main__':
-    if sys.argv[1] == 'wfip2':
-        wfip2(sys.argv[2], sys.argv[3], float(sys.argv[4]), sys.argv[5], sys.argv[6], sys.argv[7], '--test' in sys.argv)
-    elif sys.argv[1] == 'asit':
-        asit(sys.argv[2], sys.argv[3], sys.argv[4], '--test' in sys.argv)
-    elif sys.argv[1] == 'csv':
-        a = np.loadtxt(sys.argv[6], delimiter=',')
-        if a.shape[1] == 3:                 # horizontal-only source (e.g. the MoTUS CSVs): down set to 0
-            a = np.column_stack([a[:, :2], np.zeros(a.shape[0]), a[:, 2]])
-        split = sys.argv[8] if len(sys.argv) > 8 else ''
-        rows, segs = cut(a, sys.argv[2], sys.argv[5], float(sys.argv[3]), float(sys.argv[4]), split)
-        write(sys.argv[7], sys.argv[2], sys.argv[5], rows, segs)
+    argv, S8, DAYS = parse_flags(sys.argv[1:])
+    if argv[0] == 'wfip2':
+        if single_day_ok('wfip2', argv[4], S8, DAYS) is not None:
+            wfip2(argv[1], argv[2], float(argv[3]), argv[4], argv[5], argv[6], S8)
+    elif argv[0] == 'asit':
+        asit(argv[1], argv[2], argv[3], S8, DAYS)
+    elif argv[0] == 'csv':
+        split = single_day_ok(argv[1], argv[4], S8, DAYS)
+        if split is not None:
+            if len(argv) > 7 and argv[7] != split:
+                raise SystemExit('split argument %r disagrees with the day list (%r)' % (argv[7], split))
+            day = day_guard.norm_day(argv[4])
+            if done(argv[6], argv[1], day):
+                print('%s %s: already built, skipped' % (argv[1], day))
+            else:
+                a = np.loadtxt(argv[5], delimiter=',')
+                if a.shape[1] == 3:                 # horizontal-only source (e.g. the MoTUS CSVs): down set to 0
+                    a = np.column_stack([a[:, :2], np.zeros(a.shape[0]), a[:, 2]])
+                rows, segs = cut(a, argv[1], day, float(argv[2]), float(argv[3]), split)
+                write(argv[6], argv[1], day, rows, segs)
