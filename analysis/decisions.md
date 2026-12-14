@@ -872,3 +872,12 @@ the dev bank; the scarcity is strong days, not sensors); S8 blinding procedural 
   port bug. Reproduced on dev seed 92664 (Octave): limit 0.4 flips, 0.8 holds altitude within 2.3 m.
 - Technical choices taken from the draft's recommendations: one global c per flyer and W; DEFF day-clustering margin;
   E2 must beat each of the 5 competitor families (lower CI of the paired ratio > 1.00); non-entry counts as lost.
+
+## 2026-12-14 — E2 v2 base: GNSS velocity fused for E2 and its non-PX4 competitors (director)
+PX4 diagnosis (120 dev logs): the e3x base fused the GNSS position only; velocity error at the loss E2 0.57 m/s vs PX4 0.12 m/s (59/60).
+E2 v2 (f731da2) fuses the GNSS velocity in new files (e3x_step_v2.m, akf3_step_v2.m); the SAME base is given to e0cm2, iaer2, iaert2,
+iaer1002, iaert1002, vb2, vbt2, so any E2 lead comes from the wind law, not the base. This gives the competitors a sensor, it does not
+change their algorithms (user 2026-12-13: competitors as published). R_vel = the receiver-reported speed accuracy sacc (the sensor
+model's own report, never truth), without PX4's 0.3 m/s EKF2_GPS_V_NOISE floor: that floor is a PX4 tuning, kept in the PX4 port only.
+The user rejected "E2 plugged into PX4" (reviewers would call it a combination); E2 itself must beat PX4 drag-off at equal safety on
+dev (gate DG, criteria committed before the run) before S7.
