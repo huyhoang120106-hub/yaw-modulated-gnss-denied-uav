@@ -6,6 +6,9 @@ for d = {'wpr', 'wpn', 'p3d'}
     addpath(fullfile(root, 'experiments', d{1}));
 end
 sets = p3n_sets();
+% shared by several sections: MATLAB runs each %% section of a script test in its own workspace (L22, L26)
+S7 = p3n_seg_set('s7', root);
+od = fullfile(tempname(), 'env');
 
 %% 1 s3 unchanged: the picked row and wind equal the old loader (2 seeds)
 S3 = p3n_seg_set('s3', root);
@@ -21,7 +24,6 @@ end
 assert(strcmp(S3.cfg.guards{1}, 's3_qc.csv') && numel(S3.cfg.guards) == 1);
 
 %% 2 s7: 600 rows, class file picked from the row, row index inside the file, wind equal to the file
-S7 = p3n_seg_set('s7', root);
 assert(numel(S7.tab) == 600 && isequal([S7.tab.seed], 94001:94600) && isequal([S7.tab.row], 1:600));
 assert(all(strncmp({S7.tab.split}, 'calibration', 11)));
 cache = struct();
@@ -58,7 +60,6 @@ try
 catch err
     assert(strcmp(err.identifier, 'p3n_seg_set:not_released'), ['id=' err.identifier]);
 end
-od = fullfile(tempname(), 'env');
 try
     p3n_run(1, 1, 'zz', 93201, struct('set', 's8', 'outdir', od));
     error('no error');
