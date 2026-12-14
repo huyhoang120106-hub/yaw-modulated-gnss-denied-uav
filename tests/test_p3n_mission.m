@@ -208,6 +208,15 @@ cut = Rc.events.t_entry + mm.horizon - cfg4c.T_draw;   % the draws are drawn ove
 assert(cut > 0 && abs(Rc.events.pass_cut - cut) < 2*dt, 'the cut is logged');
 assert(Rc.S.k == Rc.C.nk_draw, 'the pass ends at the last draw');
 fprintf('test_p3n_mission 4c: draws end before the horizon: pass cut %.2f s at step %d of %d\n', Rc.events.pass_cut, Rc.S.k, Rc.C.nk_draw);
+assert(Rc.events.reenter_cut == 0, 'a re-entry inside the draws is not cut');
+% L23: draws that end 5 s into the run-up cut the re-entry window there, log the cut, and the flight ends as a non-entry
+cfg4d = cfg4;
+cfg4d.T_draw = ev.t_runup + 5;                     % TEST ONLY
+Rd = p3n_mission(struct('p', pw, 'p3', p3, 'mp', mp, 'n3', n3, 'seg', [], 'cfg', cfg4d), seed, 'e3x0');
+assert(Rd.regained && ~Rd.entered, 'the cut run-up cannot reach the zone');
+assert(Rd.events.reenter_cut > 0 && isnan(Rd.events.t_entry), 'the re-entry cut is logged');
+assert(Rd.S.k == Rd.C.nk_draw, 'the re-entry ends at the last draw');
+fprintf('test_p3n_mission 4d: draws end in the run-up: re-entry cut %.2f s at step %d of %d\n', Rd.events.reenter_cut, Rd.S.k, Rd.C.nk_draw);
 pft = St.tr.pf(:, 1:St.ntr); assert(all(isfinite(pft(:))));
 lg = p3n_flyer_log(St.F);
 assert(isequal(size(lg.Pp), [3 3]) && numel(lg.p) == 3);

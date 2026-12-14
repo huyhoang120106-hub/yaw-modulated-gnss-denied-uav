@@ -23,7 +23,8 @@ Tv = C.mis.T_rev;
 T8 = C.mis.T8;
 nan = NaN;
 ev = struct('t_loss', C.k_loss*dt, 't_det', C.k_det*dt, 't_regain', nan, 't_back', nan, 't_leg', nan, 't_f8', nan, ...
-    't_runup', nan, 't_cal_end', nan, 't_entry', nan, 't_anchor', nan, 'fallback', false, 'n_loops', 0, 'pass_cut', nan);
+    't_runup', nan, 't_cal_end', nan, 't_entry', nan, 't_anchor', nan, 'fallback', false, 'n_loops', 0, 'pass_cut', nan, ...
+    'reenter_cut', nan);
 geom = struct('s_e', nan, 's_eh', nan, 's_h', nan, 's_hy', nan, 's_f', nan, 'r0', [nan nan], 'x_regain', nan, ...
     'x_entry', nan, 'xa', [nan nan]);
 R = struct('events', ev, 'geom', geom, 'regained', false, 'entered', false, 'fallback', false, 'S', [], 'C', C);
@@ -138,10 +139,18 @@ if regained && ~strcmp(C.stop_after, 'return')
     % 6 speed-up from rest, forward through the stop point into the zone
     S.mis.seg(end + 1, :) = [t_c, s_f, 0, v, Tr];
     k_max = kk + round((Tr + (s_eh - s_f + v*Tr/2)/v + M.reenter_max)/dt);
+    % L23: as L18 for the final pass, a re-entry window that would outlast the measured wind draws is cut at the last
+    % draw; a flyer not back in the zone by then is a non-entry (regained_not_entered), never a crash, and the cut is logged
+    % (reenter_cut, s; 0 when the flyer entered first).
+    ev.reenter_cut = max(k_max - C.nk_draw, 0)*dt;
+    k_max = min(k_max, C.nk_draw);
     S.mis.stop = 'reenter';
     S.mis.out_seen = false;
     S = p3n_advance(S, k_max, C);
     entered = strcmp(S.mis.result, 'entered');
+    if entered
+        ev.reenter_cut = 0;                     % the flyer entered before the last draw: the cut did not act
+    end
     S.mis.stop = '';
     S.mis.result = '';
     ev.t_f8 = t8;

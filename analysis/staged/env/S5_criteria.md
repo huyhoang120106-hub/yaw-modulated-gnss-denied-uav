@@ -126,6 +126,8 @@ On every entered flight (100 %), from the log at the final entry (fields of §5)
 
 - every log finite (C1a); horizontal error at the first loss (`env.e(2, 1)`) median ≤ 3 m over all flights;
 - events strictly increasing on every entered flight: `t_loss < t_det < t_regain < t_f8 < t_runup < t_entry`
+  **Amended 2026-12-14 (L24, user "Làm đi" to the S6 report's item 2; a change made after seeing S6, approved by the user):**
+  `t_loss <= t_det` — a loss that falls on a GNSS epoch is detected at that epoch (S6: seeds 92743, 92769). Every other pair stays strict.
   (`t_back` between `t_regain` and `t_f8` when there is no fallback), `n_loops = 4`;
 - every export row: L20 > 0 and L50 > 0; **0 censored rows** at W 20 and W 50 (`cen20 = cen50 = 0`; the 2D twin
   has 0 of 150; a pass that holds ±10 m for the whole 600 s pass, 3000 m, is ten times the largest 2D L20 of 289 m

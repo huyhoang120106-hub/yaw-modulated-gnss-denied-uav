@@ -293,11 +293,12 @@ def evaluate(fl, ft, r2d=None, tests_green=False, log=print):
     chain = ['t_loss', 't_det', 't_regain', 't_f8', 't_runup', 't_entry']
     inc = pd.Series(True, index=E.index)
     for u, v in zip(chain[:-1], chain[1:]):
-        inc &= E[u].notna() & E[v].notna() & (E[u] < E[v])
+        # L24 (user 2026-12-14, after S6): a loss on a GNSS epoch is detected at that epoch, so t_loss <= t_det; every other pair strict
+        inc &= E[u].notna() & E[v].notna() & ((E[u] <= E[v]) if (u, v) == ('t_loss', 't_det') else (E[u] < E[v]))
     back = (E.fallback == 1) | (E.t_back.notna() & (E.t_regain < E.t_back) & (E.t_back < E.t_f8))
     loops = E.n_loops == N_LOOPS
     ev_ok = inc & back & loops
-    rep.add('C5b', PASS if ev_ok.all() and len(E) else FAIL, f'events strictly increasing {" < ".join(chain)}, t_back between t_regain and t_f8 without fallback, '
+    rep.add('C5b', PASS if ev_ok.all() and len(E) else FAIL, f'events increasing t_loss <= t_det, then strictly {" < ".join(chain[1:])}, t_back between t_regain and t_f8 without fallback, '
             f'n_loops = {N_LOOPS}: {int(ev_ok.sum())} of {len(E)} entered flights' + ('' if ev_ok.all() else ' -> ' + _list(E[~ev_ok])))
     fx = ft.copy()
     for c in fx.columns:

@@ -148,7 +148,9 @@ def main():
         'C3a em barely moved': (setrow(fl, 'e2cm', s0, c3_move=5e-7), ft, {'C3a': S.FAIL}),
         'C3c e0p_def has a law': (setrow(fl, 'e0p_def', s0, law_present=1), ft, {'C3c': S.FAIL}),
         'C5a median just above 3': (fl.assign(e_first=3.05), ft, {'C5a': S.FAIL}),
-        'C5b two events at the same time': (setrow(fl, 'vb', s0, t_det=100), ft, {'C5b': S.FAIL}),
+        'C5b detection before the loss': (setrow(fl, 'vb', s0, t_loss=101, t_det=100), ft, {'C5b': S.FAIL}),
+        'C5b two later events at the same time': (setrow(fl, 'vb', s0, t_regain=102), ft, {'C5b': S.FAIL}),
+        'C5b run-up at the f8 start': (setrow(fl, 'vb', s0, t_runup=170), ft, {'C5b': S.FAIL}),
         'C5b entry before run-up': (setrow(fl, 'vb', s0, t_entry=400), ft, {'C5b': S.FAIL, 'C2a': S.FAIL}),
         'C3b e0cm filter moved': (setrow(fl, 'e0cm', s0, c3_move=1e-6), ft, {'C3b': S.FAIL}),
         'C3b e0cm law missing': (setrow(fl, 'e0cm', s0, law_present=0, law_sig=np.nan), ft, {'C3b': S.FAIL}),
@@ -177,7 +179,8 @@ def main():
     # boundaries just inside each limit stay PASS
     for name, f2, t2 in [('wall 3600', setrow(fl, 'vb', s0, wall=3600.0), ft), ('alt_err 12.5', fl, ft.assign(alt_err=12.5)),
                          ('e_first median 3', fl.assign(e_first=3.0), ft), ('cal_n 100', setrow(fl, 'e2cm', s0, cal_n=100), ft),
-                         ('dm_err 1e-12', setrow(fl, 'e2cm', s0, dm_err=1e-12), ft), ('c3_move 2e-6', setrow(fl, 'e2cm', s0, c3_move=2e-6), ft),
+                         ('dm_err 1e-12', setrow(fl, 'e2cm', s0, dm_err=1e-12), ft),
+                         ('L24 loss on a GNSS epoch, t_det = t_loss', setrow(fl, 'vb', s0, t_det=100), ft), ('c3_move 2e-6', setrow(fl, 'e2cm', s0, c3_move=2e-6), ft),
                          ('fallback with t_back anywhere', setrow(setrow(fl, 'vb', s0, fallback=1), 'vb', s0, t_back=500), ft)]:
         assert run(f2, t2).verdict() == 'PASS', name
     # the non-entry of a flight leaves the other checks on the rest unchanged and is listed with its class

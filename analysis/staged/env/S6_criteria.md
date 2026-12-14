@@ -149,3 +149,12 @@ Rule H (`S7_data_criteria.md` section 2, fixed from physics) is applied to S6 as
 could hold: 92765 (WFIP2, mean 14.71 m/s) and 92774 (ASIT, 15.04 m/s) fail H1 and are replaced by the Section 2 rule
 (next strong seed, QC- and H-passing, new day): 92765 -> 92766 (ASIT 2019-11-28), 92774 -> 92777 (WFIP2 2016-08-07).
 The criteria are final from this commit; the user named the run ("Chạy s6", 2026-12-14).
+
+## 9. Amendments after the S6 run (2026-12-14, user "Làm đi" to the three items of `S6.md`)
+
+- **L23 (code, not a threshold):** the re-entry window is cut at the last wind draw, as L18 does for the final pass
+  (`p3n_mission.m`); a flyer not back in the zone by then is a non-entry `regained_not_entered`, logged with
+  `reenter_cut` (s). C1a / C1c thresholds unchanged: such flights now count as non-entries, not crashes.
+- **L24 (criterion, changed after seeing S6, approved by the user):** C5b reads `t_loss <= t_det`; every other event pair
+  stays strict (`S5_criteria.md` C5, `s5_eval.py`).
+- **L25:** the PX4 port is diagnosed before any re-run; the re-run of S6 still needs the user to name it.
