@@ -6,7 +6,7 @@ Usage: python3 s5_eval.py <tag_flights.csv> <tag_features.csv> [<2D lh_features_
 
 Inputs (written by checks/s5_check.m on the run's summary job):
   <tag>_flights.csv   one row per EXPECTED (seed, flyer): file, mission, calibration, law, filter settings (S5_criteria Section 5 item 6)
-  <tag>_features.csv  P3N_EXPORT with dref 'entry': one row per entered flight (L20, L50, cen20, cen50, alt_err, law_v_*, dg20_6, ...)
+  <tag>_features.csv  P3N_EXPORT with dref 'entry': one row per entered flight (L20, L50, cen20, cen50, alt_err, law_v_*, dg20_<I_C1>, ...)
   2D table            results/env/pre/lh_features_rn.csv of run 47549788985 (150 rows, dref 1), needed by P (5g gate, 5f logged)
   --tests-green       C4a / C4b are decided by the workflow `tests` on the run's commit (MATLAB R2022b and Octave); the flag says they
                       passed. Without it they are NOT EVALUATED here and the verdict is INCOMPLETE, never PASS.
@@ -55,6 +55,8 @@ MOVE_TOL = 1e-6            # CHECK C3a: at least one of the three settings diffe
 N_LOOPS = 4                # CHECK C5: figure-eight loops of every flight
 E_FIRST_MEDIAN_MAX = 3.0   # CHECK C5: [m] median horizontal error at the first loss over all flights
 ALT_ERR_MAX = 12.5         # CHECK V: [m] the whole barometer bias range, +-150 Pa / (1.225 kg/m3 x 9.81 m/s2) = 12.48 m (p3_params.m:117-119)
+CF3 = np.round(np.arange(1, 41) * 0.1, 1)   # CHECK: scales of the 3D export, as config/p3n_export_params.m CF = 0.1:0.1:4 (the CSV does not store the grid)
+I_C1 = int(np.where(CF3 == 1.0)[0][0]) + 1   # 1-based column index of c = 1 (10)
 WALL_MAX = 3600.0          # CHECK W: [s] per flight on GitHub MATLAB
 NONENTRY_5G_COMP_MAX = 2   # CHECK C1c: non-entries over the competitors and e0p / e0p_def flights (90) in 5g
 PORT_LO, PORT_HI = 1 / 3, 3.0   # CHECK P: band of the per-flyer median L*_3D / L*_2D at W 20
@@ -385,9 +387,9 @@ def evaluate(fl, ft, r2d=None, tests_green=False, log=print):
     for f in FLY:
         x = fx[fx.flyer == f]
         if len(x):
-            parts.append(f'{f} danger W20 {x.dg20_6.mean():.3f} W50 {x.dg50_6.mean():.3f} nees60 {x.nees60.median():.3g} nees3_60 {x.nees3_60.median():.3g}')
+            parts.append(f'{f} danger W20 {x[f'dg20_{I_C1}'].mean():.3f} W50 {x[f'dg50_{I_C1}'].mean():.3f} nees60 {x.nees60.median():.3g} nees3_60 {x.nees3_60.median():.3g}')
     x2 = fx[fx.flyer == 'e2cm']
-    ref = f'; e2cm W 20 danger {x2.dg20_6.mean():.3f} next to the RN revision 12 reference <= {OWN_DANGER_REF:g} (a number, no PASS / FAIL)' if len(x2) else ''
+    ref = f'; e2cm W 20 danger {x2[f'dg20_{I_C1}'].mean():.3f} next to the RN revision 12 reference <= {OWN_DANGER_REF:g} (a number, no PASS / FAIL)' if len(x2) else ''
     rep.add('N', LOGGED, 'own bound and NEES (logged): ' + '; '.join(parts) + ref, required=False)
 
     # ---- A (S6 only) the settings of the akf3 flyers as logged at build; every value is recomputed here from the published settings ----

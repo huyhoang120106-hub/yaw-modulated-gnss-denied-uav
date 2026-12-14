@@ -26,7 +26,7 @@ COLS = ['tag', 'seed', 'flyer', 'exists', 'readable', 'log_finite', 'regained', 
         'det_same_commit', 'akf_N_am', 'akf_N_b', 'akf_N_g', 'akf_rho_am', 'akf_rho_b', 'akf_rho_g', 'akf_n_iter', 'akf_alpha0', 'akf_dt',
         'akf_baro_every', 'akf_gnss_every', 'akf_Nu_am', 'akf_Nu_b', 'akf_Nu_g']
 FEAT = ['seed', 'flyer', 'cls', 'vib', 'L20', 'L50', 'cen20', 'cen50', 'alt_err', 'nees60', 'nees3_60', 'dref', 'law_v_sig', 'law_v_T',
-        'law_v_q', 'dg20_6', 'dg50_6', 'ds20_6']
+        'law_v_q', f'dg20_{S.I_C1}', f'dg50_{S.I_C1}', f'ds20_{S.I_C1}']
 
 
 DT, BE, GE = 0.005, 20, 40      # TEST ONLY: the filter step (200 Hz) and the baro / GNSS steps of the planted akf settings
@@ -72,7 +72,7 @@ def clean(tag):
                 r.update(em_q_wz=0.0, em_P39=0.0, v_err=0.0)
             fl.append(r)
             ft.append(dict.fromkeys(FEAT, np.nan) | dict(seed=sd, flyer=f, cls='light', vib='vrlo', L20=100.0 * (1 + 0.01 * (sd % 7)), L50=200.0,
-                                                      cen20=0, cen50=0, alt_err=1.0, nees60=2.0, nees3_60=3.0, dref=1, dg20_6=0.0, dg50_6=0.0, ds20_6=40.0))
+                                                      cen20=0, cen50=0, alt_err=1.0, nees60=2.0, nees3_60=3.0, dref=1, **{f'dg20_{S.I_C1}': 0.0, f'dg50_{S.I_C1}': 0.0, f'ds20_{S.I_C1}': 40.0}))
     return pd.DataFrame(fl)[COLS], pd.DataFrame(ft)[FEAT]
 
 

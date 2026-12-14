@@ -53,16 +53,16 @@ chi = 5.991;
 q = p3n_export_eval(e, 1, te, [20 50], 'p0', xp);
 % L: first sample after te with |e| > W/2: W 20 -> 0.125 (t - 100) > 10 -> t = 181, L = d = 905; W 50 never: censored at d(end) = 1500
 assert(isequal(q.L, [905 1500]) && isequal(q.cen, [0 1]), 'L / cen');
-% own bound, c = 1 (ic 6), W 20: sqrt(chi) s >= 10 first at t = 142 (s = 4.1; 4.05 at t = 141): d = 710, safe
-% c = 2 (ic 16): sqrt(4 chi) s >= 10 first at t = 101: d = 505, safe; W 50, c = 1: s >= 10.2133 first at t = 265: d = 1325
-% c = 0.5 (ic 1), W 20: the error exceeds 10 at t = 181 first (danger), the bound reaches 10 at t = 224 (s = 8.2): d = 1120
+% own bound, c = 1 (ic 10), W 20: sqrt(chi) s >= 10 first at t = 142 (s = 4.1; 4.05 at t = 141): d = 710, safe
+% c = 2 (ic 20): sqrt(4 chi) s >= 10 first at t = 101: d = 505, safe; W 50, c = 1: s >= 10.2133 first at t = 265: d = 1325
+% c = 0.5 (ic 5), W 20: the error exceeds 10 at t = 181 first (danger), the bound reaches 10 at t = 224 (s = 8.2): d = 1120
 CF = xp.CF;
-assert(abs(CF(1) - 0.5) < 1e-12 && abs(CF(6) - 1) < 1e-12 && abs(CF(16) - 2) < 1e-12 && numel(CF) == 36);
-st = reshape(q.st, 2, []);                     % columns: W 20 c(1..36), then W 50 c(1..36); rows: ds, dg
-assert(isequal(st(:, 6).', [710 0]), 'ds20 / dg20 at c = 1');
-assert(isequal(st(:, 16).', [505 0]), 'ds20 / dg20 at c = 2');
-assert(isequal(st(:, 1).', [1120 1]), 'ds20 / dg20 at c = 0.5 (danger)');
-assert(isequal(st(:, 36 + 6).', [1325 0]), 'ds50 / dg50 at c = 1');
+assert(abs(CF(1) - 0.1) < 1e-12 && abs(CF(10) - 1) < 1e-12 && abs(CF(20) - 2) < 1e-12 && numel(CF) == 40);
+st = reshape(q.st, 2, []);                     % columns: W 20 c(1..40), then W 50 c(1..40); rows: ds, dg
+assert(isequal(st(:, 10).', [710 0]), 'ds20 / dg20 at c = 1');
+assert(isequal(st(:, 20).', [505 0]), 'ds20 / dg20 at c = 2');
+assert(isequal(st(:, 5).', [1120 1]), 'ds20 / dg20 at c = 0.5 (danger)');
+assert(isequal(st(:, 40 + 10).', [1325 0]), 'ds50 / dg50 at c = 1');
 % nees60: the sample at te + 60 = 160 s: e = 7.5 m, s = 5 m: 7.5^2 / 25 = 2.25
 assert(abs(q.nees60 - 2.25) < 1e-12, 'nees60');
 % r95 at the first sample after te (t = 101, s = 2.05) and kd there
@@ -94,9 +94,21 @@ for iw = 1:2
     fid = fopen(fp);
     hp = strsplit(strtrim(fgetl(fid)), ',');
     fclose(fid);
+    % the 2D export has CF = 0.5:0.1:4 (36), the 3D export CF = 0.1:0.1:4 (40): the lead and the tail are identical, the grid columns follow each CF
     na = 30 + 2*numel(Wh) + 2*numel(Wh)*36 + 2;
     assert(numel(ha) == na, 'ap_export header length %d, expected %d', numel(ha), na);
-    assert(isequal(hp(1:na), ha), 'export columns differ from ap_export''s (order or names)');
+    nl = 30 + 2*numel(Wh);
+    ng = 40;
+    gn = {};
+    for iw = 1:numel(Wh)
+        for ic = 1:ng
+            gn{end + 1} = sprintf('ds%d_%d', Wh(iw), ic); %#ok<AGROW>
+            gn{end + 1} = sprintf('dg%d_%d', Wh(iw), ic); %#ok<AGROW>
+        end
+    end
+    np = nl + 2*numel(Wh)*ng + 2;
+    assert(isequal(hp(1:nl), ha(1:nl)) && isequal(hp(nl + 1:np - 2), gn) && isequal(hp(np - 1:np), ha(na - 1:na)), 'export columns differ from the expected order or names');
+    na = np;
     assert(isequal(hp(na + 1:end), {'alt_err', 'nees3_60', 'frac_sat', 'frac_clamp', 'law_v_sig', 'law_v_T', 'law_v_q', 'akf_b', 'akf_g3', 'cal_ok'}));
     fprintf('test_p3n_log 3: |Wv| = %d: %d ap_export columns identical, then %s\n', numel(Wh), na, strjoin(hp(na + 1:end), ','));
 end
@@ -128,7 +140,7 @@ assert(abs(col('r95_0') - sqrt(chi)*2.05) < 1e-5 && col('kd1') == 1.1 && col('kd
 assert(col('dn1') == 0.3 && col('dn2') == 0.4 && col('ram1') == 0.5 && col('ram2') == 0.6 && col('gq') == 0.7 && col('gtau') == 0.8);
 assert(isnan(col('cal_c1')) && isnan(col('akf_r1')) && isnan(col('law_sig')));
 assert(col('L20') == 905 && col('L50') == 1500 && col('cen20') == 0 && col('cen50') == 1);
-assert(col('ds20_6') == 710 && col('dg20_6') == 0 && col('ds20_1') == 1120 && col('dg20_1') == 1 && col('ds50_6') == 1325);
+assert(col('ds20_10') == 710 && col('dg20_10') == 0 && col('ds20_5') == 1120 && col('dg20_5') == 1 && col('ds50_10') == 1325);
 assert(abs(col('nees60') - 2.25) < 1e-6 && col('dref') == 0);
 assert(abs(col('alt_err') - 0.5) < 1e-6 && abs(col('nees3_60') - 2.3125) < 1e-6 && col('frac_sat') == 0.25 && col('frac_clamp') == 0.5);
 assert(col('law_v_sig') == 1.5 && col('law_v_T') == 20 && col('law_v_q') == 0.01);
