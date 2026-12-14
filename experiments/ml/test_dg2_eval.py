@@ -28,7 +28,7 @@ SEG_FILE = os.path.join(ROOT, 'analysis', 'staged', 'env', 'DG2_dev_segments.csv
 CFV = np.round(np.arange(1, 41) * 0.1, 1)          # TEST ONLY: the 40-scale grid, written out by hand
 SEG = pd.read_csv(SEG_FILE)
 SEEDS = [int(s) for s in SEG.seed]
-HALF = dict(zip(SEG.seed, SEG.half))
+FOLD = dict(zip(SEG.seed, SEG.fold))
 REPS = 60                                          # TEST ONLY: bootstrap replicates (the gate uses 2000)
 M16 = {'e2cm3': 1.6}                              # TEST ONLY: extra gain of E2 so that G1 / G3 survive the planted lost flights
 KC = {0: 4, 1: 9, 2: 19}                           # TEST ONLY: grid index of E2's c* in each regime (0.5, 1.0, 2.0)
@@ -36,14 +36,14 @@ FEAT = {0: (0.5, 30.0, 0.01, 3.0, 1.0), 1: (1.2, 15.0, 0.03, 7.0, 2.0), 2: (2.5,
 
 
 def regimes(kind='thirds'):
-    """-> {seed: regime}. 'thirds': i % 3. 'small': a regime 2 of exactly 10 segments (5 in each half), the rest alternate 0 / 1."""
+    """-> {seed: regime}. 'thirds': i % 3. 'small': a regime 2 of exactly 10 segments (5 in fold 1, 1 / 1 / 2 / 1 in the others), the rest alternate 0 / 1."""
     if kind == 'thirds':
         return {sd: i % 3 for i, sd in enumerate(SEEDS)}
     out = {}
-    for h in 'AB':
-        ss = [sd for sd in SEEDS if HALF[sd] == h]
+    for k, n2 in enumerate((1, 5, 1, 2, 1)):
+        ss = [sd for sd in SEEDS if FOLD[sd] == k]
         for j, sd in enumerate(ss):
-            out[sd] = 2 if j < 5 else j % 2
+            out[sd] = 2 if j < n2 else j % 2
     return out
 
 
@@ -104,9 +104,9 @@ def run(fl, ft, seg=SEG, green=True, reps=REPS, placebo_reps=0):
     return v, info, buf.getvalue()
 
 
-def of_half(h, reg=None, r=None):
+def of_fold(k, reg=None, r=None):
     reg = reg or regimes()
-    return [sd for sd in SEEDS if HALF[sd] == h and (r is None or reg[sd] == r)]
+    return [sd for sd in SEEDS if FOLD[sd] == k and (r is None or reg[sd] == r)]
 
 
 def main():
@@ -124,13 +124,15 @@ def main():
     bank = pd.read_csv(os.path.join(ROOT, 'data', 's3_segments.csv')).set_index('seed')
     assert (bank.loc[SEEDS, 'class'].to_numpy() == SEG['class'].to_numpy()).all() and (bank.loc[SEEDS, 'day'].to_numpy() == SEG['day'].to_numpy()).all()
     rebuilt, cnt, salt, tried = GS.build(ROOT)          # rule H and every exclusion re-derived from the data files
-    assert salt == 'dg2-half' and len(tried) == 1, 'the first salt must be the one used (no salt shopping)'
+    assert salt == 'dg2-fold-18' == E.FOLD_SALT and len(tried) == 18 and tried[-1][1] == [9, 17, 10, 17, 11], (salt, tried[-1])
+    assert all(min(c) < 9 or max(c) > 17 for _, c in tried[:-1]), 'an earlier salt already met the fold rule'
     assert rebuilt.astype(str).equals(SEG.astype(str)), 'the committed segments file differs from the rebuild'
     assert cnt == dict(bank=150, qc_rejected=7, h_rejected_of_qc_ok=4, flown_3d=76, eligible=64), cnt
-    assert (SEG.half == np.where(E.half_mask(SEG), 'A', 'B')).all() and (SEG.half == 'A').sum() == 30 and (SEG.half == 'B').sum() == 34
+    assert (SEG.fold == E.fold_ids(SEG)).all() and SEG.fold.value_counts().sort_index().tolist() == [9, 17, 10, 17, 11]
     keys = SEG.source.astype(str) + '|' + SEG.day.astype(str)
-    assert keys.nunique() == 43 and not (set(keys[SEG.half == 'A']) & set(keys[SEG.half == 'B'])), 'a day sits in both halves'
-    assert E.in_half_a('asit', 20191016) == (int(hashlib.sha256(b'asit|20191016|dg2-half').hexdigest(), 16) % 2 == 0)
+    assert keys.nunique() == 43 and all(not (set(keys[SEG.fold == i]) & set(keys[SEG.fold == j])) for i in range(5) for j in range(i)), 'a day sits in two folds'
+    assert E.fold_of('asit', 20191016) == int(hashlib.sha256(b'asit|20191016|dg2-fold-18').hexdigest(), 16) % 5
+    assert all(E.K_FOLDS == 5 for _ in [0]) and all((SEG.fold == k).any() for k in range(5))
     for bad in (SEG.assign(seed=[93500] + SEEDS[1:]), SEG.assign(seed=[94001] + SEEDS[1:]), SEG.iloc[:63], SEG.assign(seed=SEEDS[:-1] + [92652]),
                 SEG.assign(seed=SEEDS[:-1] + [92800])):
         try:
@@ -139,8 +141,8 @@ def main():
         except ValueError:
             pass
     try:
-        E.check_segments(SEG.assign(half=['A'] * 64))
-        raise AssertionError('a wrong half column was accepted')
+        E.check_segments(SEG.assign(fold=[0] * 64))
+        raise AssertionError('a wrong fold column was accepted')
     except ValueError:
         pass
 
@@ -156,35 +158,37 @@ def main():
     fl0, ft0 = planted()
     fds = E.make_fds(ft0, SEG)
     XS = {f: E.feature_matrix(ft0, SEG, f, E.FEATURES) for f in E.V3}
-    ia = np.flatnonzero(E.half_mask(SEG))
-    ib = np.flatnonzero(~E.half_mask(SEG))
-    m = E.fit_regime(fds[E.OURS], XS[E.OURS], ia, E.FEATURES)
+    fold = E.fold_ids(SEG)
+    rows = [np.flatnonzero(fold == k) for k in range(5)]
+    sel0 = np.concatenate(rows[1:])                                           # the selection rows of held-out fold 0: the four other folds
     reg = regimes()
-    assert m['k'] == 3 and m['n'].sum() == len(ia) and not m['inf'].any()
+    m = E.fit_regime(fds[E.OURS], XS[E.OURS], sel0, E.FEATURES)
+    assert m['k'] == 3 and m['n'].sum() == len(sel0) and not m['inf'].any()
     assert all(m['rank'][m['lab'][j]] == reg[SEEDS[i]] for j, i in enumerate(m['rows_ok'])), 'groups are not the planted regimes ranked by the wind estimate'
     assert [CFV[c] for c in m['cidx'][np.argsort(m['rank'])]] == [0.5, 1.0, 2.0], 'per-group scales are not the smallest feasible ones'
-    # the scale of a group is chosen with at most floor(0.05 n_g) lost: n_g < 20 allows none
-    # the model learned on A does not read B (no leakage between the folds)
+    # the model of fold 0 does not read fold 0 (no leakage between the held-out fold and its own selection)
     ft_b = ft0.copy()
-    mb_ = ft_b.seed.isin(of_half('B')) & (ft_b.flyer == E.OURS)
+    mb_ = ft_b.seed.isin(of_fold(0)) & (ft_b.flyer == E.OURS)
     for j in range(1, 41):
         ft_b.loc[mb_, f'ds20_{j}'] = 1e6
         ft_b.loc[mb_, f'dg20_{j}'] = 1.0 if j < 30 else 0.0
     ft_b.loc[mb_, 'law_sig'] = 99.0
     fds_b = E.make_fds(ft_b, SEG)
     XS_b = {f: E.feature_matrix(ft_b, SEG, f, E.FEATURES) for f in E.V3}
-    m_b = E.fit_regime(fds_b[E.OURS], XS_b[E.OURS], ia, E.FEATURES)
-    assert np.array_equal(m_b['cidx'], m['cidx']) and np.allclose(m_b['cent'], m['cent']), 'the model chosen on A read half B'
+    m_b = E.fit_regime(fds_b[E.OURS], XS_b[E.OURS], sel0, E.FEATURES)
+    assert np.array_equal(m_b['cidx'], m['cidx']) and np.allclose(m_b['cent'], m['cent']), 'the model of fold 0 read fold 0'
+    cfa, cfb = E.onec_crossfit(fds, rows), E.onec_crossfit(fds_b, rows)
+    assert cfa[E.OURS]['c'][0] == cfb[E.OURS]['c'][0], 'the one-c of fold 0 read fold 0'
     # constant features: one group, the regime rule IS the one-c rule
     Xc = np.zeros_like(XS[E.OURS])
-    mc = E.fit_regime(fds[E.OURS], Xc, ia, E.FEATURES)
-    assert mc['k'] == 1 and mc['cidx'][0] == D.select_idx(fds[E.OURS], ia)[0]
+    mc = E.fit_regime(fds[E.OURS], Xc, sel0, E.FEATURES)
+    assert mc['k'] == 1 and mc['cidx'][0] == D.select_idx(fds[E.OURS], sel0)[0]
     # a non-entry has no features: it takes no part in the groups, is lost with S = 0 when judged
     X_n = XS[E.OURS].copy()
-    X_n[ia[0]] = np.nan
-    mn = E.fit_regime(fds[E.OURS], X_n, ia, E.FEATURES)
-    assert mn['n_noentry'] == 1 and mn['n'].sum() == len(ia) - 1
-    S_, L_, G_ = E.judge(mn, fds[E.OURS], X_n, ia[:2])
+    X_n[sel0[0]] = np.nan
+    mn = E.fit_regime(fds[E.OURS], X_n, sel0, E.FEATURES)
+    assert mn['n_noentry'] == 1 and mn['n'].sum() == len(sel0) - 1
+    S_, L_, G_ = E.judge(mn, fds[E.OURS], X_n, sel0[:2])
     assert S_[0] == 0.0 and L_[0] and G_[0] == -1 and G_[1] >= 0
     # the group gate rule (hand-computed binomial tails at 5 %: n = 10: P(X >= 3) = 0.0115, P(X >= 2) = 0.0861; n = 21: P(X >= 4) = 0.0189, P(X >= 3) = 0.0849)
     assert not E.group_fail(10, 2) and E.group_fail(10, 3) and not E.group_fail(9, 9) and not E.group_fail(10, 0)
@@ -231,8 +235,11 @@ def main():
     fl, ft = planted(noise=0.0, kidx={E.OURS: flat}, mult={E.OURS: 1.04})
     fl2, ft2 = planted(noise=0.4, kidx={E.OURS: flat}, mult={E.OURS: 1.04})   # a small gain inside the noise: the lower bound cannot clear 1
     cases['small gain, large noise'] = ((fl2, ft2), 'FAIL', dict(G1=False, G3=False))
-    # G2 pooled, <= floor(0.05 * 64) = 3 lost; judged lost = a segment whose c* is above the c chosen on the OTHER half
-    hi = [sd for sd in of_half('B', r=0)]                                     # regime 0 needs c* 0.5; raise to 0.6 in B: lost at the c chosen on A (0.5)
+    # G2 pooled, <= floor(0.05 * 64) = 3 lost. A judged flight is lost when its need is above the scale learned on the OTHER four folds; the raised segments
+    # therefore all sit in ONE fold (each would otherwise raise the scale the others are judged with)
+    FB = max(range(5), key=lambda k: min(len(of_fold(k, r=r)) for r in range(3)))
+    assert min(len(of_fold(FB, r=r)) for r in range(3)) >= 4
+    hi = of_fold(FB, r=0)                                                     # regime 0 needs c* 0.5; raise to 0.6 in FB: lost at the c learned on the other folds (0.5)
     kk = lambda seeds: {E.OURS: {sd: 5 for sd in seeds}}
     fl, ft = planted(mult=M16, kidx=kk(hi[:3]))
     cases['3 of 64 lost pooled (boundary)'] = ((fl, ft), 'PASS', dict(G1=True, G2=True, G3=True))
@@ -240,15 +247,15 @@ def main():
     cases['4 of 64 lost pooled'] = ((fl, ft), 'FAIL', dict(G2=False))
     # a clean non-entry of E2 is lost at every c: 3 are allowed, 4 are not
     fl, ft = planted(mult=M16)
-    for sd in of_half('A')[:2] + of_half('B')[:1]:
+    for sd in of_fold(0)[:2] + of_fold(1)[:1]:
         fl, ft = drop_entered(fl, ft, E.OURS, sd)
     cases['3 non-entries of e2cm3'] = ((fl, ft), 'PASS', dict(G2=True))
     fl, ft = planted(mult=M16)
-    for sd in of_half('A')[:2] + of_half('B')[:2]:
+    for sd in of_fold(0)[:2] + of_fold(1)[:1] + of_fold(2)[:1]:
         fl, ft = drop_entered(fl, ft, E.OURS, sd)
     cases['4 non-entries of e2cm3'] = ((fl, ft), 'FAIL', dict(G2=False))
-    # the group gate: judged lost spread over rank 2 (the high-wind group, about 21 judged): 3 lost passes, 4 fail (and G2 fails with it: 4 > 3)
-    r2 = of_half('B', r=2)
+    # the group gate: judged lost in rank 2 (the high-wind group, about 21 judged): 3 lost passes, 4 fail (and G2 fails with it: 4 > 3)
+    r2 = of_fold(FB, r=2)
     fl, ft = planted(mult=M16, kidx={E.OURS: {sd: 24 for sd in r2[:3]}})
     cases['3 lost in the high group'] = ((fl, ft), 'PASS', dict(G2=True, GG=True))
     fl, ft = planted(mult=M16, kidx={E.OURS: {sd: 24 for sd in r2[:4]}})
@@ -256,12 +263,13 @@ def main():
     # 2 lost in each of the three groups = 6 of 64: G2 fails, every group stays within its own limit (2 of about 21)
     sp = []
     for r in range(3):
-        sp += of_half('B', r=r)[:2]
+        sp += of_fold(FB, r=r)[:2]
     fl, ft = planted(mult=M16, kidx={E.OURS: {sd: 24 for sd in sp}})
     cases['2 lost in every group'] = ((fl, ft), 'FAIL', dict(G2=False, GG=True))
-    # a small regime (10 judged segments in all): 3 lost there is within G2 (3 of 64) but fails the group gate (P(X >= 3 | n = 10) = 0.0115)
+    # a small regime (10 judged segments in all, 5 of them in fold 1): 3 lost there is within G2 (3 of 64) but fails the group gate (P(X >= 3 | n = 10) = 0.0115)
     regs = regimes('small')
-    r2s = of_half('B', reg=regs, r=2)
+    r2s = of_fold(1, reg=regs, r=2)
+    assert len(r2s) == 5
     fl, ft = planted(mult=M16, reg=regs, kidx={E.OURS: {sd: 24 for sd in r2s[:3]}})
     cases['3 lost in a group of 10'] = ((fl, ft), 'FAIL', dict(G2=True, GG=False))
     fl, ft = planted(mult=M16, reg=regs, kidx={E.OURS: {sd: 24 for sd in r2s[:2]}})
@@ -274,16 +282,16 @@ def main():
         assert v == want_v, f'{name}: verdict {v}, want {want_v}\n{txt}'
     # a reference that loses flights is paid in zeros: its ratio rises, never a drop of the row
     fl, ft = planted()
-    for sd in of_half('A')[:3]:
+    for sd in of_fold(1)[:3]:
         fl, ft = drop_entered(fl, ft, 'e0p_def', sd)
     v, info, txt = run(fl, ft)
     assert info['gate']['cmp'][(E.OURS + '@R', 'e0p_def')]['R'] > reg_['R'] and 'INFEASIBLE' in txt, txt
 
     # the exchangeable-null reference: one group of selection size 10 judged on 20 flights: p = 1 / 11, mean 20 / 11
-    fake = dict(mA=dict(k=1, n=np.array([10]), inf=np.array([False])), GB=np.zeros(20, int), mB=dict(k=0, n=np.array([]), inf=np.array([], bool)), GA=np.zeros(0, int))
+    fake = dict(models=[dict(k=1, n=np.array([10]), inf=np.array([False]))], GK=[np.zeros(20, int)])
     pm = E.null_lost(fake)
     assert abs(pm.sum() - 1) < 1e-12 and abs((np.arange(len(pm)) * pm).sum() - 20 / 11) < 1e-9, 'the null reference is not 1 / (n_g + 1) per judged flight'
-    assert 'reference (logged): a perfectly exchangeable' in txt
+    assert 'reference (logged): a perfectly exchangeable regime rule' in txt and 'exchangeable one-c rule' in txt
 
     # ---------------- the features may not leak the label ----------------
     fl, ft = planted()
@@ -345,14 +353,14 @@ def main():
         assert v == 'VOID', f'{name}: verdict {v}\n{txt}'
         assert 'ratio is read' in txt and 'G1' not in txt, f'{name}: a void gate printed a ratio'
     # a clean non-entry of e2cm3 carries no law and no features: it must not void the gate (it is lost at every c)
-    fl, ft = planted()
-    fl, ft = drop_entered(fl, ft, E.OURS, of_half('B')[0])
-    k = (fl.flyer == E.OURS) & (fl.seed == of_half('B')[0])
+    fl, ft = planted(mult=M16)
+    fl, ft = drop_entered(fl, ft, E.OURS, of_fold(1)[0])
+    k = (fl.flyer == E.OURS) & (fl.seed == of_fold(1)[0])
     fl.loc[k, ['law_present', 'n_law_app']] = [0, np.nan]
     fl.loc[k, ['law_sig', 'law_T', 'law_q', 'c3a_err', 'c3_move', 'v3_Tw']] = np.nan
     v, info, _ = run(fl, ft)
     assert v == 'PASS' and info['gate']['lost_pooled'] == (1, 64), 'a non-entry without law fields must not void the gate'
-    assert run(setrow(fl, E.OURS, of_half('A')[0], law_present=0), ft)[0] == 'VOID'      # but an ENTERED e2cm3 flight without the law still voids it
+    assert run(setrow(fl, E.OURS, of_fold(0)[0], law_present=0), ft)[0] == 'VOID'      # but an ENTERED e2cm3 flight without the law still voids it
     # a dg that rises with c is a STOP, not a number
     fl, ft = planted()
     ft2 = ft.copy()
@@ -375,27 +383,27 @@ def main():
     orig = E.kmeans
     E.kmeans = lambda *a, **k: (calls.append(1), orig(*a, **k))[1]
     try:
-        a = E.bootstrap(fdsx, XSx, codes, E.half_mask(SEG), [(E.OURS + '@R', 'e0p_def')], reps=10)
+        a = E.bootstrap(fdsx, XSx, codes, E.fold_ids(SEG), [(E.OURS + '@R', 'e0p_def')], reps=10)
     finally:
         E.kmeans = orig
-    assert len(calls) == 4 * 10, f'k-means ran {len(calls)} times in 10 replicates (2 flyers x 2 folds each)'
-    b = E.bootstrap(fdsx, XSx, codes, E.half_mask(SEG), [(E.OURS + '@R', 'e0p_def')], reps=10)
+    assert len(calls) == 10 * 10, f'k-means ran {len(calls)} times in 10 replicates (2 flyers x 5 folds each)'
+    b = E.bootstrap(fdsx, XSx, codes, E.fold_ids(SEG), [(E.OURS + '@R', 'e0p_def')], reps=10)
     assert np.array_equal(a[(E.OURS + '@R', 'e0p_def')], b[(E.OURS + '@R', 'e0p_def')], equal_nan=True), 'the bootstrap is not reproducible'
-    # every segment is judged exactly once, by a model learned on the other half
+    # every segment is judged exactly once, by a model learned on the other four folds
     gg = E.gate(fdsx, XSx, SEG, reps=10)
-    sa, la = D.per_segment(gg['cf'], E.OURS + '@R', 64, gg['ia'], gg['ib'])
-    assert np.isfinite(sa).all() and abs(sa.sum() - D.pooled(gg['cf'], E.OURS + '@R')) < 1e-9 and set(gg['ia']) | set(gg['ib']) == set(range(64))
+    sa, la = E.per_segment(gg['cf'], E.OURS + '@R', 64)
+    assert np.isfinite(sa).all() and abs(sa.sum() - E.pooled(gg['cf'], E.OURS + '@R')) < 1e-9 and sorted(gg['cf'][E.OURS + '@R']['rows']) == list(range(64))
     # placebo: a real regime structure beats random groupings of the same sizes; no structure does not
-    pl = E.placebo(fdsx[E.OURS], gg['cf'][E.OURS + '@R'], gg['ia'], gg['ib'], reps=60)
-    act = D.pooled({'x': gg['cf'][E.OURS + '@R']}, 'x')
+    pl = E.placebo(fdsx[E.OURS], gg['cf'][E.OURS + '@R'], reps=60)
+    act = E.pooled(gg['cf'], E.OURS + '@R')
     assert (pl < act).all(), 'a planted regime did not beat every random grouping'
     fl_n, ft_n = planted(feat={f: (lambda sd, r: (1.0 + 0.5 * np.sin(sd), 20.0 + 5 * np.cos(sd), 0.02 + 0.01 * np.sin(2 * sd), 5.0 + np.cos(3 * sd), 1.0 + np.sin(5 * sd)))
                                for f in E.V3 + (E.STEP,)})
     fd_n = E.make_fds(ft_n, SEG)
     XS_n = {f: E.feature_matrix(ft_n, SEG, f, E.FEATURES) for f in E.V3}
     g_n = E.gate(fd_n, XS_n, SEG, reps=10)
-    pl_n = E.placebo(fd_n[E.OURS], g_n['cf'][E.OURS + '@R'], g_n['ia'], g_n['ib'], reps=60)
-    act_n = D.pooled({'x': g_n['cf'][E.OURS + '@R']}, 'x')
+    pl_n = E.placebo(fd_n[E.OURS], g_n['cf'][E.OURS + '@R'], reps=60)
+    act_n = E.pooled(g_n['cf'], E.OURS + '@R')
     assert (pl_n >= act_n).mean() > 0.0 and np.median(pl_n) > 0.5 * act_n, 'features unrelated to the need should look like a random grouping'
     txt_full = run(fl, ft, placebo_reps=20)[2]
     assert 'Placebo (logged)' in txt_full and 'Variant, common features' in txt_full and 'Groups x class label' in txt_full

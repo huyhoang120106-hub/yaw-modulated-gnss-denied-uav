@@ -7,8 +7,8 @@ does E2 v3 (e2cm3) with a REGIME-DEPENDENT stop scale, learned without truth lab
 
 --flights   one row per EXPECTED (seed, flyer), written by checks/s5_check.m for tag 'dg2' (the DG flights table plus v3_flag, v3_Tw: DG2_criteria.md Ticket)
 --features  P3N_EXPORT table (dref 'entry'; ds20_1 .. ds20_40, dg20_1 .. dg20_40, same for W 50, cls, L20, nees60, nees3_60, alt_err, r95_0, law_sig,
-            law_T, law_q and the NEW columns wh_n, wh_e: the flyer's own wind estimate at the first sample after the entry)
---segments  seed, source, day, class, half of the 64 segments (committed with the criteria; the evaluator re-derives half from the rule)
+            law_T, law_q and the NEW columns wh_n, wh_e: the flyer's own wind estimate at the 10 s before the entry)
+--segments  seed, source, day, class, fold of the 64 segments (committed with the criteria; the evaluator re-derives fold from the rule)
 --tests-green  C4a / C4b (the truth-isolation unit tests) are green on the run commit; without it the verdict is INCOMPLETE, never PASS.
 
 Reuses dg_eval (the one-c selection, the cross-fit, the pooled ratio, the interval), s5_eval and s78_eval (FlyerData, the 40-scale grid) by import.
@@ -46,7 +46,8 @@ DG2_SEEDS = (92653, 92655, 92657, 92658, 92660, 92662, 92665, 92667, 92669, 9267
              92789, 92793, 92795, 92797)                               # SOURCE: experiments/p2/dg2_seeds.m (= analysis/staged/env/DG2_dev_segments.csv)
 N_SEG = len(DG2_SEEDS)                                                 # 64
 N_EXPECTED = N_SEG * len(FLYERS)                                       # 704
-HALF_SALT = 'dg2-half'                                                 # CHECK: salt of the day split (DG2_criteria.md Section 4)
+K_FOLDS = 5                                                            # CHECK: day-grouped cross-fit folds (director 2026-12-14)
+FOLD_SALT = 'dg2-fold-18'                                              # CHECK: first salt of the fixed sequence that gave folds of 9-17 segments (dg2_segments.py)
 
 # ---- the rule (CHECK, fixed before any DG2 flight) ----
 W = D.W
@@ -72,14 +73,14 @@ FEAT_COLS = ('law_sig', 'law_T', 'law_q', 'wh_n', 'wh_e', 'r95_0')       # requi
 FEAT_FL_TOL = 1e-5                # CHECK: relative agreement of the law columns of the export and the flights table (the export prints %.6g)
 
 
-# ---------------------------------------------------------------- the split
-def in_half_a(source, day):
-    """True = half A: SHA-256 of '<source>|<day>|dg2-half' read as an integer is even (whole measurement days)."""
-    return int(hashlib.sha256(f'{source}|{day}|{HALF_SALT}'.encode()).hexdigest(), 16) % 2 == 0
+# ---------------------------------------------------------------- the folds
+def fold_of(source, day):
+    """Fold 0..4 of a measurement day: SHA-256 of '<source>|<day>|<FOLD_SALT>' read as an integer, mod 5 (whole days; DG2_criteria.md Section 4)."""
+    return int(hashlib.sha256(f'{source}|{day}|{FOLD_SALT}'.encode()).hexdigest(), 16) % K_FOLDS
 
 
-def half_mask(seg):
-    return np.array([in_half_a(s, d) for s, d in zip(seg.source.astype(str), seg.day.astype(str))])
+def fold_ids(seg):
+    return np.array([fold_of(s, d) for s, d in zip(seg.source.astype(str), seg.day.astype(str))])
 
 
 def check_segments(seg):
@@ -91,8 +92,8 @@ def check_segments(seg):
         raise ValueError('a segment already flown in 3D (S6 / DG / S5 interim) is in the DG2 set')
     if sorted(seeds) != sorted(DG2_SEEDS):
         raise ValueError('the segments file is not exactly the 64 DG2 seeds (experiments/p2/dg2_seeds.m)')
-    if 'half' in seg.columns and (seg.half.astype(str).to_numpy() != np.where(half_mask(seg), 'A', 'B')).any():
-        raise ValueError('the half column differs from the SHA-256 rule')
+    if 'fold' in seg.columns and (seg.fold.astype(int).to_numpy() != fold_ids(seg)).any():
+        raise ValueError('the fold column differs from the SHA-256 rule')
     return seg
 
 
@@ -205,35 +206,75 @@ def judge(model, fd, X, rows, w=W):
     return S, L, g
 
 
-def regime_crossfit(fd, X, ia, ib, feats, w=W):
-    """Learn on A and judge on B, learn on B and judge on A. -> dict in the layout of dg_eval.crossfit (SA, LA, SB, LB) plus models and groups."""
-    ma, mb = fit_regime(fd, X, ia, feats, w), fit_regime(fd, X, ib, feats, w)
-    SB, LB, GB = judge(ma, fd, X, ib, w)
-    SA, LA, GA = judge(mb, fd, X, ia, w)
-    return dict(SA=SA, LA=LA, SB=SB, LB=LB, GA=GA, GB=GB, mA=ma, mB=mb)
+def sel_rows(rows_by_fold, k):
+    return np.concatenate([r for j, r in enumerate(rows_by_fold) if j != k])
 
 
-def crossfit_all(fds, XS, ia, ib, w=W):
+def pack(rows_by_fold, S, L):
+    return dict(S=np.concatenate(S), L=np.concatenate(L), rows=np.concatenate(rows_by_fold), SK=S, LK=L, jr=list(rows_by_fold))
+
+
+def onec_crossfit(fds, rows_by_fold, w=W):
+    """Every flyer with ONE c, chosen (dg_eval.select_idx) on the four other folds and judged on the held-out fold. -> {flyer: pack + c, inf per fold}"""
+    out = {}
+    for f, fd in fds.items():
+        S, L, cs, inf = [], [], [], []
+        for k, jr in enumerate(rows_by_fold):
+            c, i = D.select_idx(fd, sel_rows(rows_by_fold, k), w)
+            S.append(fd.S[w][jr, c])
+            L.append(fd.lost[w][jr, c])
+            cs.append(c)
+            inf.append(i)
+        out[f] = pack(rows_by_fold, S, L) | dict(c=cs, inf=inf)
+    return out
+
+
+def regime_crossfit(fd, X, rows_by_fold, feats, w=W):
+    """The regime rule on the same folds: learn on the four other folds, judge the held-out one. -> pack + models, groups per fold."""
+    S, L, G, M = [], [], [], []
+    for k, jr in enumerate(rows_by_fold):
+        m = fit_regime(fd, X, sel_rows(rows_by_fold, k), feats, w)
+        s_, l_, g_ = judge(m, fd, X, jr, w)
+        S.append(s_), L.append(l_), G.append(g_), M.append(m)
+    return pack(rows_by_fold, S, L) | dict(GK=G, models=M)
+
+
+def crossfit_all(fds, XS, rows_by_fold, w=W):
     """Every flyer with ONE c (key f), plus the regime rule of OURS and ABL with their own features (key f@R)."""
-    cf = D.crossfit(fds, ia, ib, w)
+    cf = onec_crossfit(fds, rows_by_fold, w)
     for f in V3:
-        cf[f + '@R'] = regime_crossfit(fds[f], XS[f], ia, ib, FEATURES, w)
+        cf[f + '@R'] = regime_crossfit(fds[f], XS[f], rows_by_fold, FEATURES, w)
     return cf
 
 
-def bootstrap(fds, XS, codes, mask_a, pairs, w=W, reps=BOOT_REPS, seed=BOOT_SEED):
-    """Day-cluster bootstrap that re-learns EVERYTHING: the days of A and of B are resampled separately (with replacement, same number of days); in each
-    replicate every one-c scale AND the groups (k-means) and the per-group scales are re-learned on the resampled selection half and judged on the other
-    resampled half; the pooled ratio of each pair is recorded. -> {pair: array}"""
-    da, db = D.day_lists(codes, mask_a), D.day_lists(codes, ~mask_a)
+def pooled(cf, f):
+    return float(cf[f]['S'].sum())
+
+
+def ratio(cf, num, den):
+    d = pooled(cf, den)
+    return pooled(cf, num) / d if d > 0 else np.nan
+
+
+def per_segment(cf, f, n):
+    """Safe distance and lost flag of flyer f for each of the n segments (each is judged once, by the model of its own fold)."""
+    s, l = np.empty(n), np.empty(n, bool)
+    s[cf[f]['rows']], l[cf[f]['rows']] = cf[f]['S'], cf[f]['L']
+    return s, l
+
+
+def bootstrap(fds, XS, codes, folds, pairs, w=W, reps=BOOT_REPS, seed=BOOT_SEED):
+    """Day-cluster bootstrap that re-learns EVERYTHING: the days of each fold are resampled separately (with replacement, same number of days); in each
+    replicate every one-c scale AND the groups (k-means) and per-group scales are re-learned on the four other resampled folds and judged on the held-out
+    resampled fold; the pooled ratio of each pair is recorded. -> {pair: array}"""
+    dl = [D.day_lists(codes, folds == k) for k in range(K_FOLDS)]
     rng = np.random.default_rng(seed)
     res = {p: np.full(reps, np.nan) for p in pairs}
     for r in range(reps):
-        ia = np.concatenate([da[j] for j in rng.integers(0, len(da), len(da))])
-        ib = np.concatenate([db[j] for j in rng.integers(0, len(db), len(db))])
-        cf = crossfit_all(fds, XS, ia, ib, w)
+        rows = [np.concatenate([d[j] for j in rng.integers(0, len(d), len(d))]) for d in dl]
+        cf = crossfit_all(fds, XS, rows, w)
         for p in pairs:
-            res[p][r] = D.ratio(cf, p[0], p[1])
+            res[p][r] = ratio(cf, p[0], p[1])
     return res
 
 
@@ -246,20 +287,19 @@ def group_fail(n, lost):
     return bool(binom.sf(lost - 1, n, GROUP_P0) < GROUP_ALPHA)
 
 
-def group_table(cfR, n_seg, ia, ib):
-    """Pool the two folds by group rank (low / mid / high centroid of the wind estimate). -> list of dict(rank, n, lost, nA..) and the per-segment group rank."""
+def group_table(cfR, n_seg):
+    """Pool the five folds by group rank (low / mid / high centroid of the wind estimate). -> list of dict(rank, n, lost, folds) and the per-segment rank."""
     rank_of = np.full(n_seg, -1, int)
     out = {}
-    for fold, G, L, rows, model in (('A->B', cfR['GB'], cfR['LB'], ib, cfR['mA']), ('B->A', cfR['GA'], cfR['LA'], ia, cfR['mB'])):
+    for k, (model, G, Lk, jr) in enumerate(zip(cfR['models'], cfR['GK'], cfR['LK'], cfR['jr'])):
         for g in range(model['k']):
             m = G == g
             r = int(model['rank'][g])
             d = out.setdefault(r, dict(rank=r, n=0, lost=0, folds=[]))
             d['n'] += int(m.sum())
-            d['lost'] += int(L[m].sum())
-            d['folds'].append(dict(fold=fold, n_sel=int(model['n'][g]), c=float(CF[model['cidx'][g]]), inf=bool(model['inf'][g]), n_judged=int(m.sum()),
-                                   lost=int(L[m].sum())))
-        for i, gi in zip(rows, G):
+            d['lost'] += int(Lk[m].sum())
+            d['folds'].append(dict(fold=k, n_sel=int(model['n'][g]), c=float(CF[model['cidx'][g]]), inf=bool(model['inf'][g]), n_judged=int(m.sum()), lost=int(Lk[m].sum())))
+        for i, gi in zip(jr, G):
             rank_of[i] = -1 if gi < 0 else int(model['rank'][gi])
     tab = [out[r] for r in sorted(out)]
     for d in tab:
@@ -267,22 +307,21 @@ def group_table(cfR, n_seg, ia, ib):
     return tab, rank_of
 
 
-def placebo(fd, cfR, ia, ib, w=W, reps=PLACEBO_REPS, seed=PLACEBO_SEED):
+def placebo(fd, cfR, w=W, reps=PLACEBO_REPS, seed=PLACEBO_SEED):
     """Random grouping with the learned group sizes: the labels of the selection rows and of the judged rows are permuted; the per-group scales are
     chosen by the same rule; the pooled safe distance of OURS is recomputed. -> array of pooled S (logged, not a gate)."""
     rng = np.random.default_rng(seed)
     out = np.zeros(reps)
-    folds = ((cfR['mA'], ib, cfR['GB']), (cfR['mB'], ia, cfR['GA']))
     for r in range(reps):
         tot = 0.0
-        for model, jrows, G in folds:
+        for model, jr, G in zip(cfR['models'], cfR['jr'], cfR['GK']):
             if model['k'] == 0:
                 continue
             lab = rng.permutation(model['lab'])
             cidx = np.array([D.select_idx(fd, model['rows_ok'][lab == g], w)[0] for g in range(model['k'])])
             Gp = rng.permutation(G)
             h = Gp >= 0
-            tot += float(fd.S[w][np.asarray(jrows)[h], cidx[Gp[h]]].sum())
+            tot += float(fd.S[w][np.asarray(jr)[h], cidx[Gp[h]]].sum())
         out[r] = tot
     return out
 
@@ -290,16 +329,26 @@ def placebo(fd, cfR, ia, ib, w=W, reps=PLACEBO_REPS, seed=PLACEBO_SEED):
 def null_lost(cfR):
     """Reference, logged and never a gate: the pooled lost-count distribution of a PERFECTLY exchangeable regime rule with the realised group sizes.
     A group scale chosen with a = floor(0.05 n_g) allowed lost on n_g selection flights is the (n_g - a)-th order statistic of the group's need, so a judged
-    flight of the group is lost with probability (a + 1) / (n_g + 1) whatever the distribution (continuous need, exchangeable). n_g < 20 gives a = 0, i.e.
-    1 / (n_g + 1) >= 4.8 %. Exact convolution of the binomials. -> pmf array over 0 .. number of judged flights with a group."""
+    flight of the group is lost with probability (a + 1) / (n_g + 1) whatever the distribution (continuous need, exchangeable). Exact convolution of the
+    binomials. -> pmf array."""
     pmf = np.array([1.0])
-    for model, G in ((cfR['mA'], cfR['GB']), (cfR['mB'], cfR['GA'])):
+    for model, G in zip(cfR['models'], cfR['GK']):
         for g in range(model['k']):
             n_g, m_g = int(model['n'][g]), int((G == g).sum())
             if m_g == 0 or model['inf'][g]:
                 continue
             a = int(np.floor(LOST_MAX * n_g + 1e-9))
             pmf = np.convolve(pmf, binom.pmf(np.arange(m_g + 1), m_g, (a + 1) / (n_g + 1)))
+    return pmf
+
+
+def null_lost_onec(cf, f):
+    """The same reference for one c per flyer (a = floor(0.05 n_sel)): the benchmark the regime rule is compared with."""
+    pmf = np.array([1.0])
+    for k, jr in enumerate(cf[f]['jr']):
+        n_sel = sum(len(r) for j, r in enumerate(cf[f]['jr']) if j != k)
+        a = int(np.floor(LOST_MAX * n_sel + 1e-9))
+        pmf = np.convolve(pmf, binom.pmf(np.arange(len(jr) + 1), len(jr), (a + 1) / (n_sel + 1)))
     return pmf
 
 
@@ -454,114 +503,112 @@ def make_fds(ft, seg):
 def gate(fds, XS, seg, w=W, reps=BOOT_REPS):
     n = len(seg)
     codes = S78.day_codes(seg)
-    ma = half_mask(seg)
-    ia, ib = np.flatnonzero(ma), np.flatnonzero(~ma)
-    cf = crossfit_all(fds, XS, ia, ib, w)
+    folds = fold_ids(seg)
+    rows = [np.flatnonzero(folds == k) for k in range(K_FOLDS)]
+    cf = crossfit_all(fds, XS, rows, w)
     pg, ps, p1 = pair_list()
     pairs = pg + ps + p1
-    boot = bootstrap(fds, XS, codes, ma, pairs, w, reps)
-    out = dict(n=n, nA=len(ia), nB=len(ib), daysA=len(np.unique(codes[ia])), daysB=len(np.unique(codes[ib])), cf=cf, cmp={}, ia=ia, ib=ib, codes=codes)
+    boot = bootstrap(fds, XS, codes, folds, pairs, w, reps)
+    out = dict(n=n, folds=folds, rows=rows, days=[len(np.unique(codes[r])) for r in rows], cf=cf, cmp={}, codes=codes)
     for p in pairs:
         lo, hi, inv = D.interval(boot[p])
-        pt = D.ratio(cf, *p)
+        pt = ratio(cf, *p)
         out['cmp'][p] = dict(R=pt, lo=lo, hi=hi, invalid=inv, label=('WIN' if lo > RATIO_MIN else ('LOSE' if hi < 1.0 else 'PAR')) if np.isfinite(lo) else 'n/a')
-    rows = {}
+    rws = {}
     for p in pg:
         c = out['cmp'][p]
-        rows[p[1]] = bool(np.isfinite(c['R']) and np.isfinite(c['lo']) and c['R'] > RATIO_MIN and c['lo'] > RATIO_MIN and c['invalid'] <= BOOT_INVALID_MAX * reps)
-    out['G1'], out['G3'] = rows['e0p_def'], rows['e0p']
+        rws[p[1]] = bool(np.isfinite(c['R']) and np.isfinite(c['lo']) and c['R'] > RATIO_MIN and c['lo'] > RATIO_MIN and c['invalid'] <= BOOT_INVALID_MAX * reps)
+    out['G1'], out['G3'] = rws['e0p_def'], rws['e0p']
     cfR = cf[OURS + '@R']
-    nl = int(cfR['LA'].sum() + cfR['LB'].sum())
+    nl = int(cfR['L'].sum())
     out['lost_pooled'] = (nl, n)
     out['G2'] = bool(nl <= int(np.floor(LOST_MAX * n + 1e-9)))
-    tab, rank_of = group_table(cfR, n, ia, ib)
+    tab, rank_of = group_table(cfR, n)
     out['groups'], out['rank_of'] = tab, rank_of
     out['GG'] = not any(d['fail'] for d in tab)
     out['PASS'] = out['G1'] and out['G2'] and out['G3'] and out['GG']
     return out
 
 
+def cdf_line(pm, thr):
+    cdf = np.cumsum(pm)
+    return (f'loses on average {float((np.arange(len(pm)) * pm).sum()):.2f} of the judged flights, 95th percentile {int(np.searchsorted(cdf, 0.95))}, '
+            f'and meets <= {thr} with probability {float(cdf[min(thr, len(pm) - 1)]):.3f}')
+
+
 def report_lines(fds, XS, seg, ft, fl, g, placebo_reps=PLACEBO_REPS):
     L = []
     n, cf = g['n'], g['cf']
     cfR = cf[OURS + '@R']
-    ia, ib = g['ia'], g['ib']
-    L.append(f'Gate DG2 at W {W}: {n} unseen dev segments ({g["nA"]} in half A on {g["daysA"]} days, {g["nB"]} in half B on {g["daysB"]} days); bootstrap {BOOT_REPS} replicates, '
-             f'groups (k-means k = {K_GROUPS}) and every scale re-learned inside each replicate')
-    L.append('One c per flyer, cross-fitted (chosen on the other half; INFEASIBLE = no c had lost <= 5 % on the selection half): flyer: c(A) c(B); judged mean S; lost')
+    thr = int(np.floor(LOST_MAX * n + 1e-9))
+    L.append(f'Gate DG2 at W {W}: {n} unseen dev segments in {K_FOLDS} day-grouped folds (segments {[len(r) for r in g["rows"]]}, days {g["days"]}); every scale is chosen on the four '
+             f'other folds and judged on the held-out one; bootstrap {BOOT_REPS} replicates, groups (k-means k = {K_GROUPS}) and every scale re-learned inside each replicate')
+    L.append('One c per flyer, cross-fitted (c per fold; ! = INFEASIBLE: no c had lost <= 5 % on the selection folds); judged mean S; lost:')
     for f in FLYERS:
-        L.append(f'  {f}: {CF[cf[f]["cA"]]:.1f}{" INFEASIBLE" if cf[f]["infA"] else ""}  {CF[cf[f]["cB"]]:.1f}{" INFEASIBLE" if cf[f]["infB"] else ""}; '
-                 f'judged mean S {D.pooled(cf, f) / n:.2f} m, lost {int(cf[f]["LA"].sum() + cf[f]["LB"].sum())} of {n}')
-    for fold, model, G, Lb, Sb in (('learned on A, judged on B', cfR['mA'], cfR['GB'], cfR['LB'], cfR['SB']), ('learned on B, judged on A', cfR['mB'], cfR['GA'], cfR['LA'], cfR['SA'])):
-        L.append(f'Regime rule of {OURS}, {fold}: {model["k"]} groups, {model["n_noentry"]} selection flights without features (lost at every c, no part in the groups)')
+        L.append(f'  {f}: c ' + ' '.join(f'{CF[c]:.1f}{"!" if i else ""}' for c, i in zip(cf[f]['c'], cf[f]['inf'])) + f'; judged mean S {pooled(cf, f) / n:.2f} m, lost {int(cf[f]["L"].sum())} of {n}')
+    for k, (model, G, Lk, Sk) in enumerate(zip(cfR['models'], cfR['GK'], cfR['LK'], cfR['SK'])):
+        L.append(f'Regime rule of {OURS}, held-out fold {k}: {model["k"]} groups, {model["n_noentry"]} selection flights without features (lost at every c, no part in the groups)')
         for gi in np.argsort(model['rank']):
             m = G == gi
             cen = np.exp(model['cent'][gi] * model['sd'] + model['mu'])
             L.append(f'  group {["low", "mid", "high"][int(model["rank"][gi])] if model["k"] == 3 else int(model["rank"][gi])} (centroid ' +
                      ', '.join(f'{c} {v:.3g}' for (c, _), v in zip(FEATURES, cen)) + f'): selection n {int(model["n"][gi])}, c {CF[model["cidx"][gi]]:.1f}'
-                     f'{" INFEASIBLE" if model["inf"][gi] else ""}; judged n {int(m.sum())}, lost {int(Lb[m].sum())}, mean S {Sb[m].mean() if m.any() else float("nan"):.1f} m')
+                     f'{" INFEASIBLE" if model["inf"][gi] else ""}; judged n {int(m.sum())}, lost {int(Lk[m].sum())}, mean S {Sk[m].mean() if m.any() else float("nan"):.1f} m')
     for gid, r in (('G1', 'e0p_def'), ('G3', 'e0p')):
         c = g['cmp'][(OURS + '@R', r)]
         L.append(f'{gid} {OURS} regime / {r} one-c: R = {c["R"]:.3f}, 90 % interval [{c["lo"]:.3f}, {c["hi"]:.3f}] (rule: R > {RATIO_MIN:.2f} and lower > {RATIO_MIN:.2f}; '
                  f'invalid replicates {c["invalid"]}): {"PASS" if g[gid] else "FAIL"}')
-    L.append(f'G2 {OURS} regime lost on the judged segments, pooled: {g["lost_pooled"][0]} of {n} (rule: <= floor({LOST_MAX:.2f} n) = {int(np.floor(LOST_MAX * n + 1e-9))}): '
-             f'{"PASS" if g["G2"] else "FAIL"}')
-    pm = null_lost(cfR)
-    cdf = np.cumsum(pm)
-    L.append(f'  reference (logged): a perfectly exchangeable regime rule with these group sizes loses on average {float((np.arange(len(pm)) * pm).sum()):.2f} of the judged flights, 95th percentile '
-             f'{int(np.searchsorted(cdf, 0.95))}, and meets G2 (<= {int(np.floor(LOST_MAX * n + 1e-9))}) with probability {float(cdf[min(int(np.floor(LOST_MAX * n + 1e-9)), len(pm) - 1)]):.3f}')
-    L.append(f'GG learned groups, judged pooled over both folds by rank (rule: a group with n >= {GROUP_MIN_N} fails when P(X >= lost | n, {GROUP_P0}) < {GROUP_ALPHA}): '
+    L.append(f'G2 {OURS} regime lost on the judged segments, pooled: {g["lost_pooled"][0]} of {n} (rule: <= floor({LOST_MAX:.2f} n) = {thr}): {"PASS" if g["G2"] else "FAIL"}')
+    L.append('  reference (logged): a perfectly exchangeable regime rule with these group sizes ' + cdf_line(null_lost(cfR), thr))
+    L.append('  reference (logged): a perfectly exchangeable one-c rule with these fold sizes ' + cdf_line(null_lost_onec(cf, OURS), thr))
+    L.append(f'GG learned groups, judged pooled over the folds by rank (rule: a group with n >= {GROUP_MIN_N} fails when P(X >= lost | n, {GROUP_P0}) < {GROUP_ALPHA}): '
              f'{"PASS" if g["GG"] else "FAIL"}')
     for d in g['groups']:
         L.append(f'  rank {d["rank"]}: judged n {d["n"]}, lost {d["lost"]}' + (f' (P = {binom.sf(d["lost"] - 1, d["n"], GROUP_P0):.3f})' if d['lost'] and d['n'] >= GROUP_MIN_N else '')
                  + (' FAIL' if d['fail'] else '') + ('' if d['n'] >= GROUP_MIN_N else ' (n < 10: reported only)'))
     L.append('Logged comparisons (never gates), R = pooled S of the first / pooled S of the second, same cross-fit, 90 % interval (WIN / PAR / LOSE by that interval):')
     pg, ps, p1 = pair_list()
-    sa, la_ = D.per_segment(cf, OURS + '@R', n, ia, ib)
+    sa, la_ = per_segment(cf, OURS + '@R', n)
     for p in ps + p1:
         c = g['cmp'][p]
-        sn, ln = D.per_segment(cf, p[0], n, ia, ib)
-        sf, lf = D.per_segment(cf, p[1], n, ia, ib)
+        sn, ln = per_segment(cf, p[0], n)
+        sf, lf = per_segment(cf, p[1], n)
         flag = ' unequal safety' if abs(float(lf.mean()) - float(ln.mean())) > UNEQUAL_PP else ''
         L.append(f'  {p[0]} / {p[1]}: R = {c["R"]:.3f} [{c["lo"]:.3f}, {c["hi"]:.3f}] {c["label"]}; lost {p[1]} {lf.mean():.4f} vs {p[0]} {ln.mean():.4f}{flag}')
     for r in GATE_REF:
-        sr, _ = D.per_segment(cf, r, n, ia, ib)
+        sr, lr_ = per_segment(cf, r, n)
         vals = [sa[g['codes'] != d].sum() / sr[g['codes'] != d].sum() for d in np.unique(g['codes']) if sr[g['codes'] != d].sum() > 0]
         L.append(f'  leave-one-day-out {OURS}@R / {r} (scales fixed at the cross-fit): min {min(vals):.3f} max {max(vals):.3f} over {len(vals)} days; segments with S {OURS}@R > S {r}: '
-                 f'{int((sa > D.per_segment(cf, r, n, ia, ib)[0]).sum())} of {n}')
+                 f'{int((sa > sr).sum())} of {n}; lost {r} {int(lr_.sum())} vs {OURS}@R {int(la_.sum())}')
     cls = seg['class'].astype(str).to_numpy()
     for r in GATE_REF:
-        sr, lr = D.per_segment(cf, r, n, ia, ib)
+        sr, lr = per_segment(cf, r, n)
         L.append(f'  by wind class {OURS}@R / {r}: ' + '; '.join(
             f'{k} R {sa[cls == k].sum() / sr[cls == k].sum() if sr[cls == k].sum() > 0 else float("nan"):.3f} (n {int((cls == k).sum())}, lost {OURS}@R {int(la_[cls == k].sum())} {r} {int(lr[cls == k].sum())})'
             for k in sorted(set(cls))))
-    # label leak diagnostic: the groups against the class label (descriptive; the label never entered the groups)
     rk = g['rank_of']
     ct = pd.crosstab(pd.Series(np.where(rk < 0, 'none', np.array(['low', 'mid', 'high'])[np.clip(rk, 0, 2)]), name='group'), pd.Series(cls, name='class'))
     L.append('Groups x class label of the judged segments (descriptive; the label played no part in the groups):')
     L += ['  ' + s for s in ct.to_string().splitlines()]
     pur = float(np.mean([ct.loc[gr].max() / ct.loc[gr].sum() for gr in ct.index if ct.loc[gr].sum() > 0]))
     L.append(f'  mean share of the majority class inside a group {pur:.2f} (1/3 = no relation, 1.00 = groups are the label)')
-    # placebo: random grouping of the same sizes
     if placebo_reps > 0:
-        pl = placebo(fds[OURS], cfR, ia, ib, W, placebo_reps)
-        act = D.pooled({OURS + '@R': cfR}, OURS + '@R')
+        pl = placebo(fds[OURS], cfR, W, placebo_reps)
+        act = pooled(cf, OURS + '@R')
         L.append(f'Placebo (logged): the pooled safe distance of {OURS}@R is {act:.0f} m; {placebo_reps} random groupings of the same sizes give median {np.median(pl):.0f}, '
                  f'5-95 % [{np.percentile(pl, 5):.0f}, {np.percentile(pl, 95):.0f}]; share of placebos >= actual {(1 + int((pl >= act).sum())) / (placebo_reps + 1):.3f}')
-    # variants, point only
+    rows = g['rows']
     XC = {f: feature_matrix(ft, seg, f, FEAT_COMMON) for f in FLYERS}
     XL = feature_matrix(ft, seg, OURS, FEAT_LAW)
-    cfl = regime_crossfit(fds[OURS], XL, ia, ib, FEAT_LAW)
-    cfc = {f: regime_crossfit(fds[f], XC[f], ia, ib, FEAT_COMMON) for f in FLYERS if np.isfinite(XC[f]).all(axis=1).any()}
-    pooled_c = {f: D.pooled({f: cfc[f]}, f) for f in cfc}
-    L.append(f'Variant, law features only {[c for c, _ in FEAT_LAW]} (point): pooled S {D.pooled({"x": cfl}, "x") / n:.2f} m, lost {int(cfl["LA"].sum() + cfl["LB"].sum())} of {n}; '
-             f'R vs e0p_def one-c {D.pooled({"x": cfl}, "x") / D.pooled(cf, "e0p_def"):.3f}')
-    if OURS in pooled_c and pooled_c[OURS] > 0:
+    cfl = {'x': regime_crossfit(fds[OURS], XL, rows, FEAT_LAW)}
+    cfc = {f: regime_crossfit(fds[f], XC[f], rows, FEAT_COMMON) for f in FLYERS if np.isfinite(XC[f]).all(axis=1).any()}
+    L.append(f'Variant, law features only {[c for c, _ in FEAT_LAW]} (point): pooled S {pooled(cfl, "x") / n:.2f} m, lost {int(cfl["x"]["L"].sum())} of {n}; '
+             f'R vs e0p_def one-c {pooled(cfl, "x") / pooled(cf, "e0p_def"):.3f}')
+    if OURS in cfc and pooled(cfc, OURS) > 0:
         L.append(f'Variant, common features {[c for c, _ in FEAT_COMMON]} for EVERY flyer (point; the competitors get a regime rule too): R = pooled S {OURS}@R / pooled S flyer@common: ' +
-                 '; '.join(f'{f} {D.pooled(cf, OURS + "@R") / pooled_c[f]:.3f} (lost {int(cfc[f]["LA"].sum() + cfc[f]["LB"].sum())})' for f in FLYERS if f in pooled_c and f != OURS))
-    # W 50 logged
-    cf50 = D.crossfit(fds, ia, ib, 50)
-    L.append('W 50 (logged, one c per flyer, point ratios): ' + '; '.join(f'{OURS} / {r} = {D.ratio(cf50, OURS, r):.3f}' for r in (ABL, STEP) + COMP + PX4))
+                 '; '.join(f'{f} {pooled(cf, OURS + "@R") / pooled(cfc, f):.3f} (lost {int(cfc[f]["L"].sum())})' for f in FLYERS if f in cfc and f != OURS))
+    cf50 = onec_crossfit(fds, rows, 50)
+    L.append('W 50 (logged, one c per flyer, point ratios): ' + '; '.join(f'{OURS} / {r} = {ratio(cf50, OURS, r):.3f}' for r in (ABL, STEP) + COMP + PX4))
     fx = ft.copy()
     for c in fx.columns:
         if c not in ('flyer', 'cls', 'vib'):
