@@ -4,7 +4,8 @@
 #                 the summary job runs env_matlab_run(post) on all the flight files (the stage's CSV tables).
 #   mode "cells": every job flies a chosen subset through experiments/p2/ci_run.m (set, flyers, seeds, prefix).
 #   mode "p3n":   every job flies (seed, flyer) pairs of the 3D port through experiments/p3d/p3n_run.m (tag, flyers, seeds as a
-#                 list or "rn_pre", split "pair" (default) or "seed"), files results/env/<tag>_<flyer>_<seed>.mat; the summary
+#                 list or "rn_pre", split "pair" (default) or "seed", set "s3" (default, dev bank) | "s7" (data/s7, seeds 94001-94600)
+#                 | "s8" (refused unless data/s8/RELEASED exists)), files results/env/<tag>_<flyer>_<seed>.mat; the summary
 #                 job then runs the request's "post" (for stage S5: s5_check('s5f'), checks/s5_check.m) after ci_summary.
 # MATLAB R2022b is free on GitHub-hosted runners for a public repo (matlab-actions). Octave ("engine": "octave") is
 # for code checks only: its random streams differ from MATLAB's, never mix the two in one comparison.
@@ -68,8 +69,10 @@ jobs:
             fi
             split=$(q '.split // "pair"')
             case "$split" in pair|seed) ;; *) echo "p3n: split must be pair or seed"; exit 1;; esac
+            set=$(q '.set // "s3"')
+            case "$set" in s3|s7|s8) ;; *) echo "p3n: set must be s3, s7 or s8"; exit 1;; esac   # s8 is refused by p3n_seg_set without data/s8/RELEASED
             init="$init addpath(fullfile('experiments', 'p3d'));"   # p3n_run lives in experiments/p3d (it adds the rest)
-            cmd="$init p3n_run(PART, $n, '$(q .tag)', $sd, struct('flyers', {$fl}, 'outdir', fullfile('results', 'env'), 'split', '$split'))"
+            cmd="$init p3n_run(PART, $n, '$(q .tag)', $sd, struct('flyers', {$fl}, 'outdir', fullfile('results', 'env'), 'split', '$split', 'set', '$set'))"
             post=$(q '.post // ""')
             [ -n "$post" ] && post="$init $post"
             tag=$(q .tag)
