@@ -7,6 +7,7 @@ on:
     paths: ['estimator/**', 'model/**', 'sensors/**', 'wind/**', 'config/**', 'tests/**',
             'experiments/p3d/**', 'experiments/p2/ci_summary.m', 'checks/s5_check.m', 'experiments/ml/s5_eval.py',
             'experiments/ml/test_s5_eval.py', 'experiments/ml/dg_eval.py', 'experiments/ml/test_dg_eval.py', 'experiments/ml/s78_eval.py',
+            'experiments/ml/dg2_eval.py', 'experiments/ml/dg2_segments.py', 'experiments/ml/test_dg2_eval.py', 'analysis/staged/env/DG2_dev_segments.csv', 'experiments/p2/dg2_seeds.m',
             'analysis/staged/env/DG_dev_segments.csv', 'experiments/p2/s6_seeds.m', '.github/workflows/tests.yml', 'ci/run_s5_tests.m']
   workflow_dispatch:
 concurrency:
@@ -38,3 +39,4 @@ jobs:
       - run: pip install -q pandas numpy scipy
       - run: python -I experiments/ml/test_s5_eval.py
       - run: python -I experiments/ml/test_dg_eval.py   # gate DG: planted PASS / FAIL / VOID cases (DG_dev_criteria.md), no MATLAB
+      - run: python -I experiments/ml/test_dg2_eval.py  # gate DG2: planted PASS / FAIL / VOID, one-c fails but regime passes, label-leak cases (DG2_criteria.md), no MATLAB
