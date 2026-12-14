@@ -60,6 +60,8 @@ switch name
         fc.post.e2_v3 = true;       % [-] NUMERIC: E3G_POST's v3 branch on (no other flyer has the field)
         fc.post.v3_iter = 6;        % [-] NUMERIC: rounds of the fixed point of vbz, the 4-6 the diagnosis used (diag2 ana3.m: 6)
         fc.post.v3_tol = 1e-3;      % [m/s] NUMERIC: the fixed point stops when the change of vbz is below this (1 mm/s, far below the 0.2-0.7 m/s observation error)
+        fc.post.v3_shape = true;    % [-] NUMERIC: the known noise has the structure function of a Gauss-Markov process of T_w = L_w / V (director 2026-12-14; white over-subtracts at the short lags, test_e3g_v3 LAW)
+        fc.post.v3_Vmin = 2;        % [m/s] NUMERIC: floor of the mean airspeed in T_w = L_w / V (no division blow-up); below the 4.2 m/s lowest body airspeed seen on the dev calibration windows
     case {'e2oi3', 'e2of3'}
         % stage C0 (analysis/staged/env/C0_criteria.md Section 2; ticket C0-1): the 3D oracle flyers, for the oracle-based performance
         % bound only (never an estimator, never exported as a flyer for the maps or C1). e2oi3 (O-init) = e2cm + ONE labelled truth read at the

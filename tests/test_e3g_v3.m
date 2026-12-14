@@ -6,11 +6,12 @@
 %   SMP   the v3 sample is independent of the filter's wind states (planted perturbation of x(nwz), x(wbar), x(wg)); the v2 path is not
 %   LAWE  the law update is E2_WIND_LAW_V3 with the known noise of the stored tilt
 %   RMK   the L27 re-make of v3 is the fixed point with the calibrated model and the bias estimate
+%   SHAPE shaped known noise: Dk, T_w = L_w / max(V, Vmin) with V the mean airspeed magnitude of the window's samples
 %   NOISE r_w = tilt (ratio sigma_h)^2; the ratio is the MIL-F-8785C low-altitude sigma_w / sigma_u at the flight altitude
 %   LAW   E2_WIND_LAW_V3 with zero known noise equals E2_WIND_LAW; with known coloured noise it is closer to the clean law (and the white floor is reported)
 %   ISO   static scan: the v3 functions' arguments cannot carry the filter's state, their code names no wind state and no truth
 %   MIS   the e2cm3 / e0cm3 flyers run a scripted mission; the ratio is set from the flight altitude
-%   BUG   nine deliberate bugs in copies of the files, each caught by its named check, the real files untouched
+%   BUG   twelve deliberate bugs in copies of the files, each caught by its named check, the real files untouched
 % Shared variables are in this preamble (every %% section runs alone under runtests, bugs L22 / L26). Seeds: dev block 92801-92850 (unit and mechanics only),
 % this file takes 92831 (planted samples) and 92832 (law series). No flight. Values marked TEST ONLY are test settings, not mission values.
 root = add_project_paths();
@@ -38,6 +39,7 @@ gv3 = gv2;
 gv3.e2_v3 = fc3.post.e2_v3;                     % the shipped v3 settings
 gv3.v3_iter = fc3.post.v3_iter;
 gv3.v3_tol = fc3.post.v3_tol;
+assert(fc3.post.v3_shape && fc3.post.v3_Vmin > 0);        % the shipped flyers use the shaped known noise
 [~, gv3.v3_wratio] = mil_low_altitude(p3.wind.altitude, p3.wind.mil);
 k_now = round(430/dt);                          % the law update: past T_min, not a block-end step
 assert(mod(k_now - ge/2 + 1, ge) ~= 0 && 430 >= gv2.t0 + gv2.T_min);
@@ -91,13 +93,13 @@ e3v3_checks;
 names = {'e3x0', 'e2cm', 'e0cm', 'iaer', 'iaert', 'vb', 'vbt', 'iaer100', 'iaert100', 'e2cm2', 'e0cm2', 'iaer2', 'iaert2', 'iaer1002', 'iaert1002', 'vb2', 'vbt2', 'e0p', 'e0p_def', 'e2oi3', 'e2of3'};
 for i = 1:numel(names)
     f = p3n_flyers(names{i}, pw, p3);
-    assert(~isfield(f, 'post') || ~any(isfield(f.post, {'e2_v3', 'v3_iter', 'v3_tol', 'v3_wratio', 'v3_Tw'})), 'REF: flyer %s carries a v3 field', names{i});
+    assert(~isfield(f, 'post') || ~any(isfield(f.post, {'e2_v3', 'v3_iter', 'v3_tol', 'v3_wratio', 'v3_Tw', 'v3_shape', 'v3_Vmin', 'v3_Lw'})), 'REF: flyer %s carries a v3 field', names{i});
 end
 a2 = p3n_flyers('e2cm2', pw, p3);
 a3 = p3n_flyers('e2cm3', pw, p3);
 b2 = p3n_flyers('e0cm2', pw, p3);
 b3 = p3n_flyers('e0cm3', pw, p3);
-v3f = {'e2_v3', 'v3_iter', 'v3_tol'};
+v3f = {'e2_v3', 'v3_iter', 'v3_tol', 'v3_shape', 'v3_Vmin'};
 assert(isequal(rmfield(a3.post, v3f), a2.post) && isequal(rmfield(b3.post, v3f), b2.post), 'REF: e2cm3 / e0cm3 are not e2cm2 / e0cm2 plus the v3 fields');
 assert(a3.vel && b3.vel && a3.post.e2_apply && ~b3.post.e2_apply && a3.post.e2_v3 && b3.post.e2_v3);
 a3.name = 'x'; b3.name = 'x'; a3.post.e2_apply = false;
@@ -113,6 +115,10 @@ e3v3_checks;
 
 %% LAWE the law update of the flyer
 chk = 'LAWE';
+e3v3_checks;
+
+%% SHAPE the shaped known noise
+chk = 'SHAPE';
 e3v3_checks;
 
 %% RMK the re-make
@@ -201,7 +207,10 @@ mut = {
     'e2_v3_noise.m', 'rw = tt.*(ratio*sig_h)^2;', 'rw = tt.*(sig_h)^2;', 'NOISE'
     'e3g_post.m', '[vi, zi] = e3_vbz_fixed(E.e2_F(:, i) - ba(1:2)', '[vi, zi] = e3_vbz_fixed(E.e2_F(:, i)', 'RMK'
     'e3g_post.m', 'v3 = e2 && isfield(g, ''e2_v3'') && g.e2_v3;', 'v3 = e2 && isfield(g, ''e2_v3'');', 'REF'
-    'e3g_post.m', 'law = e2_wind_law_v3(E.e2_t, E.e2_W, g, E.v3_rw);', 'law = e2_wind_law(E.e2_t, E.e2_W, g);', 'LAWE'
+    'e3g_post.m', 'law = e2_wind_law_v3(E.e2_t, E.e2_W, gl, E.v3_rw);', 'law = e2_wind_law(E.e2_t, E.e2_W, g);', 'LAWE'
+    'e3g_post.m', 'E.v3_Tw = g.v3_Lw/max(mean(E.e2_V), g.v3_Vmin);', 'E.v3_Tw = g.v3_Lw/max(mean(E.e2_V(1:end - 10)), g.v3_Vmin);', 'SHAPE'
+    'e2_wind_law_v3.m', 'fk = @(L) 1 - exp(-L/g.v3_Tw);', 'fk = @(L) 1;', 'SHAPE'
+    'e3g_post.m', 'E.e2_V(i) = norm([vi; zi]);', 'E.e2_V(i) = norm(vi);', 'RMK'
     'e3g_post.m', 'sig_h = E.e2_law.sig;', 'sig_h = em.sig_h;', 'LAWE'
     'e3g_post.m', 'E.e2_tt(end + 1) = E.Rf(1, 3)^2 + E.Rf(2, 3)^2;', 'E.e2_tt(end + 1) = E.Rf(3, 3)^2;', 'SMP'};
 % the loop variable is ib: the check scripts run in this workspace and use i, is, ig

@@ -102,6 +102,56 @@ switch chk
         rw2 = e2_v3_noise(E.e2_tt, max(law1.sig, gl.sig_floor), gl.v3_wratio);
         assert(isequal(E.v3_rw, rw2) && isequal(E.e2_law, e2_wind_law_v3(E.e2_t, E.e2_W, gl, rw2)), 'LAWE: the second law does not use the first law''s sigma for the known noise');
         assert(abs(max(rw2) - max(rw)) > 1e-6, 'LAWE: the two sigmas are not told apart');
+    case 'SHAPE'
+        % shaped known noise (director 2026-12-14): Dk(tau) = mean (r_i + r_j)/4 (1 - exp(-tau/T_w)); T_w = L_w / max(V, Vmin), V = the mean airspeed
+        % magnitude |[va; vbz]| of the samples KEPT in the fit window (sensors only)
+        tl2 = 0:299;
+        r0 = 0.05*ones(1, 300);
+        W2 = zeros(2, 300);
+        gs = gv3;
+        gs.v3_Tw = 5;
+        [~, inf1] = e2_wind_law_v3(tl2, W2 + 0.1*sin(tl2/7).*[1; 1], gs, r0);
+        want = r0(1)/2*(1 - exp(-inf1.tau/5));
+        assert(max(abs(inf1.Dk - want)) <= 1e-12, 'SHAPE: Dk is not r/2 (1 - exp(-tau/T_w))');
+        gw = gv3;
+        [~, inf2] = e2_wind_law_v3(tl2, W2 + 0.1*sin(tl2/7).*[1; 1], gw, r0);
+        assert(max(abs(inf2.Dk - r0(1)/2)) <= 1e-12, 'SHAPE: the white Dk is not r/2');
+        variant = 0; do_remake = false; emd = em; emu = em;
+        gl = gt;
+        gl.T_min = 429;
+        gl.e2_apply = false;
+        gl.v3_shape = true;
+        gl.v3_Lw = p3.wind.altitude;
+        gl.v3_Vmin = 2;
+        gl.e2_win = 430 - 130;                  % TEST ONLY: the fit window keeps only the samples at 130 s or later
+        gd = gl;
+        e3v3_drive;
+        kept = E.e2_t >= 130 - 1e-9;
+        assert(numel(E.e2_t) < nsmp && numel(E.e2_t) > 10, 'SHAPE: the window did not cut the samples');
+        isel = find((100 + (1:nsmp)) >= 130 - 0.5);
+        isel = isel(end - numel(E.e2_t) + 1:end);
+        Vw = zeros(1, numel(isel));
+        for q = 1:numel(isel)
+            vt = Rs(:, :, isel(q)).'*(Ug(:, isel(q)) - [Wt(:, isel(q)); 0]);
+            Vw(q) = norm(vt);
+        end
+        Vall = zeros(1, nsmp);
+        for q = 1:nsmp
+            vt = Rs(:, :, q).'*(Ug(:, q) - [Wt(:, q); 0]);
+            Vall(q) = norm(vt);
+        end
+        fprintf('test_e3g_v3 SHAPE: V of the window %.3f m/s (%d samples), V of all %.3f, T_w %.3f s\n', mean(Vw), numel(Vw), mean(Vall), E.v3_Tw);
+        assert(abs(mean(Vw) - mean(Vall)) > 0.01, 'SHAPE: the window mean equals the all-sample mean, no test of the window');
+        assert(abs(E.v3_Tw - gl.v3_Lw/max(mean(Vw), 2)) <= 1e-6, 'SHAPE: T_w is not L_w / the window mean of the planted airspeed (%.4f)', E.v3_Tw);
+        gk = gl;
+        gk.v3_Tw = E.v3_Tw;
+        assert(isequal(E.e2_law, e2_wind_law_v3(E.e2_t, E.e2_W, gk, E.v3_rw)), 'SHAPE: the law is not the shaped fit');
+        % the floor
+        gf = gl;
+        gf.v3_Vmin = 1e3;
+        gd = gf;
+        e3v3_drive;
+        assert(abs(E.v3_Tw - gl.v3_Lw/1e3) <= 1e-12, 'SHAPE: the airspeed floor does not act');
     case 'RMK'
         % the re-made samples of v3 come from the sensor-only fixed point with the CALIBRATED model and the bias estimate
         variant = 1; do_remake = true; gd = gt; emd = em_old; emu = em;
@@ -113,6 +163,12 @@ switch chk
             vz(i) = vt(3);
         end
         ez = max(abs(E.e2_Z - vz));
+        vn = zeros(1, nsmp);
+        for i = 1:nsmp
+            vt = Rs(:, :, i).'*(Ug(:, i) - [Wt(:, i); 0]);
+            vn(i) = norm(vt);
+        end
+        assert(max(abs(E.e2_V - vn)) <= 1e-6, 'RMK: the re-made airspeed magnitudes are not the planted ones (%.2e)', max(abs(E.e2_V - vn)));
         fprintf('test_e3g_v3 RMK: after the re-make max |sample - planted wind| %.2e, max |vbz - planted| %.2e, e2_remake %d\n', er, ez, E.e2_remake);
         assert(~E.e2_remake && er <= 1e-6 && ez <= 1e-6, 'RMK: the v3 re-make is not the fixed point with the calibrated model (%.2e, %.2e)', er, ez);
     case 'NOISE'

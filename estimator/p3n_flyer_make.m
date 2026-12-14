@@ -50,6 +50,7 @@ switch fc.kind
                 % E2 v3 (L28 fix): sigma_w / sigma_u of the MIL-F-8785C low-altitude Dryden model at the flight altitude, the leaked vertical wind's intensity
                 % per horizontal intensity (E2_V3_NOISE). The altitude is the flight's own (P3_MISSION_PARAMS mp.alt = p3.wind.altitude); the model
                 % constants are the specification's
+                g.v3_Lw = p3.wind.altitude;   % [m] SOURCE: MIL-F-8785C low altitude, vertical scale length L_w = h (config/p3_wind_case.m:19), T_w = L_w / V (wind/dryden3_disc.m:23)
                 [~, g.v3_wratio] = mil_low_altitude(p3.wind.altitude, p3.wind.mil);   % [-] SOURCE: MIL-F-8785C sigma_w/sigma_u = (0.177 + 0.000823 h)^0.4, h in ft (wind/mil_low_altitude.m:8-9; config/params_default.m:75-78)
             end
             F.post = e3g_post_init(g, em);

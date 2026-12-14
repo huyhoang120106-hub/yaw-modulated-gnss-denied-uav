@@ -101,6 +101,7 @@ if mod(k - ge/2 + 1, ge) == 0
                 E.e2_Z(end + 1) = vbz;
                 if v3
                     E.e2_tt(end + 1) = E.Rf(1, 3)^2 + E.Rf(2, 3)^2;     % the tilt factor of the leaked vertical wind (E2_V3_NOISE)
+                    E.e2_V(end + 1) = norm([va; vbz]);                  % the sample's own airspeed magnitude (the time constant of the known noise)
                 end
             end
         end
@@ -122,6 +123,7 @@ if e2 && ing && (~isfield(g, 'gust_update') || g.gust_update) && t >= g.t0 + g.T
     E.e2_Z = E.e2_Z(kw);
     if v3
         E.e2_tt = E.e2_tt(kw);
+        E.e2_V = E.e2_V(kw);
     end
     % the calibration that just came out is applied by the caller only AFTER this call (P3N_FLYER_STEP: E.cal_new), and the first update
     % after the window is due at that same step: the re-make waits for the next update, which sees the calibrated model
@@ -137,6 +139,7 @@ if e2 && ing && (~isfield(g, 'gust_update') || g.gust_update) && t >= g.t0 + g.T
                 [vi, zi] = e3_vbz_fixed(E.e2_F(:, i) - ba(1:2), E.e2_U(:, i), Ri, em.dm, em.m, kd, g);
                 if all(isfinite(vi))
                     E.e2_Z(i) = zi;
+                    E.e2_V(i) = norm([vi; zi]);
                     E.e2_W(:, i) = E.e2_U(1:2, i) - Ri(1:2, :)*[vi; zi];
                 end
                 continue;
@@ -158,7 +161,14 @@ if e2 && ing && (~isfield(g, 'gust_update') || g.gust_update) && t >= g.t0 + g.T
             sig_h = E.e2_law.sig;
         end
         E.v3_rw = e2_v3_noise(E.e2_tt, max(sig_h, g.sig_floor), g.v3_wratio);
-        law = e2_wind_law_v3(E.e2_t, E.e2_W, g, E.v3_rw);
+        gl = g;
+        if isfield(g, 'v3_shape') && g.v3_shape
+            % the leaked vertical wind is correlated over T_w = L_w / V (MIL-F-8785C: T = L / V, L_w = h): V the mean of E2's own airspeed
+            % magnitude over the samples of this fit window (sensors only), floored; the known noise then has that structure function
+            E.v3_Tw = g.v3_Lw/max(mean(E.e2_V), g.v3_Vmin);
+            gl.v3_Tw = E.v3_Tw;
+        end
+        law = e2_wind_law_v3(E.e2_t, E.e2_W, gl, E.v3_rw);
     else
         law = e2_wind_law(E.e2_t, E.e2_W, g);
     end
