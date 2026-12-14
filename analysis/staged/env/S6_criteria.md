@@ -1,4 +1,4 @@
-# S6 criteria: 3D pilot on dev segments — mechanics, run time, and the sizes of S7 / S8 — DRAFT (open questions to the user, Section 6)
+# S6 criteria: 3D pilot on dev segments — mechanics, run time, and the sizes of S7 / S8
 
 DRAFT 2026-12-14 by Research, **before any S6 flight**; not yet committed, not yet approved (open questions Q1–Q5 at the end
 go to the user via the director). Governing: `CLAUDE.md`; `PLAN_v5.md` S6 and Section 10; revision 2026-12-13;
@@ -48,7 +48,7 @@ takes it to the user. No threshold below is changed after a 3D number is seen.
   (wrapping) on a new day. Result (51 distinct days; sources asit 25, motus 11, wfip2 24):
   - light: 92652 92654 92656 92659 92661 92664 92666 92668 92671 92673 92676 92678 92681 92683 92685 92687 92690 92693 92695 92698
   - moderate: 92703 92705 92708 92710 92712 92716 92718 92720 92724 92726 92728 92730 92733 92736 92737 92742 92743 92745 92748 92704
-  - strong: 92752 92755 92757 92760 92762 92765 92767 92769 92771 92774 92781 92783 92784 92785 92790 92791 92794 92796 92798 92799
+  - strong: 92752 92755 92757 92760 92762 92766 92767 92769 92771 92777 92781 92783 92784 92785 92790 92791 92794 92796 92798 92799
 - **Not overlapping:** no seed of `rn_pre_seeds.m` (S5 5f / 5g, the only 3D flights so far), none of 92801-92850
   (S5 unit tests, `decisions.md` 2026-12-13), no test seed (93201-93800), no calibration seed. These seeds were flown in 2D
   RN (run 49085875941, uncleaned wind); the 3D draws differ (S5_criteria.md Section 2), so this is dev, not a repeat.
@@ -142,3 +142,10 @@ The wind for S7 / S8 does **not exist yet**: `data/s3_wind.mat` has the 150 dev 
 - Director (no money involved, GitHub minutes free for this public repo): **Q1** 12 h per run; **Q5** two scores.
 - Open until the S7 data inventory with wind values: **Q3** (class balance, days). Raw 20 Hz wind is not on disk for
   any source (`S7_inventory.md`), so S7 / S8 segments need the raw fetch first.
+
+## 8. Amendment before the run (2026-12-14, no S6 flight yet)
+
+Rule H (`S7_data_criteria.md` section 2, fixed from physics) is applied to S6 as well, so S6 flies only segments S7 / S8
+could hold: 92765 (WFIP2, mean 14.71 m/s) and 92774 (ASIT, 15.04 m/s) fail H1 and are replaced by the Section 2 rule
+(next strong seed, QC- and H-passing, new day): 92765 -> 92766 (ASIT 2019-11-28), 92774 -> 92777 (WFIP2 2016-08-07).
+The criteria are final from this commit; the user named the run ("Chạy s6", 2026-12-14).
