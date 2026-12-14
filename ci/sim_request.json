@@ -1,5 +1,5 @@
 {
-  "purpose": "Stage S6 3D pilot (analysis/staged/env/S6_criteria.md; checks/s5_check.m('s6') + experiments/ml/s5_eval.py tag s6): mechanics and run time, 60 dev segments x 10 real flyers = 600 flights. Not a result. User 2026-12-14: 'Ch\u1ea1y s6'.",
+  "purpose": "Stage S6 3D pilot RE-RUN after L23 (re-entry cut), L24 (C5b t_loss <= t_det) and L25 (PX4 EKF2_ABL_LIM 0.8) (analysis/staged/env/S6_criteria.md section 9; checks/s5_check.m('s6') + experiments/ml/s5_eval.py tag s6): 60 dev segments x 10 real flyers = 600 flights. Not a result. User 2026-12-14: 'Bay l\u1ea1i s6'.",
   "mode": "p3n",
   "tag": "s6",
   "flyers": [
