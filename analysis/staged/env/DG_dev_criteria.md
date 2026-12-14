@@ -94,8 +94,9 @@ when they differ from E2's by more than 2 points (logged, not a gate).
 M0 600 expected rows (60 seeds x 10 flyers, tag `dg`, no duplicate). M1 every flight has a readable file and a finite log (no crash); a non-entry has a
 known class (a clean non-entry counts as lost). M2 an export row with all ds / dg columns of W 20 and W 50 finite exists for every entered flight and for
 no other. **M3 the estimator never reads truth:** `--tests-green` (C4a / C4b green on the run commit) and on every flight `mode = flyer`, `cfg.sim` empty
-(without `--tests-green`: INCOMPLETE). **M4a `e2cm2` law updated on every one of its 60 flights**, entered or not: law finite and positive, >= 1 update applied,
-em equal to the law, moved from the build value (the S5 C3a thresholds). M4b `e0cm2` identifies the law and never applies it; no other flyer has a law
+(without `--tests-green`: INCOMPLETE). **M4a `e2cm2` law updated on every one of its ENTERED flights** (amended 2026-12-14 before any DG flight: the logger writes the law at the
+entry only, `p3n_advance.m:104`, so a clean non-entry has no law fields; it is lost at every c already): law finite and positive, >= 1 update applied,
+em equal to the law, moved from the build value (the S5 C3a thresholds). M4b `e0cm2` identifies the law and never applies it (on its entered flights, as M4a); no other flyer has a law
 (so the ablation is real). M5 `vel_fused = 1` on all 8 v2 flyers, 0 on `e0p`, `e0p_def` (the v2 base did run; PX4 is the unchanged port). M6 sanity with
 the S5 / S6 constants: event order `t_loss <= t_det < t_regain < t_f8 < t_runup < t_entry` and 4 loops on entered flights, median error at the first loss
 <= 3 m, `alt_err` <= 12.5 m on every export row, wall <= 3600 s. A missing required column: INCOMPLETE.

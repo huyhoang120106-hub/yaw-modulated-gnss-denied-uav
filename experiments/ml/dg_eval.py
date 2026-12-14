@@ -222,11 +222,15 @@ def mechanics(fl, ft, tests_green):
     e2 = fl[fl.flyer == OURS]
     m4a = (e2.readable == 1) & (e2.law_present == 1) & e2.law_sig.gt(0) & e2.law_T.gt(0) & e2.law_q.ge(0) & e2.n_law_app.ge(1) \
         & S5._rel_ok(e2.c3a_err) & e2.c3_move.gt(S5.MOVE_TOL)
+    # amended 2026-12-14 before any DG flight: P3N_LOG writes the law at the entry only (p3n_advance.m:104), so a clean non-entry has no
+    # law fields; such a flight is lost at every c already (M1, G2), and M4a is judged on the entered flights
+    m4a = m4a | ((e2.readable == 1) & (e2.entered == 0))
     rep.add('M4a', S5.PASS if m4a.all() and len(e2) == len(S6_SEEDS) else S5.FAIL,
             f'{OURS}: law finite and positive, >= 1 update applied, em = law (rel <= {S5.REL_TOL:g}), moved from build > {S5.MOVE_TOL:g} on {int(m4a.sum())} of {len(e2)} flights '
-            f'(every flight, entered or not)' + ('' if m4a.all() else ' -> ' + S5._list(e2[~m4a])))
+            f'(every entered flight; clean non-entries exempt, counted lost)' + ('' if m4a.all() else ' -> ' + S5._list(e2[~m4a])))
     a0 = fl[fl.flyer == ABL]
     m4b = (a0.readable == 1) & (a0.law_present == 1) & a0.law_sig.notna() & a0.law_T.notna() & a0.law_q.notna() & S5._rel_ok(a0.c3_move)
+    m4b = m4b | ((a0.readable == 1) & (a0.entered == 0))   # as M4a: the law is logged at the entry only (amended before any DG flight)
     oth = fl[~fl.flyer.isin((OURS, ABL))]
     m4c = (oth.readable == 1) & (oth.law_present == 0)
     rep.add('M4b', S5.PASS if m4b.all() and m4c.all() and len(a0) and len(oth) else S5.FAIL,

@@ -230,7 +230,7 @@ def main():
         'M3 mode not flyer': (setrow(fl, D.OURS, sd, mode='truth'), ft),
         'M4a e2cm2 law never applied on one flight': (setrow(fl, D.OURS, sd, n_law_app=0), ft),
         'M4a e2cm2 law not moved': (setrow(fl, D.OURS, sd, c3_move=0.0), ft),
-        'M4a e2cm2 law missing on a non-entry': (lambda x: (setrow(x[0], D.OURS, sd, law_sig=np.nan, n_law_app=np.nan), x[1]))(drop_entered(fl, ft, D.OURS, sd)),
+        'M4a e2cm2 law missing on an entered flight': (setrow(fl, D.OURS, sd, law_sig=np.nan, n_law_app=np.nan), ft),
         'M4b e0cm2 applies the law': (setrow(fl, 'e0cm2', sd, c3_move=0.5), ft),
         'M4b a competitor carries a law': (setrow(fl, 'iaer1002', sd, law_present=1), ft),
         'M5 vb2 without GNSS velocity': (setrow(fl, 'vb2', sd, vel_fused=0), ft),
@@ -250,6 +250,15 @@ def main():
     fl, ft = planted(mult={D.OURS: 1.5})
     fl, ft = drop_entered(fl, ft, D.OURS, of_half('B')[0])
     assert run(fl, ft)[0] == 'PASS'
+    # as logged (p3n_advance.m:104): a clean non-entry of e2cm2 carries NO law fields; M4a is judged on entered flights (amended before any flight)
+    k = (fl.flyer == D.OURS) & (fl.seed == of_half('B')[0])
+    fl.loc[k, ['law_present', 'n_law_app']] = [0, np.nan]
+    fl.loc[k, ['law_sig', 'law_T', 'law_q', 'c3a_err', 'c3_move']] = np.nan
+    assert run(fl, ft)[0] == 'PASS', 'a non-entry without law fields must not void the gate'
+    # but an ENTERED e2cm2 flight without the law still voids it
+    sd2 = of_half('A')[0]
+    fl2 = setrow(fl, D.OURS, sd2, law_present=0)
+    assert run(fl2, ft)[0] == 'VOID'
     # a dg that rises with c is a STOP, not a number
     fl, ft = planted(mult={D.OURS: 1.5})
     ft2 = ft.copy()
