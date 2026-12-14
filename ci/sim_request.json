@@ -1,5 +1,5 @@
 {
-  "purpose": "Stage S5 pilot 5g (analysis/staged/env/S5_criteria.md; checks/s5_check.m + experiments/ml/s5_eval.py): 3D mechanics, 15 interim RN segments x 8 flyers = 120 flights. Not a result; no flyer compared with another. Runs because 5f passed (run 49187872679); user 2026-12-14: 'Chạy 5f, đạt thì chạy luôn 5g'.",
+  "purpose": "Stage S5 pilot 5g re-run (analysis/staged/env/S5_criteria.md; checks/s5_check.m + experiments/ml/s5_eval.py) on the QC-cleaned wind (analysis/staged/env/WQC.md): 3D mechanics, 15 segments (rn_pre, 92775 -> 92776) x 8 flyers = 120 flights. Not a result. User 2026-12-14: 'Ch\u1ea5p nh\u1eadn' (QC, rebuild wind, re-fly 5g).",
   "mode": "p3n",
   "tag": "s5g",
   "flyers": [
