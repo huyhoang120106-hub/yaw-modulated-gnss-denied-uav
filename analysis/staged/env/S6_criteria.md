@@ -158,3 +158,5 @@ The criteria are final from this commit; the user named the run ("Chạy s6", 20
 - **L24 (criterion, changed after seeing S6, approved by the user):** C5b reads `t_loss <= t_det`; every other event pair
   stays strict (`S5_criteria.md` C5, `s5_eval.py`).
 - **L25:** the PX4 port is diagnosed before any re-run; the re-run of S6 still needs the user to name it.
+- **L25 (competitor setting, before the re-run, user-approved):** PX4 EKF2_ABL_LIM 0.4 -> 0.8 (`config/p3n_params.m`),
+  for e0p and e0p_def; thresholds unchanged.

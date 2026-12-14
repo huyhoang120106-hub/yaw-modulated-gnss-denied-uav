@@ -855,3 +855,20 @@ Director, on the recommended options (the user may overrule): flyability rule H 
 45 deg PX4 tilt limit, 1 s gust thrust <= 4 x 52.70 N; removes 4 of 143 dev segments); cap 8 segments per source-day;
 S7 may reuse dev days (not dev segments); WFIP2 z21 21 m only (deviates from WD_plan.md section 7: same sensor as
 the dev bank; the scarcity is strong days, not sensors); S8 blinding procedural + separate data branch + checks B1-B7.
+
+## 2026-12-14 — Main claim at equal safety; PX4 accel-bias limit 0.8 (user)
+
+- **Main claim (user: "thận trọng quá không được, vừa đi xa vừa cẩn thận đủ")**: at equal safety E2 flies farther. Each
+  flyer's own 95 % horizontal bound gets one scale c (shrink or inflate, grid 0.5:0.1:4) calibrated on S7; S7 lost target
+  <= 3.33 % (20/600, delta 0.10) so that S8 lost <= 5 % with ~92 % probability (`S78_criteria_draft.md`). The own-bound
+  stop (c = 1) is reported as secondary. Replaces the 2026-12-13 own-bound main measure.
+- **Safety map per flight** (flyer-side wind features before the loss -> c per flight): pre-registered SECONDARY result.
+- **No drag-calibrated IAE / VB variants** (user: "Không"). Fairness argument rests on the ablation e2cm vs e0cm and on
+  competitors as published; the paper states that E2's lead over IAE / VB includes the figure-eight drag calibration.
+- **PX4 EKF2_ABL_LIM = 0.8** (user: "Đặt 0,8"), the parameter's maximum (module.yaml:1179, range 0-0.8, default 0.4).
+  L25 diagnosis: the truth accel bias is drawn over the datasheet tolerance (+-0.785 m/s^2, no pre-flight calibration),
+  the 0.4 default clamps the bias state, the vertical channel runs away and the vehicle flips; real PX4 avoids this with a
+  pre-flight accelerometer calibration and an online bias learner outside the EKF, which the port does not have. Not a
+  port bug. Reproduced on dev seed 92664 (Octave): limit 0.4 flips, 0.8 holds altitude within 2.3 m.
+- Technical choices taken from the draft's recommendations: one global c per flyer and W; DEFF day-clustering margin;
+  E2 must beat each of the 5 competitor families (lower CI of the paired ratio > 1.00); non-entry counts as lost.

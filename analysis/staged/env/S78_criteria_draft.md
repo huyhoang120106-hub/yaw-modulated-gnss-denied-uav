@@ -1,3 +1,8 @@
+> **User decisions 2026-12-14** (`analysis/decisions.md`): main claim = equal-safety distance with c calibrated on S7
+> (Q6 yes); delta 0.10, S7 lost <= 20/600 (Q1); safety map per flight = pre-registered secondary (design still to be
+> written here); no drag-calibrated IAE / VB variants; PX4 EKF2_ABL_LIM 0.8. Q2-Q5, Q8-Q10 as recommended below.
+> Still a draft until the map section, `s78_eval.py` and its planted tests exist.
+
 # S7 / S8 main comparison at EQUAL SAFETY: pre-registration (DRAFT 2026-12-14)
 
 DRAFT by Research, before any S7 or S8 flight. Not committed, not approved. It becomes binding only when the director commits it
