@@ -250,3 +250,14 @@ in decisions.md); D4 = procedural blinding + separate branch + checks B1-B7 (no 
 - Pragmatist: H needs 30 lines of code and 4 constants already in the repo; the supply is not the limit except for strong.
 - Contrarian: H1 uses D2_x of CB's quadratic fit and neglects manoeuvre thrust, so a segment passed by H can still be unflyable (5g-type failures would then return as "failed flights" in S7, not as an exclusion). Also a rule tuned on 150 dev segments after looking at their counts is a mild post-hoc risk: here the constants come from physics fixed first, and the count is reported, not used to choose.
 Decision input: Proceed with H, Option A, after D1-D4. Main risk: strong-class supply at S8 (counts only, section 3.3 order pre-registered).
+
+## Amendment 2026-12-14 (clarifications from the T1 build, before any real data; no dev outcome changes)
+
+1. Constants come from the MATLAB parameters, not rounded text: g = 9.80665 (`params_default`), T_rotor = 52.68 N
+   (`p3_params`), T_max = 210.73 N; V45 = 14.679 m/s, H2 horizontal limit 23.329 m/s (`export_fly_constants.m` JSON).
+2. H2 sign in NED: required thrust vector = m g e_z(down) + aerodynamic force of the gust; a downward gust adds to
+   weight. Horizontal-only gusts are unaffected (the dev counts stand).
+3. H1 uses the magnitude of the segment-mean horizontal wind vector (as `s3_select.py`).
+4. S7 MoTUS supply excludes the 3 "calibration (frozen v1)" days (section 3.1): MoTUS light supply 424, not 448.
+   S7 cell targets follow the S8 capacity and are unchanged. Dev segments on frozen days are outside C-REBUILD.
+5. Check D-5 automates B1-B3; B4-B7 are manual and the S8 report must state them.
