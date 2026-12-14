@@ -109,7 +109,9 @@ if e2 && ing && (~isfield(g, 'gust_update') || g.gust_update) && t >= g.t0 + g.T
     E.e2_U = E.e2_U(:, kw);
     E.e2_R = E.e2_R(:, kw);
     E.e2_Z = E.e2_Z(kw);
-    remake = (isfield(g, 'e2_reobs') && g.e2_reobs) || E.e2_remake;
+    % the calibration that just came out is applied by the caller only AFTER this call (P3N_FLYER_STEP: E.cal_new), and the first update
+    % after the window is due at that same step: the re-make waits for the next update, which sees the calibrated model
+    remake = (isfield(g, 'e2_reobs') && g.e2_reobs) || (E.e2_remake && ~E.cal_new);
     if remake
         % every kept sample re-made with the CURRENT drag model, drag scale and bias (every E2 at the first update after a
         % calibration), so samples taken before it do not differ from later ones by the old model's or the old bias's error
