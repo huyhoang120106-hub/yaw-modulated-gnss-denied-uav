@@ -3,7 +3,7 @@
 Date 2026-12-14. Nothing downloaded, no segment built, no raw wind sample opened (test days included). Every number
 below comes from the three day lists and the file names on disk; the lists carry the class share per 10/15/20-min window
 (`frac_light|moderate|strong`), not per 1600 s segment.
-Script (scratch, not committed): the counting code is the ~40 lines in the Method section; rerun = `python3` over
+Script: `experiments/wd/s7_inventory.py` (reads the day lists only).
 `data/{motus,wfip2,asit}_days.csv` with the rule below.
 
 ## 1. Raw files on disk (a)

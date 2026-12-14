@@ -94,7 +94,7 @@ Dev numbers (60 segments) are a range and a mechanics check: **never quoted as a
 
 - **A1** PLAN_v5 C0 says "the physical limit ... no estimator, ours included, goes much farther": the oracles only bound dead-reckoners (Section 1). Recommend the paper's wording follow Section 5; the user confirms.
 - **A2** PLAN_v5 C0 says "at most about x2" for perfect knowledge, OB measured 1.24-1.95 (W 20 / 50) in 2D: TIGHT's cutoff of 2 is applied at W 20 only; this stays as written.
-- **A3** Whether 3D O-init should also write position / velocity (this draft: yes, "perfect state"); the alternative is OB's 2D set (wind, bias, tilt), which keeps continuity with OB but is not "perfect". **Q-C1** to the user: recommend as drafted.
+- **A3** Whether 3D O-init should also write position / velocity (this draft: yes, "perfect state"); the alternative is OB's 2D set (wind, bias, tilt), which keeps continuity with OB but is not "perfect". **Q-C1** to the user: recommend as drafted. **Answered 2026-12-14 (user): as drafted — position and velocity included.**
 - **A4** The oracle's drag law: truth drag of the seed (`p3n_truth_drag`, tdb2a) read at the loss instant (this draft) vs at the calibration (OB). Only the loss instant is used, so that "truth at the loss" is the single read.
 - **Q-C2** The best-real-flyer rule (calibration-chosen, with the post-hoc test-best as a conservative check) vs a single rule: recommend as drafted.
 - **Q-C3** Whether C0 dev should fly before S7 (recommended: after S6, parallel with the S7 data build, 120 flights, 3 flights per job, GIẢ THUYẾT about 7 min at 150 s each).

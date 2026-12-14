@@ -133,3 +133,12 @@ The wind for S7 / S8 does **not exist yet**: `data/s3_wind.mat` has the 150 dev 
 - **Q4** a flyability rule (5g found a segment the platform cannot fly, tilt limit 0.6 rad, `S5_5g.md`): apply none, or exclude by a wind-only rule
   (e.g. `sigma_u` above a cap), fixed before S7 and identical for every flyer and split. QC already removes faulty wind.
 - **Q5** two scores for "stronger" (Section 1) or one.
+
+## 7. Answers (2026-12-14)
+
+- User: **Q2** yes, iaert100 flies too. **Q4** exclude by a wind-only rule fixed before S7, identical for every
+  flyer and split (rule to be written with the S7 data build, before any S7 flight). **Q-C1** (C0_criteria) the
+  init oracle knows everything at the loss, position and velocity included.
+- Director (no money involved, GitHub minutes free for this public repo): **Q1** 12 h per run; **Q5** two scores.
+- Open until the S7 data inventory with wind values: **Q3** (class balance, days). Raw 20 Hz wind is not on disk for
+  any source (`S7_inventory.md`), so S7 / S8 segments need the raw fetch first.

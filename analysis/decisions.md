@@ -842,3 +842,9 @@ User approved a pre-committed wind QC (VM97/EddyPro despike + stuck-value rule, 
 Cleaned data in `data/s3_wind.mat`, original in `data/s3_wind_raw.mat`, flags in `data/s3_qc.csv`; `p3n_run`
 refuses rejected seeds. rn_pre / 5g: 92775 -> 92776. RN 2D numbers came from uncleaned data (noted in reports).
 The future test build (S8) must apply the same `wind_qc.py` before use.
+
+## 2026-12-14 — S6 / C0 answers
+
+User: iaert100 flies (both published IAE windows for iaer and iaert); a wind-only flyability rule fixed before S7;
+the C0 init oracle knows the full state at the loss (position and velocity included). Director: run budget 12 h;
+two "stronger" scores (own-bound for C1, L20 for C3 / C0). Q3 waits for the raw-data inventory.
