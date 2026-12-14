@@ -6,6 +6,8 @@ function T = s5_check(tag, od, ref_dir, ref_tag, ex)
 %   T = S5_CHECK(tag, od, ref_dir, ref_tag, ex)
 %     tag      's5f' (seeds 92651 92701 92751) or 's5g' (RN_PRE_SEEDS), flyers e2cm e0cm iaer iaert vb vbt e0p e0p_def (Section 1);
 %              's6' (S6_SEEDS, S6_criteria.md Section 2), the same flyers with iaer100 and iaert100 after iaert (Section 1);
+%              'dg2' (DG2_criteria.md Section 12: dg2_seeds, 64 unseen dev segments), the flyers e2cm3 e0cm3 e2cm2 iaer2 iaert2 iaer1002 iaert1002 vb2 vbt2 e0p e0p_def;
+%                    the flights table has v3_flag, v3_Tw and the export has wh_n, wh_e after cal_ok (only this tag)
 %              'dg' (S6_SEEDS, DG_dev_criteria.md Section 10), the flyers e2cm2 e0cm2 iaer2 iaert2 iaer1002 iaert1002 vb2 vbt2 e0p e0p_def
 %     od       folder of the files <tag>_<flyer>_<seed>.mat (default results/env, the GitHub workflow's)
 %     ref_dir, ref_tag   (optional) folder and tag of the 5f files, for the determinism check D (5g on the 5f seeds)
@@ -46,6 +48,9 @@ switch tag
     case 'dg'
         seeds = s6_seeds();
         flyers = {'e2cm2', 'e0cm2', 'iaer2', 'iaert2', 'iaer1002', 'iaert1002', 'vb2', 'vbt2', 'e0p', 'e0p_def'};
+    case 'dg2'
+        seeds = dg2_seeds();
+        flyers = {'e2cm3', 'e0cm3', 'e2cm2', 'iaer2', 'iaert2', 'iaer1002', 'iaert1002', 'vb2', 'vbt2', 'e0p', 'e0p_def'};
     otherwise
         assert(nargin >= 5 && isfield(ex, 'seeds'), 's5_check:tag', 'tag "%s" has no expected set (s5f | s5g, or pass ex)', tag);
         seeds = ex.seeds;
@@ -71,16 +76,22 @@ hd = [{'tag', 'seed', 'flyer', 'exists', 'readable', 'log_finite', 'regained', '
     'v_err', 'e_first', 'e_entry', 'frac_sat', 'frac_clamp', 'tilt_max', 'det', 'det_same_commit', 'akf_N_am', 'akf_N_b', 'akf_N_g', ...
     'akf_rho_am', 'akf_rho_b', 'akf_rho_g', 'akf_n_iter', 'akf_alpha0', 'akf_dt', 'akf_baro_every', 'akf_gnss_every', 'akf_Nu_am', ...
     'akf_Nu_b', 'akf_Nu_g', 'vel_fused', 'v_first'}];
+is2 = strcmp(tag, 'dg2');
+if is2
+    hd = [hd, {'v3_flag', 'v3_Tw'}];       % DG2_criteria.md Section 12: fc.post.e2_v3 of the flyer's configuration (1 / 0), E2 v3's T_w at the entry
+end
 % vel_fused: fc.vel of the flyer's configuration (config/p3n_flyers.m), 1 / 0; written for every readable flight (DG_dev_criteria.md Section 10)
 vf = struct();
+v3f = struct();
 for i = 1:numel(flyers)
     fc = p3n_flyers(flyers{i}, pw, p3);
     vf.(flyers{i}) = double(isfield(fc, 'vel') && isequal(logical(fc.vel), true));
+    v3f.(flyers{i}) = double(isfield(fc, 'post') && isstruct(fc.post) && isfield(fc.post, 'e2_v3') && isequal(logical(fc.post.e2_v3), true));
 end
 rows = {};
 for sd = seeds(:).'
     for i = 1:numel(flyers)
-        rows(end + 1, :) = flight_row(tag, od, flyers{i}, sd, hd, ev_names, g1, ref_dir, ref_tag, vf.(flyers{i})); %#ok<AGROW>
+        rows(end + 1, :) = flight_row(tag, od, flyers{i}, sd, hd, ev_names, g1, ref_dir, ref_tag, vf.(flyers{i}), v3f.(flyers{i})); %#ok<AGROW>
     end
 end
 T = [hd; rows];
@@ -90,12 +101,12 @@ for i = 1:size(T, 1)
     fprintf(fid, '%s\n', strjoin(cellfun(@cellstr_of, T(i, :), 'UniformOutput', false), ','));
 end
 fclose(fid);
-n = p3n_export(od, fullfile(od, [tag '_features.csv']), [20 50], tag, 'entry', flyers);
+n = p3n_export(od, fullfile(od, [tag '_features.csv']), [20 50], tag, 'entry', flyers, is2);
 fprintf('s5_check %s: %d expected flights, %d files, %d entered with an export row; tables in %s\n', tag, size(rows, 1), ...
     sum(cell2mat(rows(:, strcmp(hd, 'exists')))), n, od);
 end
 
-function row = flight_row(tag, od, fl, sd, hd, ev_names, g1, ref_dir, ref_tag, vel_fused)
+function row = flight_row(tag, od, fl, sd, hd, ev_names, g1, ref_dir, ref_tag, vel_fused, v3_flag)
 % one expected flight: every column of hd, NaN / '' where the file or the field is absent
 R = cell2struct(cell(1, numel(hd)), hd, 2);
 for k = 1:numel(hd)
@@ -123,6 +134,12 @@ if exist(f, 'file') == 2
     if R.readable
         R = fill_row(R, r, ev_names, g1);
         R.vel_fused = vel_fused;
+        if isfield(R, 'v3_flag')
+            R.v3_flag = v3_flag;
+            if R.entered == 1 && v3_flag == 1 && isfield(r, 'env') && isfield(r.env, 'v3_Tw')
+                R.v3_Tw = r.env.v3_Tw;      % NaN stays NaN for a flyer without the v3 branch and for a non-entry
+            end
+        end
         if ~isempty(ref_dir)
             fr = fullfile(ref_dir, sprintf('%s_%s_%d.mat', ref_tag, fl, sd));
             if exist(fr, 'file') == 2

@@ -1,4 +1,4 @@
-function n = p3n_export(od, fout, Wv, prefix, dref, flyers)
+function n = p3n_export(od, fout, Wv, prefix, dref, flyers, wh)
 %P3N_EXPORT One row per (segment, flyer) of the 3D final passes for the safe-distance predictor (ticket T-L; S5_design.md
 %   Section 6): AP_EXPORT's columns in its order (seed ... nees60, dref; 30 + 2 |Wv| + 2 |Wv| |CF| + 2 names), then the 3D
 %   columns alt_err (median |D error| after the entry [m]), nees3_60 (3-DoF NEES 60 s after the entry), frac_sat, frac_clamp
@@ -9,6 +9,9 @@ function n = p3n_export(od, fout, Wv, prefix, dref, flyers)
 %   n = P3N_EXPORT(od, fout, Wv, prefix, dref, flyers): files od/<prefix>_<flyer>_<seed>.mat (variable r, P3N_RESULT) for
 %   the seeds of data/s3_segments.csv; Wv default [20 50]; dref 'p0' (default) | 'entry'; flyers default {'e3x0'}.
 %   Features are only what the flyer knows at the final entry (its own estimates); L, cen, ds, dg, nees60 are labels.
+%   wh (default false): true appends wh_n, wh_e AFTER cal_ok (no column moves) = the MEAN of the flyer's own wind estimate env.wind_hat(1:2, .) [N, E, m/s]
+%   over the samples in the last xp.wh_win s up to the entry (e.t in (te - wh_win, te]); NaN when there is none or the log has no wind_hat (tag dg2).
+%   Flyer-side estimates only: env.tilt (truth) is never read here.
 %   The helpers are P3N_EXPORT_EVAL (copies of AP_EXPORT's local functions). No flight.
 xp = p3n_export_params();
 if nargin < 1 || isempty(od)
@@ -28,6 +31,9 @@ if nargin < 5 || isempty(dref)
 end
 if nargin < 6 || isempty(flyers)
     flyers = {'e3x0'};
+end
+if nargin < 7 || isempty(wh)
+    wh = false;
 end
 assert(any(strcmp(dref, {'p0', 'entry'})), 'p3n_export:dref', 'dref must be ''p0'' or ''entry''');
 root = fileparts(fileparts(fileparts(mfilename('fullpath'))));
@@ -50,6 +56,9 @@ end
 hd{end + 1} = 'nees60';
 hd{end + 1} = 'dref';
 hd = [hd, xp.names3];
+if wh
+    hd = [hd, xp.names_wh];
+end
 fprintf(fid, '%s\n', strjoin(hd, ','));
 n = 0;
 for is = 1:numel(tab)
@@ -106,6 +115,9 @@ for is = 1:numel(tab)
         row = [q.r95, q.kd, cal, e.dn0(:).', e.ram0(:).', e.gust0(:).', ak, lw, q.L, q.cen, q.st, q.nees60, strcmp(dref, 'entry'), ...
             q.alt_err, q.nees3_60, Z.r.frac_sat, Z.r.frac_clamp, lv, ak3, cal_ok];
         fprintf(fid, '%d,%s,%s,%s', tab(is).seed, flyers{im}, tab(is).class, tab(is).vib);
+        if wh
+            row = [row, q.wh];
+        end
         fprintf(fid, ',%.6g', row);
         fprintf(fid, '\n');
         n = n + 1;

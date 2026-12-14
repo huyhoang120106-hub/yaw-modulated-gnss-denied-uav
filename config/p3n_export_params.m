@@ -7,4 +7,6 @@ x.chi2_95 = 5.991;                  % [-] SOURCE: chi-square, 2 degrees of freed
 x.tau_nees = 60;                    % [s] CHECK: the NEES column is read this long after the final entry (ap_export.m: stage KS)
 x.n_head = 30;                      % [-] SOURCE: number of leading ap_export columns before the L columns (seed ... law_sn)
 x.names3 = {'alt_err', 'nees3_60', 'frac_sat', 'frac_clamp', 'law_v_sig', 'law_v_T', 'law_v_q', 'akf_b', 'akf_g3', 'cal_ok'};   % [-] NUMERIC: the 3D columns appended after ap_export's
+x.wh_win = 10;                      % [s] NUMERIC: the window before the final entry over which the flyer's own horizontal wind estimate is averaged for wh_n, wh_e (director 2026-12-14, DG2 ticket)
+x.names_wh = {'wh_n', 'wh_e'};      % [-] NUMERIC: the two columns appended after cal_ok when the export is asked for them (tag dg2 only)
 end

@@ -8,11 +8,12 @@ function q = p3n_export_eval(e, j, te, Wv, dref, xp)
 %   same sample as nees60). Empty q.r95 = NaN when there is no sample after te.
 k = find(e.t > te);
 q = struct('r95', NaN, 'kd', [NaN NaN], 'L', NaN(1, numel(Wv)), 'cen', NaN(1, numel(Wv)), ...
-    'st', NaN(1, 2*numel(Wv)*numel(xp.CF)), 'nees60', NaN, 'alt_err', NaN, 'nees3_60', NaN);
+    'st', NaN(1, 2*numel(Wv)*numel(xp.CF)), 'nees60', NaN, 'alt_err', NaN, 'nees3_60', NaN, 'wh', [NaN NaN]);
 if isempty(k)
     return;
 end
 k0 = k(1);
+q.wh = wind_pre(e, te, xp);
 pl = e.Pp(3*j + (1:3), k0);
 q.r95 = sqrt(xp.chi2_95*max(eig([pl(1) pl(2); pl(2) pl(3)])));
 q.kd = e.kd(2*j + (1:2), k0).';
@@ -114,4 +115,16 @@ for i = 1:numel(k)
 end
 g = 0;
 Ds = dk(end);
+end
+
+function w = wind_pre(e, te, xp)
+% mean of the flyer's own horizontal wind estimate (N, E) over the samples in (te - xp.wh_win, te]; NaN when none (DG2 ticket, director 2026-12-14)
+w = [NaN NaN];
+if ~isfield(e, 'wind_hat') || size(e.wind_hat, 2) ~= numel(e.t)
+    return;
+end
+kp = find(e.t > te - xp.wh_win & e.t <= te);
+if ~isempty(kp)
+    w = mean(e.wind_hat(1:2, kp), 2).';
+end
 end

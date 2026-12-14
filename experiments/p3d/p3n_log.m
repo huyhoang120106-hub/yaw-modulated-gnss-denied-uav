@@ -16,7 +16,7 @@ if strcmp(what, 'init')
     L = struct('p0', [NaN; NaN], 'env', struct('t', zeros(1, 0), 'd', zeros(1, 0), 'pt', zeros(2, 0), 'e', zeros(2, 0), ...
         'ev', zeros(4, 0), 'Pp', zeros(6, 0), 'kd', zeros(4, 0), 'ez', zeros(1, 0), 'Pz', zeros(3, 0), 'tilt', zeros(1, 0), ...
         'wind_hat', zeros(3, 0), 'kd3', zeros(3, 0), 'ptz', zeros(1, 0), 'dn0', NaN(2, 1), 'ram0', NaN(2, 1), ...
-        'gust0', NaN(2, 1), 'akf', [], 'akf_set', [], 'e1cal', [], 'e2law', [], 'e2law_v', [], 'em_entry', [], 'em0', [], 'n_law', [], 'dm_entry', []));
+        'gust0', NaN(2, 1), 'akf', [], 'akf_set', [], 'e1cal', [], 'e2law', [], 'e2law_v', [], 'em_entry', [], 'em0', [], 'n_law', [], 'dm_entry', [], 'v3_Tw', NaN));
     return;
 end
 lg = p3n_flyer_log(S.F);
@@ -55,6 +55,7 @@ switch what
         env.em_entry = lg.emv;              % the filter's law-driven settings at the entry (S5 checks C3, V)
         env.em0 = lg.em0;                   % the same at the flyer's build
         env.n_law = lg.n_law;               % E2 law updates [identified applied]
+        env.v3_Tw = lg.v3_Tw;               % E2 v3's T_w at the entry, NaN without the v3 branch (DG2 flights table)
         env.dm_entry = lg.dm;               % the drag model held at the entry (check C2c)
     otherwise
         error('p3n_log:what', 'unknown log event "%s"', what);
