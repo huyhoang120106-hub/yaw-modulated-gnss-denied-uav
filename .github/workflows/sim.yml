@@ -4,7 +4,7 @@
 #                 the summary job runs env_matlab_run(post) on all the flight files (the stage's CSV tables).
 #   mode "cells": every job flies a chosen subset through experiments/p2/ci_run.m (set, flyers, seeds, prefix).
 #   mode "p3n":   every job flies (seed, flyer) pairs of the 3D port through experiments/p3d/p3n_run.m (tag, flyers, seeds as a
-#                 list or "rn_pre", split "pair" (default) or "seed", set "s3" (default, dev bank) | "s7" (data/s7, seeds 94001-94600)
+#                 list, "rn_pre" or "s7" (all 600 seeds of data/s7), split "pair" (default) or "seed", set "s3" (default, dev bank) | "s7" (data/s7, seeds 94001-94600)
 #                 | "s8" (refused unless data/s8/RELEASED exists)), files results/env/<tag>_<flyer>_<seed>.mat; the summary
 #                 job then runs the request's "post" (for stage S5: s5_check('s5f'), checks/s5_check.m) after ci_summary.
 # MATLAB R2022b is free on GitHub-hosted runners for a public repo (matlab-actions). Octave ("engine": "octave") is
@@ -62,8 +62,12 @@ jobs:
           elif [ "$mode" = p3n ]; then
             fl=$(q '"{" + ([.flyers[] | "'"'"'" + . + "'"'"'"] | join(",")) + "}"')
             if [ "$(q '.seeds|type')" = string ]; then
-              [ "$(q .seeds)" = rn_pre ] || { echo "p3n: seeds must be a list or rn_pre"; exit 1; }
-              sd="rn_pre_seeds()"
+              case "$(q .seeds)" in
+                rn_pre) sd="rn_pre_seeds()";;
+                s7) [ "$(q '.set // "s3"')" = s7 ] || { echo "p3n: seeds s7 needs set s7"; exit 1; }
+                    sd="s7_seeds()";;   # the 600 seeds of data/s7/s7_segments.csv, read by experiments/p3d/s7_seeds.m
+                *) echo "p3n: seeds must be a list, rn_pre or s7"; exit 1;;
+              esac
             else
               sd=$(q '"[" + (.seeds|map(tostring)|join(" ")) + "]"')
             fi

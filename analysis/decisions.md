@@ -900,3 +900,9 @@ so one scale fits. User: "Dùng hệ số chung đi".
 - Main claim at S7/S8: E2 = e2cm3 with one scale c calibrated on S7 (lost <= 3.33 %), vs every competitor with its own one c.
 - The self-identified regime scale (DG2 rule, learned on S7) is a pre-registered SECONDARY result; so is own-bound (c = 1).
 - Flyer set at S7/S8: e2cm3, e0cm3 (ablation), the v2-base competitors (iaer2, iaert2, iaer1002, iaert1002, vb2, vbt2), e0p, e0p_def.
+
+## 2026-12-20 — S7/S8 criteria final (S78_criteria.md; Research, before any S7 flight)
+Main: e2cm3 one frozen c (S7 lost <= 20/600 at DEFF 1; DEFF margin kept, so the allowed count falls if S7 shows day clustering) vs the S7-chosen stronger member of
+each of 3 families (PX4, IAE of four, VB of two); P1 = lower end of the day-cluster 90 % interval > 1 for all three, P2 = e2cm3 S8 lost <= x_max (32 of 600).
+Secondary: regime scale (DG2 rule imported, frozen on S7, no margin), own bound c = 1, W 50, ablation e2cm3/e0cm3, by class. Dropped from the draft: per-flight map,
+oracle-class c, half-split check, 95 % bound, five families. `tests.yml` now runs `test_s78_eval.py` (it was not run on CI before). Open for the user: S8 storage and release guard.

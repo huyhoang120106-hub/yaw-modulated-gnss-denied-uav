@@ -1,0 +1,146 @@
+# S7 / S8 main comparison at EQUAL SAFETY: pre-registration (FINAL, 2026-12-20)
+
+Binding when committed, BEFORE any S7 flight, together with `experiments/ml/s78_eval.py` and `experiments/ml/test_s78_eval.py` (planted tests, run by the
+`tests` workflow). Supersedes `S78_criteria_draft.md` (kept as history). Governing: `CLAUDE.md`; `PLAN_v5.md` (C1, Section 8); `decisions.md` 2026-12-14
+(last entry: main claim = E2 v3 with ONE calibrated scale; regime scale and own bound secondary); `DG2_criteria.md` / `DG2_dev.md` (regime rule);
+`S7_data_criteria.md` (segments, blinding). No S7 or S8 flight exists. No test wind (93xxx, S8 segments) was read for this file.
+
+## 1. Claim and the exact main rule
+
+**C1 (main).** At equal safety, E2 (`e2cm3`, one frozen scale c) flies a longer safe distance than the STRONGER member of each published competitor
+family, at corridor W 20 (+-10 m), on 600 unseen test segments (S8).
+
+**Safe distance** S(c) = ds20(c) x (1 - dg20(c)) per segment (lost flight, non-entry, failed flight: S = 0; non-entry is LOST at every c, for every flyer;
+a segment missing for one flyer is not dropped for the others). SOURCE: `s78_eval.FlyerData`, `p3n_export_eval.m` stop rule.
+
+**Calibration (S7, 600 segments 94001-94600, once, then frozen).** For each of the 10 flyers and for W in {20, 50}: ONE scale c on the grid
+CF = 0.1:0.1:4 (`config/p3n_export_params.m:5`): the smallest grid c whose S7 lost count is <= a. a = 20 of 600 (3.33 %) at DEFF 1 (Section 3).
+**Family member choice (S7, frozen):** the family member (PX4 {e0p, e0p_def}; IAE {iaer2, iaert2, iaer1002, iaert1002}; VB {vb2, vbt2}) with the largest
+mean S at its own calibrated c20; ties within 0.1 m go to the first in the list order just written; INFEASIBLE members lose to feasible ones.
+
+**MAIN PASS (label C1-EQ WIN) = P1 and P2, both on S8, evaluated once with the frozen file:**
+- **P2 (careful enough):** e2cm3 lost count on the 600 S8 segments <= x_max = 95th percentile of BetaBinomial(m_eff; n_eff - k + 1, k) at the frozen
+  k, in units of m_eff = 600 / DEFF. DEFF 1: **x_max = 32 of 600 (5.33 %)**. Lost = true horizontal error exceeded W/2 at or before the stop, or the log ended
+  first, or the flight did not enter (computed `s78_eval.margin`, `x_max`).
+- **P1 (farther), for ALL THREE families:** R_F = sum_i S_i(e2cm3 at c20) / sum_i S_i(v_F at its frozen c20), v_F the member chosen on S7, paired over
+  the same 600 segments; **lower end of the day-cluster bootstrap 90 % interval > 1.00** (resample the (source, day) groups, 2000 replicates, seed 20261214,
+  percentile 5; = the one-sided 95 % bound, as DG2). WIN > 1; LOSE = upper end (95th percentile) < 1; else PAR. The 95 % interval is printed next to it.
+
+Verdicts (`s78_eval.verdict`): P2 fails = **CAL-FAIL** (numbers shown, "equal safety" claim not made, NO re-calibration on S8, hypotheses only, to the user);
+P2 and any LOSE = C1-EQ LOSE; P2 and all WIN = **C1-EQ WIN**; P2 and some WIN, no LOSE = C1-EQ PARTIAL (win only against the WIN families); P2, no WIN, no LOSE =
+C1-EQ PAR (no "farther" claim; C2 and C4 carry the paper, PLAN_v5 Section 8). "Meaningful" (label, not a gate): lower end >= 1.10. A row is flagged
+"unequal safety" if the lost rates of the member and e2cm3 differ by > 2 points. No metric, threshold, family or stratum changes after any S7 / S8 number.
+
+**What the margin means (computed 2026-12-15, `scipy.stats.betabinom`, n = m = 600, k = 580, DEFF 1):** a flyer calibrated by this rule has P(S8 lost <= 30,
+i.e. <= 5 %) = 92.4 %, P(<= 32) = 95.45 %, E[lost rate] = 3.49 %. So a correct calibration fails P2 about 4.6 % of the time (not a bug). Assumes S7 and S8 segments
+exchangeable; they are different days (R4 split), see Section 6.
+
+## 2. Flyers, seeds, sizing
+
+| role | flyers (`config/p3n_flyers.m`) |
+|---|---|
+| ours | `e2cm3` (v2 base + E2 v3, law applied) |
+| ablation | `e0cm3` (identifies the law, never applies it) |
+| IAE family | `iaer2 iaert2 iaer1002 iaert1002` (v2 base, windows N 20 / 100) |
+| VB family | `vb2 vbt2` |
+| PX4 family | `e0p e0p_def` (EKF2_ABL_LIM 0.8; drag fusion on / off) |
+
+| use | seeds | days |
+|---|---|---|
+| dev (code, planted tests) | synthetic ids only; DG2's 64 (dev) already spent | dev |
+| **S7 calibration** | 94001-94600 (`data/s7/s7_segments.csv`: 200 light / 200 moderate / 200 strong, 103 (source, day) groups, all `fly_ok = qc_ok = 1`) | calibration/dev days |
+| **S8 test, once** | 93201-93800 | test days only |
+
+**Sizing.** S7: 600 x 10 = **6000 flights**; S8 the same set on the test segments: 6000 (C0 oracle flights are separate). Time (GIẢ THUYẾT):
+S6 rate 0.91 h per 1000 flights on 40 jobs (`DG_dev_criteria.md` Section 2, `S6.md`) gives 5.5 h; the measured DG2 run (49325454665: 704 flights, 40 jobs, whole run
+64 min, fly-job median 40 min, max 62.7 min) gives 1.52 h per 1000 on a small run (setup-dominated), i.e. up to ~9 h. Per flight about 2.0 min of job time (DG2 median job 40 min
+less ~4 min setup, over 17.6 flights). **Recommended `nparts` = 120** (50 flights per job: ~1.7 h median, ~2.8 h if the tail is 1.6x, under the 300 min attempt timeout; 3 waves of 40 jobs;
+wall ~5-8.5 h, inside the 12 h run budget of the 2026-12-14 S6 / C0 entry). `nparts` 40 would be 150 flights per job = ~5 h per job, over the attempt timeout: not recommended.
+Artifacts: DG2 gave 297.6 MB for 704 flights (0.42 MB per flight), so S7 ~2.5 GB over 120 artifacts, downloaded by the summary job: disk `chưa kiểm`.
+
+## 3. S7 rule details (margin, DEFF, floor, stop)
+
+Split-conformal with a day-clustering margin. The k-th smallest required scale c*_i (smallest grid c with no loss; +inf if lost at every c or a non-entry) gives for a new
+exchangeable segment P(c*_new <= c) >= k/(n+1); the S8 lost count is BetaBinomial(m; n - k + 1, k). k = the smallest rank with P(X <= floor(0.05 m)) >= 1 - delta, **delta 0.10**.
+
+| DEFF | n_eff | k_eff | lost allowed on S7 (of 600) | x_max (S8, of m_eff) |
+|---|---|---|---|---|
+| 1 | 600 | 580 | 20 (3.33 %) | 32 of 600 |
+| 1.5 | 400 | 388 | 18 | 22 of 400 |
+| 2 | 300 | 292 | 16 | 17 of 300 |
+| 3 | 200 | 196 | 12 | 11 of 200 |
+| 4 | 150 | 148 | 8 | 8 of 150 |
+
+(computed by `s78_eval.margin` / `x_max`, asserted by the planted tests.) **DEFF** = one common value: max over the 10 flyers of 1 + (m_bar - 1) rho (one-way ANOVA rho of the lost
+indicator over (source, day), floored 0, at the flyer's smallest c with S7 lost <= 5 %), clipped to [1, 4] (the 4 is a GIẢ THUYẾT). The user's "20 of 600" is the DEFF = 1 row; if S7 shows
+clustering the allowed count is lower (table). Monotonicity of `dg` in c is checked on every row; a violation STOPS (`MonotoneError`). Grid floor: c = 0.1 is logged "floor" (not a stop).
+**STOP before S8:** e2cm3 INFEASIBLE at W 20 (no c <= 4 meets the target): `judge` refuses to run (`CalibStop`), to the user. An INFEASIBLE competitor is labelled, never dropped.
+W 50 is calibrated the same way with its own c, logged only.
+
+## 4. Frozen files, what S8 reads
+
+`s78_eval.py calibrate` writes `S7_calib.json` (format `s78-calib-v1`; committed at `analysis/staged/env/S7_calib.json` with `S7_freeze.md` and tag `s7-freeze`; sha256 printed).
+Keys: `format, cf, alpha, delta, m, n, seed_min, seed_max, deff, deff_by_flyer, margin{n,n_eff,m_eff,k_eff,a,deff}, x_max, flyers{<flyer>{W20,W50}{idx,c,floor,infeasible,lost_n,lost_rate,mean_S}},
+chosen{IAE,VB,PX4}, regime{e2cm3,e0cm3}{k,mu,sd,cent,cidx,c,inf,n,rank,n_noentry,s7_in_sample} (or `skipped`), regime_consts (DG2 constants), stop[]`.
+`judge` reads ONLY this file plus the S8 tables; it refuses a different format, an S8 seed inside the S7 block, a changed DG2 constant, a flyer set other than the 10, seeds other than exactly
+93201-93800 (production), and an INFEASIBLE e2cm3. Command line: `python3 -I experiments/ml/s78_eval.py calibrate --features s7_features.csv --segments data/s7/s7_segments.csv --out S7_calib.json`
+(exit 3 = STOP line); `... judge --features s8_features.csv --segments <s8 segments> --calib S7_calib.json --out S8.txt`.
+
+## 5. Change rule for E2 and every flyer before S7
+
+Allowed only for a DEFECT (bug, port error, logging fault) decided on dev data, with a unit test that fails before and passes after; "E2's bound is too large" is NOT a reason (the
+calibration c is the remedy). Procedure: change + tests + dev numbers in `decisions.md` -> commit -> tag `e2-freeze-pre-s7` before the first S7 flight; the request records that commit.
+A change after an S7 flight has started voids that flyer's S7 flights (re-fly 600, recalibrate); after `s7-freeze` it needs the user; after S8 starts: none. Prerequisites met: S6 re-run PASS,
+L23-L26 closed, DG2 PASS (`DG2_dev.md`).
+
+## 6. Secondary results (non-confirmatory, no multiplicity claim; all printed by `judge`)
+
+- **S1** other family members, post hoc on S8 (the gate is the S7-chosen member).
+- **S2 own bound (c = 1, as published):** mean S and lost for all 10 flyers, and R = e2cm3 / chosen member at c = 1 with the 90 % interval.
+- **S3 W 50** with the frozen c50, R per family (version choice stays the W 20 one).
+- **S4 ablation e2cm3 / e0cm3** at equal safety (each own c): R_law, **LAW-EQ** = lower end > 1; also at the own bound; both c reported. If LAW-EQ fails the paper does not attribute the lead to the law.
+- **S5 by wind class** (bank label light / moderate / strong, reporting only): R and lost per class, descriptive (200 per class: not powered).
+- **S6 regime scale (the DG2 rule, imported from `dg2_eval`, learned on all S7 segments and frozen):** k-means k = 3 on log law_sig, law_T, law_q, wh_h (flyer's own, no truth, no class label), one c
+  per group chosen by `dg_eval.select_idx` (largest mean S with lost <= floor(0.05 n_g)); S8: nearest frozen centroid. Reported for e2cm3 and e0cm3: mean S, lost, groups, R vs the one-c e2cm3,
+  R vs each chosen member. **It carries no finite-sample margin** (lesson 2026-12-14: a group scale chosen this way is judged lost about (a+1)/(n_g+1), 5-6 %, not 5 %), so its lost rate is NOT
+  equal to the main rule's; the line says INSIDE / OUTSIDE the x_max band and "unequal safety". DG2 found the regime adds nothing measurable over one c (0.982 PAR); expect parity.
+- **Not in `s78_eval.py` (separate scripts, written and committed before S8, ticket nv-thong-ke):** NEES per horizon and L*20 / L*50 tables (C2, C3), per source, S7-to-S8 shrinkage, shift diagnostic
+  (class / source composition, `u_mean_20m`, `sigma_u`, S8 only after the run; explains, never changes).
+- **Dropped from the draft:** per-flight feature map (draft Section 12; superseded by the regime scale, same idea as E2's own feature set; the export still holds every column for a later exploratory
+  look), oracle-class c (draft 7.4), the S7 half-split descriptive check, five families (IAE-R and IAE-R(s) now one IAE family: the stronger of four), the 95 % lower bound (now the 90 % interval).
+  Each is a change against the draft, made before S7.
+
+## 7. Power and risks (GIẢ THUYẾT unless sourced)
+
+- DG2 (dev, 64 segments, not a result): e2cm3 one-c / e0p_def R = 1.227, 90 % [1.068, 1.375]; by class vs e0p_def light 1.495, moderate 1.057, strong 1.010 (`DG2_dev.md`). sd(log R) from that interval
+  = ln(1.375/1.068) / (2 x 1.645) = 0.077. Scaled to 103 days (from 43): 0.077 x sqrt(43/103) = 0.05. Then true R 1.2 clears the 5th-percentile bound with probability about Phi((0.182 - 0.082)/0.05) = 98 %;
+  true R 1.1: about Phi((0.095 - 0.082)/0.05) = 60 %. With equal class weights the DG2 class ratios average 1.19, and strong wind is a tie: the PASS is not guaranteed. Not simulated.
+- P1 and P2 are an intersection (no correction). P2 false-fail about 4.6 %. A 3-family intersection at power 60-98 % each can fail on one family: reported as PARTIAL, not rescued.
+- Risks: S7 vs S8 days differ (R4); the class mix is partly confounded with source (MoTUS light only); E2 was developed on dev segments of the same wind sources (tuning effort unequal, stated in the paper;
+  the paper states E2's lead over IAE / VB includes the figure-eight drag calibration, user 2026-12-14).
+
+## 8. S8 storage and blinding
+
+Decided: procedural blinding, checks B1-B7 (`S7_data_criteria.md` Section 4); S7 data stays in `data/s7` on the working branch; the S8 build runs after this commit and prints counts only; the evaluator
+never runs on S8 before the S8 criteria commit and the release. **Open (user, not decided):** where S8 data lives (in-branch `data/s8` vs orphan `data-s8` branch vs encrypted files, `S7_data.md`), and
+the release guard is NOT yet implemented: `p3n_seg_table` accepts calibration splits only; `sim.yml` has no `ci/s8_release.json` check (only the comment line 8 and `p3n_sets.m` release file `RELEASED`).
+Both must exist before the S8 data is built.
+
+## 9. Order of work
+
+1. Commit this file + evaluator + tests; `tests` workflow green on that sha.
+2. Tickets (below) done; tag `e2-freeze-pre-s7`; the user names the S7 run; request (director) with tag `s7`, set `s7`, 10 flyers, seeds 94001-94600, split `pair`, nparts 120, post `s5_check('s7')`.
+3. S7 mechanics gate (M0-M8 of DG2, for 6000 rows) PASS, then `calibrate`, `S7_freeze.md`, tag `s7-freeze`.
+4. NEES / L* scripts; S8 storage decision; release guard; S8 criteria commit; user go-ahead; S8 build blind; S8 flights; `judge`; `gh-sim-report`.
+
+## 10. Tickets (not implemented here)
+
+**T-S7a (estimator / Kỹ thuật, `checks/s5_check.m`):** tags `s7` and `s8` are missing (verified by reading the `switch tag`: only s5f s5g s6 dg dg2). Add `case 's7'`: seeds = the 600 seeds of `data/s7/s7_segments.csv`
+(94001:94600; via `p3n_seg_set('s7')`), flyers in this order `e2cm3 e0cm3 iaer2 iaert2 iaer1002 iaert1002 vb2 vbt2 e0p e0p_def`; `case 's8'` the same flyers, seeds from `p3n_seg_set('s8')` (which refuses without the release).
+`is2` must be true for dg2, s7, s8: flights table gets `v3_flag`, `v3_Tw`; the export gets `wh_n`, `wh_e` after `cal_ok` and `law_*` (the dg2 columns). Outputs `s7_flights.csv`, `s7_features.csv` (artifact `tables-s7`);
+header doc and a unit test in the pattern of `tests/test_p3n_dgcheck.m` (600 x 10 rows, order, seeds). Also: reading 6000 files in the summary job, time `chưa đo` (DG2: 20 s for 704).
+**T-S7b (sim.yml, Vận hành):** the request JSON CAN hold 600 seeds: tested offline with `jq` on a scratchpad copy (not `ci/sim_request.json`): seed list 3601 chars, `p3n_run` command 3733 chars, file 6.9 kB; whether
+MATLAB `run-command` accepts that length `chưa kiểm` (DG2 had 64 seeds). `S7_data_criteria.md` Section 5 says a `"seeds": "s7"` expansion exists but `sim.yml` accepts only a list or `rn_pre` (lines 64-69): either
+add the expansion (`s7` -> `94001:94600`, `s8` -> `93201:93800`, only with the matching `set`) with a shell test, or use the explicit list. Recommend the expansion (no typo risk; the `p3n_run` seed-range assert stays the guard).
+**T-S7c (nv-lap-trinh):** an S7 mechanics evaluator (M0-M8 of `dg2_eval.mechanics` for 6000 rows and the 10 flyers); `dg2_eval` hard-codes the 64 DG2 seeds and 704 rows, so it must be parametrised or wrapped: `chưa kiểm` how much.
+**T-S8 (Kỹ thuật + Vận hành):** `p3n_seg_table(file, kind)` and the `ci/s8_release.json` guard of `S7_data_criteria.md` Section 6, tests included, before the S8 build.

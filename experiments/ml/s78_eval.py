@@ -1,25 +1,30 @@
-"""S7 calibration and S8 judgement at EQUAL SAFETY (analysis/staged/env/S78_criteria_draft.md; user decisions 2026-12-14).
+"""S7 calibration and S8 judgement at EQUAL SAFETY (analysis/staged/env/S78_criteria.md, final; user decisions 2026-12-14).
 
-  python3 -I s78_eval.py calibrate --features s7_a.csv [s7_b.csv ...] --segments s7_segments.csv --out calib.json
-  python3 -I s78_eval.py judge     --features s8_a.csv [...]          --segments s8_segments.csv --calib calib.json --out report.txt
+  python3 -I s78_eval.py calibrate --features s7_a.csv [s7_b.csv ...] --segments data/s7/s7_segments.csv --out calib_s7.json
+  python3 -I s78_eval.py judge     --features s8_a.csv [...]          --segments s8_segments.csv          --calib calib_s7.json --out report.txt
 
---features : P3N_EXPORT tables (one row per entered flight: seed, flyer, cls, r95_0, ..., L20, ds20_1, dg20_1, ...). The stop-scale grid is
-             the 3D export's CF = 0.1:0.1:4 (config/p3n_export_params.m); the CSV does not store it, so the column count is checked.
---segments : CSV with columns seed, source, day: ALL segments of the set (the paired set). A segment without an export row of a flyer is a
-             non-entry or failed flight: LOST at every c with S = 0 (draft Section 1). No seed is embedded here: the files carry them.
-Reads no truth: the only inputs are the export columns; map features come from a whitelist (draft Section 12.2).
-Python 3, numpy / pandas / scipy only; run with python3 -I.
+--features : P3N_EXPORT tables (one row per entered flight: seed, flyer, cls, r95_0, ..., L20, ds20_1, dg20_1, ..., law_*, wh_n, wh_e). The stop-scale
+             grid is the 3D export's CF = 0.1:0.1:4 (config/p3n_export_params.m); the CSV does not store it, so the column count is checked.
+--segments : CSV with columns seed, source, day (and class, for the per-class report only): ALL segments of the set (the paired set). A segment without
+             an export row of a flyer is a non-entry or failed flight: LOST at every c with S = 0. No seed is embedded in the logic: the files carry
+             them; the command line enforces the seed blocks (S7 94001-94600, S8 93201-93800).
+The calibration file (JSON, format s78-calib-v1) is the ONLY thing S8 judging reads from S7: per flyer and W the frozen grid index of c, the chosen member
+of each competitor family, the margin (DEFF, k), the frozen regime model of e2cm3 and e0cm3 (the DG2 implementation, dg2_eval, imported not copied).
+Reads no truth: the only inputs are export columns; the wind class label is read for the per-class report only. numpy / pandas / scipy; python3 -I.
 """
 import argparse
 import hashlib
 import json
+import os
 import sys
 
 import numpy as np
 import pandas as pd
-from scipy.stats import betabinom, spearmanr
+from scipy.stats import betabinom
 
-# ---- settings (CHECK = decided in the draft / by the director 2026-12-14; fixed before any S7 flight) ----
+HERE = os.path.dirname(os.path.abspath(__file__))
+
+# ---- settings (CHECK = decided in the criteria / by the director 2026-12-14; fixed before any S7 flight) ----
 CF = np.round(np.arange(1, 41) * 0.1, 1)  # CHECK: stop scales of the export, config/p3n_export_params.m CF = 0.1:0.1:4
 I_C1 = int(np.where(CF == 1.0)[0][0])     # index of c = 1 (0-based)
 WV = (20, 50)                             # CHECK: W 20 judged, W 50 logged
@@ -27,30 +32,26 @@ W_MAIN = 20
 ALPHA = 0.05                              # CHECK: target lost rate (user)
 DELTA = 0.10                              # CHECK: probability that S8 shows more than alpha lost (user 2026-12-14)
 M_S8 = 600                                # CHECK: number of S8 segments (PLAN_v5)
-DEFF_MAX = 4.0                            # CHECK: clip of the common design effect (draft 3.4, GIẢ THUYẾT)
-XMAX_Q = 0.95                             # CHECK: P2 / M3 band quantile of the Beta-Binomial lost count
-TIE_M = 0.1                               # CHECK: [m] two versions with scores this close are tied (draft 3.2 item 5)
-WIN_LOWER = 1.00                          # CHECK: CI lower bound that makes WIN (director 2026-12-14)
+N_S7 = 600                                # CHECK: number of S7 segments
+S7_RANGE = (94001, 94600)                 # CHECK: calibration seeds (PLAN_v5 Section 6, data/s7)
+S8_RANGE = (93201, 93800)                 # CHECK: test seeds (PLAN_v5 Section 6); judged once
+DEFF_MAX = 4.0                            # CHECK: clip of the common design effect (criteria 3.4, GIẢ THUYẾT)
+XMAX_Q = 0.95                             # CHECK: P2 band quantile of the Beta-Binomial lost count
+TIE_M = 0.1                               # CHECK: [m] two versions with scores this close are tied (criteria 4)
+WIN_LOWER = 1.00                          # CHECK: lower bound of the 90 % interval that makes WIN (director 2026-12-14)
 MEANINGFUL_LOWER = 1.10                   # CHECK: reported label of P1
-USEFUL_LOWER = 1.05                       # CHECK: reported label of M1
-UNEQUAL_PP = 0.02                         # CHECK: lost rates of f and e2cm differing by more than this are flagged
+BOOT_LO, BOOT_HI = 5.0, 95.0              # CHECK: percentiles of the reported 90 % interval (lower end = one-sided 95 % bound, as DG2)
+BOOT_LO95, BOOT_HI95 = 2.5, 97.5          # CHECK: the 95 % interval, printed next to it
+UNEQUAL_PP = 0.02                         # CHECK: lost rates of f and e2cm3 differing by more than this are flagged
 BOOT_REPS = 2000                          # CHECK: day-block bootstrap
 BOOT_SEED = 20261214                      # NUMERIC: bootstrap RNG (not a flight seed)
-RIDGE = 1.0                               # CHECK: ridge lambda of the map shape
-CV_FOLDS = 5                              # CHECK: day-grouped folds
-CV_GAIN = 0.05                            # CHECK: CV R^2 gain needed to accept a feature
-MAX_FEAT = 2                              # CHECK: at most two features
-Z_CLIP = 2.5                              # CHECK: clip of the normal scores
-CSTAR_CAP = 4.0                           # CHECK: c* = inf is set to the ceiling when fitting the shape
-MAP_TAG = 's7map'                         # CHECK: salt of the day split hash
-OURS, ABL = 'e2cm', 'e0cm'
-FAMILIES = {'IAE-R': ['iaer', 'iaer100'], 'IAE-R(s)': ['iaert', 'iaert100'], 'VB': ['vb'], 'VB(s)': ['vbt'], 'PX4': ['e0p', 'e0p_def']}
-# first of a family list wins ties (shorter window; e0p over e0p_def), draft 3.2 item 5
-
-WL_COMMON = ('r95_0', 'kd1', 'kd2', 'dn1', 'dn2', 'ram1', 'ram2', 'gq', 'gtau')   # draft 12.2 item 2
-WL_OWN_EXTRA = ('cal_c1', 'cal_c2', 'cal_sig1', 'cal_sig2', 'cal_rmse1', 'cal_rmse2', 'cal_wal', 'cal_wcr', 'akf_r1', 'akf_r2', 'akf_r3',
-                'akf_g1', 'akf_g2', 'akf_b', 'akf_g3', 'law_sig', 'law_T', 'law_q', 'law_sn', 'law_v_sig', 'law_v_T', 'law_v_q')
-WHITELIST = {'COMMON': WL_COMMON, 'OWN': WL_COMMON + WL_OWN_EXTRA}   # a whitelist, not a blacklist: anything else is refused
+FORMAT = 's78-calib-v1'
+OURS, ABL = 'e2cm3', 'e0cm3'
+FAMILIES = {'IAE': ['iaer2', 'iaert2', 'iaer1002', 'iaert1002'], 'VB': ['vb2', 'vbt2'], 'PX4': ['e0p', 'e0p_def']}
+# list order breaks ties (criteria 4): shorter window before longer (iaer2, iaert2 = N 20; iaer1002, iaert1002 = N 100), e0p before e0p_def
+ALL_FLYERS = (OURS, ABL) + tuple(v for vs in FAMILIES.values() for v in vs)   # the 10 flyers of S7 / S8
+V3 = (OURS, ABL)                          # flyers with the regime secondary (they identify the wind law)
+REGIME_COLS = ('law_sig', 'law_T', 'law_q', 'wh_n', 'wh_e')   # export columns the regime features need (DG2_criteria.md Section 5)
 
 
 class MonotoneError(Exception):
@@ -79,15 +80,6 @@ def margin(n, deff, m=M_S8, alpha=ALPHA, delta=DELTA):
 def x_max(mg, q=XMAX_Q):
     """95th percentile of the S8 lost count (in units of m_eff) at the frozen rank: P2 / M3 band."""
     return float(betabinom.ppf(q, mg['m_eff'], mg['n_eff'] - mg['k_eff'] + 1, mg['k_eff']))
-
-
-def level_q(scores, mg):
-    """The k-th smallest score such that at most mg['a'] scores exceed it (ONE function for the global c and the map level)."""
-    s = np.sort(np.asarray(scores, float))
-    a = mg['a']
-    if len(s) == 0:
-        return np.inf
-    return float(s[len(s) - a - 1]) if a < len(s) else float(s[0])
 
 
 # ---------------------------------------------------------------- tables
@@ -122,15 +114,6 @@ def day_keys(seg):
 
 def day_codes(seg):
     return pd.factorize(day_keys(seg))[0]
-
-
-def day_split(keys, tag=MAP_TAG):
-    """Boolean mask: True = part A (first half of the days sorted by SHA-256 of '<source>|<day>|<tag>'), False = B. Whole days."""
-    keys = np.asarray(keys)
-    uniq = sorted(set(keys.tolist()))
-    order = sorted(uniq, key=lambda k: hashlib.sha256(f'{k}|{tag}'.encode()).hexdigest())
-    a_days = set(order[:len(order) // 2])
-    return np.array([k in a_days for k in keys])
 
 
 class FlyerData:
@@ -226,148 +209,28 @@ def calibrate_globals(fds, mg, W):
 
 
 def pick_versions(glob):
-    """Stronger version per family by the mean safe distance at its calibrated c (draft Section 4). Families with no data are skipped."""
+    """Stronger member per family by the mean safe distance at its calibrated c (criteria Section 4). Feasible members first; among the candidates
+    those within TIE_M of the best score are tied and the FIRST in the family list wins. Families with no data are skipped."""
     out = {}
     for fam, vers in FAMILIES.items():
         have = [v for v in vers if v in glob]
         if not have:
             continue
-        best = have[0]
-        for v in have[1:]:
-            a, b = glob[best], glob[v]
-            if a['infeasible'] != b['infeasible']:
-                best = v if a['infeasible'] else best
-            elif abs(b['mean_S'] - a['mean_S']) > TIE_M and b['mean_S'] > a['mean_S']:
-                best = v
-        out[fam] = best
+        feas = [v for v in have if not glob[v]['infeasible']]
+        pool = feas if feas else have
+        top = max(glob[v]['mean_S'] for v in pool)
+        out[fam] = next(v for v in pool if glob[v]['mean_S'] >= top - TIE_M)
     return out
 
 
-# ---------------------------------------------------------------- map (draft Section 12)
-def check_features(cols, mode):
-    bad = [c for c in cols if c not in WHITELIST[mode]]
-    if bad:
-        raise ValueError(f'columns refused as map features (not on the {mode} whitelist): {bad}')
-
-
-def feature_pool(fds, mask_a, mode, requested=None):
-    """COMMON: whitelisted columns that are non-constant and non-NaN on part A (entered rows) for EVERY flyer; OWN: per flyer.
-    `requested` (optional) is checked against the whitelist first: anything else is refused."""
-    if requested is not None:
-        check_features(requested, mode)
-    cand = list(requested) if requested is not None else list(WHITELIST[mode])
-
-    def usable(fd, c):
-        if c not in fd.feat.columns:
-            return False
-        v = fd.feat[c].to_numpy(float)[mask_a & fd.entered]
-        return len(v) > 1 and not np.isnan(v).any() and np.ptp(v) > 0
-    if mode == 'COMMON':
-        keep = [c for c in cand if all(usable(fd, c) for fd in fds.values())]
-        return {f: keep for f in fds}
-    return {f: [c for c in cand if usable(fd, c)] for f, fd in fds.items()}
-
-
-def rank_normal(ref, x):
-    """Normal scores of x against the sorted reference values (mid-ranks), clipped; NaN -> 0."""
-    ref = np.sort(np.asarray(ref, float))
-    x = np.asarray(x, float)
-    r = (np.searchsorted(ref, x, 'left') + np.searchsorted(ref, x, 'right')) / 2.0
-    from scipy.stats import norm
-    z = np.clip(norm.ppf((r + 0.5) / (len(ref) + 1)), -Z_CLIP, Z_CLIP)
-    return np.where(np.isnan(x), 0.0, z)
-
-
-def _ridge(Z, y):
-    mu = y.mean()
-    zc = Z - Z.mean(axis=0)
-    beta = np.linalg.solve(zc.T @ zc + RIDGE * np.eye(Z.shape[1]), zc.T @ (y - mu))
-    return beta
-
-
-def _cv_r2(Z, y, folds):
-    pred = np.empty_like(y)
-    for f in np.unique(folds):
-        te = folds == f
-        tr = ~te
-        if Z.shape[1] == 0 or tr.sum() < 3:
-            pred[te] = y[tr].mean() if tr.any() else 0.0
-        else:
-            beta = _ridge(Z[tr], y[tr])
-            pred[te] = y[tr].mean() + (Z[te] - Z[tr].mean(axis=0)) @ beta
-    return 1 - ((y - pred) ** 2).sum() / max(((y - y.mean()) ** 2).sum(), 1e-12)
-
-
-def fit_shape(Xa, cstar_a, groups, names):
-    """Forward selection (<= MAX_FEAT) on day-grouped CV R^2 of log c*, ridge fit. Xa: rank-normalised (n x p). -> dict names, coef, null, cv_r2."""
-    y = np.log(np.minimum(np.asarray(cstar_a, float), CSTAR_CAP))
-    gu = sorted(set(np.asarray(groups).tolist()), key=lambda k: hashlib.sha256(f'{k}|cv'.encode()).hexdigest())
-    fold_of = {g: i % CV_FOLDS for i, g in enumerate(gu)}
-    folds = np.array([fold_of[g] for g in np.asarray(groups).tolist()])
-    sel, best = [], _cv_r2(np.zeros((len(y), 0)), y, folds)
-    while len(sel) < MAX_FEAT:
-        cand = [(_cv_r2(Xa[:, sel + [j]], y, folds), j) for j in range(Xa.shape[1]) if j not in sel]
-        if not cand:
-            break
-        r2, j = max(cand)
-        if r2 - best < CV_GAIN:
-            break
-        sel.append(j)
-        best = r2
-    coef = _ridge(Xa[:, sel], y).tolist() if sel else []
-    return dict(names=[names[j] for j in sel], coef=coef, null=len(sel) == 0, cv_r2=float(best))
-
-
-def g_of(fd, shape):
-    names = shape.get('features', shape.get('names'))
-    if shape['null'] or not names:
-        return np.ones(fd.n)
-    z = np.column_stack([rank_normal(shape['ref'][c], fd.feat[c].to_numpy(float)) for c in names])
-    return np.exp(z @ np.asarray(shape['coef']))
-
-
-def deploy_idx(g, q):
-    """c(x) = q g(x), rounded UP to the grid, clipped to [CF[0], CF[-1]] (draft 12.2 item 5)."""
-    c = np.clip(q * g, CF[0], CF[-1]) if np.isfinite(q) else np.full(len(g), CF[-1])
-    return np.minimum(np.searchsorted(CF, c - 1e-9, 'left'), len(CF) - 1)
-
-
-def build_map(fd, mode, names_pool, mask_a, codes, mg_fn, W=W_MAIN):
-    """Shape on A (entered rows), level q on B (non-entries enter B's scores as +inf). mg_fn(n_B) -> margin dict."""
-    cs = fd.cstar(W)
-    a_rows = mask_a & fd.entered
-    shape = dict(names=[], coef=[], null=True, cv_r2=0.0, ref={})
-    if names_pool:
-        ref = {c: np.sort(fd.feat[c].to_numpy(float)[a_rows]).tolist() for c in names_pool}
-        Xa = np.column_stack([rank_normal(ref[c], fd.feat[c].to_numpy(float)[a_rows]) for c in names_pool])
-        shape = fit_shape(Xa, cs[a_rows], codes[a_rows], names_pool)
-        shape['ref'] = {c: ref[c] for c in shape['names']}
-    b = ~mask_a
-    mg = mg_fn(int(b.sum()))
-    g = g_of(fd, shape)
-    with np.errstate(divide='ignore', invalid='ignore'):
-        sc = np.where(np.isfinite(cs), cs / g, np.inf)[b]
-    q = level_q(sc, mg)
-    return dict(mode=mode, features=shape['names'], coef=shape['coef'], null=shape['null'], cv_r2=shape['cv_r2'], ref=shape['ref'],
-                q=q if np.isfinite(q) else None, k_eff=mg['k_eff'], n_eff=mg['n_eff'], m_eff=mg['m_eff'], a=mg['a'], n_A=int(mask_a.sum()),
-                n_B=int(b.sum()), infeasible=not np.isfinite(q), deff=mg['deff'])
-
-
-def map_apply(fd, mp, W=W_MAIN):
-    """-> (grid index per segment, g, S, lost) of a stored map on a FlyerData."""
-    g = g_of(fd, mp)
-    idx = deploy_idx(g, np.inf if mp['q'] is None else mp['q'])
-    s, l = S_at(fd, W, idx)
-    return idx, g, s, l
-
-
 # ---------------------------------------------------------------- bootstrap
-def day_boot(num, den, codes, reps=BOOT_REPS, seed=BOOT_SEED):
-    """Ratio of means sum(num) / sum(den) with a day-block bootstrap (percentile 95 % CI). -> point, lo, hi."""
+def day_boot(num, den, codes, reps=BOOT_REPS, seed=BOOT_SEED, pct=(BOOT_LO, BOOT_HI)):
+    """Ratio of means sum(num) / sum(den) with a day-block bootstrap (resample the (source, day) groups; percentile interval, default the 90 % one
+    [5, 95]: its lower end is the one-sided 95 % bound). -> point, lo, hi."""
     codes = np.asarray(codes)
     u, inv = np.unique(codes, return_inverse=True)
-    gn = np.bincount(inv, weights=num, minlength=len(u))
-    gd = np.bincount(inv, weights=den, minlength=len(u))
+    gn = np.bincount(inv, weights=np.asarray(num, float), minlength=len(u))
+    gd = np.bincount(inv, weights=np.asarray(den, float), minlength=len(u))
     pt = gn.sum() / gd.sum() if gd.sum() > 0 else np.nan
     rng = np.random.default_rng(seed)
     ix = rng.integers(0, len(u), (reps, len(u)))
@@ -376,7 +239,7 @@ def day_boot(num, den, codes, reps=BOOT_REPS, seed=BOOT_SEED):
     r = r[np.isfinite(r)]
     if len(r) == 0:
         return float(pt), np.nan, np.nan
-    return float(pt), float(np.percentile(r, 2.5)), float(np.percentile(r, 97.5))
+    return float(pt), float(np.percentile(r, pct[0])), float(np.percentile(r, pct[1]))
 
 
 def label(lo, hi, win=WIN_LOWER):
@@ -392,8 +255,73 @@ def clopper_pearson(x, n, a=0.05):
     return float(lo), float(hi)
 
 
+
+
+# ---------------------------------------------------------------- guards
+class CalibStop(Exception):
+    """The S7 calibration of e2cm3 is not usable (INFEASIBLE or no feasible c): S8 must not be judged; to the user (criteria Section 4)."""
+
+
+def check_seeds(seg, rng, what):
+    """Production guard: the segment seeds are exactly the block of the set (S7 94001-94600 / S8 93201-93800)."""
+    seeds = sorted(int(s) for s in seg.seed)
+    if seeds != list(range(rng[0], rng[1] + 1)):
+        raise ValueError(f'{what}: the segment seeds are not exactly {rng[0]}..{rng[1]} ({len(seeds)} rows, first {seeds[0] if seeds else None})')
+
+
+def check_flyers(df, require):
+    have = set(df.flyer.unique())
+    miss, extra = sorted(set(require) - have), sorted(have - set(require))
+    if miss or extra:
+        raise ValueError(f'flyer set differs from the pre-registered 10: missing {miss}, unexpected {extra}')
+
+
+def _dg2():
+    """The DG2 regime implementation (dg2_eval.py), imported at call time (dg2_eval imports this module)."""
+    if HERE not in sys.path:
+        sys.path.insert(0, HERE)
+    import dg2_eval
+    return dg2_eval
+
+
+def regime_consts():
+    D2 = _dg2()
+    return dict(K_GROUPS=D2.K_GROUPS, KM_SEED=D2.KM_SEED, KM_INIT=D2.KM_INIT, KM_ITERS=D2.KM_ITERS, LOST_MAX=D2.LOST_MAX,
+                features=[[c, f] for c, f in D2.FEATURES], rank_by=D2.RANK_BY)
+
+
+# ---------------------------------------------------------------- regime secondary (DG2 rule, learned on S7, frozen)
+def regime_fit(df, seg, fd, flyer):
+    """The DG2 regime rule on ALL S7 segments (rows = every segment; a non-entry takes no part in the groups): dg2_eval.fit_regime. -> frozen dict."""
+    D2 = _dg2()
+    X = D2.feature_matrix(df, seg, flyer, D2.FEATURES)
+    m = D2.fit_regime(fd, X, np.arange(fd.n), D2.FEATURES, W_MAIN)
+    s, l, g = D2.judge(m, fd, X, np.arange(fd.n), W_MAIN)
+    out = dict(k=int(m['k']), n_noentry=int(m['n_noentry']), s7_in_sample=dict(mean_S=float(s.mean()), lost=int(l.sum())))
+    if m['k'] > 0:
+        out.update(mu=m['mu'].tolist(), sd=m['sd'].tolist(), cent=m['cent'].tolist(), cidx=[int(i) for i in m['cidx']], c=[float(CF[i]) for i in m['cidx']],
+                   inf=[bool(i) for i in m['inf']], n=[int(i) for i in m['n']], rank=[int(i) for i in m['rank']])
+    return out
+
+
+def regime_thaw(fr):
+    m = dict(k=int(fr['k']), cidx=np.asarray(fr.get('cidx', []), int))
+    if fr['k'] > 0:
+        m.update(mu=np.asarray(fr['mu'], float), sd=np.asarray(fr['sd'], float), cent=np.asarray(fr['cent'], float))
+    return m
+
+
+def regime_columns_ok(df, flyer):
+    d = df[df.flyer == flyer]
+    return [c for c in REGIME_COLS if c not in d.columns or not np.isfinite(pd.to_numeric(d[c], errors='coerce')).any()]
+
+
 # ---------------------------------------------------------------- S7: calibrate
-def calibrate(df, seg, deff=None):
+def calibrate(df, seg, deff=None, production=False):
+    """S7 calibration. production = True enforces the seed block 94001-94600, the 10 flyers and the regime columns (the command line sets it)."""
+    if production:
+        check_seeds(seg, S7_RANGE, 'S7')
+        check_flyers(df, ALL_FLYERS)
     codes = day_codes(seg)
     flyers = sorted(df.flyer.unique())
     fds = {f: FlyerData(df, seg, f) for f in flyers}
@@ -403,27 +331,68 @@ def calibrate(df, seg, deff=None):
     else:
         deff_by = {}
     mg = margin(n, deff)
-    out = dict(cf=CF.tolist(), alpha=ALPHA, delta=DELTA, m=M_S8, n=n, deff=deff, deff_by_flyer=deff_by, margin=mg, x_max=x_max(mg),
-               flyers={}, chosen={}, maps={})
+    out = dict(format=FORMAT, cf=CF.tolist(), alpha=ALPHA, delta=DELTA, m=M_S8, n=n, seed_min=int(seg.seed.min()), seed_max=int(seg.seed.max()),
+               deff=deff, deff_by_flyer=deff_by, margin=mg, x_max=x_max(mg), flyers={}, chosen={}, regime={}, regime_consts=regime_consts(), stop=[])
     glob = {}
     for W in WV:
         glob[W] = calibrate_globals(fds, mg, W)
         for f, r in glob[W].items():
             out['flyers'].setdefault(f, {})[f'W{W}'] = r
     out['chosen'] = pick_versions(glob[W_MAIN])
-    mask_a = day_split(day_keys(seg))
-    out['split'] = dict(tag=MAP_TAG, n_A=int(mask_a.sum()), n_B=int((~mask_a).sum()))
-    mg_fn = lambda nb: margin(nb, deff)  # noqa: E731
-    for mode in ('COMMON', 'OWN'):
-        pools = feature_pool(fds, mask_a, mode)
-        for f, fd in fds.items():
-            out['maps'].setdefault(f, {}).setdefault(f'W{W_MAIN}', {})[mode] = build_map(fd, mode, pools[f], mask_a, codes, mg_fn)
+    if OURS in glob[W_MAIN]:
+        g = glob[W_MAIN][OURS]
+        if g['infeasible']:
+            out['stop'].append(f'{OURS} INFEASIBLE at W 20 (no c <= 4 reaches the lost target): S8 is not judged; to the user')
+        if g['floor']:
+            out['stop'].append(f'{OURS} at the grid floor c = {CF[0]:g} (logged; not a stop by itself)')
+    for fam, vers in FAMILIES.items():
+        have = [v for v in vers if v in glob[W_MAIN]]
+        if have and all(glob[W_MAIN][v]['infeasible'] for v in have):
+            out['stop'].append(f'family {fam}: every member INFEASIBLE (labelled; the row is not equal safety)')
+    for f in V3:
+        if f not in fds:
+            continue
+        miss = regime_columns_ok(df, f)
+        if miss:
+            if production:
+                raise ValueError(f'{f}: export columns missing or all-NaN for the regime secondary: {miss} (ticket s5_check tag s7: wh_n, wh_e, law_*)')
+            out['regime'][f] = dict(skipped=f'columns missing: {miss}')
+        else:
+            out['regime'][f] = regime_fit(df, seg, fds[f], f)
     return out
+
+
+def stop_lines(cal):
+    return [s for s in cal['stop'] if 'INFEASIBLE' in s and OURS in s]
+
+
+def calib_report(cal):
+    L = [f'S7 calibration ({cal["format"]}): n {cal["n"]} segments seeds {cal["seed_min"]}..{cal["seed_max"]}; DEFF {cal["deff"]:g} '
+         f'(n_eff {cal["margin"]["n_eff"]}, k {cal["margin"]["k_eff"]}, lost allowed on S7 a = {cal["margin"]["a"]} of {cal["n"]}); '
+         f'x_max (P2 band, S8) {cal["x_max"]:g} of m_eff {cal["margin"]["m_eff"]}']
+    if cal['deff_by_flyer']:
+        L.append('DEFF by flyer: ' + ', '.join(f'{f} {v:.2f}' for f, v in sorted(cal['deff_by_flyer'].items())))
+    L.append('flyer: c20 (lost, mean S) | c50 (lost, mean S) [floor / INFEASIBLE]')
+    for f in ALL_FLYERS:
+        if f not in cal['flyers']:
+            continue
+        a, b = cal['flyers'][f]['W20'], cal['flyers'][f]['W50']
+        fl = lambda r: (' floor' if r['floor'] else '') + (' INFEASIBLE' if r['infeasible'] else '')  # noqa: E731
+        L.append(f'  {f}: c {a["c"]:g} ({a["lost_n"]}, {a["mean_S"]:.2f} m){fl(a)} | c {b["c"]:g} ({b["lost_n"]}, {b["mean_S"]:.2f} m){fl(b)}')
+    L.append('chosen member per family (W 20, mean S at its own c): ' + ', '.join(f'{k}: {v}' for k, v in cal['chosen'].items()))
+    for f, r in cal['regime'].items():
+        if 'skipped' in r:
+            L.append(f'regime {f}: {r["skipped"]}')
+        else:
+            L.append(f'regime {f}: k {r["k"]}, n per group {r.get("n")}, c per group {r.get("c")}, INFEASIBLE {r.get("inf")}; in-sample mean S '
+                     f'{r["s7_in_sample"]["mean_S"]:.2f} m, lost {r["s7_in_sample"]["lost"]}')
+    L += ['STOP: ' + s for s in cal['stop']]
+    return '\n'.join(L)
 
 
 # ---------------------------------------------------------------- S8: judge
 def verdict(p2, labels):
-    """Draft Section 6 table. labels: family -> WIN / PAR / LOSE."""
+    """Criteria Section 6 table. labels: family -> WIN / PAR / LOSE."""
     v = list(labels.values())
     if not p2:
         return 'CAL-FAIL'
@@ -437,7 +406,7 @@ def verdict(p2, labels):
 
 
 PAPER = {
-    'C1-EQ WIN': 'claim: at equal safety E2 flies R (CI) times farther than each published competitor',
+    'C1-EQ WIN': 'claim: at equal safety E2 flies R (CI) times farther than the stronger member of each published competitor family',
     'C1-EQ PARTIAL': 'claim only against the families with WIN; parity words for PAR',
     'C1-EQ PAR': 'no "farther" claim; C2 (honesty, NEES) and C4 carry the paper (PLAN_v5 Section 8: C1 at parity or worse, C2 holds); '
                  'if C2 also fails (not evaluated here) the paper is a measurement paper (C4 only)',
@@ -446,10 +415,35 @@ PAPER = {
 }
 
 
-def judge(df, seg, cal):
+def _fmt(pt, lo, hi, lo95=None, hi95=None):
+    s = f'{pt:.3f} 90 % [{lo:.3f}, {hi:.3f}]'
+    return s + (f' 95 % [{lo95:.3f}, {hi95:.3f}]' if lo95 is not None else '')
+
+
+def _boot(num, den, codes):
+    pt, lo, hi = day_boot(num, den, codes)
+    _, lo95, hi95 = day_boot(num, den, codes, pct=(BOOT_LO95, BOOT_HI95))
+    return pt, lo, hi, lo95, hi95
+
+
+def judge(df, seg, cal, production=False):
+    """S8 judgement from the frozen calibration only. production = True enforces the seed block 93201-93800, disjoint from S7, and the 10 flyers."""
+    if cal.get('format') != FORMAT:
+        raise ValueError(f'calibration file format {cal.get("format")!r}, expected {FORMAT!r}')
+    if cal['regime_consts'] != regime_consts():
+        raise ValueError('the DG2 regime implementation differs from the one frozen at S7 (dg2_eval constants changed)')
+    if stop_lines(cal):
+        raise CalibStop('; '.join(stop_lines(cal)))
+    if int(seg.seed.min()) <= cal['seed_max'] and int(seg.seed.max()) >= cal['seed_min']:
+        raise ValueError('the S8 segment seeds overlap the S7 seed range')
+    if production:
+        check_seeds(seg, S8_RANGE, 'S8')
+        check_flyers(df, ALL_FLYERS)
     codes = day_codes(seg)
     m = len(seg)
     flyers = set(cal['flyers'])
+    if production and set(df.flyer.unique()) != flyers:
+        raise ValueError('the S8 flyers differ from the S7 calibration flyers')
     fds = {f: FlyerData(df, seg, f) for f in flyers}
     ch = cal['chosen']
     L = []
@@ -462,79 +456,102 @@ def judge(df, seg, cal):
     def S_glob(f, W):
         return S_at(fds[f], W, cal['flyers'][f][f'W{W}']['idx'])
     s2, l2 = S_glob(OURS, W_MAIN)
-    # P2
     lr = l2.mean()
     cp = clopper_pearson(int(l2.sum()), m)
     p2 = bool(lr <= xrate + 1e-12)
     L.append(f'S8 judgement: {m} segments, {len(np.unique(codes))} days; frozen DEFF {cal["deff"]:g}, k {cal["margin"]["k_eff"]} of n_eff {cal["margin"]["n_eff"]}')
     L.append(f'P2 careful enough: {OURS} lost {int(l2.sum())}/{m} = {lr:.4f} (Clopper-Pearson {cp[0]:.4f}-{cp[1]:.4f}) vs x_max {xm:g} of m_eff {mg8["m_eff"]} = {xrate:.4f}: '
              f'{"PASS" if p2 else "FAIL"}')
-    labels, rows = {}, []
+    labels, rows, R = {}, [], {}
     for fam, v in ch.items():
         sf, lf = S_glob(v, W_MAIN)
-        pt, lo, hi = day_boot(s2, sf, codes)
+        pt, lo, hi, lo95, hi95 = _boot(s2, sf, codes)
         labels[fam] = label(lo, hi)
+        R[fam] = dict(R=pt, lo=lo, hi=hi, lo95=lo95, hi95=hi95, member=v)
         flag = ('unequal safety' if abs(lf.mean() - lr) > UNEQUAL_PP else '') + (' INFEASIBLE' if cal['flyers'][v][f'W{W_MAIN}']['infeasible'] else '')
-        rows.append(f'  {fam} ({v}): R = {pt:.3f} [{lo:.3f}, {hi:.3f}] {labels[fam]}{" meaningful" if lo >= MEANINGFUL_LOWER else ""}; '
-                    f'lost f {lf.mean():.4f} vs {OURS} {lr:.4f}{"; " + flag.strip() if flag.strip() else ""}')
-    L.append('P1 farther (R_f = mean S e2cm / mean S f at frozen c20, day bootstrap, WIN = lower > %.2f):' % WIN_LOWER)
+        rows.append(f'  {fam} ({v}, chosen on S7): R = {_fmt(pt, lo, hi, lo95, hi95)} {labels[fam]}{" meaningful" if lo >= MEANINGFUL_LOWER else ""}; '
+                    f'lost {v} {lf.mean():.4f} vs {OURS} {lr:.4f}{"; " + flag.strip() if flag.strip() else ""}')
+    L.append(f'P1 farther (R_f = mean S {OURS} / mean S of the family member chosen on S7, both at their frozen c20; day bootstrap; WIN = lower end of the 90 % interval > {WIN_LOWER:.2f}):')
     L += rows
     vd = verdict(p2, labels)
     L.append(f'VERDICT: {vd}: {PAPER[vd]}')
-    # secondary: own bound, W 50, ablation
-    L.append('Secondary (non-confirmatory):')
-    for f in sorted(fds):
-        so, lo_ = S_at(fds[f], W_MAIN, I_C1)
-        L.append(f'  own bound c = 1 W20 {f}: mean S {so.mean():.2f} lost {lo_.mean():.4f}')
+    # ---- secondary (non-confirmatory)
+    L.append('Secondary (non-confirmatory; no multiplicity claim):')
+    L.append('  S1 other members of each family, POST HOC on S8 (the gate is the member chosen on S7):')
+    for fam, vers in FAMILIES.items():
+        for v in vers:
+            if v in fds and v != ch.get(fam):
+                sf, lf = S_glob(v, W_MAIN)
+                pt, lo, hi = day_boot(s2, sf, codes)
+                L.append(f'    {fam} ({v}): R = {pt:.3f} 90 % [{lo:.3f}, {hi:.3f}] {label(lo, hi)}; lost {lf.mean():.4f}')
+    L.append('  S2 own bound (c = 1, as published), W 20: safe distance and lost per flyer; R = e2cm3 / chosen member:')
+    for f in ALL_FLYERS:
+        if f in fds:
+            so, lo_ = S_at(fds[f], W_MAIN, I_C1)
+            L.append(f'    {f}: mean S {so.mean():.2f} m, lost {int(lo_.sum())}/{m} = {lo_.mean():.4f}')
+    s2o, _ = S_at(fds[OURS], W_MAIN, I_C1)
+    for fam, v in ch.items():
+        sv, _ = S_at(fds[v], W_MAIN, I_C1)
+        pt, lo, hi = day_boot(s2o, sv, codes)
+        L.append(f'    own bound R {fam} ({v}): {pt:.3f} 90 % [{lo:.3f}, {hi:.3f}] {label(lo, hi)}')
+    L.append('  S3 W 50 (own frozen c50), R = e2cm3 / chosen member (version choice stays the W 20 one):')
     s50o, _ = S_glob(OURS, 50)
     for fam, v in ch.items():
-        sf, _ = S_glob(v, 50)
+        sf, lf = S_glob(v, 50)
         pt, lo, hi = day_boot(s50o, sf, codes)
-        L.append(f'  W50 (own frozen c50) {fam} ({v}): R = {pt:.3f} [{lo:.3f}, {hi:.3f}] {label(lo, hi)}')
+        L.append(f'    {fam} ({v}): {pt:.3f} 90 % [{lo:.3f}, {hi:.3f}] {label(lo, hi)}; lost {lf.mean():.4f}')
     if ABL in fds:
-        sa, _ = S_glob(ABL, W_MAIN)
+        sa, la = S_glob(ABL, W_MAIN)
         pt, lo, hi = day_boot(s2, sa, codes)
-        L.append(f'  ablation R_law = {OURS} / {ABL}: {pt:.3f} [{lo:.3f}, {hi:.3f}] {"LAW-EQ" if lo > 1 else "not LAW-EQ"}; c {OURS} {cal["flyers"][OURS]["W20"]["c"]:g} vs {ABL} {cal["flyers"][ABL]["W20"]["c"]:g}')
-    L.append('  not implemented here: NEES / L* tables (7.3), oracle-class c (7.4), per class / source (7.6), dev-to-test shrinkage (7.7)')
-    # map endpoints M1-M4
-    L.append('Safety map (draft 12.3):')
-    maps = cal['maps']
-    res = {}
-    for mode in ('COMMON', 'OWN'):
-        for f in sorted(fds):
-            mp = maps.get(f, {}).get(f'W{W_MAIN}', {}).get(mode)
-            if mp is None:
-                continue
-            idx, g, s, l = map_apply(fds[f], mp)
-            mg_m = dict(n_eff=mp['n_eff'], k_eff=mp['k_eff'], m_eff=max(1, int(round(m / mp['deff']))))
-            xr = x_max(mg_m) / mg_m['m_eff']
-            res[(mode, f)] = dict(S=s, lost=l, idx=idx, g=g, m3=bool(l.mean() <= xr + 1e-12), xr=xr)
-    for mode in ('COMMON', 'OWN'):
-        if (mode, OURS) not in res:
+        sao, _ = S_at(fds[ABL], W_MAIN, I_C1)
+        pto, loo, hio = day_boot(s2o, sao, codes)
+        L.append(f'  S4 ablation R_law = {OURS} / {ABL} at equal safety: {pt:.3f} 90 % [{lo:.3f}, {hi:.3f}] {"LAW-EQ" if lo > 1 else "not LAW-EQ"}; '
+                 f'c {OURS} {cal["flyers"][OURS]["W20"]["c"]:g} vs {ABL} {cal["flyers"][ABL]["W20"]["c"]:g}; lost {ABL} {la.mean():.4f}; '
+                 f'at the own bound: {pto:.3f} 90 % [{loo:.3f}, {hio:.3f}]')
+    cl = seg['class'].astype(str).to_numpy() if 'class' in seg.columns else None
+    if cl is not None:
+        L.append('  S5 by wind class (bank label, reporting only; descriptive, strata are not powered for claims): R = e2cm3 / chosen member, lost e2cm3 | member')
+        for c in sorted(set(cl)):
+            k = cl == c
+            parts = []
+            for fam, v in ch.items():
+                sf, lf = S_glob(v, W_MAIN)
+                pt, lo, hi = day_boot(s2[k], sf[k], codes[k])
+                parts.append(f'{fam} {pt:.3f} [{lo:.3f}, {hi:.3f}] ({l2[k].mean():.3f} | {lf[k].mean():.3f})')
+            L.append(f'    {c} (n {int(k.sum())}): ' + '; '.join(parts))
+    # regime scale (DG2 rule, frozen on S7)
+    D2 = _dg2()
+    L.append(f'  S6 regime scale (the DG2 rule: k-means k {D2.K_GROUPS} on {[c for c, _ in D2.FEATURES]}, one c per learned group, learned on S7 only and frozen; '
+             f'NO finite-sample margin, so its lost rate is not equal to the main rule\'s; the band below is informational):')
+    reg = {}
+    for f in V3:
+        fr = cal['regime'].get(f)
+        if f not in fds or fr is None:
             continue
-        r = res[(mode, OURS)]
-        pt, lo, hi = day_boot(r['S'], s2, codes)
-        lab = 'MAP-WIN' if lo > WIN_LOWER else ('MAP-LOSE' if hi < 1 else 'MAP-PAR')
-        L.append(f'  M1 {mode} {OURS}: R_map = {pt:.3f} [{lo:.3f}, {hi:.3f}] {lab}{" useful" if lo >= USEFUL_LOWER else ""}; features {maps[OURS]["W20"][mode]["features"] or "none (null map)"}; '
-                 f'M3 lost {r["lost"].mean():.4f} <= {r["xr"]:.4f}: {"PASS" if r["m3"] else "FAIL"}')
-        if mode == 'COMMON':
-            success = r['m3'] and lo > WIN_LOWER
-            L.append(f'  MAP SUCCESS (M3 for {OURS} and MAP-WIN): {"YES" if success else "NO"}')
+        if 'skipped' in fr or fr['k'] == 0:
+            L.append(f'    {f}: not evaluated ({fr.get("skipped", "no group learned")})')
+            continue
+        X = D2.feature_matrix(df, seg, f, D2.FEATURES)
+        s, l, g = D2.judge(regime_thaw(fr), fds[f], X, np.arange(m), W_MAIN)
+        reg[f] = (s, l, g)
+        sone, lone = S_glob(f, W_MAIN)
+        pt, lo, hi = day_boot(s, sone, codes)
+        grp = ', '.join(f'rank {fr["rank"][j]}: c {fr["c"][j]:g}, n {int((g == j).sum())}, lost {int(l[g == j].sum())}' for j in range(fr['k']))
+        L.append(f'    {f}@regime: mean S {s.mean():.2f} m vs one-c {sone.mean():.2f} m, R = {pt:.3f} 90 % [{lo:.3f}, {hi:.3f}] {label(lo, hi)}; lost {int(l.sum())}/{m} = {l.mean():.4f} '
+                 f'(one-c {lone.mean():.4f}; band {xrate:.4f}: {"inside" if l.mean() <= xrate + 1e-12 else "OUTSIDE"}); groups {grp}')
+    if OURS in reg:
+        s, l, _ = reg[OURS]
         for fam, v in ch.items():
-            if (mode, v) not in res:
-                continue
-            rf = res[(mode, v)]
-            pt, lo, hi = day_boot(rf['S'], fds[v].S[W_MAIN][np.arange(m), cal['flyers'][v]['W20']['idx']], codes)
-            p2m, l2m, h2m = day_boot(r['S'], rf['S'], codes)
-            L.append(f'    competitor {fam} ({v}): own map / global R = {pt:.3f} [{lo:.3f}, {hi:.3f}]; M2 {OURS}-map / {v}-map = {p2m:.3f} [{l2m:.3f}, {h2m:.3f}] '
-                     f'{label(l2m, h2m)}; M3 lost {rf["lost"].mean():.4f} {"PASS" if rf["m3"] else "FAIL"}')
-        fd = fds[OURS]
-        cs = fd.cstar(W_MAIN)
-        okc = np.isfinite(cs) & fd.entered
-        rho = spearmanr(r['g'][okc], cs[okc])[0] if okc.sum() > 2 and np.ptp(r['g'][okc]) > 0 and np.ptp(cs[okc]) > 0 else float('nan')
-        gi = cal['flyers'][OURS]['W20']['idx']
-        L.append(f'  M4 {mode} {OURS}: Spearman(g, c*) {rho:.3f}; share c(x) < global c {np.mean(r["idx"] < gi):.3f}, > {np.mean(r["idx"] > gi):.3f}')
-    return '\n'.join(L), dict(verdict=vd, labels=labels, p2=p2)
+            sf, lf = S_glob(v, W_MAIN)
+            pt, lo, hi = day_boot(s, sf, codes)
+            L.append(f'    {OURS}@regime / {fam} ({v}): {pt:.3f} 90 % [{lo:.3f}, {hi:.3f}] {label(lo, hi)}; lost {l.mean():.4f} vs {lf.mean():.4f}'
+                     f'{"; unequal safety" if abs(l.mean() - lf.mean()) > UNEQUAL_PP else ""}')
+        if ABL in reg:
+            pt, lo, hi = day_boot(s, reg[ABL][0], codes)
+            L.append(f'    {OURS}@regime / {ABL}@regime: {pt:.3f} 90 % [{lo:.3f}, {hi:.3f}] {label(lo, hi)}')
+    L.append('  not implemented here: NEES / L* tables, per source, dev-to-test shrinkage, shift diagnostic (S78_criteria.md Section 7: separate scripts, written before S8)')
+    return '\n'.join(L), dict(verdict=vd, labels=labels, p2=p2, R=R, lost=float(lr), x_rate=float(xrate),
+                              regime={f: dict(S=v[0], lost=v[1], g=v[2]) for f, v in reg.items()})
 
 
 def main(argv=None):
@@ -551,17 +568,21 @@ def main(argv=None):
     df = load_features(a.features)
     seg = load_segments(a.segments)
     if a.cmd == 'calibrate':
-        out = calibrate(df, seg)
+        out = calibrate(df, seg, production=True)
         with open(a.out, 'w') as f:
             json.dump(out, f, indent=1)
-        print(f'calibration written: {a.out}; DEFF {out["deff"]:g}; k {out["margin"]["k_eff"]}; chosen {out["chosen"]}')
-    else:
-        with open(a.calib) as f:
-            cal = json.load(f)
-        text, _ = judge(df, seg, cal)
-        with open(a.out, 'w') as f:
-            f.write(text + '\n')
-        print(text)
+        txt = calib_report(out)
+        with open(a.out + '.txt', 'w') as f:
+            f.write(txt + '\n')
+        print(txt)
+        print(f'calibration written: {a.out} (sha256 {hashlib.sha256(open(a.out, "rb").read()).hexdigest()})')
+        return 3 if stop_lines(out) else 0
+    with open(a.calib) as f:
+        cal = json.load(f)
+    text, _ = judge(df, seg, cal, production=True)
+    with open(a.out, 'w') as f:
+        f.write(text + '\n')
+    print(text)
     return 0
 
 

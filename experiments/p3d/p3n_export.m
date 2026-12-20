@@ -1,4 +1,4 @@
-function n = p3n_export(od, fout, Wv, prefix, dref, flyers, wh)
+function n = p3n_export(od, fout, Wv, prefix, dref, flyers, wh, segset)
 %P3N_EXPORT One row per (segment, flyer) of the 3D final passes for the safe-distance predictor (ticket T-L; S5_design.md
 %   Section 6): AP_EXPORT's columns in its order (seed ... nees60, dref; 30 + 2 |Wv| + 2 |Wv| |CF| + 2 names), then the 3D
 %   columns alt_err (median |D error| after the entry [m]), nees3_60 (3-DoF NEES 60 s after the entry), frac_sat, frac_clamp
@@ -11,6 +11,7 @@ function n = p3n_export(od, fout, Wv, prefix, dref, flyers, wh)
 %   Features are only what the flyer knows at the final entry (its own estimates); L, cen, ds, dg, nees60 are labels.
 %   wh (default false): true appends wh_n, wh_e AFTER cal_ok (no column moves) = the MEAN of the flyer's own wind estimate env.wind_hat(1:2, .) [N, E, m/s]
 %   over the samples in the last xp.wh_win s up to the entry (e.t in (te - wh_win, te]); NaN when there is none or the log has no wind_hat (tag dg2).
+%   segset (default 's3'): the wind set whose segment table names the seeds and classes, 's3' = data/s3_segments.csv, 's7' = data/s7 (P3N_SEG_SET; 's8' is refused without data/s8/RELEASED).
 %   Flyer-side estimates only: env.tilt (truth) is never read here.
 %   The helpers are P3N_EXPORT_EVAL (copies of AP_EXPORT's local functions). No flight.
 xp = p3n_export_params();
@@ -35,9 +36,17 @@ end
 if nargin < 7 || isempty(wh)
     wh = false;
 end
+if nargin < 8 || isempty(segset)
+    segset = 's3';
+end
 assert(any(strcmp(dref, {'p0', 'entry'})), 'p3n_export:dref', 'dref must be ''p0'' or ''entry''');
 root = fileparts(fileparts(fileparts(mfilename('fullpath'))));
-tab = p3n_seg_table(fullfile(root, 'data', 's3_segments.csv'));
+if strcmp(segset, 's3')
+    tab = p3n_seg_table(fullfile(root, 'data', 's3_segments.csv'));
+else
+    Sg = p3n_seg_set(segset, root);        % refuses an unknown set and an unreleased one (s8) before any file is read
+    tab = Sg.tab;
+end
 CF = xp.CF;
 fid = fopen(fout, 'w');
 assert(fid > 0, 'p3n_export:file', 'cannot write %s', fout);
