@@ -34,6 +34,7 @@ DELTA = 0.10                              # CHECK: probability that S8 shows mor
 M_S8 = 600                                # CHECK: number of S8 segments (PLAN_v5)
 N_S7 = 600                                # CHECK: number of S7 segments
 S7_RANGE = (94001, 94600)                 # CHECK: calibration seeds (PLAN_v5 Section 6, data/s7)
+S7_TAG = 's7'                             # CHECK: tag column of the S7 flights table (ticket T-S7a)
 S8_RANGE = (93201, 93800)                 # CHECK: test seeds (PLAN_v5 Section 6); judged once
 DEFF_MAX = 4.0                            # CHECK: clip of the common design effect (criteria 3.4, GIẢ THUYẾT)
 XMAX_Q = 0.95                             # CHECK: P2 band quantile of the Beta-Binomial lost count
@@ -316,6 +317,32 @@ def regime_columns_ok(df, flyer):
     return [c for c in REGIME_COLS if c not in d.columns or not np.isfinite(pd.to_numeric(d[c], errors='coerce')).any()]
 
 
+# ---------------------------------------------------------------- S7 mechanism checks (M0-M8 of DG2, same code, same thresholds)
+def mechanics(fl, ft, seg, tests_green=False):
+    """M0-M8 of DG2_criteria.md Section 8 for the S7 set (S78_criteria.md Section 11): dg2_eval.mechanics with the S7 flyers, seeds 94001-94600 and tag s7. -> s5_eval.Report."""
+    D2 = _dg2()
+    check_seeds(seg, S7_RANGE, 'S7 mechanics')
+    return D2.mechanics(fl, ft, seg, tests_green, flyers=ALL_FLYERS, seeds=tuple(range(S7_RANGE[0], S7_RANGE[1] + 1)), tag=S7_TAG, what='S7',
+                        law_applied=(OURS,), v3=V3, abl=ABL, px4=tuple(FAMILIES['PX4']))
+
+
+def mech_verdict(rep):
+    """PASS | FAIL | INCOMPLETE (a column missing, or M3 not confirmed by --tests-green: DG2's INCOMPLETE). Only PASS lets `calibrate` write the file."""
+    S5 = _dg2().S5
+    if any(r[1] == S5.FAIL for r in rep.rows):
+        return 'FAIL'
+    if any(r[0] == 'M0c' or r[1] == S5.NOT_EVAL for r in rep.rows):
+        return 'INCOMPLETE'
+    return 'PASS'
+
+
+def mech_lines(rep):
+    v = mech_verdict(rep)
+    L = [f'{r[1]:>14}  {r[0]:<4} {r[2]}' for r in rep.rows]
+    L.append(f'S7 MECHANICS {v}' + ('' if v == 'PASS' else ': S7_calib.json is NOT written and no ratio is read (S78_criteria.md Section 11)'))
+    return v, L
+
+
 # ---------------------------------------------------------------- S7: calibrate
 def calibrate(df, seg, deff=None, production=False):
     """S7 calibration. production = True enforces the seed block 94001-94600, the 10 flyers and the regime columns (the command line sets it)."""
@@ -557,21 +584,33 @@ def judge(df, seg, cal, production=False):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest='cmd', required=True)
-    for c in ('calibrate', 'judge'):
+    for c in ('calibrate', 'judge', 'mechanics'):
         p = sub.add_parser(c)
         p.add_argument('--features', nargs='+', required=True)
         p.add_argument('--segments', required=True)
         p.add_argument('--out', required=True)
         if c == 'judge':
             p.add_argument('--calib', required=True)
+        else:
+            p.add_argument('--flights', required=True)
+            p.add_argument('--tests-green', action='store_true')
     a = ap.parse_args(argv)
     df = load_features(a.features)
     seg = load_segments(a.segments)
+    if a.cmd in ('calibrate', 'mechanics'):
+        fl = pd.read_csv(a.flights, dtype={c: str for c in _dg2().STR_COLS})
+        v, L = mech_lines(mechanics(fl, df, seg, a.tests_green))
+        if a.cmd == 'mechanics' or v != 'PASS':
+            txt = '\n'.join(L)
+            with open(a.out if a.cmd == 'mechanics' else a.out + '.mechanics.txt', 'w') as f:
+                f.write(txt + '\n')
+            print(txt)
+            return {'PASS': 0, 'FAIL': 1, 'INCOMPLETE': 2}[v] if a.cmd == 'mechanics' else 4
     if a.cmd == 'calibrate':
         out = calibrate(df, seg, production=True)
         with open(a.out, 'w') as f:
             json.dump(out, f, indent=1)
-        txt = calib_report(out)
+        txt = '\n'.join(L) + '\n' + calib_report(out)
         with open(a.out + '.txt', 'w') as f:
             f.write(txt + '\n')
         print(txt)

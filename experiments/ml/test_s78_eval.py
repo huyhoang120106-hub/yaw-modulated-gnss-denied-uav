@@ -318,6 +318,130 @@ txt_sk, _ = S.judge(table(s8g, regime_flyers(s8g, 0.3, 22)[0], 32), s8g, json.lo
 check('judge with a skipped regime prints "not evaluated" and still gives a verdict', 'not evaluated' in txt_sk and 'VERDICT' in txt_sk)
 check('calibration report is printable and names the chosen members', 'chosen member per family' in S.calib_report(cal_r) and 'regime e2cm3' in S.calib_report(cal_r))
 
+# ---- 8 S7 mechanism checks (M0-M8 of DG2 for 6000 rows, S78_criteria.md Section 11): clean passes, every fault flips its own check
+import contextlib  # noqa: E402
+import io  # noqa: E402
+import tempfile  # noqa: E402
+S7LO, S7HI = S.S7_RANGE
+FL10 = S.ALL_FLYERS
+PXF = tuple(S.FAMILIES['PX4'])
+
+
+def planted_s7(n=600):
+    """-> (segments, flights table, export table) of the S7 shape (n x 10 rows). TEST ONLY values: every flight enters, every check is met by construction."""
+    seg = segments(n, base=S7LO)
+    rng = np.random.default_rng(11)
+    fl, ft = [], []
+    ds = {f'ds{w}_{j + 1}': 100.0 / c for w in S.WV for j, c in enumerate(CF)}
+    dg = {f'dg{w}_{j + 1}': 1.0 if c < 2.0 else 0.0 for w in S.WV for j, c in enumerate(CF)}
+    for i, sd in enumerate(seg.seed):
+        for f in FL10:
+            law = f in (OURS, ABL)
+            sig, T, q = 0.5 + 0.9 * rng.random(), 5 + 20 * rng.random(), 0.01 + 0.05 * rng.random()
+            fl.append(dict(tag='s7', seed=sd, flyer=f, exists=1, readable=1, log_finite=1, entered=1, nonentry_class='', mode='flyer', cfg_sim_n=0, wall=130.0,
+                           t_loss=100, t_det=102, t_regain=140, t_f8=170, t_runup=400, t_entry=450, n_loops=4, e_first=1.0,
+                           law_present=int(law), law_sig=sig if law else np.nan, law_T=T if law else np.nan, law_q=q if law else np.nan,
+                           n_law_app=3 if f == OURS else 0, c3a_err=0.0, c3_move=0.5 if f == OURS else 0.0, vel_fused=0 if f in PXF else 1,
+                           v_first=0.1, v3_flag=int(law), v3_Tw=4.0 if law else np.nan))
+            ft.append(dict(seed=sd, flyer=f, cls='light', vib='vrlo', L20=100.0, L50=200.0, cen20=0, cen50=0, alt_err=1.0, nees60=2.0, nees3_60=3.0, dref=1, r95_0=5.0,
+                           law_sig=sig if law else np.nan, law_T=T if law else np.nan, law_q=q if law else np.nan,
+                           wh_n=2 + 3 * rng.random(), wh_e=1 + 4 * rng.random(), **ds, **dg))
+    return seg, pd.DataFrame(fl), pd.DataFrame(ft)
+
+
+def mech(fl, ft, seg, green=True):
+    rep = S.mechanics(fl, ft, seg, green)
+    return S.mech_verdict(rep), {r[0]: r[1] for r in rep.rows}
+
+
+def setr(fl, flyer, seed, **kw):
+    fl = fl.copy()
+    k = (fl.flyer == flyer) & (fl.seed == seed)
+    assert k.sum() == 1
+    for a_, b_ in kw.items():
+        fl.loc[k, a_] = b_
+    return fl
+
+
+sg7, fl7, ft7 = planted_s7()
+v_, st_ = mech(fl7, ft7, sg7)
+check('S7 mechanics: clean planted 6000 rows (600 x 10) -> PASS, M0-M8 all PASS', len(fl7) == 6000 and v_ == 'PASS' and all(x == 'PASS' for x in st_.values()) and set(st_) == {f'M{i}' for i in (0, 1, 2, 3, 6, 7, 8)} | {'M4a', 'M4b', 'M5'} - {'M4'}, (v_, st_))
+v_, st_ = mech(fl7, ft7, sg7, green=False)
+check('S7 mechanics: M3 not confirmed (no --tests-green) -> INCOMPLETE, not PASS', v_ == 'INCOMPLETE', (v_, st_))
+SD = int(sg7.seed[5])
+OTH = lambda t: (t[0], t[1])  # noqa: E731
+faults = {
+    'M0 a row missing': ('M0', fl7.iloc[1:], ft7),
+    'M0 wrong tag (dg2)': ('M0', fl7.assign(tag='dg2'), ft7),
+    'M0 duplicate row replaces another': ('M0', pd.concat([fl7.iloc[1:], fl7.iloc[[1]]], ignore_index=True), ft7),
+    'M1 no file': ('M1', setr(fl7, 'iaer2', SD, exists=0, readable=0), ft7),
+    'M1 non-finite log': ('M1', setr(fl7, 'vb2', SD, log_finite=0), ft7),
+    'M2 export row missing for an entered flight': ('M2', fl7, ft7[~((ft7.flyer == 'e0p') & (ft7.seed == SD))]),
+    'M2 NaN in the export': ('M2', fl7, ft7.assign(ds20_7=np.where((ft7.flyer == 'vbt2') & (ft7.seed == SD), np.nan, ft7.ds20_7))),
+    'M3 a simulated sensor override': ('M3', setr(fl7, 'e0p_def', SD, cfg_sim_n=1), ft7),
+    'M3 mode not flyer': ('M3', setr(fl7, OURS, SD, mode='truth'), ft7),
+    'M4a e2cm3 law never applied on one flight': ('M4a', setr(fl7, OURS, SD, n_law_app=0), ft7),
+    'M4a e2cm3 law not moved': ('M4a', setr(fl7, OURS, SD, c3_move=0.0), ft7),
+    'M4b e0cm3 applies the law': ('M4b', setr(fl7, ABL, SD, c3_move=0.5), ft7),
+    'M4b a competitor carries a law': ('M4b', setr(fl7, 'iaer1002', SD, law_present=1), ft7),
+    'M5 vb2 without GNSS velocity': ('M5', setr(fl7, 'vb2', SD, vel_fused=0), ft7),
+    'M5 PX4 given the v2 base': ('M5', setr(fl7, 'e0p', SD, vel_fused=1), ft7),
+    'M6 event order': ('M6', setr(fl7, 'iaert2', SD, t_regain=90), ft7),
+    'M6 loops': ('M6', setr(fl7, 'iaert2', SD, n_loops=3), ft7),
+    'M6 error at the first loss': ('M6', fl7.assign(e_first=5.0), ft7),
+    'M6 vertical runaway': ('M6', fl7, ft7.assign(alt_err=np.where((ft7.flyer == 'e0p') & (ft7.seed == SD), 20.0, 1.0))),
+    'M6 wall': ('M6', setr(fl7, 'e0p', SD, wall=4000.0), ft7),
+    'M7 the v3 flag did not run': ('M7', setr(fl7, OURS, SD, v3_Tw=np.nan), ft7),
+    'M7 v3 not built on e0cm3': ('M7', setr(fl7, ABL, SD, v3_flag=0), ft7),
+    'M7 v3_Tw logged for a competitor': ('M7', setr(fl7, 'iaer2', SD, v3_Tw=3.0), ft7),
+    'M8 a regime feature is NaN': ('M8', fl7, ft7.assign(wh_n=np.where((ft7.flyer == OURS) & (ft7.seed == SD), np.nan, ft7.wh_n))),
+    'M8 the export law differs from the flights table': ('M8', fl7, ft7.assign(law_T=np.where((ft7.flyer == OURS) & (ft7.seed == SD), 99.0, ft7.law_T))),
+    'M8 a feature is a copy of the class label': ('M8', fl7, ft7.assign(wh_e=np.where(ft7.flyer == ABL, 0.0, ft7.wh_e), wh_n=np.where(ft7.flyer == ABL, ft7.seed.map(dict(zip(sg7.seed, sg7['class'].map({'light': 1.0, 'moderate': 2.0, 'strong': 3.0})))), ft7.wh_n))),
+    'M8 a feature takes only a few distinct values': ('M8', fl7, ft7.assign(wh_n=np.where(ft7.flyer == OURS, 3.0, ft7.wh_n), wh_e=np.where(ft7.flyer == OURS, 0.0, ft7.wh_e))),
+}
+for name, (cid, f_, t_) in faults.items():
+    v_, st_ = mech(f_, t_, sg7)
+    check(f'S7 mechanics fault "{name}": {cid} FAIL, verdict FAIL', v_ == 'FAIL' and st_.get(cid) == 'FAIL', (v_, st_))
+# a fault is caught by its own check only: the others stay PASS
+v_, st_ = mech(*faults['M5 vb2 without GNSS velocity'][1:], sg7)
+check('S7 mechanics: the M5 fault leaves every other check PASS', [k for k, x in st_.items() if x != 'PASS'] == ['M5'], st_)
+# a genuine wind estimate correlated with the class (not a copy) does not void
+cm = dict(zip(sg7.seed, sg7['class'].map({'light': 0.0, 'moderate': 1.0, 'strong': 2.0})))
+rg = np.random.default_rng(3)
+ft_c = ft7.assign(wh_n=np.where(ft7.flyer.isin((OURS, ABL)), 2 + 1.2 * ft7.seed.map(cm) + 2.0 * rg.random(len(ft7)), ft7.wh_n))
+check('S7 mechanics: wind estimate correlated with the class (not a copy) -> PASS', mech(fl7, ft_c, sg7)[0] == 'PASS')
+# the DG2-only flyer is not accepted, a DG2 sized table is refused, seeds outside 94001-94600 are refused
+check('S7 mechanics: an e2cm2 flight in the table -> FAIL (10 flyers only)', mech(pd.concat([fl7, fl7[fl7.flyer == OURS].assign(flyer='e2cm2')], ignore_index=True), ft7, sg7)[0] == 'FAIL')
+sg_bad = sg7.assign(seed=sg7.seed + 1)
+check('S7 mechanics: segment seeds not exactly 94001-94600 -> refused (ValueError)', raises(ValueError, lambda: S.mechanics(fl7, ft7, sg_bad, True)))
+check('S7 mechanics: a missing export column -> INCOMPLETE (M0c), not PASS', S.mech_verdict(S.mechanics(fl7, ft7.drop(columns=['wh_n']), sg7, True)) == 'INCOMPLETE')
+check('S7 mechanics: a missing flights column (v3_flag) -> INCOMPLETE', S.mech_verdict(S.mechanics(fl7.drop(columns=['v3_flag']), ft7, sg7, True)) == 'INCOMPLETE')
+# command line: `mechanics` exit codes, and `calibrate` writes nothing unless mechanics PASS
+with tempfile.TemporaryDirectory() as td:
+    P = {k: os.path.join(td, k) for k in ('fl.csv', 'ft.csv', 'fl_bad.csv', 'seg.csv', 'm.txt', 'cal.json')}
+    fl7.to_csv(P['fl.csv'], index=False)
+    setr(fl7, 'vb2', SD, vel_fused=0).to_csv(P['fl_bad.csv'], index=False)
+    ft7.to_csv(P['ft.csv'], index=False)
+    sg7.to_csv(P['seg.csv'], index=False)
+    base = ['--features', P['ft.csv'], '--segments', P['seg.csv']]
+
+    def cli(*a_):
+        with contextlib.redirect_stdout(io.StringIO()) as buf:
+            rc = S.main(list(a_))
+        return rc, buf.getvalue()
+    rc, out = cli('mechanics', *base, '--flights', P['fl.csv'], '--tests-green', '--out', P['m.txt'])
+    check('CLI mechanics clean: exit 0 and "S7 MECHANICS PASS"', rc == 0 and 'S7 MECHANICS PASS' in out, (rc, out[-200:]))
+    rc, out = cli('mechanics', *base, '--flights', P['fl_bad.csv'], '--tests-green', '--out', P['m.txt'])
+    check('CLI mechanics with the M5 fault: exit 1 and "S7 MECHANICS FAIL"', rc == 1 and 'S7 MECHANICS FAIL' in out, (rc, out[-200:]))
+    rc, out = cli('mechanics', *base, '--flights', P['fl.csv'], '--out', P['m.txt'])
+    check('CLI mechanics without --tests-green: exit 2 (INCOMPLETE)', rc == 2 and 'S7 MECHANICS INCOMPLETE' in out, (rc, out[-200:]))
+    rc, out = cli('calibrate', *base, '--flights', P['fl_bad.csv'], '--tests-green', '--out', P['cal.json'])
+    check('CLI calibrate with the M5 fault: exit 4, S7_calib.json NOT written, FAIL printed', rc == 4 and not os.path.exists(P['cal.json']) and 'S7 MECHANICS FAIL' in out and 'NOT written' in out, (rc, os.path.exists(P['cal.json'])))
+    rc, out = cli('calibrate', *base, '--flights', P['fl.csv'], '--out', P['cal.json'])
+    check('CLI calibrate without --tests-green: exit 4, nothing written', rc == 4 and not os.path.exists(P['cal.json']), rc)
+    rc, out = cli('calibrate', *base, '--flights', P['fl.csv'], '--tests-green', '--out', P['cal.json'])
+    check('CLI calibrate with clean mechanics: file written, the mechanics lines are in the printed report', rc in (0, 3) and os.path.exists(P['cal.json']) and 'S7 MECHANICS PASS' in out, (rc, out[-300:]))
+
 print('FAILED: ' + ', '.join(FAILS) if FAILS else 'ALL PASS')
 if __name__ == "__main__":
     sys.exit(1 if FAILS else 0)

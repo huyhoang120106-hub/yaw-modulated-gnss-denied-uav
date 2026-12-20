@@ -144,3 +144,25 @@ MATLAB `run-command` accepts that length `chưa kiểm` (DG2 had 64 seeds). `S7_
 add the expansion (`s7` -> `94001:94600`, `s8` -> `93201:93800`, only with the matching `set`) with a shell test, or use the explicit list. Recommend the expansion (no typo risk; the `p3n_run` seed-range assert stays the guard).
 **T-S7c (nv-lap-trinh):** an S7 mechanics evaluator (M0-M8 of `dg2_eval.mechanics` for 6000 rows and the 10 flyers); `dg2_eval` hard-codes the 64 DG2 seeds and 704 rows, so it must be parametrised or wrapped: `chưa kiểm` how much.
 **T-S8 (Kỹ thuật + Vận hành):** `p3n_seg_table(file, kind)` and the `ci/s8_release.json` guard of `S7_data_criteria.md` Section 6, tests included, before the S8 build.
+
+## 11. Addendum: S7 mechanism checks (written before S7 flew, 2026-12-20; mechanical scaling of `DG2_criteria.md` Section 8, no new tolerance)
+
+Section 9 step 3 and ticket T-S7c name "M0-M8 of DG2 for 6000 rows" but do not map them. The mapping is below; the code is `dg2_eval.mechanics` itself, called by `s78_eval.mechanics` with the S7 set
+(`dg2_eval.mechanics(..., flyers, seeds, tag, law_applied, v3, abl, px4)`; the DG2 defaults are unchanged, `test_dg2_eval.py` stays green). Every threshold (`S5.REL_TOL`, `S5.MOVE_TOL`, `S5.N_LOOPS`,
+`S5.E_FIRST_MEDIAN_MAX`, `S5.ALT_ERR_MAX`, `S5.WALL_MAX`, `dg2_eval.FEAT_FL_TOL`, `LEAK_DISTINCT`, `LEAK_ETA2`) is the DG2 one.
+
+| check | DG2 (11 flyers, 64 seeds, 704 rows) | S7 (10 flyers, 600 seeds, 6000 rows) |
+|---|---|---|
+| M0 | 704 rows, 64 per flyer, no duplicate (seed, flyer), seeds = the 64 DG2 seeds, tag `dg2` | 6000 rows, 600 per flyer, no duplicate, seed set = 94001..94600 (the segments file must be exactly that block), tag `s7`, the 10 flyers of Section 2 |
+| M1, M2, M6 | as written (no flyer list inside) | same rule on the 6000 rows / the entered ones |
+| M3 | C4a / C4b green on the run commit (`--tests-green`); mode `flyer`, `cfg.sim` empty | same; without `--tests-green` M3 is NOT_EVAL = INCOMPLETE, as in DG2 |
+| M4a | law applied on every entered `e2cm3` and `e2cm2` (2 x 64 rows) | every entered `e2cm3` only (`e2cm2` is not an S7 flyer; 600 rows) |
+| M4b | `e0cm3` identifies, never applies; the other 8 flyers carry no law | same for `e0cm3`; the other 8 flyers (10 - `e2cm3` - `e0cm3`) carry no law |
+| M5 | GNSS velocity fused on the 9 v2-base flyers, 0 on both PX4 | on the 8 v2-base flyers (10 less `e0p`, `e0p_def`), 0 on both PX4 |
+| M7 | `v3_flag` = 1, `v3_Tw` > 0 on `e2cm3` / `e0cm3`; 0 / empty on all others | same (the others are 8 flyers) |
+| M8 | features finite, export = flights table, not a copy of the class label, on `e2cm3` / `e0cm3` | same, on the 600 S7 segments (class label from the segments file) |
+
+Verdict mapping (as `dg2_eval.evaluate`): any FAIL = **FAIL**; a missing required column (M0c) or M3 not confirmed = **INCOMPLETE**; else PASS. **`s78_eval.py calibrate` now takes `--flights s7_flights.csv [--tests-green]`,
+runs these checks first and refuses to write `S7_calib.json` unless the verdict is PASS** (exit 4; it prints the check lines and `S7 MECHANICS FAIL|INCOMPLETE ... NOT written`, and saves them to `<out>.mechanics.txt`);
+on PASS the check lines head the calibration report. `s78_eval.py mechanics --features ... --flights ... --segments ... --out m.txt [--tests-green]` runs the checks alone (exit 0 PASS, 1 FAIL, 2 INCOMPLETE).
+Section 4's calibrate command line is amended by `--flights` (required). Planted tests: `test_s78_eval.py` Section 8 (clean 6000-row table passes; each of M0-M8 fails on its planted fault, and the CLI refusal).

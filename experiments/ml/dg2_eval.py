@@ -366,7 +366,11 @@ def eta2(x, lab):
     return float(sum(((lab == k).sum()) * (x[lab == k].mean() - x.mean()) ** 2 for k in np.unique(lab)) / tot)
 
 
-def mechanics(fl, ft, seg, tests_green):
+def mechanics(fl, ft, seg, tests_green, flyers=FLYERS, seeds=DG2_SEEDS, tag='dg2', what='DG2', law_applied=LAW_APPLIED, v3=V3, abl=ABL, px4=PX4):
+    """M0-M8. The defaults are the DG2 set (11 flyers, 64 seeds, tag dg2); s78_eval.mechanics passes the S7 set (10 flyers, 600 seeds, tag s7) with the same rules and thresholds."""
+    FLYERS, LAW_APPLIED, ABL, PX4, V3 = tuple(flyers), tuple(law_applied), abl, tuple(px4), tuple(v3)
+    V2BASE = tuple(f for f in FLYERS if f not in PX4)
+    n_seg, n_exp = len(seeds), len(seeds) * len(FLYERS)
     rep = S5.Report()
     miss = [c for c in REQ_FLIGHT_COLS if c not in fl.columns]
     miss_ft = [c for c in FEAT_COLS if c not in ft.columns]
@@ -379,9 +383,9 @@ def mechanics(fl, ft, seg, tests_green):
             fl[c] = S5._num(fl[c])
     fl['nonentry_class'] = fl['nonentry_class'].fillna('').astype(str)
     fl['mode'] = fl['mode'].fillna('').astype(str)
-    ok_set = (len(fl) == N_EXPECTED and set(fl.flyer) == set(FLYERS) and fl.groupby('flyer').size().eq(N_SEG).all() and not fl.duplicated(['seed', 'flyer']).any()
-              and set(fl.seed.astype(int)) == set(DG2_SEEDS) and (fl.tag.astype(str) == 'dg2').all())
-    rep.add('M0', S5.PASS if ok_set else S5.FAIL, f'{len(fl)} rows for {N_EXPECTED} expected flights ({N_SEG} DG2 segments x {len(FLYERS)} flyers, tag dg2)')
+    ok_set = (len(fl) == n_exp and set(fl.flyer) == set(FLYERS) and fl.groupby('flyer').size().eq(n_seg).all() and not fl.duplicated(['seed', 'flyer']).any()
+              and set(fl.seed.astype(int)) == set(seeds) and (fl.tag.astype(str) == tag).all())
+    rep.add('M0', S5.PASS if ok_set else S5.FAIL, f'{len(fl)} rows for {n_exp} expected flights ({n_seg} {what} segments x {len(FLYERS)} flyers, tag {tag})')
     have = (fl.exists == 1) & (fl.readable == 1)
     R = fl[have]
     bad = fl[~have | (fl.log_finite != 1)]
@@ -418,7 +422,7 @@ def mechanics(fl, ft, seg, tests_green):
     m4a = (e2.readable == 1) & (e2.law_present == 1) & e2.law_sig.gt(0) & e2.law_T.gt(0) & e2.law_q.ge(0) & e2.n_law_app.ge(1) \
         & S5._rel_ok(e2.c3a_err) & e2.c3_move.gt(S5.MOVE_TOL)
     m4a = m4a | ((e2.readable == 1) & (e2.entered == 0))
-    rep.add('M4a', S5.PASS if m4a.all() and len(e2) == N_SEG * len(LAW_APPLIED) else S5.FAIL,
+    rep.add('M4a', S5.PASS if m4a.all() and len(e2) == n_seg * len(LAW_APPLIED) else S5.FAIL,
             f'{LAW_APPLIED}: law finite and positive, >= 1 update applied, em = law (rel <= {S5.REL_TOL:g}), moved from build > {S5.MOVE_TOL:g} on {int(m4a.sum())} of {len(e2)} '
             f'flights (every entered flight; clean non-entries exempt)' + ('' if m4a.all() else ' -> ' + S5._list(e2[~m4a])))
     a0 = fl[fl.flyer == ABL]
@@ -427,7 +431,7 @@ def mechanics(fl, ft, seg, tests_green):
     oth = fl[~fl.flyer.isin(LAW_APPLIED + (ABL,))]
     m4c = (oth.readable == 1) & (oth.law_present == 0)
     rep.add('M4b', S5.PASS if m4b.all() and m4c.all() and len(a0) and len(oth) else S5.FAIL,
-            f'{ABL}: law identified, never applied on {int(m4b.sum())} of {len(a0)}; the other {len(FLYERS) - 3} flyers carry no law on {int(m4c.sum())} of {len(oth)}'
+            f'{ABL}: law identified, never applied on {int(m4b.sum())} of {len(a0)}; the other {len(FLYERS) - len(LAW_APPLIED) - 1} flyers carry no law on {int(m4c.sum())} of {len(oth)}'
             + ('' if m4b.all() and m4c.all() else ' -> ' + S5._list(pd.concat([a0[~m4b], oth[~m4c]]))))
     v2 = fl[fl.flyer.isin(V2BASE)]
     px = fl[fl.flyer.isin(PX4)]
