@@ -51,8 +51,8 @@ assert(all(strcmp(T1(2:end, strcmp(hd1, 'tag')), 's7')));
 assert(all(cell2mat(T1(2:end, strcmp(hd1, 'exists'))) == 0));
 assert(all(isnan(cell2mat(T1(2:end, strcmp(hd1, 'v3_flag'))))), 'no file: v3_flag NaN');
 assert(isequal(hd1(end - 1:end), {'v3_flag', 'v3_Tw'}));
-Td = s5_check('dg2', fullfile(tdir, 'a'));
-assert(isequal(hd1, Td(1, :)), 'the header of s7 is the header of dg2');
+Td1 = s5_check('dg2', fullfile(tdir, 'a'));
+assert(isequal(hd1, Td1(1, :)), 'the header of s7 is the header of dg2');
 
 %% 2 the smoke: one seed, one flyer, set s7 through P3N_RUN, a job's slice
 hd = hd2;
@@ -80,6 +80,7 @@ assert(p3n_export(od2, fullfile(tdir, 'f7.csv'), [20 50], 's7', 'entry', {'e2cm3
 assert(p3n_export(od2, fullfile(tdir, 'f3.csv'), [20 50], 's7', 'entry', {'e2cm3'}, true) == 0, 'the s3 table has no seed 94001');
 
 %% 3 the old tags are unchanged
+Td = s5_check('dg2', fullfile(tdir, 'a'));
 T6 = s5_check('s6', fullfile(tdir, 'a'));
 assert(size(T6, 1) == 601 && ~any(strcmp(T6(1, :), 'v3_flag')) && ~any(strcmp(T6(1, :), 'wh_n')), 's6: 60 seeds x 10 flyers, no v3 columns');
 assert(size(Td, 1) == 705 && isequal(unique(Td(2:end, strcmp(Td(1, :), 'tag'))), {'dg2'}), 'dg2: 704 flights');
