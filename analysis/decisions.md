@@ -906,3 +906,9 @@ Main: e2cm3 one frozen c (S7 lost <= 20/600 at DEFF 1; DEFF margin kept, so the 
 each of 3 families (PX4, IAE of four, VB of two); P1 = lower end of the day-cluster 90 % interval > 1 for all three, P2 = e2cm3 S8 lost <= x_max (32 of 600).
 Secondary: regime scale (DG2 rule imported, frozen on S7, no margin), own bound c = 1, W 50, ablation e2cm3/e0cm3, by class. Dropped from the draft: per-flight map,
 oracle-class c, half-split check, 95 % bound, five families. `tests.yml` now runs `test_s78_eval.py` (it was not run on CI before). Open for the user: S8 storage and release guard.
+
+## 2026-12-20 — S7 M8 amended, re-judge the flown S7 tables (user: "Sửa ktra m8")
+S7 mechanics failed only M8, from two artefacts of mapping DG2's check to 600 flights: the distinct-share arm (law_T 120 distinct of 600, eta^2 0.009)
+and a boundary law (sig = 0) of the ablation e0cm3 on 94206. Amendment `S78_criteria.md` Section 12: distinct >= 32 (DG2's count), sig = 0 allowed for
+e0cm3 only. No flight re-flown; no scale or ratio had been computed before the amendment.
+

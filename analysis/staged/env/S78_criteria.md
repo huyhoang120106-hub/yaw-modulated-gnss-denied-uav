@@ -166,3 +166,19 @@ Verdict mapping (as `dg2_eval.evaluate`): any FAIL = **FAIL**; a missing require
 runs these checks first and refuses to write `S7_calib.json` unless the verdict is PASS** (exit 4; it prints the check lines and `S7 MECHANICS FAIL|INCOMPLETE ... NOT written`, and saves them to `<out>.mechanics.txt`);
 on PASS the check lines head the calibration report. `s78_eval.py mechanics --features ... --flights ... --segments ... --out m.txt [--tests-green]` runs the checks alone (exit 0 PASS, 1 FAIL, 2 INCOMPLETE).
 Section 4's calibrate command line is amended by `--flights` (required). Planted tests: `test_s78_eval.py` Section 8 (clean 6000-row table passes; each of M0-M8 fails on its planted fault, and the CLI refusal).
+
+## 12. Amendment to M8 after the S7 mechanics FAIL (user 2026-12-20, "Sửa ktra m8") — written after the S7 flights, before any scale or ratio was computed
+
+The S7 run (50616642830) failed M8 (`S7.md`, lesson L30). No `S7_calib.json` was written and no scale, distance or lost rate of any flyer was computed
+or read; only the mechanism-check lines and the two M8 diagnostics in `S7.md` (distinct-value counts of `law_T`, its class eta^2, one row of e0cm3/94206)
+were seen. The user approved this amendment; it is a change after seeing the mechanism result, recorded as such.
+
+1. **Distinct-values arm.** On S7, a regime feature must take at least **32 distinct values** (DG2's absolute count: 0.5 x 64 flights), instead of
+   0.5 x 600. Reason: the share rule does not scale with the sample; `law_T` takes about 120 distinct values on 600 flights (share 0.20) while its
+   class eta^2 is 0.009. A constant or near-constant feature still fails. The class arm (eta^2 <= 0.99) is unchanged. (`s78_eval.M8_DISTINCT_N`.)
+2. **Law on the sig = 0 bound.** For the ablation e0cm3 only (law identified, never applied), `law_sig = 0` is accepted (a boundary solution of the fit,
+   seen on 94206); negative values still fail. For e2cm3 `law_sig > 0` stays required. In the regime secondary the feature enters as
+   log(max(x, floor)) like every other value (`dg2_eval.feature_matrix`), so the flight keeps its place in the pairing.
+3. Nothing else changes: same flights, same M0-M7, same calibration rule, margin and families. DG2's behaviour is unchanged (defaults).
+   Planted tests: `test_s78_eval.py` Section 8 (S7 M8 lines). The calibration is then run once, on the flown S7 tables, with the committed evaluator.
+

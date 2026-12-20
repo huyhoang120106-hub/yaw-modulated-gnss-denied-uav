@@ -366,8 +366,11 @@ def eta2(x, lab):
     return float(sum(((lab == k).sum()) * (x[lab == k].mean() - x.mean()) ** 2 for k in np.unique(lab)) / tot)
 
 
-def mechanics(fl, ft, seg, tests_green, flyers=FLYERS, seeds=DG2_SEEDS, tag='dg2', what='DG2', law_applied=LAW_APPLIED, v3=V3, abl=ABL, px4=PX4):
-    """M0-M8. The defaults are the DG2 set (11 flyers, 64 seeds, tag dg2); s78_eval.mechanics passes the S7 set (10 flyers, 600 seeds, tag s7) with the same rules and thresholds."""
+def mechanics(fl, ft, seg, tests_green, flyers=FLYERS, seeds=DG2_SEEDS, tag='dg2', what='DG2', law_applied=LAW_APPLIED, v3=V3, abl=ABL, px4=PX4,
+              leak_distinct_n=None, sig0_ok=()):
+    """M0-M8. The defaults are the DG2 set (11 flyers, 64 seeds, tag dg2); s78_eval.mechanics passes the S7 set (10 flyers, 600 seeds, tag s7) with the same rules and thresholds.
+    leak_distinct_n: if given, M8's distinct-values arm asks for at least this many distinct values instead of LEAK_DISTINCT x flights (S78_criteria Section 12).
+    sig0_ok: flyers whose identified law may sit on the sig = 0 bound (law identified but never applied; S78_criteria Section 12). Defaults keep DG2 unchanged."""
     FLYERS, LAW_APPLIED, ABL, PX4, V3 = tuple(flyers), tuple(law_applied), abl, tuple(px4), tuple(v3)
     V2BASE = tuple(f for f in FLYERS if f not in PX4)
     n_seg, n_exp = len(seeds), len(seeds) * len(FLYERS)
@@ -470,7 +473,7 @@ def mechanics(fl, ft, seg, tests_green, flyers=FLYERS, seeds=DG2_SEEDS, tag='dg2
         for c in FEAT_COLS:
             d[c] = S5._num(d[c])
         e_ent = set(E[E.flyer == f].seed.astype(int))
-        okf = d.law_sig.gt(0) & d.law_T.gt(0) & d.law_q.ge(0) & np.isfinite(d.wh_n) & np.isfinite(d.wh_e)
+        okf = (d.law_sig.ge(0) if f in tuple(sig0_ok) else d.law_sig.gt(0)) & d.law_T.gt(0) & d.law_q.ge(0) & np.isfinite(d.wh_n) & np.isfinite(d.wh_e)
         bad8 += [f'{f}:{int(s)}' for s in d[~okf].seed]
         if set(d.seed.astype(int)) != e_ent:
             bad8.append(f'{f}: export rows differ from entered flights')
@@ -483,11 +486,13 @@ def mechanics(fl, ft, seg, tests_green, flyers=FLYERS, seeds=DG2_SEEDS, tag='dg2
         for jj, (c, _) in enumerate(FEATURES):
             x = X[:, jj]
             m = np.isfinite(x)
-            if m.sum() >= 3 and (len(np.unique(np.round(x[m], 9))) < LEAK_DISTINCT * m.sum() or eta2(x[m], lab[m]) > LEAK_ETA2):
+            need = LEAK_DISTINCT * m.sum() if leak_distinct_n is None else leak_distinct_n
+            if m.sum() >= 3 and (len(np.unique(np.round(x[m], 9))) < need or eta2(x[m], lab[m]) > LEAK_ETA2):
                 leak.append(f'{f}:{c}')
     rep.add('M8', S5.PASS if not bad8 and not leak else S5.FAIL,
             f'regime features {[c for c, _ in FEATURES]} finite on every entered {V3} flight, export = flights table (rel <= {FEAT_FL_TOL:g}), none a copy of the class label '
-            f'(distinct values >= {LEAK_DISTINCT:g} of flights and class eta^2 <= {LEAK_ETA2:g})' + ('' if not bad8 and not leak else f' -> bad {bad8[:6]}, label-like {leak}'))
+            + (f'(distinct values >= {LEAK_DISTINCT:g} of flights' if leak_distinct_n is None else f'(distinct values >= {leak_distinct_n:g}') + f' and class eta^2 <= {LEAK_ETA2:g})'
+            + ('' if not tuple(sig0_ok) else f', law_sig = 0 bound allowed for {tuple(sig0_ok)}') + ('' if not bad8 and not leak else f' -> bad {bad8[:6]}, label-like {leak}'))
     return rep
 
 

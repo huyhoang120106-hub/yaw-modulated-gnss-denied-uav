@@ -52,6 +52,7 @@ FAMILIES = {'IAE': ['iaer2', 'iaert2', 'iaer1002', 'iaert1002'], 'VB': ['vb2', '
 # list order breaks ties (criteria 4): shorter window before longer (iaer2, iaert2 = N 20; iaer1002, iaert1002 = N 100), e0p before e0p_def
 ALL_FLYERS = (OURS, ABL) + tuple(v for vs in FAMILIES.values() for v in vs)   # the 10 flyers of S7 / S8
 V3 = (OURS, ABL)                          # flyers with the regime secondary (they identify the wind law)
+M8_DISTINCT_N = 32                        # CHECK: M8 distinct-values arm on S7 = DG2's absolute count (0.5 x 64 flights), not 0.5 x 600 (S78_criteria Section 12, user 2026-12-20)
 REGIME_COLS = ('law_sig', 'law_T', 'law_q', 'wh_n', 'wh_e')   # export columns the regime features need (DG2_criteria.md Section 5)
 
 
@@ -323,7 +324,7 @@ def mechanics(fl, ft, seg, tests_green=False):
     D2 = _dg2()
     check_seeds(seg, S7_RANGE, 'S7 mechanics')
     return D2.mechanics(fl, ft, seg, tests_green, flyers=ALL_FLYERS, seeds=tuple(range(S7_RANGE[0], S7_RANGE[1] + 1)), tag=S7_TAG, what='S7',
-                        law_applied=(OURS,), v3=V3, abl=ABL, px4=tuple(FAMILIES['PX4']))
+                        law_applied=(OURS,), v3=V3, abl=ABL, px4=tuple(FAMILIES['PX4']), leak_distinct_n=M8_DISTINCT_N, sig0_ok=(ABL,))
 
 
 def mech_verdict(rep):

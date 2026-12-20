@@ -410,6 +410,26 @@ cm = dict(zip(sg7.seed, sg7['class'].map({'light': 0.0, 'moderate': 1.0, 'strong
 rg = np.random.default_rng(3)
 ft_c = ft7.assign(wh_n=np.where(ft7.flyer.isin((OURS, ABL)), 2 + 1.2 * ft7.seed.map(cm) + 2.0 * rg.random(len(ft7)), ft7.wh_n))
 check('S7 mechanics: wind estimate correlated with the class (not a copy) -> PASS', mech(fl7, ft_c, sg7)[0] == 'PASS')
+# Section 12 (user 2026-12-20, after the S7 run's M8 FAIL): the distinct-values arm asks for >= 32 values (DG2's count), and the ablation e0cm3 may sit on law_sig = 0
+def set_law(fl, ft, flyer, col, vals):
+    """vals: dict seed -> value, written to BOTH the export and the flights table (M8 also checks they agree)."""
+    mf = (fl.flyer == flyer) & fl.seed.isin(list(vals)); mt = (ft.flyer == flyer) & ft.seed.isin(list(vals))
+    fl = fl.copy(); ft = ft.copy()
+    fl.loc[mf, col] = fl.loc[mf, 'seed'].map(vals).to_numpy(); ft.loc[mt, col] = ft.loc[mt, 'seed'].map(vals).to_numpy()
+    return fl, ft
+sd7 = list(sg7.seed)
+grid120 = {sd: 2.0 + 0.2 * (i % 120) for i, sd in enumerate(sd7)}           # 120 distinct values on 600 flights (share 0.20), no class pattern
+check('S7 M8: law_T on 120 distinct values of 600 flights (share 0.20, eta^2 small) -> PASS (S7 asks >= 32 distinct)', mech(*set_law(fl7, ft7, OURS, 'law_T', grid120), sg7)[0] == 'PASS')
+grid20 = {sd: 2.0 + 0.2 * (i % 20) for i, sd in enumerate(sd7)}              # 20 distinct values < 32
+v_, st_ = mech(*set_law(fl7, ft7, OURS, 'law_T', grid20), sg7)
+check('S7 M8: law_T on only 20 distinct values -> M8 FAIL', v_ == 'FAIL' and st_.get('M8') == 'FAIL', (v_, st_))
+check('S7 M8: the ablation e0cm3 with law_sig = 0 on one segment -> PASS (bound allowed, law never applied)', mech(*set_law(fl7, ft7, ABL, 'law_sig', {SD: 0.0}), sg7)[0] == 'PASS')
+v_, st_ = mech(*set_law(fl7, ft7, OURS, 'law_sig', {SD: 0.0}), sg7)
+check('S7 M8: e2cm3 (law applied) with law_sig = 0 -> M8 FAIL', st_.get('M8') == 'FAIL', (v_, st_))
+v_, st_ = mech(*set_law(fl7, ft7, ABL, 'law_sig', {SD: -0.1}), sg7)
+check('S7 M8: the ablation with a negative law_sig -> M8 FAIL', st_.get('M8') == 'FAIL', (v_, st_))
+D2m = __import__('dg2_eval')
+check('S7 M8: DG2 defaults unchanged (leak_distinct_n None, sig0_ok empty)', D2m.mechanics.__defaults__[-2:] == (None, ()))
 # the DG2-only flyer is not accepted, a DG2 sized table is refused, seeds outside 94001-94600 are refused
 check('S7 mechanics: an e2cm2 flight in the table -> FAIL (10 flyers only)', mech(pd.concat([fl7, fl7[fl7.flyer == OURS].assign(flyer='e2cm2')], ignore_index=True), ft7, sg7)[0] == 'FAIL')
 sg_bad = sg7.assign(seed=sg7.seed + 1)
