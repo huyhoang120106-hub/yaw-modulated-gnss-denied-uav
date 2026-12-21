@@ -1,24 +1,10 @@
 {
-  "purpose": "Stage S7 calibration (analysis/staged/env/S78_criteria.md; checks/s5_check.m('s7') + experiments/ml/s78_eval.py mechanics/calibrate): 600 calibration segments (seeds 94001-94600, data/s7) x 10 flyers = 6000 3D flights; one safety scale c per flyer, frozen for S8. Estimators frozen at cac31e1. User 2026-12-20: 'Ch\u1ea1y s7'.",
-  "mode": "p3n",
-  "tag": "s7",
-  "set": "s7",
-  "flyers": [
-    "e2cm3",
-    "e0cm3",
-    "iaer2",
-    "iaert2",
-    "iaer1002",
-    "iaert1002",
-    "vb2",
-    "vbt2",
-    "e0p",
-    "e0p_def"
-  ],
-  "seeds": "s7",
-  "split": "pair",
-  "post": "s5_check('s7')",
+  "purpose": "L31d diagnosis (user 2026-12-21: 'Bay 18 chuyến chẩn đoán'): re-fly 6 S7 tail seeds of e2cm3 (rule of L31b_diag.md) for e2cm3, e0cm3, e0p_def in MATLAB with recording shadows, to compare second by second why E2 drifts where PX4 without drag does not. Diagnosis only, never judged; no criteria or S7_calib.json change.",
+  "mode": "diag",
+  "tag": "l31d",
+  "flyers": ["e2cm3", "e0cm3", "e0p_def"],
+  "seeds": [94571, 94323, 94401, 94527, 94022, 94509],
   "engine": "matlab",
-  "nparts": 120,
-  "max_parallel": 40
+  "nparts": 18,
+  "max_parallel": 18
 }
