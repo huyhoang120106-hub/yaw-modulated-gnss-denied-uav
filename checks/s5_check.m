@@ -10,6 +10,8 @@ function T = s5_check(tag, od, ref_dir, ref_tag, ex)
 %                    the flights table has v3_flag, v3_Tw and the export has wh_n, wh_e after cal_ok (only this tag)
 %              's7' (S7 ticket: the 600 seeds of data/s7/s7_segments.csv via S7_SEEDS, set 's7'), the flyers e2cm3 e0cm3 iaer2 iaert2 iaer1002 iaert1002 vb2 vbt2 e0p e0p_def (6000 flights); the same columns as dg2;
 %                    's8' is a stub that refuses without data/s8/RELEASED and reads nothing
+%              'v5' (V5_criteria.md Section 7: v5_seeds, the 139 clean dev segments, set 's3'), the flyers e2cm5 e0cm5 e2cm3 e0p_def e0p (695 flights); the same columns as dg2
+%                    plus strap_flag (1 for the flyers built with fc.strap: e2cm5, e0cm5) after v3_Tw
 %              'dg' (S6_SEEDS, DG_dev_criteria.md Section 10), the flyers e2cm2 e0cm2 iaer2 iaert2 iaer1002 iaert1002 vb2 vbt2 e0p e0p_def
 %     od       folder of the files <tag>_<flyer>_<seed>.mat (default results/env, the GitHub workflow's)
 %     ref_dir, ref_tag   (optional) folder and tag of the 5f files, for the determinism check D (5g on the 5f seeds)
@@ -53,6 +55,9 @@ switch tag
     case 'dg2'
         seeds = dg2_seeds();
         flyers = {'e2cm3', 'e0cm3', 'e2cm2', 'iaer2', 'iaert2', 'iaer1002', 'iaert1002', 'vb2', 'vbt2', 'e0p', 'e0p_def'};
+    case 'v5'
+        seeds = v5_seeds();                          % experiments/p2/v5_seeds.m: every QC- and rule-H-clean dev segment (V5_criteria.md Section 3)
+        flyers = {'e2cm5', 'e0cm5', 'e2cm3', 'e0p_def', 'e0p'};
     case 's7'
         seeds = s7_seeds();                          % the 600 calibration seeds of data/s7/s7_segments.csv (S7 ticket), read from the file
         flyers = {'e2cm3', 'e0cm3', 'iaer2', 'iaert2', 'iaer1002', 'iaert1002', 'vb2', 'vbt2', 'e0p', 'e0p_def'};
@@ -85,7 +90,7 @@ hd = [{'tag', 'seed', 'flyer', 'exists', 'readable', 'log_finite', 'regained', '
     'v_err', 'e_first', 'e_entry', 'frac_sat', 'frac_clamp', 'tilt_max', 'det', 'det_same_commit', 'akf_N_am', 'akf_N_b', 'akf_N_g', ...
     'akf_rho_am', 'akf_rho_b', 'akf_rho_g', 'akf_n_iter', 'akf_alpha0', 'akf_dt', 'akf_baro_every', 'akf_gnss_every', 'akf_Nu_am', ...
     'akf_Nu_b', 'akf_Nu_g', 'vel_fused', 'v_first'}];
-is2 = any(strcmp(tag, {'dg2', 's7'}));         % the dg2 columns (v3_flag, v3_Tw, wh_n, wh_e) for both
+is2 = any(strcmp(tag, {'dg2', 's7', 'v5'}));   % the dg2 columns (v3_flag, v3_Tw, wh_n, wh_e) for the three
 segset = 's3';
 if strcmp(tag, 's7')
     segset = 's7';
@@ -93,18 +98,23 @@ end
 if is2
     hd = [hd, {'v3_flag', 'v3_Tw'}];       % DG2_criteria.md Section 12: fc.post.e2_v3 of the flyer's configuration (1 / 0), E2 v3's T_w at the entry
 end
+if strcmp(tag, 'v5')
+    hd = [hd, {'strap_flag'}];             % V5_criteria.md Section 7: fc.strap of the flyer's configuration (1 / 0): the strapdown base of E2 v5 (E5X_STEP)
+end
 % vel_fused: fc.vel of the flyer's configuration (config/p3n_flyers.m), 1 / 0; written for every readable flight (DG_dev_criteria.md Section 10)
 vf = struct();
 v3f = struct();
+sf = struct();
 for i = 1:numel(flyers)
     fc = p3n_flyers(flyers{i}, pw, p3);
     vf.(flyers{i}) = double(isfield(fc, 'vel') && isequal(logical(fc.vel), true));
     v3f.(flyers{i}) = double(isfield(fc, 'post') && isstruct(fc.post) && isfield(fc.post, 'e2_v3') && isequal(logical(fc.post.e2_v3), true));
+    sf.(flyers{i}) = double(isfield(fc, 'strap') && isequal(logical(fc.strap), true));
 end
 rows = {};
 for sd = seeds(:).'
     for i = 1:numel(flyers)
-        rows(end + 1, :) = flight_row(tag, od, flyers{i}, sd, hd, ev_names, g1, ref_dir, ref_tag, vf.(flyers{i}), v3f.(flyers{i})); %#ok<AGROW>
+        rows(end + 1, :) = flight_row(tag, od, flyers{i}, sd, hd, ev_names, g1, ref_dir, ref_tag, vf.(flyers{i}), v3f.(flyers{i}), sf.(flyers{i})); %#ok<AGROW>
     end
 end
 T = [hd; rows];
@@ -119,7 +129,7 @@ fprintf('s5_check %s: %d expected flights, %d files, %d entered with an export r
     sum(cell2mat(rows(:, strcmp(hd, 'exists')))), n, od);
 end
 
-function row = flight_row(tag, od, fl, sd, hd, ev_names, g1, ref_dir, ref_tag, vel_fused, v3_flag)
+function row = flight_row(tag, od, fl, sd, hd, ev_names, g1, ref_dir, ref_tag, vel_fused, v3_flag, strap_flag)
 % one expected flight: every column of hd, NaN / '' where the file or the field is absent
 R = cell2struct(cell(1, numel(hd)), hd, 2);
 for k = 1:numel(hd)
@@ -152,6 +162,9 @@ if exist(f, 'file') == 2
             if R.entered == 1 && v3_flag == 1 && isfield(r, 'env') && isfield(r.env, 'v3_Tw')
                 R.v3_Tw = r.env.v3_Tw;      % NaN stays NaN for a flyer without the v3 branch and for a non-entry
             end
+        end
+        if isfield(R, 'strap_flag')
+            R.strap_flag = strap_flag;      % built flag from the configuration (V5 check M8); whether it took effect is judged by the evaluator from the stop-distance curves
         end
         if ~isempty(ref_dir)
             fr = fullfile(ref_dir, sprintf('%s_%s_%d.mat', ref_tag, fl, sd));
