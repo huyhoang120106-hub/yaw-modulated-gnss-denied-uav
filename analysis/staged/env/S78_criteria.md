@@ -189,3 +189,19 @@ were seen. The user approved this amendment; it is a change after seeing the mec
 - Calibration rule unchanged (Sections 3–5, a = 17 kept frozen from the S7 DEFF, x_max 21 of m_eff 369, grid CF), applied to the 10 flyers {e2cm5, e0cm5, 8 competitors}. Output: `analysis/staged/env/S7_calib_v5.json` (new freeze); `S7_calib.json` (e2cm3) stays as history and is not used by S8.
 - Mechanics: M0–M8 as in Sections 11–12 with OURS/ABL replaced; in addition the V5 checks M8-strap (e2cm5 differs from e2cm3 on the stop-distance curves) and M10 (true tilt <= pi/2) apply to the two strapdown flyers. The evaluator change implementing this is committed BEFORE the S7b evaluation; no threshold of Sections 3–12 changes.
 - Not decided here: amendment A1 (Holm co-primary W20 and W50, `S8_predebate.md`) stays a pending user decision.
+
+## 14. Amendment: the sig = 0 bound for e2cm5 (user 2026-12-21, "Lm đi"; after the S7b mechanics FAIL)
+
+Post-result change of a MECHANISM check only (no performance threshold, no calibration rule, no ratio was
+read). S7b failed M4a and M8 on one flight, e2cm5/94206, whose identified law sits on the sig = 0 bound.
+`S7_v5.md` (Diagnosis) shows the fit is an exact convex solve, sig = 0 is its optimum, and the true wind of
+94206 has a resolvable gust of only about 0.1 m/s, below E2's own scatter (0.23 m/s). So for `--version v5`:
+
+- M4a: e2cm5 needs `law_sig >= 0` (was > 0); everything else of M4a stays (law present, T > 0, q >= 0,
+  >= 1 update applied, em = law within 1e-12, moved from build).
+- M8: the sig = 0 allowance of Section 12 extends from e0cm5 to e2cm5; negative values still fail.
+- The v3 path (e2cm3, S7_calib.json) is unchanged.
+
+The SAME S7b tables (run 50828544988 merged with run 50616642830) are judged again; no new flight.
+Code: `experiments/ml/dg2_eval.py` (new `sig0_applied`, default empty, DG2 unchanged),
+`experiments/ml/s78_eval.py`; planted tests in `experiments/ml/test_s7b.py`.

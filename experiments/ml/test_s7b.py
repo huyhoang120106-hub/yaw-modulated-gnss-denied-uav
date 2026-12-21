@@ -123,9 +123,19 @@ check('fault: e2cm3 flights in the v5 table -> FAIL (M0, the 10 flyers of v5 onl
       mech(pd.concat([fl, fl[fl.flyer == O5].assign(flyer='e2cm3')], ignore_index=True), ft, sg, ref)[0] == 'FAIL')
 check('fault: the v3 flyer set given to the v5 mechanics -> FAIL', mech(fl.assign(flyer=fl.flyer.replace({O5: 'e2cm3', A5: 'e0cm3'})), ft, sg, ref)[1]['M0'] == 'FAIL')
 check('v3 flyer set on the v3 mechanics unchanged: the v5 table is not a v3 table (M0 FAIL)', mech(fl, ft, sg, ref, version='v3')[1]['M0'] == 'FAIL')
-check('M8 sig = 0 allowance goes to e0cm5, not e2cm5: e0cm5 law_sig 0 -> PASS; e2cm5 law_sig 0 -> M8 FAIL',
-      mech(*[x for x in (setr(fl, A5, SD, law_sig=0.0), ft.assign(law_sig=np.where((ft.flyer == A5) & (ft.seed == SD), 0.0, ft.law_sig)))], sg, ref)[1]['M8'] == 'PASS'
-      and mech(*[x for x in (setr(fl, O5, SD, law_sig=0.0), ft.assign(law_sig=np.where((ft.flyer == O5) & (ft.seed == SD), 0.0, ft.law_sig)))], sg, ref)[1]['M8'] == 'FAIL')
+def law0(fl, ft, flyer, val, **kw):
+    """flights + export with law_sig = val on (flyer, SD) (TEST ONLY)."""
+    return setr(fl, flyer, SD, law_sig=val, **kw), ft.assign(law_sig=np.where((ft.flyer == flyer) & (ft.seed == SD), val, ft.law_sig))
+
+
+check('Section 14: e0cm5 law_sig 0 -> PASS (M4a, M8)', mech(*law0(fl, ft, A5, 0.0), sg, ref)[0] == 'PASS')
+check('Section 14: e2cm5 law_sig 0 (law applied, em = law) -> PASS, M4a and M8 PASS', mech(*law0(fl, ft, O5, 0.0), sg, ref)[0] == 'PASS')
+_v, _s = mech(*law0(fl, ft, O5, -0.01), sg, ref)
+check('Section 14: e2cm5 negative law_sig -> M4a and M8 FAIL', _s['M4a'] == 'FAIL' and _s['M8'] == 'FAIL', _s)
+check('Section 14: e2cm5 law_sig 0 but never applied -> M4a FAIL', mech(*law0(fl, ft, O5, 0.0, n_law_app=0), sg, ref)[1]['M4a'] == 'FAIL')
+check('Section 14: e2cm5 law_sig 0 with em != law -> M4a FAIL', mech(*law0(fl, ft, O5, 0.0, c3a_err=0.5), sg, ref)[1]['M4a'] == 'FAIL')
+check('Section 14: the v3 path is unchanged (e2cm3 sig = 0 still not allowed; only v5 passes sig0_applied)',
+      'sig0_applied=(c[\'ours\'],) if version == \'v5\' else ()' in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 's78_eval.py')).read())
 check('fault: e2cm5 law never applied -> M4a FAIL (law applied on OURS = e2cm5)', mech(setr(fl, O5, SD, n_law_app=0), ft, sg, ref)[1]['M4a'] == 'FAIL')
 check('fault: v3 flag missing on e0cm5 -> M7 FAIL', mech(setr(fl, A5, SD, v3_flag=0), ft, sg, ref)[1]['M7'] == 'FAIL')
 check('fault: vb2 without GNSS velocity -> M5 FAIL', mech(setr(fl, 'vb2', SD, vel_fused=0), ft, sg, ref)[1]['M5'] == 'FAIL')

@@ -367,10 +367,11 @@ def eta2(x, lab):
 
 
 def mechanics(fl, ft, seg, tests_green, flyers=FLYERS, seeds=DG2_SEEDS, tag='dg2', what='DG2', law_applied=LAW_APPLIED, v3=V3, abl=ABL, px4=PX4,
-              leak_distinct_n=None, sig0_ok=()):
+              leak_distinct_n=None, sig0_ok=(), sig0_applied=()):
     """M0-M8. The defaults are the DG2 set (11 flyers, 64 seeds, tag dg2); s78_eval.mechanics passes the S7 set (10 flyers, 600 seeds, tag s7) with the same rules and thresholds.
     leak_distinct_n: if given, M8's distinct-values arm asks for at least this many distinct values instead of LEAK_DISTINCT x flights (S78_criteria Section 12).
-    sig0_ok: flyers whose identified law may sit on the sig = 0 bound (law identified but never applied; S78_criteria Section 12). Defaults keep DG2 unchanged."""
+    sig0_ok: flyers whose identified law may sit on the sig = 0 bound (law identified but never applied; S78_criteria Section 12). Defaults keep DG2 unchanged.
+    sig0_applied: law-applying flyers whose law may sit on the sig = 0 bound in M4a (S78_criteria Section 14); the rest of M4a (applied, em = law, moved) unchanged."""
     FLYERS, LAW_APPLIED, ABL, PX4, V3 = tuple(flyers), tuple(law_applied), abl, tuple(px4), tuple(v3)
     V2BASE = tuple(f for f in FLYERS if f not in PX4)
     n_seg, n_exp = len(seeds), len(seeds) * len(FLYERS)
@@ -422,11 +423,12 @@ def mechanics(fl, ft, seg, tests_green, flyers=FLYERS, seeds=DG2_SEEDS, tag='dg2
                 + ('' if m3[have].all() else ' -> ' + S5._list(fl[have & ~m3])))
     # M4a the law is applied on EVERY entered e2cm3 and e2cm2 flight (a clean non-entry has no law fields: it is lost at every c already)
     e2 = fl[fl.flyer.isin(LAW_APPLIED)]
-    m4a = (e2.readable == 1) & (e2.law_present == 1) & e2.law_sig.gt(0) & e2.law_T.gt(0) & e2.law_q.ge(0) & e2.n_law_app.ge(1) \
+    sig_ok = e2.law_sig.ge(0).where(e2.flyer.isin(tuple(sig0_applied)), e2.law_sig.gt(0))
+    m4a = (e2.readable == 1) & (e2.law_present == 1) & sig_ok & e2.law_T.gt(0) & e2.law_q.ge(0) & e2.n_law_app.ge(1) \
         & S5._rel_ok(e2.c3a_err) & e2.c3_move.gt(S5.MOVE_TOL)
     m4a = m4a | ((e2.readable == 1) & (e2.entered == 0))
     rep.add('M4a', S5.PASS if m4a.all() and len(e2) == n_seg * len(LAW_APPLIED) else S5.FAIL,
-            f'{LAW_APPLIED}: law finite and positive, >= 1 update applied, em = law (rel <= {S5.REL_TOL:g}), moved from build > {S5.MOVE_TOL:g} on {int(m4a.sum())} of {len(e2)} '
+            f'{LAW_APPLIED}: law finite and positive' + (f' (sig = 0 bound allowed for {tuple(sig0_applied)})' if tuple(sig0_applied) else '') + ', >= 1 update applied, em = law (rel <= {S5.REL_TOL:g}), moved from build > {S5.MOVE_TOL:g} on {int(m4a.sum())} of {len(e2)} '
             f'flights (every entered flight; clean non-entries exempt)' + ('' if m4a.all() else ' -> ' + S5._list(e2[~m4a])))
     a0 = fl[fl.flyer == ABL]
     m4b = (a0.readable == 1) & (a0.law_present == 1) & a0.law_sig.notna() & a0.law_T.notna() & a0.law_q.notna() & S5._rel_ok(a0.c3_move)

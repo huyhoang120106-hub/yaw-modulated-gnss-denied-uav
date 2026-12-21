@@ -429,7 +429,7 @@ check('S7 M8: e2cm3 (law applied) with law_sig = 0 -> M8 FAIL', st_.get('M8') ==
 v_, st_ = mech(*set_law(fl7, ft7, ABL, 'law_sig', {SD: -0.1}), sg7)
 check('S7 M8: the ablation with a negative law_sig -> M8 FAIL', st_.get('M8') == 'FAIL', (v_, st_))
 D2m = __import__('dg2_eval')
-check('S7 M8: DG2 defaults unchanged (leak_distinct_n None, sig0_ok empty)', D2m.mechanics.__defaults__[-2:] == (None, ()))
+check('S7 M8: DG2 defaults unchanged (leak_distinct_n None, sig0_ok empty)', D2m.mechanics.__defaults__[-3:] == (None, (), ()))
 # the DG2-only flyer is not accepted, a DG2 sized table is refused, seeds outside 94001-94600 are refused
 check('S7 mechanics: an e2cm2 flight in the table -> FAIL (10 flyers only)', mech(pd.concat([fl7, fl7[fl7.flyer == OURS].assign(flyer='e2cm2')], ignore_index=True), ft7, sg7)[0] == 'FAIL')
 sg_bad = sg7.assign(seed=sg7.seed + 1)

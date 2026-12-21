@@ -339,13 +339,14 @@ def regime_columns_ok(df, flyer):
 # ---------------------------------------------------------------- S7 mechanism checks (M0-M8 of DG2, same code, same thresholds)
 def mechanics(fl, ft, seg, tests_green=False, version='v3', ref=None):
     """M0-M8 of DG2_criteria.md Section 8 for the S7 set (S78_criteria.md Section 11): dg2_eval.mechanics with the S7 flyers, seeds 94001-94600 and tag s7. -> s5_eval.Report.
-    version v5 (Section 13): OURS / ABL = e2cm5 / e0cm5 (M8's sig = 0 allowance goes to e0cm5), plus M10 (no flip) and M8s (strapdown base took effect) on the two strapdown flyers.
+    version v5 (Section 13): OURS / ABL = e2cm5 / e0cm5 (M8's sig = 0 allowance goes to e0cm5, and by Section 14 also to e2cm5 in M4a and M8), plus M10 (no flip) and M8s (strapdown base took effect) on the two strapdown flyers.
     ref: export table of the OLD e2cm3 S7 flights (columns seed, flyer, ds20_*, ds50_*), used only by M8s; without it M8s is NOT_EVAL = INCOMPLETE."""
     D2 = _dg2()
     c = vcfg(version)
     check_seeds(seg, S7_RANGE, 'S7 mechanics')
     rep = D2.mechanics(fl, ft, seg, tests_green, flyers=c['flyers'], seeds=tuple(range(S7_RANGE[0], S7_RANGE[1] + 1)), tag=S7_TAG, what='S7',
-                       law_applied=(c['ours'],), v3=c['v3'], abl=c['abl'], px4=tuple(FAMILIES['PX4']), leak_distinct_n=M8_DISTINCT_N, sig0_ok=(c['abl'],))
+                       law_applied=(c['ours'],), v3=c['v3'], abl=c['abl'], px4=tuple(FAMILIES['PX4']), leak_distinct_n=M8_DISTINCT_N,
+                       sig0_ok=(c['abl'],) + ((c['ours'],) if version == 'v5' else ()), sig0_applied=(c['ours'],) if version == 'v5' else ())
     if version == 'v5':
         _strap_checks(rep, D2, fl, ft, ref, c)
     return rep
