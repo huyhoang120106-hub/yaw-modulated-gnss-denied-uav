@@ -3,6 +3,7 @@
 #   mode "stage": every job runs env_matlab_run(stage, part, nparts), exactly the user's own MATLAB command, then
 #                 the summary job runs env_matlab_run(post) on all the flight files (the stage's CSV tables).
 #   mode "cells": every job flies a chosen subset through experiments/p2/ci_run.m (set, flyers, seeds, prefix).
+#   mode "diag":  L31d diagnosis re-flights of S7 seeds with recording shadows (analysis/diag_l31/diag_l31d_gh.m), never judged.
 #   mode "p3n":   every job flies (seed, flyer) pairs of the 3D port through experiments/p3d/p3n_run.m (tag, flyers, seeds as a
 #                 list, "rn_pre" or "s7" (all 600 seeds of data/s7), split "pair" (default) or "seed", set "s3" (default, dev bank) | "s7" (data/s7, seeds 94001-94600)
 #                 | "s8" (refused unless data/s8/RELEASED exists)), files results/env/<tag>_<flyer>_<seed>.mat; the summary
@@ -79,6 +80,13 @@ jobs:
             cmd="$init p3n_run(PART, $n, '$(q .tag)', $sd, struct('flyers', {$fl}, 'outdir', fullfile('results', 'env'), 'split', '$split', 'set', '$set'))"
             post=$(q '.post // ""')
             [ -n "$post" ] && post="$init $post"
+            tag=$(q .tag)
+          elif [ "$mode" = diag ]; then
+            # L31d diagnosis (analysis/diag_l31/diag_l31d_gh.m): S7 seeds re-flown with the recording shadows, never judged
+            fl=$(q '"{" + ([.flyers[] | "'"'"'" + . + "'"'"'"] | join(",")) + "}"')
+            sd=$(q '"[" + (.seeds|map(tostring)|join(" ")) + "]"')
+            cmd="$init addpath(fullfile('analysis', 'diag_l31')); diag_l31d_gh(PART, $n, $sd, $fl)"
+            post=""
             tag=$(q .tag)
           else
             fl=$(q '"{" + ([.flyers[] | "'"'"'" + . + "'"'"'"] | join(",")) + "}"')
