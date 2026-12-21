@@ -33,6 +33,9 @@ switch fc.kind
             em.R_vel = max([vs^2; vs^2; (n3p.vz_factor*vs)^2], n3p.r_floor^2);
             bname = name(1:end - 1);        % the configuration's base name (e2cm2 -> e2cm), for the competitors' settings below
         end
+        if isfield(fc, 'strap') && fc.strap
+            em.strapdown = true;            % E2 v5 (E2v5_design.md): the strapdown prediction (E5X_STEP); absent in every older flyer
+        end
         F.em = em;
         F.em0 = p3n_flyer_emv(em, F.P);     % the filter's settings at the build, for the S5 log
         F.om = zeros(3, 1);

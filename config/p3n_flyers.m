@@ -13,6 +13,7 @@ function fc = p3n_flyers(name, p, p3)
 %   settings (E1G_PARAMS) handed to E3G_POST_INIT; empty = no post block (e3x0).
 %   'e2cm2', 'e0cm2', 'iaer2', 'iaert2', 'iaer1002', 'iaert1002', 'vb2', 'vbt2' (E2 v2 base): the base flyer plus fc.vel = true (GNSS velocity fused).
 %   'e2cm3', 'e0cm3' (E2 v3, the L28 fix): the v2 base flyers with fc.post.e2_v3 (sensor-only body z airspeed, known-noise law fit).
+%   'e2cm5', 'e0cm5' (E2 v5, user 2026-12-21): the v3 flyers on the strapdown base (fc.strap: velocity predicted from the accelerometer, drag only as a measurement; E2v5_design.md).
 %   p, p3 are the params of the run (unused by e3x0; later configurations derive values from them).
 switch name
     case 'e3x0'
@@ -62,6 +63,12 @@ switch name
         fc.post.v3_tol = 1e-3;      % [m/s] NUMERIC: the fixed point stops when the change of vbz is below this (1 mm/s, far below the 0.2-0.7 m/s observation error)
         fc.post.v3_shape = true;    % [-] NUMERIC: the known noise has the structure function of a Gauss-Markov process of T_w = L_w / V (director 2026-12-14; white over-subtracts at the short lags, test_e3g_v3 LAW)
         fc.post.v3_Vmin = 2;        % [m/s] NUMERIC: floor of the mean airspeed in T_w = L_w / V (no division blow-up); below the 4.2 m/s lowest body airspeed seen on the dev calibration windows
+    case {'e2cm5', 'e0cm5'}
+        % E2 v5 (user 2026-12-21: "Thu kien truc nen moi e2"; analysis/staged/env/E2v5_design.md): the v3 flyer (e2cm3 / e0cm3) on a STRAPDOWN base: the velocity is predicted
+        % from the accelerometer (E5X_STEP), the drag enters only as the measurement, the wind states and the in-flight law (E3G_POST) are the v3 ones. e0cm5 = e2cm5
+        % without the law applied (e2_apply false, as e0cm3): the ablation. Everything else is the v3 configuration.
+        fc = p3n_flyers([name(1:end - 1) '3'], p, p3);  % [-] NUMERIC: the v3 flyer's configuration (e2cm3 / e0cm3)
+        fc.strap = true;            % [-] NUMERIC: strapdown prediction (P3N_FLYER_MAKE sets em.strapdown, P3N_FLYER_STEP runs E5X_STEP); no other flyer has the field
     case {'e2oi3', 'e2of3'}
         % stage C0 (analysis/staged/env/C0_criteria.md Section 2; ticket C0-1): the 3D oracle flyers, for the oracle-based performance
         % bound only (never an estimator, never exported as a flyer for the maps or C1). e2oi3 (O-init) = e2cm + ONE labelled truth read at the
