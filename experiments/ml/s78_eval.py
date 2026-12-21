@@ -52,8 +52,26 @@ FAMILIES = {'IAE': ['iaer2', 'iaert2', 'iaer1002', 'iaert1002'], 'VB': ['vb2', '
 # list order breaks ties (criteria 4): shorter window before longer (iaer2, iaert2 = N 20; iaer1002, iaert1002 = N 100), e0p before e0p_def
 ALL_FLYERS = (OURS, ABL) + tuple(v for vs in FAMILIES.values() for v in vs)   # the 10 flyers of S7 / S8
 V3 = (OURS, ABL)                          # flyers with the regime secondary (they identify the wind law)
+# ---- version v5 (S78_criteria.md Section 13, user 2026-12-21): E2 v5 is the main flyer; the competitors are unchanged. The default version is v3 and behaves exactly as before.
+OURS5, ABL5 = 'e2cm5', 'e0cm5'
+BASE3 = OURS                              # the v3 main flyer, kept only as the reference of the M8-strap curve check (its S7 flights are not calibrated again)
+COMPETITORS = tuple(v for vs in FAMILIES.values() for v in vs)
+VERSIONS = {
+    'v3': dict(ours=OURS, abl=ABL, flyers=ALL_FLYERS, calib='S7_calib.json'),
+    'v5': dict(ours=OURS5, abl=ABL5, flyers=(OURS5, ABL5) + COMPETITORS, calib='S7_calib_v5.json'),
+}
+TILT_MAX = float(np.pi / 2)               # CHECK: M10 [rad] true tilt of an e2cm5 / e0cm5 flight stays <= the horizontal (= v5_eval.TILT_MAX, asserted by the test)
 M8_DISTINCT_N = 32                        # CHECK: M8 distinct-values arm on S7 = DG2's absolute count (0.5 x 64 flights), not 0.5 x 600 (S78_criteria Section 12, user 2026-12-20)
 REGIME_COLS = ('law_sig', 'law_T', 'law_q', 'wh_n', 'wh_e')   # export columns the regime features need (DG2_criteria.md Section 5)
+
+
+def vcfg(version='v3'):
+    """-> dict ours, abl, v3 (flyers with the regime secondary), flyers (the 10), calib (file name) of the version."""
+    if version not in VERSIONS:
+        raise ValueError(f'unknown version {version!r}, expected one of {sorted(VERSIONS)}')
+    c = dict(VERSIONS[version])
+    c['v3'] = (c['ours'], c['abl'])
+    return c
 
 
 class MonotoneError(Exception):
@@ -319,12 +337,52 @@ def regime_columns_ok(df, flyer):
 
 
 # ---------------------------------------------------------------- S7 mechanism checks (M0-M8 of DG2, same code, same thresholds)
-def mechanics(fl, ft, seg, tests_green=False):
-    """M0-M8 of DG2_criteria.md Section 8 for the S7 set (S78_criteria.md Section 11): dg2_eval.mechanics with the S7 flyers, seeds 94001-94600 and tag s7. -> s5_eval.Report."""
+def mechanics(fl, ft, seg, tests_green=False, version='v3', ref=None):
+    """M0-M8 of DG2_criteria.md Section 8 for the S7 set (S78_criteria.md Section 11): dg2_eval.mechanics with the S7 flyers, seeds 94001-94600 and tag s7. -> s5_eval.Report.
+    version v5 (Section 13): OURS / ABL = e2cm5 / e0cm5 (M8's sig = 0 allowance goes to e0cm5), plus M10 (no flip) and M8s (strapdown base took effect) on the two strapdown flyers.
+    ref: export table of the OLD e2cm3 S7 flights (columns seed, flyer, ds20_*, ds50_*), used only by M8s; without it M8s is NOT_EVAL = INCOMPLETE."""
     D2 = _dg2()
+    c = vcfg(version)
     check_seeds(seg, S7_RANGE, 'S7 mechanics')
-    return D2.mechanics(fl, ft, seg, tests_green, flyers=ALL_FLYERS, seeds=tuple(range(S7_RANGE[0], S7_RANGE[1] + 1)), tag=S7_TAG, what='S7',
-                        law_applied=(OURS,), v3=V3, abl=ABL, px4=tuple(FAMILIES['PX4']), leak_distinct_n=M8_DISTINCT_N, sig0_ok=(ABL,))
+    rep = D2.mechanics(fl, ft, seg, tests_green, flyers=c['flyers'], seeds=tuple(range(S7_RANGE[0], S7_RANGE[1] + 1)), tag=S7_TAG, what='S7',
+                       law_applied=(c['ours'],), v3=c['v3'], abl=c['abl'], px4=tuple(FAMILIES['PX4']), leak_distinct_n=M8_DISTINCT_N, sig0_ok=(c['abl'],))
+    if version == 'v5':
+        _strap_checks(rep, D2, fl, ft, ref, c)
+    return rep
+
+
+def _strap_checks(rep, D2, fl, ft, ref, c):
+    """M10 and M8s of V5_criteria.md for the two strapdown flyers of S7b. The S7 flights table has no strap_flag column (checks/s5_check.m, tag s7), so 'built' is NOT
+    read from a flag: M8s asks for the evidence that the strapdown path took effect, a stop-distance curve (ds20 and ds50, 80 numbers) of e2cm5 that differs from the e2cm3 curve
+    of the same seed (old S7 flights, run 50616642830) on EVERY seed entered by both (identical curves = the old code path ran), and at least one such seed."""
+    S5 = D2.S5
+    strap = (c['ours'], c['abl'])
+    if 'tilt_max' not in fl.columns:
+        rep.add('M10', S5.NOT_EVAL, 'the flights table has no tilt_max column: INCOMPLETE')
+    else:
+        ts = fl[fl.flyer.isin(strap) & (S5._num(fl.readable) == 1)]
+        tl = S5._num(ts.tilt_max)
+        m10 = tl.notna() & (tl <= TILT_MAX)
+        rep.add('M10', S5.PASS if m10.all() and len(ts) else S5.FAIL,
+                f'largest true tilt of every readable {strap} flight <= {TILT_MAX:.4f} rad (90 deg): {int(m10.sum())} of {len(ts)} flights (max {tl.max():.3g} rad)'
+                + ('' if m10.all() else ' -> ' + S5._list(ts[~m10])))
+    dcols = [f'ds{w}_{i + 1}' for w in WV for i in range(len(CF))]
+    if ref is None or not all(k in ref.columns for k in dcols + ['seed', 'flyer']) or not all(k in ft.columns for k in dcols):
+        rep.add('M8s', S5.NOT_EVAL, f'no reference table of {BASE3} stop-distance curves (--ref-e2cm3) or the ds columns are missing: INCOMPLETE')
+        return
+    ra = ref[ref.flyer.astype(str) == BASE3].copy()
+    a = ft[ft.flyer.astype(str) == c['ours']].copy()
+    for t in (ra, a):
+        t['seed'] = t['seed'].astype(int)
+        for k in dcols:
+            t[k] = S5._num(t[k])
+    a, ra = a.set_index('seed')[dcols], ra.set_index('seed')[dcols]
+    both = a.index.intersection(ra.index)
+    same = [int(sd) for sd in both if np.array_equal(a.loc[sd].to_numpy(float), ra.loc[sd].to_numpy(float))]
+    ok = len(both) > 0 and not same
+    rep.add('M8s', S5.PASS if ok else S5.FAIL,
+            f'strapdown base took effect (no strap_flag in the S7 table; evidence instead): {c["ours"]} stop-distance curves (W 20 and 50) differ from {BASE3} on {len(both) - len(same)} of '
+            f'{len(both)} seeds entered by both' + ('' if ok else (f' -> identical on seeds {same[:6]}' if same else ' -> no seed entered by both')))
 
 
 def mech_verdict(rep):
@@ -337,19 +395,22 @@ def mech_verdict(rep):
     return 'PASS'
 
 
-def mech_lines(rep):
+def mech_lines(rep, version='v3'):
     v = mech_verdict(rep)
     L = [f'{r[1]:>14}  {r[0]:<4} {r[2]}' for r in rep.rows]
-    L.append(f'S7 MECHANICS {v}' + ('' if v == 'PASS' else ': S7_calib.json is NOT written and no ratio is read (S78_criteria.md Section 11)'))
+    L.append(f'S7 MECHANICS {v}' + ('' if v == 'PASS' else f': {vcfg(version)["calib"]} is NOT written and no ratio is read (S78_criteria.md Section 11)'))
     return v, L
 
 
 # ---------------------------------------------------------------- S7: calibrate
-def calibrate(df, seg, deff=None, production=False):
-    """S7 calibration. production = True enforces the seed block 94001-94600, the 10 flyers and the regime columns (the command line sets it)."""
+def calibrate(df, seg, deff=None, production=False, version='v3'):
+    """S7 calibration. production = True enforces the seed block 94001-94600, the 10 flyers and the regime columns (the command line sets it).
+    version v5 (S78_criteria.md Section 13): the 10 flyers are e2cm5, e0cm5 + the 8 competitors; the file carries key version = 'v5' (the v3 file has no such key)."""
+    c = vcfg(version)
+    ours, abl_, v3s = c['ours'], c['abl'], c['v3']
     if production:
         check_seeds(seg, S7_RANGE, 'S7')
-        check_flyers(df, ALL_FLYERS)
+        check_flyers(df, c['flyers'])
     codes = day_codes(seg)
     flyers = sorted(df.flyer.unique())
     fds = {f: FlyerData(df, seg, f) for f in flyers}
@@ -361,23 +422,25 @@ def calibrate(df, seg, deff=None, production=False):
     mg = margin(n, deff)
     out = dict(format=FORMAT, cf=CF.tolist(), alpha=ALPHA, delta=DELTA, m=M_S8, n=n, seed_min=int(seg.seed.min()), seed_max=int(seg.seed.max()),
                deff=deff, deff_by_flyer=deff_by, margin=mg, x_max=x_max(mg), flyers={}, chosen={}, regime={}, regime_consts=regime_consts(), stop=[])
+    if version != 'v3':
+        out['version'] = version
     glob = {}
     for W in WV:
         glob[W] = calibrate_globals(fds, mg, W)
         for f, r in glob[W].items():
             out['flyers'].setdefault(f, {})[f'W{W}'] = r
     out['chosen'] = pick_versions(glob[W_MAIN])
-    if OURS in glob[W_MAIN]:
-        g = glob[W_MAIN][OURS]
+    if ours in glob[W_MAIN]:
+        g = glob[W_MAIN][ours]
         if g['infeasible']:
-            out['stop'].append(f'{OURS} INFEASIBLE at W 20 (no c <= 4 reaches the lost target): S8 is not judged; to the user')
+            out['stop'].append(f'{ours} INFEASIBLE at W 20 (no c <= 4 reaches the lost target): S8 is not judged; to the user')
         if g['floor']:
-            out['stop'].append(f'{OURS} at the grid floor c = {CF[0]:g} (logged; not a stop by itself)')
+            out['stop'].append(f'{ours} at the grid floor c = {CF[0]:g} (logged; not a stop by itself)')
     for fam, vers in FAMILIES.items():
         have = [v for v in vers if v in glob[W_MAIN]]
         if have and all(glob[W_MAIN][v]['infeasible'] for v in have):
             out['stop'].append(f'family {fam}: every member INFEASIBLE (labelled; the row is not equal safety)')
-    for f in V3:
+    for f in v3s:
         if f not in fds:
             continue
         miss = regime_columns_ok(df, f)
@@ -391,7 +454,8 @@ def calibrate(df, seg, deff=None, production=False):
 
 
 def stop_lines(cal):
-    return [s for s in cal['stop'] if 'INFEASIBLE' in s and OURS in s]
+    ours = vcfg(cal.get('version', 'v3'))['ours']
+    return [s for s in cal['stop'] if 'INFEASIBLE' in s and ours in s]
 
 
 def calib_report(cal):
@@ -401,7 +465,7 @@ def calib_report(cal):
     if cal['deff_by_flyer']:
         L.append('DEFF by flyer: ' + ', '.join(f'{f} {v:.2f}' for f, v in sorted(cal['deff_by_flyer'].items())))
     L.append('flyer: c20 (lost, mean S) | c50 (lost, mean S) [floor / INFEASIBLE]')
-    for f in ALL_FLYERS:
+    for f in vcfg(cal.get('version', 'v3'))['flyers']:
         if f not in cal['flyers']:
             continue
         a, b = cal['flyers'][f]['W20'], cal['flyers'][f]['W50']
@@ -458,6 +522,8 @@ def judge(df, seg, cal, production=False):
     """S8 judgement from the frozen calibration only. production = True enforces the seed block 93201-93800, disjoint from S7, and the 10 flyers."""
     if cal.get('format') != FORMAT:
         raise ValueError(f'calibration file format {cal.get("format")!r}, expected {FORMAT!r}')
+    c_ = vcfg(cal.get('version', 'v3'))          # the version is frozen in the file (the v3 file has no key: v3)
+    OURS, ABL, V3, ALL_FLYERS = c_['ours'], c_['abl'], c_['v3'], c_['flyers']   # local names shadow the v3 module constants
     if cal['regime_consts'] != regime_consts():
         raise ValueError('the DG2 regime implementation differs from the one frozen at S7 (dg2_eval constants changed)')
     if stop_lines(cal):
@@ -512,7 +578,7 @@ def judge(df, seg, cal, production=False):
                 sf, lf = S_glob(v, W_MAIN)
                 pt, lo, hi = day_boot(s2, sf, codes)
                 L.append(f'    {fam} ({v}): R = {pt:.3f} 90 % [{lo:.3f}, {hi:.3f}] {label(lo, hi)}; lost {lf.mean():.4f}')
-    L.append('  S2 own bound (c = 1, as published), W 20: safe distance and lost per flyer; R = e2cm3 / chosen member:')
+    L.append(f'  S2 own bound (c = 1, as published), W 20: safe distance and lost per flyer; R = {OURS} / chosen member:')
     for f in ALL_FLYERS:
         if f in fds:
             so, lo_ = S_at(fds[f], W_MAIN, I_C1)
@@ -522,7 +588,7 @@ def judge(df, seg, cal, production=False):
         sv, _ = S_at(fds[v], W_MAIN, I_C1)
         pt, lo, hi = day_boot(s2o, sv, codes)
         L.append(f'    own bound R {fam} ({v}): {pt:.3f} 90 % [{lo:.3f}, {hi:.3f}] {label(lo, hi)}')
-    L.append('  S3 W 50 (own frozen c50), R = e2cm3 / chosen member (version choice stays the W 20 one):')
+    L.append(f'  S3 W 50 (own frozen c50), R = {OURS} / chosen member (version choice stays the W 20 one):')
     s50o, _ = S_glob(OURS, 50)
     for fam, v in ch.items():
         sf, lf = S_glob(v, 50)
@@ -538,7 +604,7 @@ def judge(df, seg, cal, production=False):
                  f'at the own bound: {pto:.3f} 90 % [{loo:.3f}, {hio:.3f}]')
     cl = seg['class'].astype(str).to_numpy() if 'class' in seg.columns else None
     if cl is not None:
-        L.append('  S5 by wind class (bank label, reporting only; descriptive, strata are not powered for claims): R = e2cm3 / chosen member, lost e2cm3 | member')
+        L.append(f'  S5 by wind class (bank label, reporting only; descriptive, strata are not powered for claims): R = {OURS} / chosen member, lost {OURS} | member')
         for c in sorted(set(cl)):
             k = cl == c
             parts = []
@@ -589,18 +655,35 @@ def main(argv=None):
         p = sub.add_parser(c)
         p.add_argument('--features', nargs='+', required=True)
         p.add_argument('--segments', required=True)
-        p.add_argument('--out', required=True)
+        p.add_argument('--out', required=(c != 'calibrate'), default=None,
+                       help='calibrate: required for v3; for v5 it defaults to analysis/staged/env/S7_calib_v5.json')
         if c == 'judge':
             p.add_argument('--calib', required=True)
         else:
             p.add_argument('--flights', required=True)
             p.add_argument('--tests-green', action='store_true')
+            p.add_argument('--version', choices=sorted(VERSIONS), default='v3',
+                           help='v3 (default, as frozen at s7-freeze) or v5 (S78_criteria.md Section 13: e2cm5 / e0cm5 + 8 competitors)')
+            p.add_argument('--ref-e2cm3', default=None, help='v5 only: s7v5_ref_e2cm3.csv (old e2cm3 export rows, from s7b_merge.py), used by M8s')
     a = ap.parse_args(argv)
+    version = getattr(a, 'version', 'v3')
+    if a.cmd == 'calibrate':
+        if a.out is None:
+            if version == 'v3':
+                ap.error('calibrate --version v3 needs --out')
+            a.out = os.path.join(HERE, '..', '..', 'analysis', 'staged', 'env', VERSIONS[version]['calib'])
+        if version != 'v3' and os.path.basename(a.out) == VERSIONS['v3']['calib']:
+            ap.error(f'calibrate --version {version} never writes {VERSIONS["v3"]["calib"]} (the frozen e2cm3 file)')
+        if version != 'v3' and os.path.exists(a.out):
+            ap.error(f'{a.out} exists: a freeze file is never overwritten')
     df = load_features(a.features)
     seg = load_segments(a.segments)
     if a.cmd in ('calibrate', 'mechanics'):
         fl = pd.read_csv(a.flights, dtype={c: str for c in _dg2().STR_COLS})
-        v, L = mech_lines(mechanics(fl, df, seg, a.tests_green))
+        ref = pd.read_csv(a.ref_e2cm3) if getattr(a, 'ref_e2cm3', None) else None
+        if version == 'v5' and ref is None:
+            print('v5: --ref-e2cm3 not given, M8s is NOT_EVAL (INCOMPLETE): calibrate refuses')
+        v, L = mech_lines(mechanics(fl, df, seg, a.tests_green, version=version, ref=ref), version)
         if a.cmd == 'mechanics' or v != 'PASS':
             txt = '\n'.join(L)
             with open(a.out if a.cmd == 'mechanics' else a.out + '.mechanics.txt', 'w') as f:
@@ -608,7 +691,7 @@ def main(argv=None):
             print(txt)
             return {'PASS': 0, 'FAIL': 1, 'INCOMPLETE': 2}[v] if a.cmd == 'mechanics' else 4
     if a.cmd == 'calibrate':
-        out = calibrate(df, seg, production=True)
+        out = calibrate(df, seg, production=True, version=version)
         with open(a.out, 'w') as f:
             json.dump(out, f, indent=1)
         txt = '\n'.join(L) + '\n' + calib_report(out)
