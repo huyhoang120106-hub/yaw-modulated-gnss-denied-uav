@@ -428,7 +428,7 @@ def mechanics(fl, ft, seg, tests_green, flyers=FLYERS, seeds=DG2_SEEDS, tag='dg2
         & S5._rel_ok(e2.c3a_err) & e2.c3_move.gt(S5.MOVE_TOL)
     m4a = m4a | ((e2.readable == 1) & (e2.entered == 0))
     rep.add('M4a', S5.PASS if m4a.all() and len(e2) == n_seg * len(LAW_APPLIED) else S5.FAIL,
-            f'{LAW_APPLIED}: law finite and positive' + (f' (sig = 0 bound allowed for {tuple(sig0_applied)})' if tuple(sig0_applied) else '') + ', >= 1 update applied, em = law (rel <= {S5.REL_TOL:g}), moved from build > {S5.MOVE_TOL:g} on {int(m4a.sum())} of {len(e2)} '
+            f'{LAW_APPLIED}: law finite and positive' + (f' (sig = 0 bound allowed for {tuple(sig0_applied)})' if tuple(sig0_applied) else '') + f', >= 1 update applied, em = law (rel <= {S5.REL_TOL:g}), moved from build > {S5.MOVE_TOL:g} on {int(m4a.sum())} of {len(e2)} '
             f'flights (every entered flight; clean non-entries exempt)' + ('' if m4a.all() else ' -> ' + S5._list(e2[~m4a])))
     a0 = fl[fl.flyer == ABL]
     m4b = (a0.readable == 1) & (a0.law_present == 1) & a0.law_sig.notna() & a0.law_T.notna() & a0.law_q.notna() & S5._rel_ok(a0.c3_move)
