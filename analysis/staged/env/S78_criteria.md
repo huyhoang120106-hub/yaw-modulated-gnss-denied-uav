@@ -182,3 +182,10 @@ were seen. The user approved this amendment; it is a change after seeing the mec
 3. Nothing else changes: same flights, same M0-M7, same calibration rule, margin and families. DG2's behaviour is unchanged (defaults).
    Planted tests: `test_s78_eval.py` Section 8 (S7 M8 lines). The calibration is then run once, on the flown S7 tables, with the committed evaluator.
 
+
+## 13. Amendment: E2 v5 becomes the main flyer (user 2026-12-21 "bay s7 cho e2 bản 5 đi", after V5 PASS, `V5.md`). Written BEFORE the S7b flights.
+- Main flyer OURS = `e2cm5` (E2 v5, strapdown base, `E2v5_design.md`); ablation ABL = `e0cm5`. The competitor families (IAE, VB, PX4) and their members are unchanged.
+- S7b run: only `e2cm5` and `e0cm5` are flown on the same 600 S7 seeds (1200 flights, tag `s7`, files `s7_<flyer>_<seed>.mat`). The 4800 competitor flights of run 50616642830 are reused: their code is unchanged bit for bit since that run (tests/test_e5x.m O: 19 older flyers equal the pre-change step; no commit changed estimator or config of those flyers after 3c9f160 except the additive e5x branch).
+- Calibration rule unchanged (Sections 3–5, a = 17 kept frozen from the S7 DEFF, x_max 21 of m_eff 369, grid CF), applied to the 10 flyers {e2cm5, e0cm5, 8 competitors}. Output: `analysis/staged/env/S7_calib_v5.json` (new freeze); `S7_calib.json` (e2cm3) stays as history and is not used by S8.
+- Mechanics: M0–M8 as in Sections 11–12 with OURS/ABL replaced; in addition the V5 checks M8-strap (e2cm5 differs from e2cm3 on the stop-distance curves) and M10 (true tilt <= pi/2) apply to the two strapdown flyers. The evaluator change implementing this is committed BEFORE the S7b evaluation; no threshold of Sections 3–12 changes.
+- Not decided here: amendment A1 (Holm co-primary W20 and W50, `S8_predebate.md`) stays a pending user decision.
