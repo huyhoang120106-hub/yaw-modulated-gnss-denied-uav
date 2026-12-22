@@ -962,3 +962,7 @@ Open for the user: repair the oracle once (option A) or drop the ceiling claim (
 ## 2026-12-22 — Fair comparison `fc` designed (user "Làm lượt fc": code, tests, criteria; no flight)
 - 12 rivals, one change each: constant wind laws q 0.05, q 0.10, S7 median, S7 pooled on `e0cm5` / `iaer1005` / `vb5`; `iaer1005` on E2's calibration path; the PX4 port with a clean magnetometer. `FC_criteria.md`, reading fixed in Section 4.
 - E2 is unchanged. 139 dev segments x 13 flyers = 1807 flights. The user named the run the same day ("bay lượt fc"); MATLAB tests green on b21161c (193 tests).
+
+## 2026-12-22 — `fc` result: learning beats the best constant law tried (dev)
+- Rule of `FC_criteria.md` Section 4: LAW AHEAD at W 20 (1.116 [1.060, 1.219]) and W 50 (1.254 [1.144, 1.473]); IAE, VB, PX4 AHEAD of their strongest member. Report `FC.md`.
+- Follows: a gated S8 hypothesis e2cm5 / `e0cm5_pool`; the stronger rivals go to S7 before S8 (waiting for the user). E2 unchanged.
