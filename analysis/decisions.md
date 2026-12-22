@@ -942,3 +942,10 @@ Open for the user: relative 1e-9 (as `GH_criteria.md`) in M5, then evaluate the 
 ## 2026-12-22 — c0d second evaluation (user "Sửa m5 đi"): mechanics PASS, O-init is not a bound, STOP
 R2 = O-init / `e2cm5` = 0.858 [0.807, 0.914] at W 20 on 139 dev segments. Cause found by read-only diagnosis: over-trusted drag measurement with a too slow wind law (`C0d.md` Section 3). The distance of `e2cm5` to the best possible is still unknown.
 Open for the user: repair the oracle once (option A) or drop the ceiling claim (option B).
+
+## 2026-12-22 — Oracle repaired once; simple rules and two changed conditions added before S8
+- User: "Làm đi" to steps 1 and 2 (code, tests, criteria; no flight).
+- The oracle's fault was its drag measurement pulling a correct velocity after a wind law that is too slow. Family off / x2 / x3 fixed in `C0_criteria.md` Section 9; pre-gate PASS on 3 fresh streams. One repair only.
+- S8 gets two rival stop rules as secondary results (`S78_criteria.md` Section 16), frozen in `S7_rivals.json`. Known already: on E2's own estimator the 60 s wind rule ties E2's own bound.
+- Two sensitivity runs designed (Section 17): IMU at datasheet maxima, +20 % mass, S7 scales frozen, dev segments.
+- Waiting for the user: the runs `c0e` (556), `cimu` and `cmas` (695 each), and the approval of Sections 16 and 17.

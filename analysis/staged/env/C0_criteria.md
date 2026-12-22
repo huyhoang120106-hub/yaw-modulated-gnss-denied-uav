@@ -160,3 +160,13 @@ Reason: `C0d.md` Section 3. O-init knows the state but keeps a wind law that is 
   PASS = one member has T10 above that of `e2cm5` on at least 2 of the 3 streams AND a median ratio T10 / T10(`e2cm5`) > 1.1. FAIL = the ceiling is dropped: no oracle flight, no ceiling claim in the paper.
   The 4 streams of `C0d.md` designed the family and do not count.
 - **If PASS:** the family is flown on the same 139 segments only after the user names the run; the bound is the member with the largest median L*, and R2 <= 1 then again means: drop the ceiling. No second repair.
+
+### 9.1 Pre-gate result (2026-12-22): PASS
+T10 in s (stream length 59.9 s), seeds 92838 / 92839 / 92840: `e2cm5` 18.9 / 18.3 / 15.6; as flown 17.9 / 21.7 / 14.6; **`off` 25.8 / 27.8 / 26.6 (ratios 1.37 / 1.52 / 1.71, median 1.52)**; `w2` 20.1 / 21.7 / 16.7; `w3` 22.9 / 22.8 / 19.0.
+At 45 s `off` is the worst of all on two of the three streams (59-67 m against 38 m for `e2cm5`; third stream 44 against 49 m), so it bounds short distances only; at W 50 another member may be the largest. Three streams: a check that the repair works, not an estimate of the ceiling.
+
+### 9.2 The run `c0e` (flown only when the user names it; no flight at this commit)
+- Flyers `e2cm5 e2oxoff5 e2oxw25 e2oxw35`, the 139 segments of 7.2: **556 flights**, set `s3`, split `pair`, nparts 37, post `s5_check('c0e')`. `e2cm5` flies again as the reference of M5 and of check X.
+- Evaluator `experiments/ml/c0e_eval.py`: M0-M8 as Section 7 and 8 for these flyers; **X**: `e2cm5` has the same L20 and L50 as in `c0d` (relative 1e-6), so the competitors and `e2oi5` are taken from `c0d`. A FAIL prints no ratio.
+- Per width the bound is the member with the largest median L*, on S the one with the largest mean S. The choice is made on the same flights and always favours the bound, so it can only make our share look smaller.
+- Reading: 7.5 with R2 = bound / ours. The paper may give the share only as "of what this sensor set allows a dead-reckoning filter of this family", dev segments, never as a physical limit.

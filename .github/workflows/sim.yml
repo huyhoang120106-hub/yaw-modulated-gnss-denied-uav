@@ -73,11 +73,13 @@ jobs:
               sd=$(q '"[" + (.seeds|map(tostring)|join(" ")) + "]"')
             fi
             split=$(q '.split // "pair"')
+            cond=$(q '.cond // ""')   # sensitivity condition (config/p3n_condition.m), only with its own tag
+            case "$cond:$(q .tag)" in :cimu|:cmas) echo "p3n: tags cimu and cmas need cond"; exit 1;; :*) ;; imu:cimu|mass:cmas) cond=", 'sim', struct('cond', '$cond')";; *) echo "p3n: cond must be imu with tag cimu or mass with tag cmas"; exit 1;; esac
             case "$split" in pair|seed) ;; *) echo "p3n: split must be pair or seed"; exit 1;; esac
             set=$(q '.set // "s3"')
             case "$set" in s3|s7|s8) ;; *) echo "p3n: set must be s3, s7 or s8"; exit 1;; esac   # s8 is refused by p3n_seg_set without data/s8/RELEASED
             init="$init addpath(fullfile('experiments', 'p3d'));"   # p3n_run lives in experiments/p3d (it adds the rest)
-            cmd="$init p3n_run(PART, $n, '$(q .tag)', $sd, struct('flyers', {$fl}, 'outdir', fullfile('results', 'env'), 'split', '$split', 'set', '$set'))"
+            cmd="$init p3n_run(PART, $n, '$(q .tag)', $sd, struct('flyers', {$fl}, 'outdir', fullfile('results', 'env'), 'split', '$split', 'set', '$set'$cond))"
             post=$(q '.post // ""')
             [ -n "$post" ] && post="$init $post"
             tag=$(q .tag)

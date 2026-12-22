@@ -51,7 +51,11 @@ def numeric(fl):
     return fl
 
 
-def mechanics(fl, ft, tests_green):
+def mechanics(fl, ft, tests_green, tag='c0d', REAL=REAL, INIT=(OI,), FULL=(OF,)):
+    """tag, real flyers, O-init flyers, O-full flyers: the defaults are the run c0d; c0e_eval.py passes the repaired family (Section 9)."""
+    ORACLES = tuple(INIT) + tuple(FULL)
+    FLYERS = tuple(REAL) + ORACLES
+    N_EXPECTED = N_SEG * len(FLYERS)
     rep = S5.Report()
 
     def add(name, ok, msg):
@@ -63,7 +67,7 @@ def mechanics(fl, ft, tests_green):
     fl = numeric(fl)
     want = {(s, f) for s in V5.V5_SEEDS for f in FLYERS}
     got = list(zip(fl.seed.astype(int), fl.flyer.astype(str)))
-    add('M0', len(got) == N_EXPECTED and set(got) == want and (fl.tag.astype(str) == 'c0d').all(), f'{len(got)} rows for {N_EXPECTED} expected flights')
+    add('M0', len(got) == N_EXPECTED and set(got) == want and (fl.tag.astype(str) == tag).all(), f'{len(got)} rows for {N_EXPECTED} expected flights')
     ok1 = (fl.exists == 1) & (fl.readable == 1) & (fl.log_finite == 1) & (fl.cfg_sim_n == 0) & (fl.nonentry_class != 'unknown')
     add('M1', ok1.all(), f'complete, readable, finite log, no setup override: {int(ok1.sum())} of {len(fl)}; non-entries ' + str({f: int(((fl.flyer == f) & (fl.entered != 1)).sum()) for f in FLYERS}))
     o, r = fl[fl.flyer.isin(ORACLES)], fl[fl.flyer.isin(REAL)]
@@ -72,9 +76,9 @@ def mechanics(fl, ft, tests_green):
     err = oe[['oracle_e_p', 'oracle_e_v', 'oracle_e_att', 'oracle_dw']]
     m2 = (oe.oracle_n_read == 1) & (dt > 0) & (dt <= T_READ_MAX + 1e-9) & err.notna().all(axis=1) & (err <= E_READ_MAX).all(axis=1)
     add('M2', len(oe) > 0 and m2.all(), f'one read within one GNSS period of the entry, state and wind errors at it <= {E_READ_MAX:g}: {int(m2.sum())} of {len(oe)} entered oracle flights')
-    i, f = oe[oe.flyer == OI], oe[oe.flyer == OF]
+    i, f = oe[oe.flyer.isin(INIT)], oe[oe.flyer.isin(FULL)]
     m3i, m3f = i.oracle_n_future == 0, (f.oracle_n_future == f.oracle_n_out) & (f.oracle_n_out > 0) & (f.oracle_ew_post <= E_READ_MAX)
-    add('M3', len(i) > 0 and len(f) > 0 and m3i.all() and m3f.all(), f'O-init read no future wind on {int(m3i.sum())} of {len(i)}; O-full wrote it on every outage step on {int(m3f.sum())} of {len(f)}')
+    add('M3', set(i.flyer) == set(INIT) and set(f.flyer) == set(FULL) and m3i.all() and m3f.all(), f'O-init read no future wind on {int(m3i.sum())} of {len(i)}; O-full wrote it on every outage step on {int(m3f.sum())} of {len(f)}')
     m4 = (r.oracle_present == 0) & (r['mode'] == 'flyer')
     m4o = (o.oracle_present == 1) & (o['mode'] == 'oracle')
     add('M4', m4.all() and m4o.all(), f'real flights without the oracle block {int(m4.sum())} of {len(r)}; oracle flights labelled {int(m4o.sum())} of {len(o)}')
@@ -93,7 +97,7 @@ def mechanics(fl, ft, tests_green):
         eq[rel] |= (a[rel] - b[rel]).abs() <= M5_REL * np.maximum(a[rel].abs(), b[rel].abs())
         same = eq.all(axis=1)
         bad += [f'{g}:{int(s)}' for s in a.index[~same]]
-    add('M5', not bad and (a.strap_flag == 1).all(), f'both oracles equal {OURS} until the entry (entry and times exactly; first-loss error and law within relative {M5_REL:g}; strapdown base)' + (f' -> {bad[:6]}' if bad else ''))
+    add('M5', not bad and (a.strap_flag == 1).all(), f'the oracles equal {OURS} until the entry (entry and times exactly; first-loss error and law within relative {M5_REL:g}; strapdown base)' + (f' -> {bad[:6]}' if bad else ''))
     ent = {g: float((fl[fl.flyer == g].entered == 1).mean()) for g in ORACLES}
     add('M6', all(v >= ENTRY_MIN for v in ent.values()) and (fl.wall <= S5.WALL_MAX).all() and (fl.tilt_max <= V5.TILT_MAX).all(),
         f'entered share {ent} (>= {ENTRY_MIN}); wall <= {S5.WALL_MAX:g} s, tilt below the horizontal; median wall per oracle flight {o.wall.median():.0f} s')

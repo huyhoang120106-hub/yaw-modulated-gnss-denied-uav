@@ -25,6 +25,14 @@ if ~o.done
     o.w_read = rep.w;
     o.wlp_read = orc.wlp;
     o.wt_read = rep.wt;
+    if isfield(o.par, 'r_drag')             % C0_criteria.md Section 9: the drag measurement is not used in the outage
+        F.em.R_acc0 = o.par.r_drag*ones(size(F.em.R_acc0));
+        F.em.R_acc = o.par.r_drag*ones(size(F.em.R_acc));
+    end
+    if isfield(o.par, 'w_scale')            % Section 9: a faster wind than the flight's own law
+        F.em.sig_h = F.em.sig_h*o.par.w_scale;
+        F.em.q_wbar = F.em.q_wbar*o.par.w_scale;
+    end
 end
 if o.wfull
     [F, rep] = e3o_write_wind(F, orc.w, o.par.p_wind);

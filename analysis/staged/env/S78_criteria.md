@@ -227,3 +227,36 @@ already known (`S7_v5.md`); this amendment can only make the opponents of E2 str
    If E2's lead over IAE / VB shrinks or vanishes, that is the result; nothing is re-tuned.
 
 Code: `experiments/ml/s78_eval.py` (version v5b), `experiments/ml/s7c_merge.py`, planted tests `experiments/ml/test_s7c.py`. The S7c flights start only after `tests` is green on the flight code.
+
+## 16. Supplement: simple stop rules as rivals (user 2026-12-22, "Làm đi"; written after S7 was read and before any S8 flight)
+Why: a reviewer will ask whether the drone needs its own error bound at all. Two rules that need no filter covariance are therefore scored on the S8 flights. **Secondary results; P1, P2 and the main verdict of Sections 1-15 do not change.** No extra flight.
+
+### 16.1 Rules (tool `experiments/ml/s8_rivals.py`, tests `test_s8_rivals.py`)
+- `fixed`: stop at D = k, one distance for every flight.
+- `wstd`: stop at D = k s^-p, s = standard deviation of the flyer's own wind estimate over the last 60 s before the entry (the simple rule that ranked real flights as well as E2 did, `RL.md`).
+- Each rule on each estimator `e2cm5 e0cm5 iaer1005 vb5 e0p_def` (PX4 without drag fusion has no wind estimate: `fixed` only). k and p are fitted on the 600 S7 flights with the same allowance as every own bound (17 lost of 600)
+  and FROZEN in `S7_rivals.json`. S8 uses them unchanged.
+
+### 16.2 What S7 already shows (known when this was written; `S7_rivals.md`)
+On E2's own estimator the `wstd` rule reaches the same distance as E2's own bound (cross-fitted 1.004 [0.979, 1.031] at W 20, 0.997 [0.970, 1.024] at W 50). Every rule on an estimator that does not apply the wind law is shorter (E2 / it >= 1.19 at W 20, >= 1.27 at W 50).
+
+### 16.3 Reported at S8 (R = mean S of `e2cm5` with its frozen own-bound scale / mean S of the rule; day-block bootstrap, 90 % interval; label of Section 5)
+- **V1** `e2cm5` against the rule that was strongest on S7 on any OTHER estimator (`best` in `S7_rivals.json`: `e0cm5:wstd` at both widths). WIN = lower bound > 1.
+- **V2** `e2cm5` against `e2cm5:wstd` and `e2cm5:fixed`. Expected before S8: a tie with `wstd`, a win over `fixed`.
+- **V3** lost flights per wind source (asit, motus, wfip2) for every rule and for the own bound. Descriptive.
+- No multiplicity correction: secondary, all rows are printed, none is dropped.
+
+### 16.4 What the paper may say
+- V1 WIN: "a simple stop rule on a filter that does not learn the wind does not replace E2".
+- V2 tie with `wstd`: the paper says so, and does NOT claim that E2's own bound stops better than a rule fitted on 600 flights. It may say that the own bound needs one scale and no fitted relation between wind and distance.
+- V1 not WIN: the claim that learning the wind law pays is withdrawn from the abstract, whatever P1 gives against IAE, VB and PX4.
+
+## 17. Supplement: two changed conditions (same date; no flight at this commit; flown only when the user names the runs `cimu` and `cmas`)
+Why: S8 has one drone and one sensor set. These runs show whether the order of the flyers survives a change nobody was told about.
+- **Conditions** (`config/p3n_condition.m`, truth side only; no flyer, no controller and no frozen scale is told):
+  `imu` = gyro noise, accelerometer noise and gyro scale error at the ICM-20689 datasheet maxima; `mass` = +20 % true mass (a RANGE value, 1.6 kg).
+- **Runs:** tag `cimu` (cond `imu`) and `cmas` (cond `mass`), each the 139 clean dev segments x `e2cm5 e0cm5 iaer1005 vb5 e0p_def` = 695 flights, set `s3`, split `pair`, nparts 37, post `s5_check`. S8 segments are not used, so nothing here can touch the main result.
+- **Evaluator** `experiments/ml/cond_eval.py`: scales frozen on S7 (`S7_calib_v5b.json`), nothing refitted. Mechanics K0-K4 (all rows, complete files, exactly one override, complete export, tests green); a FAIL prints no ratio.
+- **Reported** for W 20 and W 50: mean S and lost flights per flyer, `e2cm5` / each other flyer with the 90 % day bootstrap, the nominal values on the same segments beside them.
+- **Reading, fixed now:** KEPT if the lower bound of `e2cm5` / `iaer1005`, / `vb5` and / `e0p_def` at W 20 stays above 1 and `e2cm5` loses at most 7 of 139 (5 %); otherwise the paper reports the condition as a limit of the method. No retuning follows.
+- Dev segments: the paper may show these numbers only as a sensitivity table, labelled as such, never next to the S8 verdict.

@@ -14,6 +14,7 @@ function [S, C] = p3n_setup(p, p3, mp, n3, seed, fname, seg, cfg)
 %       truth_drag 'n3' (default: P3N_TRUTH_DRAG, tdb2a per seed) | 'mp' (mp.pl as is; for the parity with P3_MISSION)
 %       mis_on (default true: the zone rule of the sensors is active), vib struct lib, sg, label (default from seg)
 %       T_draw  seconds of noise and wind drawn (default p3.loss.range(2) + n3.mis.T_extra, as the 2D runs)
+%       cond  a sensitivity condition of P3N_CONDITION ('imu' | 'mass'): the truth changes, no flyer is told (S78_criteria.md Section 17)
 %       TEST ONLY (shorten a flight for the unit tests; never set in a judged run): t_loss, cal_sweep, pre_fig8,
 %       traj (t_start, t_stop, amp overrides of the designed figure-eight), mis (overrides of n3.mis), stop_after
 %     S  truth x (17), f (specific force), Dryden state, sensor state Ss, flyer F, mission struct mis, 1 Hz trace tr
@@ -41,7 +42,13 @@ if isfield(cfg, 'mis')
 end
 % --- draws (CLAUDE.md rule 4): every B3 stream unchanged, S5's on seed + n3.stream_offset
 T_draw = pick(cfg, 'T_draw', p3.loss.range(2) + M.T_extra);
-D = p3n_draw_run(p, p3, n3, seed, T_draw);
+pt = p;                                     % the parameters of the TRUE sensors: p itself, except in a sensitivity condition
+kc = [];
+if isfield(cfg, 'cond')
+    kc = p3n_condition(cfg.cond, p);        % S78_criteria.md Section 17: truth side only; the flyer and the controller keep p and mp.pl
+    pt.imu = kc.imu;
+end
+D = p3n_draw_run(pt, p3, n3, seed, T_draw);
 if isfield(cfg, 't_loss')
     D.t_loss = cfg.t_loss;                  % TEST ONLY
 end
@@ -50,6 +57,9 @@ if strcmp(pick(cfg, 'truth_drag', 'n3'), 'mp')
     pl = mp.pl;
 else
     pl = p3n_truth_drag(mp.pl, D.u_td, n3);
+end
+if ~isempty(kc)
+    pl.m = pl.m*kc.mass;
 end
 % --- path: the designed figure-eight q0, the pre-loss path q (B3: with the figure-eight, 2D NM: hover then straight)
 q0 = p.proto2d;
@@ -131,7 +141,7 @@ if isempty(vib) && ~isempty(seg)
     [lib, sg] = p3n_vib_lib(root, n3);
     vib = struct('lib', {lib}, 'sg', sg, 'label', seg.sr.vib);
 end
-C.sc = struct('p', p, 'p3', p3, 'n3', n3, 'mis_on', C.mis_on, 'vib', vib, 'pl', pl);
+C.sc = struct('p', pt, 'p3', p3, 'n3', n3, 'mis_on', C.mis_on, 'vib', vib, 'pl', pl);
 [~, Ss] = p3n_sensors([], [], [], 0, D, C.sc);
 % --- initial truth state: hover trim in the wind at the reference start (as P3_MISSION)
 mis0 = struct('t_sw', Inf, 'seg', zeros(0, 5), 'f8', [], 'f8_yaw', [], 'yaw_turn', [], 's_e', NaN, 'stop', '', ...
