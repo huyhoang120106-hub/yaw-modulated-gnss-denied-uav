@@ -5,11 +5,11 @@ One page. Read it before anything else, then only what the task needs.
 - **Main criteria:** `analysis/staged/env/S78_criteria.md` (S7 / S8, Sections 1-17). **Lessons:** `analysis/LESSONS.jsonl`. **Bugs:** `analysis/SO_LOI.md`.
 
 ## 0. Now
-- **Nothing flying.** `cimu`, `cmas` done, order kept in both, both small effects (`COND.md`).
+- `cimu`, `cmas` done, order kept in both, both small effects (`COND.md`).
 - **C0 (ceiling) dropped** 2026-12-22 (`C0e.md`).
 - **S8 ON HOLD (review 2026-12-22, `PRE_S8_REVIEW.md`):** no 3D rival has a tuned constant wind law (L32), the S8 judge has no completeness gate (L33). Proposed: dev run `fc`.
-- **Run `fc` ready, not flown:** 12 stronger rivals, 1807 dev flights, `FC_criteria.md`, evaluator `fc_eval.py`.
-- **Waiting for the user:** the run `fc`; later `S78_criteria.md` Section 16 (rival stop rules at S8).
+- **Run `fc` flying (user 2026-12-22):** 12 stronger rivals, 1807 dev flights, `FC_criteria.md`, evaluator `fc_eval.py`.
+- **Waiting for the user:** later `S78_criteria.md` Section 16 (rival stop rules at S8).
 - **Then:** build the blinded S8 wind (storage: a `data-s8` branch proposed, user decides), the release guard, S8 (one run), the paper (`paper/` is empty).
 - Nothing has touched the S8 test days.
 

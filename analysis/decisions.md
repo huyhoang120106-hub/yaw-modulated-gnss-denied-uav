@@ -961,4 +961,4 @@ Open for the user: repair the oracle once (option A) or drop the ceiling claim (
 
 ## 2026-12-22 — Fair comparison `fc` designed (user "Làm lượt fc": code, tests, criteria; no flight)
 - 12 rivals, one change each: constant wind laws q 0.05, q 0.10, S7 median, S7 pooled on `e0cm5` / `iaer1005` / `vb5`; `iaer1005` on E2's calibration path; the PX4 port with a clean magnetometer. `FC_criteria.md`, reading fixed in Section 4.
-- E2 is unchanged. 139 dev segments x 13 flyers = 1807 flights. Waiting for the user to name the run.
+- E2 is unchanged. 139 dev segments x 13 flyers = 1807 flights. The user named the run the same day ("bay lượt fc"); MATLAB tests green on b21161c (193 tests).

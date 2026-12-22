@@ -1,14 +1,22 @@
 {
-  "purpose": "cmas dev (user 2026-12-22: 'Bay c0e, cimu, cmas đi'; S78_criteria.md section 17: +20 % true mass), 139 dev segments x 5 flyers, 695 flights",
+  "purpose": "fc dev (user 2026-12-22: 'bay lượt fc'; FC_criteria.md): fair comparison, e2cm5 against 12 rivals with a tuned constant wind law / our path / a clean magnetometer, 139 dev segments x 13 flyers, 1807 flights",
   "mode": "p3n",
-  "tag": "cmas",
+  "tag": "fc",
   "set": "s3",
   "flyers": [
     "e2cm5",
-    "e0cm5",
-    "iaer1005",
-    "vb5",
-    "e0p_def"
+    "e0cm5_q05",
+    "e0cm5_q10",
+    "e0cm5_med",
+    "e0cm5_pool",
+    "iaer1005_q05",
+    "iaer1005_q10",
+    "iaer1005_med",
+    "iaer1005_pool",
+    "iaer1005_our",
+    "vb5_q05",
+    "vb5_pool",
+    "e0p_def_cm"
   ],
   "seeds": [
     92651,
@@ -152,9 +160,8 @@
     92800
   ],
   "split": "pair",
-  "post": "s5_check('cmas')",
+  "post": "s5_check('fc')",
   "engine": "matlab",
-  "nparts": 37,
-  "max_parallel": 40,
-  "cond": "mass"
+  "nparts": 80,
+  "max_parallel": 40
 }
