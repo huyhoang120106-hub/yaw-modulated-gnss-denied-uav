@@ -934,3 +934,7 @@ follows the day's wind; the plain wind std ranks flights as well on these short 
 
 User: "Làm mức trần 3D". New oracle flyers `e2oi5`, `e2of5` = `e2cm5` + the truth read at the final loss (O-full: also the future wind). The oracle now also knows the wind of the instant at the loss, as the user
 approved on 2026-12-14. Tag `c0d`: 139 V5 dev segments x 6 flyers = 834 flights, criteria `C0_criteria.md` Section 7, evaluator `experiments/ml/c0_eval.py`. Real flyers unchanged; no flight until the user names the run.
+
+## 2026-12-22 — c0d flown (user "Bay lượt c0d"): mechanics FAIL at M5, STOP
+Run 51024195443, 834/834 flights. M5 asked exact equality; the oracles differ from `e2cm5` before the entry by round-off only (max relative 6.1e-12). No ratio was read. `analysis/staged/env/C0d.md`.
+Open for the user: relative 1e-9 (as `GH_criteria.md`) in M5, then evaluate the same tables, no new flight.
