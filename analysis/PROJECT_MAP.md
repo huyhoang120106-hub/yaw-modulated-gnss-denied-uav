@@ -5,7 +5,9 @@ One page. Read it before anything else, then only what the task needs.
 - **Main criteria:** `analysis/staged/env/S78_criteria.md` (S7 / S8, Sections 1-17). **Lessons:** `analysis/LESSONS.jsonl`. **Bugs:** `analysis/SO_LOI.md`.
 
 ## 0. Now
-- **Waiting for the user:** (a) the run `c0e` (556 dev flights, the repaired ceiling); (b) the runs `cimu` and `cmas` (695 dev flights each, changed conditions); (c) approval of `S78_criteria.md` Sections 16 and 17.
+- **Flying:** `cimu` (run 51064659004), then `cmas` (run 51076962910); evaluator `cond_eval.py`, criteria `S78_criteria.md` Section 17.
+- **C0 (ceiling) dropped** 2026-12-22 (`C0e.md`).
+- **Waiting for the user:** approval of `S78_criteria.md` Section 16 (rival stop rules at S8).
 - **Then:** build the blinded S8 wind (storage: a `data-s8` branch proposed, user decides), the release guard, S8 (one run), the paper (`paper/` is empty).
 - Nothing has touched the S8 test days.
 
@@ -23,9 +25,9 @@ One page. Read it before anything else, then only what the task needs.
 | E2 v3 (vertical wind), v5 (strapdown base) | PASS on dev | `DG2_dev.md`, `V5.md`, `L31d_diag.md` |
 | S7 calibration, 16 flyers x 600 segments | PASS, scales frozen in `S7_calib_v5b.json` | `S7c.md` |
 | RL: real flights (DJI Matrice 100, 99 flights, 8 unseen days) | PASS for the wind law only | `RL.md` |
-| C0: ceiling with a perfect state at the loss | first oracle was not a bound; repaired once, pre-gate PASS; run `c0e` waits | `C0d.md`, `C0_criteria.md` Section 9 |
+| C0: ceiling with a perfect state at the loss | **DROPPED**: no oracle is a bound, before or after one repair | `C0d.md`, `C0e.md` |
 | S8 rivals (fixed stop, 60 s wind-std stop) | parameters frozen on S7 | `S7_rivals.md`, `S7_rivals.json` |
-| changed conditions (`cimu`, `cmas`) | designed, not flown | `S78_criteria.md` Section 17 |
+| changed conditions (`cimu`, `cmas`) | flying | `S78_criteria.md` Section 17 |
 | S8 | not built, not flown | `S78_criteria.md` |
 
 ## 3. Key numbers (S7, in-sample, not for the paper)

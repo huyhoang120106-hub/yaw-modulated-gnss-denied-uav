@@ -949,3 +949,7 @@ Open for the user: repair the oracle once (option A) or drop the ceiling claim (
 - S8 gets two rival stop rules as secondary results (`S78_criteria.md` Section 16), frozen in `S7_rivals.json`. Known already: on E2's own estimator the 60 s wind rule ties E2's own bound.
 - Two sensitivity runs designed (Section 17): IMU at datasheet maxima, +20 % mass, S7 scales frozen, dev segments.
 - Waiting for the user: the runs `c0e` (556), `cimu` and `cmas` (695 each), and the approval of Sections 16 and 17.
+
+## 2026-12-22 — Ceiling (C0) dropped
+- Run c0e: mechanics PASS, no oracle of the family is a bound (best 0.858 [0.807, 0.914] of ours at W 20). By the rule of `C0_criteria.md` Section 9 the ceiling leaves the paper; no second repair (`C0e.md`).
+- PLAN_v5 listed C0 as a contribution: that contribution is withdrawn. The paper stands on E2 at equal safety (S8), the wind-law ablation and the real-flight check.
