@@ -213,8 +213,8 @@ for nm = {'e2cm5', 'e0cm5'}
     assert(isequaln(F5.x, F3.x) && isequaln(F5.P, F3.P), 'the initial state must equal the v3 base''s');
 end
 assert(p3n_flyers('e2cm5', pw, p3).post.e2_apply && ~p3n_flyers('e0cm5', pw, p3).post.e2_apply, 'e2cm5 applies the law, e0cm5 does not');
-% the strapdown field on a competitor kind is refused
-Fa = mk('iaer2');
+% the strapdown field on a competitor without the GNSS velocity is refused (with it, iaer5 ... vbt5 run AKF5_STEP since 2026-12-22: tests/test_akf5.m)
+Fa = mk('iaer');
 Fa.em.strapdown = true;
 bad = false;
 try
@@ -222,7 +222,7 @@ try
 catch
     bad = true;
 end
-assert(bad, 'em.strapdown on an akf3 flyer must raise an error');
+assert(bad, 'em.strapdown on an akf3 flyer without vel_fuse must raise an error');
 
 %% F a v5 flyer: fixes, then an outage
 for nm = {'e2cm5', 'e0cm5'}

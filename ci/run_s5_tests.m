@@ -5,7 +5,7 @@ function run_s5_tests()
 % collected and checked together with assertSuccess.
 root = fileparts(fileparts(mfilename('fullpath')));
 f = [dir(fullfile(root, 'tests', 'test_p3n_*.m')); dir(fullfile(root, 'tests', 'test_e3*.m')); ...
-     dir(fullfile(root, 'tests', 'test_akf3*.m')); dir(fullfile(root, 'tests', 'test_e5x*.m')); dir(fullfile(root, 'tests', 'test_ci_summary.m'))];
+     dir(fullfile(root, 'tests', 'test_akf3*.m')); dir(fullfile(root, 'tests', 'test_e5x*.m')); dir(fullfile(root, 'tests', 'test_akf5*.m')); dir(fullfile(root, 'tests', 'test_ci_summary.m'))];
 all_results = [];
 for i = 1:numel(f)
     t0 = tic;

@@ -912,3 +912,10 @@ S7 mechanics failed only M8, from two artefacts of mapping DG2's check to 600 fl
 and a boundary law (sig = 0) of the ablation e0cm3 on 94206. Amendment `S78_criteria.md` Section 12: distinct >= 32 (DG2's count), sig = 0 allowed for
 e0cm3 only. No flight re-flown; no scale or ratio had been computed before the amendment.
 
+
+## 2026-12-22 — IAE / VB competitors also on E2 v5's base, before S8 (user: "Làm IAE VB nền mới")
+S7 compared e2cm5 (strapdown base) with IAE / VB flyers still on the v2 base, so part of its lead over them is the base, not the wind law (e0cm5 alone is
+about 1.2 above iaer1002, in-sample). New flyers iaer5, iaert5, iaer1005, iaert1005, vb5, vbt5 (`AKF5_design.md`, `estimator/akf5_step.m`): published adaptive block
+unchanged, prediction of e2cm5. Code and tests only; the S7c flights and the criteria amendment need the user.
+- Amendment A1 (Holm, W 20 and W 50 co-primary) is no longer recommended by the director: it was written for e2cm3, which only tied PX4 at W 20. The
+  pre-registered plan (W 20 main, W 50 secondary) stays unless the user decides otherwise.

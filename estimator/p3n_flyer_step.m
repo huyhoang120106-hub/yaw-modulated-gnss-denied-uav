@@ -5,7 +5,7 @@ function F = p3n_flyer_step(F, sens, orc)
 %   for the controller (E3X_DYN, as P3_MISSION keeps om_e). Sensor samples only.
 %   F = P3N_FLYER_STEP(F, sens, orc): the third argument is the ORACLE's truth read (stage C0, P3N_ORC), accepted ONLY by a flyer of kind
 %   'e3o' (E3O_STEP); with F.em.vel_fuse (E2 v2 base, set by P3N_FLYER_MAKE from fc.vel) the e3x / akf3 step is E3X_STEP_V2 / AKF3_STEP_V2
-%   (the GNSS velocity sens.zv fused too); without the field the old steps run unchanged. With F.em.strapdown (E2 v5, flyers e2cm5 / e0cm5, set by P3N_FLYER_MAKE from fc.strap) the e3x step is E5X_STEP (strapdown prediction) and the body rate comes from E5X_DYN; without the field every older flyer runs its old code path line for line (tests/test_e5x.m O). A flyer of any other kind that is handed a non-empty orc errors with id p3n_flyer_step:orc (CLAUDE.md rule 5).
+%   (the GNSS velocity sens.zv fused too); without the field the old steps run unchanged. With F.em.strapdown (E2 v5, flyers e2cm5 / e0cm5, set by P3N_FLYER_MAKE from fc.strap) the e3x step is E5X_STEP (strapdown prediction) and the body rate comes from E5X_DYN; without the field every older flyer runs its old code path line for line (tests/test_e5x.m O). An akf3 flyer with it (iaer5 ... vbt5) runs AKF5_STEP and needs F.em.vel_fuse. A flyer of any other kind that is handed a non-empty orc errors with id p3n_flyer_step:orc (CLAUDE.md rule 5).
 if nargin < 3
     orc = [];
 end
@@ -18,13 +18,15 @@ switch F.kind
             [F.post, F.em] = e3g_pre(F.post, sens.acc, F.em);       % noise awareness before the step (E1G_PRE)
         end
         vel = isfield(F.em, 'vel_fuse') && F.em.vel_fuse;       % E2 v2 base (flyers e2cm2 ...): the GNSS velocity is fused as well; absent in every older flyer
-        strap = isfield(F.em, 'strapdown') && F.em.strapdown;     % E2 v5 (flyers e2cm5, e0cm5): strapdown prediction; absent in every older flyer
-        if strap && ~strcmp(F.kind, 'e3x')
-            error('p3n_flyer_step:strap', 'the strapdown base (em.strapdown) is built for kind e3x only, not "%s"', F.kind);
+        strap = isfield(F.em, 'strapdown') && F.em.strapdown;     % strapdown prediction (e2cm5, e0cm5; iaer5 ... vbt5); absent in every older flyer
+        if strap && ~(strcmp(F.kind, 'e3x') || (strcmp(F.kind, 'akf3') && vel))
+            error('p3n_flyer_step:strap', 'the strapdown base (em.strapdown) is built for kind e3x, and for akf3 with the GNSS velocity fused, not "%s" (vel_fuse %d)', F.kind, vel);
         end
         if strcmp(F.kind, 'akf3')
             % IAE-R / VB-AKF on the e3x core (T-A): the same prediction, the measurement update in adaptive groups
-            if vel
+            if strap
+                [F.x, F.P, F.A, F.info] = akf5_step(F.x, F.P, sens.gyro, sens.acc, sens.head, sens.zb, sens.zg, sens.zv, F.em, F.A);   % the competitors on E2 v5's base
+            elseif vel
                 [F.x, F.P, F.A, F.info] = akf3_step_v2(F.x, F.P, sens.gyro, sens.acc, sens.head, sens.zb, sens.zg, sens.zv, F.em, F.A);
             else
                 [F.x, F.P, F.A, F.info] = akf3_step(F.x, F.P, sens.gyro, sens.acc, sens.head, sens.zb, sens.zg, F.em, F.A);

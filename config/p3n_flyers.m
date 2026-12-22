@@ -14,6 +14,7 @@ function fc = p3n_flyers(name, p, p3)
 %   'e2cm2', 'e0cm2', 'iaer2', 'iaert2', 'iaer1002', 'iaert1002', 'vb2', 'vbt2' (E2 v2 base): the base flyer plus fc.vel = true (GNSS velocity fused).
 %   'e2cm3', 'e0cm3' (E2 v3, the L28 fix): the v2 base flyers with fc.post.e2_v3 (sensor-only body z airspeed, known-noise law fit).
 %   'e2cm5', 'e0cm5' (E2 v5, user 2026-12-21): the v3 flyers on the strapdown base (fc.strap: velocity predicted from the accelerometer, drag only as a measurement; E2v5_design.md).
+%   'iaer5', 'iaert5', 'iaer1005', 'iaert1005', 'vb5', 'vbt5' (user 2026-12-22): the v2 competitors on the SAME strapdown base as e2cm5 (fc.strap, AKF5_STEP; AKF5_design.md).
 %   p, p3 are the params of the run (unused by e3x0; later configurations derive values from them).
 switch name
     case 'e3x0'
@@ -68,7 +69,13 @@ switch name
         % from the accelerometer (E5X_STEP), the drag enters only as the measurement, the wind states and the in-flight law (E3G_POST) are the v3 ones. e0cm5 = e2cm5
         % without the law applied (e2_apply false, as e0cm3): the ablation. Everything else is the v3 configuration.
         fc = p3n_flyers([name(1:end - 1) '3'], p, p3);  % [-] NUMERIC: the v3 flyer's configuration (e2cm3 / e0cm3)
-        fc.strap = true;            % [-] NUMERIC: strapdown prediction (P3N_FLYER_MAKE sets em.strapdown, P3N_FLYER_STEP runs E5X_STEP); no other flyer has the field
+        fc.strap = true;            % [-] NUMERIC: strapdown prediction (P3N_FLYER_MAKE sets em.strapdown, P3N_FLYER_STEP runs E5X_STEP); otherwise only the *5 competitors below have the field
+    case {'iaer5', 'iaert5', 'iaer1005', 'iaert1005', 'vb5', 'vbt5'}
+        % the competitors on E2 v5's base (user 2026-12-22; analysis/staged/env/AKF5_design.md): the v2 competitor (GNSS velocity fused, its published adaptive block on R,
+        % the batch drag fit, kd a consider state) with the strapdown prediction of e2cm5 (AKF5_STEP). Same base for E2 and every IAE / VB flyer, so a lead of e2cm5
+        % over them does not come from the prediction. Not given, as before (decision 2026-12-01): E2's law, noise awareness, wide figure-eight and whole-series fit.
+        fc = p3n_flyers([name(1:end - 1) '2'], p, p3);  % [-] NUMERIC: the v2 competitor's configuration (iaer2 ... vbt2)
+        fc.strap = true;            % [-] NUMERIC: strapdown prediction (P3N_FLYER_MAKE sets em.strapdown, P3N_FLYER_STEP runs AKF5_STEP)
     case {'e2oi3', 'e2of3'}
         % stage C0 (analysis/staged/env/C0_criteria.md Section 2; ticket C0-1): the 3D oracle flyers, for the oracle-based performance
         % bound only (never an estimator, never exported as a flyer for the maps or C1). e2oi3 (O-init) = e2cm + ONE labelled truth read at the

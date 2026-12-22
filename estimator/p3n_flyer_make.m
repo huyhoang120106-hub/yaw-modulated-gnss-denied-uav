@@ -34,7 +34,7 @@ switch fc.kind
             bname = name(1:end - 1);        % the configuration's base name (e2cm2 -> e2cm), for the competitors' settings below
         end
         if isfield(fc, 'strap') && fc.strap
-            em.strapdown = true;            % E2 v5 (E2v5_design.md): the strapdown prediction (E5X_STEP); absent in every older flyer
+            em.strapdown = true;            % the strapdown prediction (E5X_STEP for e2cm5 / e0cm5, E2v5_design.md; AKF5_STEP for iaer5 ... vbt5); absent in every older flyer
         end
         F.em = em;
         F.em0 = p3n_flyer_emv(em, F.P);     % the filter's settings at the build, for the S5 log
