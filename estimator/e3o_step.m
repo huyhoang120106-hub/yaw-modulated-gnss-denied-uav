@@ -24,6 +24,7 @@ if ~o.done
     o.e_read = rep.e;
     o.w_read = rep.w;
     o.wlp_read = orc.wlp;
+    o.wt_read = rep.wt;
 end
 if o.wfull
     [F, rep] = e3o_write_wind(F, orc.w, o.par.p_wind);

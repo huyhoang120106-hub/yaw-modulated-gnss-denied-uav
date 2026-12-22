@@ -107,3 +107,42 @@ Dev numbers (60 segments) are a range and a mechanics check: **never quoted as a
   the measured wind only. Stated in the C0 report next to the 2D/3D differences.
 - Drag calibration cannot overwrite the oracle's drag after the read: S5 check C2a requires t_cal_end < t_entry
   (105/105 in 5g), so the calibration is applied before the read. The C0 dev run logs t_cal_end and t_entry per flight.
+
+## 7. Amendment 2026-12-22: the oracles on the v5 base (written before any 3D oracle flight)
+
+User 2026-12-22: "Làm mức trần 3D". Sections 1-6 were written for `e2oi3` / `e2of3` on the first base (e2cm). The main flyer is now `e2cm5`, so the bound must be that of `e2cm5`.
+Where this section differs from Sections 2-4 it replaces them. The thresholds and labels of Section 4 are unchanged. No 3D oracle flight exists at this commit.
+
+**What was known when this was written:** all S7 numbers (`S7c.md`: `e2cm5` / IAE 1.21 at W 20 at equal safety), the V5 dev results on these same 139 segments, and the 2D prior of Section 1.
+
+### 7.1 Flyers
+- `e2oi5` (O-init) and `e2of5` (O-full) = `e2cm5` (strapdown base, `E5X_STEP`, its own law) + the oracle block `E3O_STEP`. The same single read and the same floors as Section 2.
+- **One change of what is read:** the gust slot is set to (truth wind of the instant - low-pass) at variance `p_wind`, not to 0 at the stationary variance. The total wind at the loss is then exactly known,
+  as the user approved ("gió hiện tại", 2026-12-14). It gives the oracle more information, never less.
+  Seen before this choice, on 4 seeds of a 10 s scripted test mission (mechanics seeds 92834-92837, Octave, not a result): the oracle starts at 0 m and grows to 1.9-4.1 m in 10 s with the old write, 0.9-3.6 m with the new.
+- `e2oi3` / `e2of3` stay in the code and are not flown.
+- The bound is that of an estimator with THIS sensor set, THIS noise model and dead reckoning. It is not a physical limit (Section 1).
+
+### 7.2 Run (tag `c0d`; only when the user names it)
+- The 139 clean dev segments of V5 (`v5_seeds.m`, `V5_dev_segments.csv`), not the 60 of Section 3. Flyers, all on ONE commit: `e2cm5 iaer1005 vb5 e0p_def e2oi5 e2of5` = **834 flights**.
+  The real flyers are `e2cm5` and the S8 opponents chosen on S7. `iaer1005` and `vb5` have never flown these segments.
+- `nparts` 37 (coprime with 6), split `pair`, post `s5_check('c0d')`. Estimate 834 x about 140 s / 37 = 53 min (V5 medians: 153 s for `e2cm5`, 89 s for `e0p_def`).
+- Evaluator: `experiments/ml/c0_eval.py` with `--tests-green` once the workflow `tests` is green on the run commit. Calibration seeds and S8 seeds are refused.
+
+### 7.3 Mechanics (a FAIL: no ratio is printed, STOP)
+M0 834 expected rows. M1 every flight complete, finite, no setup override. M2 one read within one GNSS period (0.2 s) of the entry, errors of position / velocity / attitude / wind at it <= 1e-6.
+M3 O-init reads no future wind; O-full writes it on every outage step. M4 only the oracles carry the oracle block and the label. M5 both oracles equal `e2cm5` exactly until the entry
+(times, first-loss error, identified law). M6 entered >= 95 %, wall <= 3600 s, no flip. M7 the export is complete. M8 the workflow `tests` is green.
+
+### 7.4 What is reported
+- **L\*** (distance until the true error first exceeds W/2), Hodges-Lehmann of the paired log ratios, 95 % day bootstrap: R1, R2, RF with the labels of Section 4; also O-init / IAE and ours / IAE.
+- **S** (distance flown at equal safety, the measure behind 1.21; one scale per flyer cross-fitted over the two day folds as in V5; 90 % interval): ours / IAE, O-init / IAE, O-init / ours, O-full / O-init.
+- **Share** = log(ours / IAE) / log(O-init / IAE) on S: how much of the gain a perfect state would give over IAE is already obtained by `e2cm5`. Descriptive, no threshold.
+- W 20 is the reading; W 50 is logged.
+
+### 7.5 How it will be read (written before the numbers)
+- NEAR (upper bound of R2 < 1.15): better knowledge at the loss cannot add much; the gain over IAE is close to what these sensors allow. Then C0 supports the paper's main result at S8.
+- TIGHT but not NEAR: room remains between ours and the bound; the paper states the share, not a limit.
+- ROOM-B / ROOM-C: a better state at the loss is worth more than our law; no limit claim, and the user decides whether to improve the estimator before S8.
+- If O-init is NOT better than ours (R2 <= 1), the oracle is not a bound: STOP and find out why before any use.
+- Dev numbers are never quoted in the paper.

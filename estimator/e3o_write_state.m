@@ -11,7 +11,8 @@ function [F, rep] = e3o_write_state(F, orc)
 %   The states not listed (baro bias, GNSS error, scale / cross-axis, yaw-rate coupling) keep their own estimate; their covariance is not
 %   touched except that the written states are decorrelated from them. The filter's own noise model, wind law (sig, T, q) and calibration
 %   settings stay. rep.e = [position error (m); velocity error (m/s); attitude error (rad)] of the filter after the write, rep.w the
-%   total wind written (low-pass mean + gust 0).
+%   total wind written, rep.wt the truth it was made from: orc.wlp (gust slots 0), or, with par.gust_now (the v5 oracles e2oi5, e2of5), orc.w: the gust
+%   slots then hold orc.w - orc.wlp at the variance p_wind, so the total wind of the instant is known.
 o = F.o.par;
 em = F.em;
 ix = em.ix;
@@ -26,6 +27,13 @@ x(ix.bg + sh) = orc.bg(:);
 x(ix.wbar + sh) = orc.wlp(1:2);
 x(ix.nwz) = orc.wlp(3);
 x(ix.wg + sh) = 0;
+rep.wt = orc.wlp(:);
+gv = [em.sig_h; em.sig_h; em.sig_v].^2;
+if o.gust_now
+    x(ix.wg + sh) = orc.w(:) - orc.wlp(:);
+    rep.wt = orc.w(:);
+    gv = o.p_wind*ones(3, 1);
+end
 x(ix.kd + sh) = 1;
 ig = [ix.p, ix.v, ix.th, ix.ba, ix.bg, ix.wbar, ix.wg, ix.wz, ix.kd];
 P(ig, :) = 0;
@@ -38,7 +46,7 @@ d(ix.ba) = o.p_ba;
 d(ix.bg) = o.p_bg;
 d(ix.wbar) = o.p_wind;
 d(ix.wz) = o.p_wind;
-d(ix.wg) = [em.sig_h; em.sig_h; em.sig_v].^2;
+d(ix.wg) = gv;
 d(ix.kd) = o.p_kd;
 P(ig, ig) = diag(d(ig));
 % the truth drag law of the vehicle, per unit of the filter's mass (the filter divides by em.m)

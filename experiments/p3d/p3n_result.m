@@ -26,6 +26,7 @@ if C.oracle
     % stage C0 (C0_criteria.md Section 2): an oracle flight is labelled; its reads are logged (t_read, n_future, ...). A real flight has neither
     r.params.mode = 'oracle';
     r.oracle = S.F.o;
+    r.oracle.k_end = S.k;                   % the last step flown: O-full must have written the wind on k_end - k_read + 1 steps
 end
 r.geom = R.geom;
 r.regained = R.regained;

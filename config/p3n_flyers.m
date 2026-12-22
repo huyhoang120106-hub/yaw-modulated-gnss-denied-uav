@@ -15,6 +15,7 @@ function fc = p3n_flyers(name, p, p3)
 %   'e2cm3', 'e0cm3' (E2 v3, the L28 fix): the v2 base flyers with fc.post.e2_v3 (sensor-only body z airspeed, known-noise law fit).
 %   'e2cm5', 'e0cm5' (E2 v5, user 2026-12-21): the v3 flyers on the strapdown base (fc.strap: velocity predicted from the accelerometer, drag only as a measurement; E2v5_design.md).
 %   'iaer5', 'iaert5', 'iaer1005', 'iaert1005', 'vb5', 'vbt5' (user 2026-12-22): the v2 competitors on the SAME strapdown base as e2cm5 (fc.strap, AKF5_STEP; AKF5_design.md).
+%   'e2oi5', 'e2of5' (user 2026-12-22, "Lam muc tran 3D"; C0_criteria.md Section 7): the same two oracles built from e2cm5 (the strapdown base) instead of e2cm.
 %   p, p3 are the params of the run (unused by e3x0; later configurations derive values from them).
 switch name
     case 'e3x0'
@@ -76,16 +77,21 @@ switch name
         % over them does not come from the prediction. Not given, as before (decision 2026-12-01): E2's law, noise awareness, wide figure-eight and whole-series fit.
         fc = p3n_flyers([name(1:end - 1) '2'], p, p3);  % [-] NUMERIC: the v2 competitor's configuration (iaer2 ... vbt2)
         fc.strap = true;            % [-] NUMERIC: strapdown prediction (P3N_FLYER_MAKE sets em.strapdown, P3N_FLYER_STEP runs AKF5_STEP)
-    case {'e2oi3', 'e2of3'}
+    case {'e2oi3', 'e2of3', 'e2oi5', 'e2of5'}
         % stage C0 (analysis/staged/env/C0_criteria.md Section 2; ticket C0-1): the 3D oracle flyers, for the oracle-based performance
         % bound only (never an estimator, never exported as a flyer for the maps or C1). e2oi3 (O-init) = e2cm + ONE labelled truth read at the
         % first filter step with the GNSS fix missing after the final-pass entry: position, velocity, attitude, gyro and accelerometer bias, the
         % truth's 10 s low-pass wind (3 axes, gust slot 0) and the truth drag law, each with the covariance it implies; nothing is read after.
         % e2of3 (O-full) = e2oi3 + the truth wind written into the filter at every step of that outage. The truth reaches only
         % estimator/e3o_*.m, through P3N_ADVANCE's separate argument of P3N_FLYER_STEP (never through fc); fc.oracle holds settings only.
-        fc = p3n_flyers('e2cm', p, p3);     % [-] NUMERIC: the e2cm configuration (path 'ours', E2 law on, same calibration), C0_criteria Section 2
-        fc.kind = 'e3o';                    % [-] NUMERIC: the e3x core of e2cm with the oracle block (E3O_STEP)
-        fc.oracle.wfull = strcmp(name, 'e2of3');    % [-] NUMERIC: true = O-full (future wind written at every outage step), false = O-init
+        % e2oi5 / e2of5: the same with e2cm5 (strapdown base, E5X_STEP) as the flyer that is given the truth: the bound of the CURRENT estimator.
+        obase = 'e2cm';                     % [-] NUMERIC: the e2cm configuration (path 'ours', E2 law on, same calibration), C0_criteria Section 2
+        if name(end) == '5'
+            obase = 'e2cm5';                % [-] NUMERIC: the e2cm5 configuration, C0_criteria Section 7
+        end
+        fc = p3n_flyers(obase, p, p3);      % [-] NUMERIC: the base flyer's configuration
+        fc.kind = 'e3o';                    % [-] NUMERIC: the base flyer's core with the oracle block (E3O_STEP)
+        fc.oracle.wfull = strcmp(name(1:4), 'e2of');    % [-] NUMERIC: true = O-full (future wind written at every outage step), false = O-init
         fc.oracle.T_lp = 10;                % [s] SOURCE: C0_criteria.md Section 2 / OB: the truth's 10 s low-pass wind (wpn_simulate.m:1745-1760)
         fc.oracle.p_pos = 1e-4;             % [m^2] NUMERIC: position floor, 1 cm: keeps P positive definite, below every position sensor noise (GIẢ THUYẾT, engineer's choice, C0_criteria Section 2)
         fc.oracle.p_vel = 1e-4;             % [m^2/s^2] NUMERIC: velocity floor, as the wind floor of OB (wpn_simulate.m oracle_p0)
@@ -93,6 +99,7 @@ switch name
         fc.oracle.p_ba = 1e-6;              % [m^2/s^4] NUMERIC: accelerometer bias floor of OB (wpn_simulate.m oracle_pb)
         fc.oracle.p_bg = 1e-10;             % [rad^2/s^2] NUMERIC: gyro bias floor, (1e-5 rad/s)^2, the gyro analogue of OB's accelerometer floor (GIẢ THUYẾT, engineer's choice)
         fc.oracle.p_wind = 1e-4;            % [m^2/s^2] NUMERIC: mean-wind floor of OB (wpn_simulate.m oracle_p0); also the floor of every slot written by O-full
+        fc.oracle.gust_now = strcmp(obase, 'e2cm5');  % [-] NUMERIC: true = the gust slot gets the truth wind of the instant minus the low-pass (variance p_wind), so the TOTAL wind at the loss is known (user 2026-12-14: "gio hien tai"); false (e2oi3 / e2of3, as OB): gust slot 0
         fc.oracle.p_kd = 1e-6;              % [-] NUMERIC: relative variance of the drag-scale states once the truth law is written (0.1 % sigma)
     case {'e0p', 'e0p_def'}
         % the PX4 EKF2 v1.15.4-class competitor (ticket T-e0p1, E0P_spec.md Section 14 Q-2): e0p = the judged variant, drag fusion ON with

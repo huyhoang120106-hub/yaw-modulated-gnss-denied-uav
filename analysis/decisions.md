@@ -929,3 +929,8 @@ S7 (in-sample) lead of e2cm5 at W 20: 1.21 / 1.21 / 1.28. Nothing was re-tuned.
 
 User: "Kiểm dữ liệu bay thật". RL-1 PASS on 99 real Matrice 100 flights, 8 unseen days (`staged/env/RL.md`): E2's in-flight wind law sizes the position error honestly (86 % inside its own 95 % bound at 30 s) and
 follows the day's wind; the plain wind std ranks flights as well on these short logs. Next proposed: the 3D ceiling (C0) on the v5 base, then the fixed-stop rival and sensitivity in the S8 criteria.
+
+## 2026-12-22 — C0 (3D ceiling) moved to the v5 base; code, tests and criteria only
+
+User: "Làm mức trần 3D". New oracle flyers `e2oi5`, `e2of5` = `e2cm5` + the truth read at the final loss (O-full: also the future wind). The oracle now also knows the wind of the instant at the loss, as the user
+approved on 2026-12-14. Tag `c0d`: 139 V5 dev segments x 6 flyers = 834 flights, criteria `C0_criteria.md` Section 7, evaluator `experiments/ml/c0_eval.py`. Real flyers unchanged; no flight until the user names the run.
