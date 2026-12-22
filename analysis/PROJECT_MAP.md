@@ -5,7 +5,7 @@ One page. Read it before anything else, then only what the task needs.
 - **Main criteria:** `analysis/staged/env/S78_criteria.md` (S7 / S8, Sections 1-17). **Lessons:** `analysis/LESSONS.jsonl`. **Bugs:** `analysis/SO_LOI.md`.
 
 ## 0. Now
-- **Flying:** `cimu` (run 51064659004), then `cmas` (run 51076962910); evaluator `cond_eval.py`, criteria `S78_criteria.md` Section 17.
+- **Flying:** `cmas` (run 51076962910); `cimu` done, KEPT but a weak test (`COND.md`); evaluator `cond_eval.py`, criteria `S78_criteria.md` Section 17.
 - **C0 (ceiling) dropped** 2026-12-22 (`C0e.md`).
 - **Waiting for the user:** approval of `S78_criteria.md` Section 16 (rival stop rules at S8).
 - **Then:** build the blinded S8 wind (storage: a `data-s8` branch proposed, user decides), the release guard, S8 (one run), the paper (`paper/` is empty).
@@ -27,7 +27,7 @@ One page. Read it before anything else, then only what the task needs.
 | RL: real flights (DJI Matrice 100, 99 flights, 8 unseen days) | PASS for the wind law only | `RL.md` |
 | C0: ceiling with a perfect state at the loss | **DROPPED**: no oracle is a bound, before or after one repair | `C0d.md`, `C0e.md` |
 | S8 rivals (fixed stop, 60 s wind-std stop) | parameters frozen on S7 | `S7_rivals.md`, `S7_rivals.json` |
-| changed conditions (`cimu`, `cmas`) | flying | `S78_criteria.md` Section 17 |
+| changed conditions | `cimu` KEPT (1.204 / 1.195 / 1.284 at W 20, dev; weak test), `cmas` flying | `COND.md` |
 | S8 | not built, not flown | `S78_criteria.md` |
 
 ## 3. Key numbers (S7, in-sample, not for the paper)
