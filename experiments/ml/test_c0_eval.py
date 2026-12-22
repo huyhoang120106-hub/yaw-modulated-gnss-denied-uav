@@ -102,6 +102,19 @@ bad('M4', 'iaer1005', oracle_present=1)
 bad('M4', 'e2oi5', mode='flyer')
 bad('M5', 'e2oi5', law_sig=9.0)
 bad('M5', 'e2of5', t_entry=450.0)
+# M5 round-off between runner machines (C0_criteria.md Section 8): relative 1e-12 passes, 1e-6 fails, on each column with a tolerance; times and entry stay exact
+for g in ('e2oi5', 'e2of5'):
+    for c in ('e_first', 'law_sig', 'law_T', 'law_q'):
+        k = (FL.seed == s0) & (FL.flyer == g)
+        x = float(FL.loc[k, c].iloc[0])
+        assert x != 0, c
+        d = FL.copy()
+        d[c] = d[c].astype(float)
+        d.loc[k, c] = x * (1 + 1e-12)
+        assert float(d.loc[k, c].iloc[0]) != x and status(d, FT)[0] == S5.PASS, (g, c)
+        bad('M5', g, **{c: x * (1 + 1e-6)})
+        bad('M5', g, **{c: np.nan})
+    bad('M5', g, t_entry=float(FL.loc[k, 't_entry'].iloc[0]) + 1e-10)
 bad('M6', 'e0p_def', wall=4000.0)
 bad('M6', 'e2oi5', tilt_max=1.6)
 bad('M7', 'e2cm5', entered=0)

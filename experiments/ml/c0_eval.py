@@ -31,6 +31,7 @@ N_SEG = V5.N_SEG
 N_EXPECTED = N_SEG * len(FLYERS)                    # 834
 T_READ_MAX = 0.2                                    # CHECK: [s] one GNSS period (5 Hz): the read is at the first fix epoch without a fix after the entry
 E_READ_MAX = 1e-6                                   # CHECK: [m, m/s, rad, m/s] errors at the read and of the written wind (C0_criteria.md M2, M3)
+M5_REL = 1e-9                                       # CHECK: relative round-off between runner machines, GH_criteria.md rule GH-ID (C0_criteria.md Section 8, user 2026-12-22)
 ENTRY_MIN = 0.95                                    # CHECK: share of segments entered by the oracles (as V5 M9)
 CEN_LABEL = 0.20                                    # CHECK: more censored oracle flights than this: the ratio is labelled a lower bound
 TIGHT, ROOM_B, ROOM_B_LO, ROOM_C, NEAR, FW4, FW2 = 2.0, 2.0, 1.5, 3.0, 1.15, 4.0, 2.0   # CHECK: C0_criteria.md Section 4, unchanged
@@ -77,8 +78,10 @@ def mechanics(fl, ft, tests_green):
     m4 = (r.oracle_present == 0) & (r['mode'] == 'flyer')
     m4o = (o.oracle_present == 1) & (o['mode'] == 'oracle')
     add('M4', m4.all() and m4o.all(), f'real flights without the oracle block {int(m4.sum())} of {len(r)}; oracle flights labelled {int(m4o.sum())} of {len(o)}')
-    # M5 the oracles ARE e2cm5 until the read: same entry, same entry time, first-loss error and identified law, exactly
-    cols = ['entered', 't_loss', 't_regain', 't_entry', 'e_first', 'law_sig', 'law_T', 'law_q', 'strap_flag']
+    # M5 the oracles ARE e2cm5 until the read: same entry and same times exactly; first-loss error and identified law within M5_REL (other runner machine)
+    exact = ['entered', 't_loss', 't_regain', 't_entry', 'strap_flag']
+    rel = ['e_first', 'law_sig', 'law_T', 'law_q']
+    cols = exact + rel
     a = fl[fl.flyer == OURS].set_index('seed')[cols].sort_index()
     bad = []
     for g in ORACLES:
@@ -86,9 +89,11 @@ def mechanics(fl, ft, tests_green):
         if not a.index.equals(b.index):
             bad.append(f'{g}: other seeds')
             continue
-        same = ((a == b) | (a.isna() & b.isna())).all(axis=1)
+        eq = (a == b) | (a.isna() & b.isna())
+        eq[rel] |= (a[rel] - b[rel]).abs() <= M5_REL * np.maximum(a[rel].abs(), b[rel].abs())
+        same = eq.all(axis=1)
         bad += [f'{g}:{int(s)}' for s in a.index[~same]]
-    add('M5', not bad and (a.strap_flag == 1).all(), f'both oracles equal {OURS} until the entry (entry, times, first-loss error, law; strapdown base)' + (f' -> {bad[:6]}' if bad else ''))
+    add('M5', not bad and (a.strap_flag == 1).all(), f'both oracles equal {OURS} until the entry (entry and times exactly; first-loss error and law within relative {M5_REL:g}; strapdown base)' + (f' -> {bad[:6]}' if bad else ''))
     ent = {g: float((fl[fl.flyer == g].entered == 1).mean()) for g in ORACLES}
     add('M6', all(v >= ENTRY_MIN for v in ent.values()) and (fl.wall <= S5.WALL_MAX).all() and (fl.tilt_max <= V5.TILT_MAX).all(),
         f'entered share {ent} (>= {ENTRY_MIN}); wall <= {S5.WALL_MAX:g} s, tilt below the horizontal; median wall per oracle flight {o.wall.median():.0f} s')

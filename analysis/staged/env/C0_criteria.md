@@ -146,3 +146,9 @@ M3 O-init reads no future wind; O-full writes it on every outage step. M4 only t
 - ROOM-B / ROOM-C: a better state at the loss is worth more than our law; no limit claim, and the user decides whether to improve the estimator before S8.
 - If O-init is NOT better than ours (R2 <= 1), the oracle is not a bound: STOP and find out why before any use.
 - Dev numbers are never quoted in the paper.
+
+## 8. Amendment 2026-12-22: M5 tolerance (after the run c0d and after M5 failed; before any ratio was read)
+User 2026-12-22: "Sửa m5 đi". Run 51024195443 failed M5 only: the oracles differ from `e2cm5` before the entry by at most 6.1e-12 relative (`C0d.md`), because M5 asked exact equality between flights on different runner machines.
+- M5 now: `entered`, `t_loss`, `t_regain`, `t_entry`, `strap_flag` equal EXACTLY (as before); `e_first`, `law_sig`, `law_T`, `law_q` within relative **1e-9**, the value fixed earlier for the same purpose in `GH_criteria.md` (rule GH-ID).
+- Tests: a relative 1e-12 passes, 1e-6 fails, on each of the four columns.
+- Nothing else changes: M0-M4, M6-M8, the measures, the labels and the reading of 7.5. The same 834 flights are evaluated once more; no new flight.
