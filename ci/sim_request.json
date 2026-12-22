@@ -1,16 +1,20 @@
 {
-  "purpose": "S7b (user 2026-12-21: 'bay s7 cho e2 b\u1ea3n 5 \u0111i'; S78_criteria.md section 13): E2 v5 (e2cm5) and its ablation e0cm5 on the 600 S7 calibration seeds, 1200 3D flights; competitors reused from run 50616642830.",
+  "purpose": "S7c (user 2026-12-22: 'Bay S7 \u0111\u1ed1i th\u1ee7 n\u1ec1n m\u1edbi'; S78_criteria.md section 15): the six IAE / VB flyers on E2 v5's strapdown base on the 600 S7 calibration seeds, 3600 3D flights; the 10 flyers of version v5 reused from runs 50616642830 and 50828544988.",
   "mode": "p3n",
   "tag": "s7",
   "set": "s7",
   "flyers": [
-    "e2cm5",
-    "e0cm5"
+    "iaer5",
+    "iaert5",
+    "iaer1005",
+    "iaert1005",
+    "vb5",
+    "vbt5"
   ],
   "seeds": "s7",
   "split": "pair",
-  "post": "s5_check('s7', fullfile('results', 'env'), '', '', struct('flyers', {{'e2cm5', 'e0cm5'}}))",
+  "post": "s5_check('s7', fullfile('results', 'env'), '', '', struct('flyers', {{'iaer5', 'iaert5', 'iaer1005', 'iaert1005', 'vb5', 'vbt5'}}))",
   "engine": "matlab",
-  "nparts": 39,
+  "nparts": 119,
   "max_parallel": 40
 }
