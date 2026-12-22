@@ -152,3 +152,11 @@ User 2026-12-22: "Sửa m5 đi". Run 51024195443 failed M5 only: the oracles dif
 - M5 now: `entered`, `t_loss`, `t_regain`, `t_entry`, `strap_flag` equal EXACTLY (as before); `e_first`, `law_sig`, `law_T`, `law_q` within relative **1e-9**, the value fixed earlier for the same purpose in `GH_criteria.md` (rule GH-ID).
 - Tests: a relative 1e-12 passes, 1e-6 fails, on each of the four columns.
 - Nothing else changes: M0-M4, M6-M8, the measures, the labels and the reading of 7.5. The same 834 flights are evaluated once more; no new flight.
+
+## 9. Repair of the oracle, one attempt (user 2026-12-22, "Làm đi"; written before the replay on the fresh streams)
+Reason: `C0d.md` Section 3. O-init knows the state but keeps a wind law that is too slow for the wind after the loss, and its drag measurement then drags the correct velocity.
+- **Family (fixed):** the same truth read as `e2oi5`, then one of: `off` = no drag measurement in the outage (pure strapdown from the true state); `w2`, `w3` = wind noise (sig_h, q_wbar) x 2, x 3 of the flight's own law. `w1` = `e2oi5` as flown.
+- **Pre-gate (no flight):** replay on 3 fresh recorded streams, mechanics seeds 92838, 92839, 92840 (60 s of outage, Octave). T10 = time until the position error first exceeds 10 m, capped at the end of the stream.
+  PASS = one member has T10 above that of `e2cm5` on at least 2 of the 3 streams AND a median ratio T10 / T10(`e2cm5`) > 1.1. FAIL = the ceiling is dropped: no oracle flight, no ceiling claim in the paper.
+  The 4 streams of `C0d.md` designed the family and do not count.
+- **If PASS:** the family is flown on the same 139 segments only after the user names the run; the bound is the member with the largest median L*, and R2 <= 1 then again means: drop the ceiling. No second repair.
