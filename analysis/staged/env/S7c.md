@@ -70,3 +70,20 @@ strongest member on the SAME base as E2 (secondary S1b): IAE: iaer1005, VB: vb5
 regime e2cm5: k 3, n per group [210, 59, 328], c per group [1.0, 1.2, 1.0], INFEASIBLE [False, False, False]; in-sample mean S 93.83 m, lost 29
 regime e0cm5: k 3, n per group [310, 225, 63], c per group [1.0, 0.9, 1.1], INFEASIBLE [False, False, False]; in-sample mean S 82.25 m, lost 27
 ```
+
+## Exploratory, AFTER the freeze (director, 2026-12-22): self-reported stop against one fixed stop distance
+
+Not in the criteria; S7 only; changes nothing frozen. `analysis/diag_s7c/fixed_stop.py`. FIXED = the largest single stop distance with at most 17 of 600 lost, per flyer.
+
+| flyer | W 20: self stop / fixed stop, mean S m | ratio | Spearman(own stop, true run) | share of the true run used | W 50 ratio |
+|---|---|---|---|---|---|
+| e2cm5 | 86.1 / 78.7 | 1.09 | 0.64 | 0.45 | 1.25 |
+| e0cm5 | 76.2 / 73.0 | 1.04 | 0.34 | 0.57 | 1.02 |
+| iaer1005 | 71.2 / 71.5 | 1.00 | 0.33 | 0.62 | 1.04 |
+| vb5 | 71.1 / 72.3 | 0.98 | 0.33 | 0.62 | 1.02 |
+| e0p_def | 67.1 / 72.4 | 0.93 | 0.10 | 0.53 | 0.94 |
+
+- Reviewer question found here: "why not simply stop at a fixed distance?" For IAE, VB and PX4 the own bound is worth nothing over that; for E2 it is. This baseline is not in the S8 criteria.
+- E2's self stop against the best competitor with a fixed stop: 1.19 (W 20), 1.43 (W 50).
+- True run before leaving +-10 m: median 155 m (E2) against 111 m (iaer1005), ratio 1.40; only 1.21 of it reaches the metric, because the worst few per cent of flights set c.
+- E2's lost flights at W 20 by class (light / moderate / strong): 2 / 3 / 9.
