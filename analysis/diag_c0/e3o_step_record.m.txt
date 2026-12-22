@@ -1,0 +1,11 @@
+function F = e3o_step(F, sens, orc)
+global REC
+if isempty(orc), return; end
+if ~F.o.done
+    if mod(sens.k, F.em.gnss_every) ~= 0 || ~isempty(sens.zg), return; end
+    REC.F0 = F; REC.orc0 = orc; REC.sens = {}; REC.tr = {};
+    [F, ~] = e3o_write_state(F, orc); F.o.done = true; REC.F1 = F;
+    return;
+end
+REC.sens{end+1} = sens; REC.tr{end+1} = [orc.p; orc.v; orc.q; orc.w; orc.ba; orc.bg];
+end

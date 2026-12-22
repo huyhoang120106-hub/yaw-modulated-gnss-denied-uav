@@ -938,3 +938,7 @@ approved on 2026-12-14. Tag `c0d`: 139 V5 dev segments x 6 flyers = 834 flights,
 ## 2026-12-22 — c0d flown (user "Bay lượt c0d"): mechanics FAIL at M5, STOP
 Run 51024195443, 834/834 flights. M5 asked exact equality; the oracles differ from `e2cm5` before the entry by round-off only (max relative 6.1e-12). No ratio was read. `analysis/staged/env/C0d.md`.
 Open for the user: relative 1e-9 (as `GH_criteria.md`) in M5, then evaluate the same tables, no new flight.
+
+## 2026-12-22 — c0d second evaluation (user "Sửa m5 đi"): mechanics PASS, O-init is not a bound, STOP
+R2 = O-init / `e2cm5` = 0.858 [0.807, 0.914] at W 20 on 139 dev segments. Cause found by read-only diagnosis: over-trusted drag measurement with a too slow wind law (`C0d.md` Section 3). The distance of `e2cm5` to the best possible is still unknown.
+Open for the user: repair the oracle once (option A) or drop the ceiling claim (option B).
