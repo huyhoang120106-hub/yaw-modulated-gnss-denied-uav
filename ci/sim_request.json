@@ -1,15 +1,13 @@
 {
-  "purpose": "C0 dev (user 2026-12-22: 'Bay l\u01b0\u1ee3t c0d'; C0_criteria.md section 7): 3D oracle bound on the v5 base, 139 dev segments x 6 flyers, 834 flights",
+  "purpose": "c0e dev (user 2026-12-22: 'Bay c0e, cimu, cmas đi'; C0_criteria.md section 9: the repaired oracle family), 139 dev segments x 4 flyers, 556 flights",
   "mode": "p3n",
-  "tag": "c0d",
+  "tag": "c0e",
   "set": "s3",
   "flyers": [
     "e2cm5",
-    "iaer1005",
-    "vb5",
-    "e0p_def",
-    "e2oi5",
-    "e2of5"
+    "e2oxoff5",
+    "e2oxw25",
+    "e2oxw35"
   ],
   "seeds": [
     92651,
@@ -153,7 +151,7 @@
     92800
   ],
   "split": "pair",
-  "post": "s5_check('c0d')",
+  "post": "s5_check('c0e')",
   "engine": "matlab",
   "nparts": 37,
   "max_parallel": 40
