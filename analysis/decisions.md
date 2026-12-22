@@ -924,3 +924,8 @@ unchanged, prediction of e2cm5. Code and tests only; the S7c flights and the cri
 
 S7c MECHANICS PASS (run 50967490169, `staged/env/S7c.md`). `S7_calib_v5b.json` is the frozen file for S8. Chosen members: IAE iaer1005, VB vb5 (both on E2's base), PX4 e0p_def.
 S7 (in-sample) lead of e2cm5 at W 20: 1.21 / 1.21 / 1.28. Nothing was re-tuned.
+
+## 2026-12-22 — S8 postponed; RL (real flights) done first: PASS
+
+User: "Kiểm dữ liệu bay thật". RL-1 PASS on 99 real Matrice 100 flights, 8 unseen days (`staged/env/RL.md`): E2's in-flight wind law sizes the position error honestly (86 % inside its own 95 % bound at 30 s) and
+follows the day's wind; the plain wind std ranks flights as well on these short logs. Next proposed: the 3D ceiling (C0) on the v5 base, then the fixed-stop rival and sensitivity in the S8 criteria.
