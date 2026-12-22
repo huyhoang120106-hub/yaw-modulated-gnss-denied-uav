@@ -1,13 +1,14 @@
 {
-  "purpose": "c0e dev (user 2026-12-22: 'Bay c0e, cimu, cmas đi'; C0_criteria.md section 9: the repaired oracle family), 139 dev segments x 4 flyers, 556 flights",
+  "purpose": "cimu dev (user 2026-12-22: 'Bay c0e, cimu, cmas đi'; S78_criteria.md section 17: IMU at the datasheet maxima), 139 dev segments x 5 flyers, 695 flights",
   "mode": "p3n",
-  "tag": "c0e",
+  "tag": "cimu",
   "set": "s3",
   "flyers": [
     "e2cm5",
-    "e2oxoff5",
-    "e2oxw25",
-    "e2oxw35"
+    "e0cm5",
+    "iaer1005",
+    "vb5",
+    "e0p_def"
   ],
   "seeds": [
     92651,
@@ -151,8 +152,9 @@
     92800
   ],
   "split": "pair",
-  "post": "s5_check('c0e')",
+  "post": "s5_check('cimu')",
   "engine": "matlab",
   "nparts": 37,
-  "max_parallel": 40
+  "max_parallel": 40,
+  "cond": "imu"
 }
