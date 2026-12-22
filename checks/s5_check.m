@@ -16,6 +16,7 @@ function T = s5_check(tag, od, ref_dir, ref_tag, ex)
 %                    plus the oracle's read log oracle_* (NaN and oracle_present 0 for a real flyer)
 %              'c0e' (C0_criteria.md Section 9), the flyers e2cm5 e2oxoff5 e2oxw25 e2oxw35 (556 flights); the c0d columns
 %              'cimu', 'cmas' (S78_criteria.md Section 17; V5_SEEDS, set 's3'), the flyers e2cm5 e0cm5 iaer1005 vb5 e0p_def in a sensitivity condition (695 flights each); the v5 columns
+%              'fc' (FC_criteria.md; V5_SEEDS, set 's3'), e2cm5 and 12 rivals with a tuned constant wind law / our path / a clean magnetometer (1807 flights); the v5 columns
 %              'dg' (S6_SEEDS, DG_dev_criteria.md Section 10), the flyers e2cm2 e0cm2 iaer2 iaert2 iaer1002 iaert1002 vb2 vbt2 e0p e0p_def
 %     od       folder of the files <tag>_<flyer>_<seed>.mat (default results/env, the GitHub workflow's)
 %     ref_dir, ref_tag   (optional) folder and tag of the 5f files, for the determinism check D (5g on the 5f seeds)
@@ -71,6 +72,10 @@ switch tag
     case {'cimu', 'cmas'}
         seeds = v5_seeds();                          % the same 139 dev segments (S78_criteria.md Section 17: sensitivity conditions, cfg.cond 'imu' / 'mass')
         flyers = {'e2cm5', 'e0cm5', 'iaer1005', 'vb5', 'e0p_def'};
+    case 'fc'
+        seeds = v5_seeds();                          % FC_criteria.md: the same 139 dev segments; e2cm5 against rivals with a tuned constant wind law, our path, a clean magnetometer
+        flyers = {'e2cm5', 'e0cm5_q05', 'e0cm5_q10', 'e0cm5_med', 'e0cm5_pool', 'iaer1005_q05', 'iaer1005_q10', 'iaer1005_med', 'iaer1005_pool', 'iaer1005_our', ...
+            'vb5_q05', 'vb5_pool', 'e0p_def_cm'};
     case 's7'
         seeds = s7_seeds();                          % the 600 calibration seeds of data/s7/s7_segments.csv (S7 ticket), read from the file
         flyers = {'e2cm3', 'e0cm3', 'iaer2', 'iaert2', 'iaer1002', 'iaert1002', 'vb2', 'vbt2', 'e0p', 'e0p_def'};
@@ -103,7 +108,7 @@ hd = [{'tag', 'seed', 'flyer', 'exists', 'readable', 'log_finite', 'regained', '
     'v_err', 'e_first', 'e_entry', 'frac_sat', 'frac_clamp', 'tilt_max', 'det', 'det_same_commit', 'akf_N_am', 'akf_N_b', 'akf_N_g', ...
     'akf_rho_am', 'akf_rho_b', 'akf_rho_g', 'akf_n_iter', 'akf_alpha0', 'akf_dt', 'akf_baro_every', 'akf_gnss_every', 'akf_Nu_am', ...
     'akf_Nu_b', 'akf_Nu_g', 'vel_fused', 'v_first'}];
-is2 = any(strcmp(tag, {'dg2', 's7', 'v5', 'c0d', 'c0e', 'cimu', 'cmas'}));   % the dg2 columns (v3_flag, v3_Tw, wh_n, wh_e) for the four
+is2 = any(strcmp(tag, {'dg2', 's7', 'v5', 'c0d', 'c0e', 'cimu', 'cmas', 'fc'}));   % the dg2 columns (v3_flag, v3_Tw, wh_n, wh_e) for the four
 segset = 's3';
 if strcmp(tag, 's7')
     segset = 's7';
@@ -111,7 +116,7 @@ end
 if is2
     hd = [hd, {'v3_flag', 'v3_Tw'}];       % DG2_criteria.md Section 12: fc.post.e2_v3 of the flyer's configuration (1 / 0), E2 v3's T_w at the entry
 end
-if any(strcmp(tag, {'v5', 'c0d', 'c0e', 'cimu', 'cmas'}))
+if any(strcmp(tag, {'v5', 'c0d', 'c0e', 'cimu', 'cmas', 'fc'}))
     hd = [hd, {'strap_flag'}];             % V5_criteria.md Section 7: fc.strap of the flyer's configuration (1 / 0): the strapdown base of E2 v5 (E5X_STEP)
 end
 if any(strcmp(tag, {'c0d', 'c0e'}))

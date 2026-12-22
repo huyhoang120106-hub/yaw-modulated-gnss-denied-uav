@@ -8,6 +8,7 @@ One page. Read it before anything else, then only what the task needs.
 - **Flying:** `cmas` (run 51076962910); `cimu` done, KEPT but a weak test (`COND.md`); evaluator `cond_eval.py`, criteria `S78_criteria.md` Section 17.
 - **C0 (ceiling) dropped** 2026-12-22 (`C0e.md`).
 - **S8 ON HOLD (review 2026-12-22, `PRE_S8_REVIEW.md`):** no 3D rival has a tuned constant wind law (L32), the S8 judge has no completeness gate (L33). Proposed: dev run `fc`.
+- **Run `fc` ready, not flown:** 12 stronger rivals, 1807 dev flights, `FC_criteria.md`, evaluator `fc_eval.py`.
 - **Waiting for the user:** the run `fc`; later `S78_criteria.md` Section 16 (rival stop rules at S8).
 - **Then:** build the blinded S8 wind (storage: a `data-s8` branch proposed, user decides), the release guard, S8 (one run), the paper (`paper/` is empty).
 - Nothing has touched the S8 test days.
@@ -50,6 +51,7 @@ One page. Read it before anything else, then only what the task needs.
 | `e2cm5` / `e0cm5` | **OURS** / ours without the law |
 | `iaer5 iaert5 iaer1005 iaert1005 vb5 vbt5` | IAE (window 20 / 100) and VB on the same strapdown base |
 | `e0p`, `e0p_def` | PX4 port, drag fusion on / off |
+| `<base>_q05`, `_q10`, `_med`, `_pool`, `iaer1005_our`, `e0p_def_cm` | fair-comparison rivals of the run `fc` (`config/p3n_wlaw.m`) |
 | `e2oi5`, `e2of5`, `e2oxoff5`, `e2oxw25`, `e2oxw35` | oracles, never estimators: bounds only |
 | names without the 5 | earlier bases, kept bit for bit |
 

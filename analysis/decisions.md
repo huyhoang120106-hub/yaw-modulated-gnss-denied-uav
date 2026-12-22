@@ -958,3 +958,7 @@ Open for the user: repair the oracle once (option A) or drop the ceiling claim (
 - User: "cần 1 đội để phản biện ngay khi những gì đã làm khoa học". Result: `analysis/staged/env/PRE_S8_REVIEW.md`.
 - Main finding: every 3D rival and the ablation fly an untuned wind law; the q 0.05 rivals approved on 2026-12-04 were dropped in the 3D port without a decision (L32). The S7 leads may shrink.
 - Open for the user: the fair-comparison dev run `fc` (code, tests and criteria first, then the flights).
+
+## 2026-12-22 — Fair comparison `fc` designed (user "Làm lượt fc": code, tests, criteria; no flight)
+- 12 rivals, one change each: constant wind laws q 0.05, q 0.10, S7 median, S7 pooled on `e0cm5` / `iaer1005` / `vb5`; `iaer1005` on E2's calibration path; the PX4 port with a clean magnetometer. `FC_criteria.md`, reading fixed in Section 4.
+- E2 is unchanged. 139 dev segments x 13 flyers = 1807 flights. Waiting for the user to name the run.

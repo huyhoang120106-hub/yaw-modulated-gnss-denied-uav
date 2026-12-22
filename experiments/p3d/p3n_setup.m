@@ -142,6 +142,9 @@ if isempty(vib) && ~isempty(seg)
     vib = struct('lib', {lib}, 'sg', sg, 'label', seg.sr.vib);
 end
 C.sc = struct('p', pt, 'p3', p3, 'n3', n3, 'mis_on', C.mis_on, 'vib', vib, 'pl', pl);
+if isfield(fc, 'mag_clean') && fc.mag_clean
+    C.sc.mag_clean = true;                  % run fc, flyer e0p_def_cm only: magnetometer without soft iron and motor-current field (FC_criteria.md Section 2)
+end
 [~, Ss] = p3n_sensors([], [], [], 0, D, C.sc);
 % --- initial truth state: hover trim in the wind at the reference start (as P3_MISSION)
 mis0 = struct('t_sw', Inf, 'seg', zeros(0, 5), 'f8', [], 'f8_yaw', [], 'yaw_turn', [], 's_e', NaN, 'stop', '', ...

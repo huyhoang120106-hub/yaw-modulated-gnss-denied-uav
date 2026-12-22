@@ -105,6 +105,10 @@ if isfield(C, 'pl') && mod(k, Ss.mag_every) == 0
     [~, ~, cr] = p3_rotor(x(14:17), C.pl);
     Dm = D;
     Dm.b_hi = zeros(size(D.b_hi));
+    if isfield(C, 'mag_clean') && C.mag_clean
+        Dm.S_si = zeros(size(D.S_si));      % run fc: a perfectly calibrated magnetometer (white noise and the LSB stay)
+        Dm.k_mc = zeros(size(D.k_mc));
+    end
     [~, m0] = p3_mag(Rt, mean(cr), Dm, p3);
     m0 = m0 + Ss.s_mag*D.Nm(:, Ss.im);
     zm = max(min(p3.mag.lsb*round(m0/p3.mag.lsb), p3.mag.range), -p3.mag.range);

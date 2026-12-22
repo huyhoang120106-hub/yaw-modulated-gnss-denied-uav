@@ -17,7 +17,15 @@ function fc = p3n_flyers(name, p, p3)
 %   'iaer5', 'iaert5', 'iaer1005', 'iaert1005', 'vb5', 'vbt5' (user 2026-12-22): the v2 competitors on the SAME strapdown base as e2cm5 (fc.strap, AKF5_STEP; AKF5_design.md).
 %   'e2oxoff5', 'e2oxw25', 'e2oxw35' (C0_criteria.md Section 9): e2oi5 with the drag measurement off / the wind noise x 2 / x 3 in the outage; oracles, never estimators.
 %   'e2oi5', 'e2of5' (user 2026-12-22, "Lam muc tran 3D"; C0_criteria.md Section 7): the same two oracles built from e2cm5 (the strapdown base) instead of e2cm.
+%   '<base>_q05', '_q10', '_med', '_pool' (run fc, user 2026-12-22; FC_criteria.md): a rival on the strapdown base (e0cm5, iaer5 ... vbt5) with a CONSTANT wind law (P3N_WLAW) instead of the
+%   E0 values; '<base>_our': an IAE / VB flyer on our calibration path; 'e0p_def_cm': the PX4 port with a clean magnetometer. fc.base = the base flyer's name.
 %   p, p3 are the params of the run (unused by e3x0; later configurations derive values from them).
+tok = regexp(name, '^(.+)_(q05|q10|med|pool|our|cm)$', 'tokens', 'once');   % [-] NUMERIC: base flyer and variant key of the run fc
+if ~isempty(tok)
+    fc = fair_variant(tok{1}, tok{2}, p, p3);   % [-] NUMERIC: the base flyer with one change
+    fc.name = name;                 % [-] NUMERIC: label
+    return;
+end
 switch name
     case 'e3x0'
         fc.kind = 'e3x';            % [-] NUMERIC: E0-3D settings on the e3x core (every extension off)
@@ -125,4 +133,30 @@ switch name
         error('p3n_flyers:name', 'unknown flyer configuration "%s"', name);
 end
 fc.name = name;                     % [-] NUMERIC: label
+end
+
+function fc = fair_variant(base, key, p, p3)
+% the variants of the run fc (FC_criteria.md Section 2): one change to an existing flyer, which itself stays as it is
+iv = {'iaer5', 'iaert5', 'iaer1005', 'iaert1005', 'vb5', 'vbt5'};
+switch key
+    case {'q05', 'q10', 'med', 'pool'}
+        ok = any(strcmp(base, [{'e0cm5'}, iv]));    % never e2cm5 (it identifies its law) and never an oracle
+    case 'our'
+        ok = any(strcmp(base, iv));
+    case 'cm'
+        ok = strcmp(base, 'e0p_def');
+end
+if ~ok
+    error('p3n_flyers:name', 'no variant "%s" of the flyer "%s"', key, base);
+end
+fc = p3n_flyers(base, p, p3);
+fc.base = base;                     % [-] NUMERIC: label, the name the adaptive block's settings are read from (P3N_FLYER_MAKE)
+switch key
+    case 'our'
+        fc.path = 'ours';           % [-] NUMERIC: n3.mis.ours, the calibration figure-eight of e2cm5 / e0cm5; the batch drag fit stays
+    case 'cm'
+        fc.mag_clean = true;        % [-] NUMERIC: P3N_SETUP: this flyer's magnetometer without soft iron and motor-current field (the other flyers get a heading with white noise only)
+    otherwise
+        fc.wlaw = p3n_wlaw(key);
+end
 end

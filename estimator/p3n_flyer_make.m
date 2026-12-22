@@ -21,6 +21,12 @@ F.kl = Inf;             % the step the flyer's own GNSS outage began (Inf while 
 switch fc.kind
     case {'e3x', 'akf3', 'e3o'}
         em = e3x_model(p, c, p3, fc.u_drag, fc.u_gust, fc.wbar_nom, fc.sigma_nom, fc.n3e, fc.em);
+        if isfield(fc, 'wlaw')
+            em = const_law(em, fc.wlaw);    % run fc: a rival's constant wind law (P3N_WLAW), from the start of the flight
+        end
+        if isfield(fc, 'base')
+            name = fc.base;                 % the variants of the run fc: the adaptive block's settings are the base flyer's (F.name keeps the variant's name)
+        end
         [F.x, F.P] = e3x_init(sens0.acc, sens0.head, sens0.zb, sens0.zg, em);
         bname = name;
         if isfield(fc, 'vel') && fc.vel
@@ -102,5 +108,20 @@ switch fc.kind
         end
     otherwise
         error('p3n_flyer_make:kind', 'unknown flyer kind "%s"', fc.kind);
+end
+end
+
+function em = const_law(em, w)
+% the constant horizontal wind law w (some of sig, T, q) in place of the E0 values; the prior variance of the gust slots follows sig (E3_MODEL: P0 = sig_h^2)
+if isfield(w, 'sig')
+    em.sig_h = w.sig;
+    ig = em.ix.wg(1:2);
+    em.P0(ig, ig) = w.sig^2*eye(2);
+end
+if isfield(w, 'T')
+    em.tau_h = w.T;
+end
+if isfield(w, 'q')
+    em.q_wbar = w.q;
 end
 end

@@ -25,7 +25,8 @@ FLYERS = (OURS, 'e0cm5', 'iaer1005', 'vb5', 'e0p_def')      # the order of check
 REQ = ('tag', 'exists', 'readable', 'log_finite', 'cfg_sim_n', 'entered', 'nonentry_class', 'mode', 'strap_flag', 'vel_fused', 'wall')
 
 
-def mechanics(fl, ft, tag, green):
+def mechanics(fl, ft, tag, green, flyers=FLYERS, sim_n=1):
+    """flyers, sim_n (setup overrides per flight): the defaults are the condition runs; fc_eval.py passes its own."""
     rep = S5.Report()
 
     def add(n, ok, m):
@@ -35,12 +36,12 @@ def mechanics(fl, ft, tag, green):
         rep.add('K0', S5.NOT_EVAL, f'flights table lacks {miss}')
         return rep
     fl = C.numeric(fl)
-    want = {(s, f) for s in V5.V5_SEEDS for f in FLYERS}
+    want = {(s, f) for s in V5.V5_SEEDS for f in flyers}
     got = list(zip(fl.seed.astype(int), fl.flyer.astype(str)))
     add('K0', len(got) == len(want) and set(got) == want and (fl.tag.astype(str) == tag).all(), f'{len(got)} rows for {len(want)} expected flights, tag {tag}')
     ok = (fl.exists == 1) & (fl.readable == 1) & (fl.log_finite == 1) & (fl['mode'] == 'flyer') & (fl.nonentry_class != 'unknown') & (fl.wall <= S5.WALL_MAX)
-    add('K1', ok.all(), f'complete, readable, finite log, flown on the own estimate: {int(ok.sum())} of {len(fl)}; non-entries (lost) ' + str({f: int(((fl.flyer == f) & (fl.entered != 1)).sum()) for f in FLYERS}))
-    add('K2', (fl.cfg_sim_n == 1).all(), f'exactly one setup override (the condition) on {int((fl.cfg_sim_n == 1).sum())} of {len(fl)}')
+    add('K1', ok.all(), f'complete, readable, finite log, flown on the own estimate: {int(ok.sum())} of {len(fl)}; non-entries (lost) ' + str({f: int(((fl.flyer == f) & (fl.entered != 1)).sum()) for f in flyers}))
+    add('K2', (fl.cfg_sim_n == sim_n).all(), f'exactly {sim_n} setup override (the condition runs have 1) on {int((fl.cfg_sim_n == sim_n).sum())} of {len(fl)}')
     en = set(zip(fl.seed[fl.entered == 1].astype(int), fl.flyer[fl.entered == 1]))
     k = list(zip(ft.seed.astype(int), ft.flyer.astype(str)))
     add('K3', set(k) == en and len(k) == len(en), f'export rows {len(k)} for {len(en)} entered flights')
