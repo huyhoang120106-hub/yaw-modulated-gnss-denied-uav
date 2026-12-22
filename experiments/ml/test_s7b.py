@@ -134,8 +134,10 @@ _v, _s = mech(*law0(fl, ft, O5, -0.01), sg, ref)
 check('Section 14: e2cm5 negative law_sig -> M4a and M8 FAIL', _s['M4a'] == 'FAIL' and _s['M8'] == 'FAIL', _s)
 check('Section 14: e2cm5 law_sig 0 but never applied -> M4a FAIL', mech(*law0(fl, ft, O5, 0.0, n_law_app=0), sg, ref)[1]['M4a'] == 'FAIL')
 check('Section 14: e2cm5 law_sig 0 with em != law -> M4a FAIL', mech(*law0(fl, ft, O5, 0.0, c3a_err=0.5), sg, ref)[1]['M4a'] == 'FAIL')
-check('Section 14: the v3 path is unchanged (e2cm3 sig = 0 still not allowed; only v5 passes sig0_applied)',
-      'sig0_applied=(c[\'ours\'],) if version == \'v5\' else ()' in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 's78_eval.py')).read())
+_r3 = lambda t: t.assign(flyer=t.flyer.replace({O5: 'e2cm3', A5: 'e0cm3'}))  # noqa: E731  the planted table as a v3 table
+_g3 = mech(_r3(fl), _r3(ft), sg, None, version='v3')
+_z3 = mech(*(_r3(t) for t in law0(fl, ft, O5, 0.0)), sg, None, version='v3')
+check('Section 14: the v3 path is unchanged (clean PASS; e2cm3 on the sig = 0 bound still fails M4a and M8)', _g3[0] == 'PASS' and _z3[1]['M4a'] == 'FAIL' and _z3[1]['M8'] == 'FAIL', (_g3, _z3))
 check('fault: e2cm5 law never applied -> M4a FAIL (law applied on OURS = e2cm5)', mech(setr(fl, O5, SD, n_law_app=0), ft, sg, ref)[1]['M4a'] == 'FAIL')
 check('fault: v3 flag missing on e0cm5 -> M7 FAIL', mech(setr(fl, A5, SD, v3_flag=0), ft, sg, ref)[1]['M7'] == 'FAIL')
 check('fault: vb2 without GNSS velocity -> M5 FAIL', mech(setr(fl, 'vb2', SD, vel_fused=0), ft, sg, ref)[1]['M5'] == 'FAIL')

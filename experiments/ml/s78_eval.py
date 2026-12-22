@@ -60,6 +60,14 @@ VERSIONS = {
     'v3': dict(ours=OURS, abl=ABL, flyers=ALL_FLYERS, calib='S7_calib.json'),
     'v5': dict(ours=OURS5, abl=ABL5, flyers=(OURS5, ABL5) + COMPETITORS, calib='S7_calib_v5.json'),
 }
+# ---- version v5b (S78_criteria.md Section 15, user 2026-12-22): v5 plus the six competitors on E2 v5's strapdown base (AKF5_design.md); each family keeps BOTH bases and the
+# stronger member on S7 is the opponent. The same-base members are listed first (ties within TIE_M go to them).
+SAME_BASE = {'IAE': ['iaer5', 'iaert5', 'iaer1005', 'iaert1005'], 'VB': ['vb5', 'vbt5']}
+NEW5 = tuple(v for vs in SAME_BASE.values() for v in vs)
+FAMILIES_V5B = {'IAE': SAME_BASE['IAE'] + FAMILIES['IAE'], 'VB': SAME_BASE['VB'] + FAMILIES['VB'], 'PX4': FAMILIES['PX4']}
+DEFF_V5 = 1.627776222603119               # CHECK: the design effect frozen in S7_calib_v5.json (Section 15 item 3): margin a = 17 and x_max 21 do not move with the added flyers
+VERSIONS['v5b'] = dict(ours=OURS5, abl=ABL5, flyers=(OURS5, ABL5) + tuple(v for vs in FAMILIES_V5B.values() for v in vs), calib='S7_calib_v5b.json',
+                       families=FAMILIES_V5B, same_base=SAME_BASE, deff=DEFF_V5)
 TILT_MAX = float(np.pi / 2)               # CHECK: M10 [rad] true tilt of an e2cm5 / e0cm5 flight stays <= the horizontal (= v5_eval.TILT_MAX, asserted by the test)
 M8_DISTINCT_N = 32                        # CHECK: M8 distinct-values arm on S7 = DG2's absolute count (0.5 x 64 flights), not 0.5 x 600 (S78_criteria Section 12, user 2026-12-20)
 REGIME_COLS = ('law_sig', 'law_T', 'law_q', 'wh_n', 'wh_e')   # export columns the regime features need (DG2_criteria.md Section 5)
@@ -71,6 +79,9 @@ def vcfg(version='v3'):
         raise ValueError(f'unknown version {version!r}, expected one of {sorted(VERSIONS)}')
     c = dict(VERSIONS[version])
     c['v3'] = (c['ours'], c['abl'])
+    c.setdefault('families', FAMILIES)
+    c.setdefault('same_base', {})
+    c.setdefault('deff', None)
     return c
 
 
@@ -228,11 +239,11 @@ def calibrate_globals(fds, mg, W):
     return res
 
 
-def pick_versions(glob):
+def pick_versions(glob, families=None):
     """Stronger member per family by the mean safe distance at its calibrated c (criteria Section 4). Feasible members first; among the candidates
     those within TIE_M of the best score are tied and the FIRST in the family list wins. Families with no data are skipped."""
     out = {}
-    for fam, vers in FAMILIES.items():
+    for fam, vers in (FAMILIES if families is None else families).items():
         have = [v for v in vers if v in glob]
         if not have:
             continue
@@ -293,7 +304,7 @@ def check_flyers(df, require):
     have = set(df.flyer.unique())
     miss, extra = sorted(set(require) - have), sorted(have - set(require))
     if miss or extra:
-        raise ValueError(f'flyer set differs from the pre-registered 10: missing {miss}, unexpected {extra}')
+        raise ValueError(f'flyer set differs from the pre-registered {len(require)}: missing {miss}, unexpected {extra}')
 
 
 def _dg2():
@@ -346,8 +357,8 @@ def mechanics(fl, ft, seg, tests_green=False, version='v3', ref=None):
     check_seeds(seg, S7_RANGE, 'S7 mechanics')
     rep = D2.mechanics(fl, ft, seg, tests_green, flyers=c['flyers'], seeds=tuple(range(S7_RANGE[0], S7_RANGE[1] + 1)), tag=S7_TAG, what='S7',
                        law_applied=(c['ours'],), v3=c['v3'], abl=c['abl'], px4=tuple(FAMILIES['PX4']), leak_distinct_n=M8_DISTINCT_N,
-                       sig0_ok=(c['abl'],) + ((c['ours'],) if version == 'v5' else ()), sig0_applied=(c['ours'],) if version == 'v5' else ())
-    if version == 'v5':
+                       sig0_ok=(c['abl'],) + ((c['ours'],) if version != 'v3' else ()), sig0_applied=(c['ours'],) if version != 'v3' else ())
+    if version != 'v3':
         _strap_checks(rep, D2, fl, ft, ref, c)
     return rep
 
@@ -357,7 +368,7 @@ def _strap_checks(rep, D2, fl, ft, ref, c):
     read from a flag: M8s asks for the evidence that the strapdown path took effect, a stop-distance curve (ds20 and ds50, 80 numbers) of e2cm5 that differs from the e2cm3 curve
     of the same seed (old S7 flights, run 50616642830) on EVERY seed entered by both (identical curves = the old code path ran), and at least one such seed."""
     S5 = D2.S5
-    strap = (c['ours'], c['abl'])
+    strap = (c['ours'], c['abl']) + tuple(v for vs in c['same_base'].values() for v in vs)
     if 'tilt_max' not in fl.columns:
         rep.add('M10', S5.NOT_EVAL, 'the flights table has no tilt_max column: INCOMPLETE')
     else:
@@ -384,6 +395,15 @@ def _strap_checks(rep, D2, fl, ft, ref, c):
     rep.add('M8s', S5.PASS if ok else S5.FAIL,
             f'strapdown base took effect (no strap_flag in the S7 table; evidence instead): {c["ours"]} stop-distance curves (W 20 and 50) differ from {BASE3} on {len(both) - len(same)} of '
             f'{len(both)} seeds entered by both' + ('' if ok else (f' -> identical on seeds {same[:6]}' if same else ' -> no seed entered by both')))
+    # v5b, Section 15 item 4: each competitor on the new base differs from its v2-base twin on every seed entered by both
+    for v in strap[2:]:
+        tw = v[:-1] + '2'
+        x, y = (ft[ft.flyer.astype(str) == f].assign(seed=lambda t: t.seed.astype(int)).set_index('seed')[dcols].apply(S5._num) for f in (v, tw))
+        both = x.index.intersection(y.index)
+        eq = (x.loc[both].to_numpy(float) == y.loc[both].to_numpy(float)).all(axis=1)
+        ok = len(both) > 0 and not eq.any()
+        rep.add('M8c-' + v, S5.PASS if ok else S5.FAIL, f'strapdown base took effect: {v} curves (W 20 and 50) differ from {tw} on {int((~eq).sum())} of {len(both)} seeds entered by both'
+                + ('' if ok else f' -> identical on {[int(i) for i in both[eq]][:6]}'))
 
 
 def mech_verdict(rep):
@@ -418,6 +438,8 @@ def calibrate(df, seg, deff=None, production=False, version='v3'):
     n = len(seg)
     if deff is None:
         deff, deff_by = estimate_deff(fds, codes)
+        if c['deff'] is not None:
+            deff = c['deff']          # v5b: the frozen design effect; the new estimate per flyer is only logged (deff_by_flyer)
     else:
         deff_by = {}
     mg = margin(n, deff)
@@ -430,14 +452,16 @@ def calibrate(df, seg, deff=None, production=False, version='v3'):
         glob[W] = calibrate_globals(fds, mg, W)
         for f, r in glob[W].items():
             out['flyers'].setdefault(f, {})[f'W{W}'] = r
-    out['chosen'] = pick_versions(glob[W_MAIN])
+    out['chosen'] = pick_versions(glob[W_MAIN], c['families'])
+    if c['same_base']:
+        out['chosen_same_base'] = pick_versions(glob[W_MAIN], c['same_base'])
     if ours in glob[W_MAIN]:
         g = glob[W_MAIN][ours]
         if g['infeasible']:
             out['stop'].append(f'{ours} INFEASIBLE at W 20 (no c <= 4 reaches the lost target): S8 is not judged; to the user')
         if g['floor']:
             out['stop'].append(f'{ours} at the grid floor c = {CF[0]:g} (logged; not a stop by itself)')
-    for fam, vers in FAMILIES.items():
+    for fam, vers in c['families'].items():
         have = [v for v in vers if v in glob[W_MAIN]]
         if have and all(glob[W_MAIN][v]['infeasible'] for v in have):
             out['stop'].append(f'family {fam}: every member INFEASIBLE (labelled; the row is not equal safety)')
@@ -473,6 +497,8 @@ def calib_report(cal):
         fl = lambda r: (' floor' if r['floor'] else '') + (' INFEASIBLE' if r['infeasible'] else '')  # noqa: E731
         L.append(f'  {f}: c {a["c"]:g} ({a["lost_n"]}, {a["mean_S"]:.2f} m){fl(a)} | c {b["c"]:g} ({b["lost_n"]}, {b["mean_S"]:.2f} m){fl(b)}')
     L.append('chosen member per family (W 20, mean S at its own c): ' + ', '.join(f'{k}: {v}' for k, v in cal['chosen'].items()))
+    if 'chosen_same_base' in cal:
+        L.append('strongest member on the SAME base as E2 (secondary S1b): ' + ', '.join(f'{k}: {v}' for k, v in cal['chosen_same_base'].items()))
     for f, r in cal['regime'].items():
         if 'skipped' in r:
             L.append(f'regime {f}: {r["skipped"]}')
@@ -573,12 +599,18 @@ def judge(df, seg, cal, production=False):
     # ---- secondary (non-confirmatory)
     L.append('Secondary (non-confirmatory; no multiplicity claim):')
     L.append('  S1 other members of each family, POST HOC on S8 (the gate is the member chosen on S7):')
-    for fam, vers in FAMILIES.items():
+    for fam, vers in c_['families'].items():
         for v in vers:
             if v in fds and v != ch.get(fam):
                 sf, lf = S_glob(v, W_MAIN)
                 pt, lo, hi = day_boot(s2, sf, codes)
                 L.append(f'    {fam} ({v}): R = {pt:.3f} 90 % [{lo:.3f}, {hi:.3f}] {label(lo, hi)}; lost {lf.mean():.4f}')
+    if 'chosen_same_base' in cal:
+        L.append(f'  S1b same base as E2, member chosen on S7 (Section 15 item 5): R = {OURS} / member at their frozen c, W 20 | W 50')
+        for fam, v in cal['chosen_same_base'].items():
+            pt, lo, hi = day_boot(s2, S_glob(v, W_MAIN)[0], codes)
+            p5, l5, h5 = day_boot(S_glob(OURS, 50)[0], S_glob(v, 50)[0], codes)
+            L.append(f'    {fam} ({v}): {pt:.3f} 90 % [{lo:.3f}, {hi:.3f}] {label(lo, hi)} | {p5:.3f} 90 % [{l5:.3f}, {h5:.3f}] {label(l5, h5)}')
     L.append(f'  S2 own bound (c = 1, as published), W 20: safe distance and lost per flyer; R = {OURS} / chosen member:')
     for f in ALL_FLYERS:
         if f in fds:
@@ -664,8 +696,8 @@ def main(argv=None):
             p.add_argument('--flights', required=True)
             p.add_argument('--tests-green', action='store_true')
             p.add_argument('--version', choices=sorted(VERSIONS), default='v3',
-                           help='v3 (default, as frozen at s7-freeze) or v5 (S78_criteria.md Section 13: e2cm5 / e0cm5 + 8 competitors)')
-            p.add_argument('--ref-e2cm3', default=None, help='v5 only: s7v5_ref_e2cm3.csv (old e2cm3 export rows, from s7b_merge.py), used by M8s')
+                           help='v3 (default, as frozen at s7-freeze), v5 (S78_criteria.md Section 13: e2cm5 / e0cm5 + 8 competitors) or v5b (Section 15: + the 6 competitors on the strapdown base)')
+            p.add_argument('--ref-e2cm3', default=None, help='v5 / v5b only: s7v5_ref_e2cm3.csv (old e2cm3 export rows, from s7b_merge.py), used by M8s')
     a = ap.parse_args(argv)
     version = getattr(a, 'version', 'v3')
     if a.cmd == 'calibrate':
@@ -682,8 +714,8 @@ def main(argv=None):
     if a.cmd in ('calibrate', 'mechanics'):
         fl = pd.read_csv(a.flights, dtype={c: str for c in _dg2().STR_COLS})
         ref = pd.read_csv(a.ref_e2cm3) if getattr(a, 'ref_e2cm3', None) else None
-        if version == 'v5' and ref is None:
-            print('v5: --ref-e2cm3 not given, M8s is NOT_EVAL (INCOMPLETE): calibrate refuses')
+        if version != 'v3' and ref is None:
+            print(version + ': --ref-e2cm3 not given, M8s is NOT_EVAL (INCOMPLETE): calibrate refuses')
         v, L = mech_lines(mechanics(fl, df, seg, a.tests_green, version=version, ref=ref), version)
         if a.cmd == 'mechanics' or v != 'PASS':
             txt = '\n'.join(L)

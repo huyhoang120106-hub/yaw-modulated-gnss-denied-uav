@@ -205,3 +205,25 @@ read). S7b failed M4a and M8 on one flight, e2cm5/94206, whose identified law si
 The SAME S7b tables (run 50828544988 merged with run 50616642830) are judged again; no new flight.
 Code: `experiments/ml/dg2_eval.py` (new `sig0_applied`, default empty, DG2 unchanged),
 `experiments/ml/s78_eval.py`; planted tests in `experiments/ml/test_s7b.py`.
+
+## 15. Amendment: IAE and VB also on E2 v5's base (S7c; user 2026-12-22, "Làm IAE VB nền mới", "Bay S7 đối thủ nền mới"). Written BEFORE the S7c flights.
+
+Reason: `AKF5_design.md`. e2cm5 was compared with IAE / VB flyers on the older v2 base, so part of its lead was the base. The S7 numbers of the 10 flyers of version v5 are
+already known (`S7_v5.md`); this amendment can only make the opponents of E2 stronger or leave them as they are, never weaker (item 2).
+
+1. **Flights.** Six flyers, `iaer5 iaert5 iaer1005 iaert1005 vb5 vbt5`, on the 600 S7 seeds 94001-94600: 3600 flights, tag `s7`. The 6000 flights of version v5 are reused
+   (their code is bit-identical: `tests/test_e5x.m` O, and `akf5_step` is reached only by the six new names).
+2. **Families** (version `v5b`, 16 flyers): IAE = the 4 new + the 4 old members, VB = 2 new + 2 old, PX4 unchanged. The opponent at S8 is, as in Section 4, the member with the largest mean S at its own
+   calibrated c on S7, over BOTH bases. Ties within 0.1 m go to the same-base member.
+3. **Margin.** The design effect stays the one frozen in `S7_calib_v5.json` (1.6278: a = 17 of 600, x_max 21 of 369), so E2's scale and the P2 band cannot move because flyers were added.
+   The six new design effects are logged; if one exceeds 1.6278 it is reported, not used.
+4. **Mechanics.** M0-M8, M8s, M10 as in Sections 11-14 on the 9600 rows; M10 (true tilt <= pi/2) also covers the six new flyers; new M8c per new flyer: its stop-distance curve differs from its v2-base
+   twin's on every seed entered by both. No threshold changes. FAIL = no freeze file, hypotheses only, STOP.
+5. **Judgement at S8.** P1, P2 and the verdict table are unchanged (W 20 main, all three families). New secondary S1b: e2cm5 against the strongest SAME-BASE member of IAE and VB (chosen on S7), W 20 and
+   W 50. The paper reports both the opponent of item 2 and S1b.
+6. **What the paper may say.** E2 still has, besides the wind law, its noise awareness and its fuller drag calibration, which the published competitors do not have; the effect of the wind law alone is
+   e2cm5 / e0cm5 (S4), not e2cm5 / IAE.
+7. **Freeze.** Output `S7_calib_v5b.json`; it replaces `S7_calib_v5.json` for S8 (kept as history). Because of item 3 the entries of the 10 old flyers must be identical in both files; checked after the run.
+   If E2's lead over IAE / VB shrinks or vanishes, that is the result; nothing is re-tuned.
+
+Code: `experiments/ml/s78_eval.py` (version v5b), `experiments/ml/s7c_merge.py`, planted tests `experiments/ml/test_s7c.py`. The S7c flights start only after `tests` is green on the flight code.
