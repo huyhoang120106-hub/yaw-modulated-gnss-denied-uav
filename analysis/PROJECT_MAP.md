@@ -7,7 +7,8 @@ One page. Read it before anything else, then only what the task needs.
 ## 0. Now
 - **Flying:** `cmas` (run 51076962910); `cimu` done, KEPT but a weak test (`COND.md`); evaluator `cond_eval.py`, criteria `S78_criteria.md` Section 17.
 - **C0 (ceiling) dropped** 2026-12-22 (`C0e.md`).
-- **Waiting for the user:** approval of `S78_criteria.md` Section 16 (rival stop rules at S8).
+- **S8 ON HOLD (review 2026-12-22, `PRE_S8_REVIEW.md`):** no 3D rival has a tuned constant wind law (L32), the S8 judge has no completeness gate (L33). Proposed: dev run `fc`.
+- **Waiting for the user:** the run `fc`; later `S78_criteria.md` Section 16 (rival stop rules at S8).
 - **Then:** build the blinded S8 wind (storage: a `data-s8` branch proposed, user decides), the release guard, S8 (one run), the paper (`paper/` is empty).
 - Nothing has touched the S8 test days.
 
@@ -40,7 +41,7 @@ One page. Read it before anything else, then only what the task needs.
 | E2 without the learned law (`e0cm5`) | 1.13 | 1.32 | `S7c.md` |
 | E2's own estimator with a 60 s wind-std stop (cross-fitted) | 1.00 (tie) | 1.00 (tie) | `S7_rivals.md` |
 
-Weak points to state in the paper: strong wind at W 20 (the law helps only 1.03); one drone; real flights test the wind law, not the whole filter; the own bound does not stop better than a fitted wind-std rule.
+**These leads are against rivals with an untuned wind law (L32) and may shrink.** Weak points to state in the paper: strong wind at W 20 (the law helps only 1.03); one drone; real flights test the wind law, not the whole filter; the own bound does not stop better than a fitted wind-std rule.
 
 ## 4. Flyers (`config/p3n_flyers.m`)
 

@@ -953,3 +953,8 @@ Open for the user: repair the oracle once (option A) or drop the ceiling claim (
 ## 2026-12-22 — Ceiling (C0) dropped
 - Run c0e: mechanics PASS, no oracle of the family is a bound (best 0.858 [0.807, 0.914] of ours at W 20). By the rule of `C0_criteria.md` Section 9 the ceiling leaves the paper; no second repair (`C0e.md`).
 - PLAN_v5 listed C0 as a contribution: that contribution is withdrawn. The paper stands on E2 at equal safety (S8), the wind-law ablation and the real-flight check.
+
+## 2026-12-22 — Four-role review before S8: S8 on hold (recommendation, waits for the user)
+- User: "cần 1 đội để phản biện ngay khi những gì đã làm khoa học". Result: `analysis/staged/env/PRE_S8_REVIEW.md`.
+- Main finding: every 3D rival and the ablation fly an untuned wind law; the q 0.05 rivals approved on 2026-12-04 were dropped in the 3D port without a decision (L32). The S7 leads may shrink.
+- Open for the user: the fair-comparison dev run `fc` (code, tests and criteria first, then the flights).

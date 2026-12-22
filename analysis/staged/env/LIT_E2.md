@@ -218,3 +218,6 @@ boundary of §3 stands: cite RH17 / RH25 (identification from a lagged statistic
 for post-loss honesty, with the wind-class → safety map and the measured-wind test against one-step adaptive filters.
 Still unread: Mueller 2016 (ION), Rhudy 2025 and 2019 (AIAA), Allam 2026 (IEEE), and the patent US 9978285 (public).
 Confidence: moderate-to-good. It is still an absence-of-evidence claim, but the most worrying item is now cleared.
+
+## Added 2026-12-22 (review before S8)
+Rhudy 2019 (10.2514/1.i010652, title only), Yoon et al. 2019 (10.1016/j.ifacol.2019.11.280, covariance-based escape time), Zhao, Fang, Li 2015 (10.1017/S0373463314000599, wind = constant + first-order process, fixed parameters, airspeed needed). Table and the defensible novelty sentence: `PRE_S8_REVIEW.md`.
