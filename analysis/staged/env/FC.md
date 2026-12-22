@@ -81,3 +81,20 @@ READING (FC_criteria.md Section 4):
   LAW-20: learning in the flight beats the best constant law at +-10 m; it becomes a gated hypothesis of S8
   RIVALS: ahead of the strongest IAE, VB and PX4 at both widths
 ```
+
+## The same trade-off read the other way: lost flights at EQUAL flown distance (exploratory, 2026-12-22, after the results)
+Question of the user: the lead in distance looks small. Every flyer has one curve (scale c -> mean commanded distance, share lost). The rule compares distance at equal safety;
+here safety at equal distance: E2 at its own scale (lost <= 5 %), every rival at the scale that gives the same mean commanded distance (`analysis/diag_same/`).
+
+| +-10 m, mean distance about 100 m | S7, 597 flights, share lost [90 % by day] | times E2 |
+|---|---|---|
+| `e2cm5` | 4.7 % | 1 |
+| `e0cm5` (no learning) | 16.2 % [13.6, 18.8] | 3.4 [2.5, 4.7] |
+| `e0p_def` | 21.5 % [18.0, 24.9] | 4.5 [3.3, 6.5] |
+| `vb5` | 29.9 % [26.0, 34.2] | 6.3 [4.7, 8.7] |
+| `iaer1005` | 31.9 % [27.9, 35.9] | 6.7 [5.1, 9.3] |
+
+- At +-25 m (mean 171 m): E2 3.7 %, no learning 25.7 %, the three others 51-53 %.
+- Tuned rivals, dev only (139 flights, 100 m): E2 1.4 % (2 flights, so very uncertain), `e0cm5_pool` 10.5 %, `e0p_def_cm` 19 %, `iaer1005_pool` 21 %, `vb5_pool` 20 %.
+- In-sample, scales of E2 chosen on the same flights; the S7 rivals are the untuned ones. It is NOT a new main criterion. To be used in the paper it must be written into `S78_criteria.md` as a secondary result before S8.
+- Head room: E2 commands about 60 % of its true distance (median). L31 found that most of the flight-to-flight spread cannot be foreseen at the loss, and the regime scales did not hold (DG2), so no further tuning of the stop is proposed.
