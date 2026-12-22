@@ -1,7 +1,7 @@
 {
-  "purpose": "cimu dev (user 2026-12-22: 'Bay c0e, cimu, cmas đi'; S78_criteria.md section 17: IMU at the datasheet maxima), 139 dev segments x 5 flyers, 695 flights",
+  "purpose": "cmas dev (user 2026-12-22: 'Bay c0e, cimu, cmas đi'; S78_criteria.md section 17: +20 % true mass), 139 dev segments x 5 flyers, 695 flights",
   "mode": "p3n",
-  "tag": "cimu",
+  "tag": "cmas",
   "set": "s3",
   "flyers": [
     "e2cm5",
@@ -152,9 +152,9 @@
     92800
   ],
   "split": "pair",
-  "post": "s5_check('cimu')",
+  "post": "s5_check('cmas')",
   "engine": "matlab",
   "nparts": 37,
   "max_parallel": 40,
-  "cond": "imu"
+  "cond": "mass"
 }
