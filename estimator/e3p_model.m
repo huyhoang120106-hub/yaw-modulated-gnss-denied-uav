@@ -39,6 +39,11 @@ em.R_mag = max(n3p.mag_noise, n3p.r_floor)^2;
 em.R_drag = max(n3p.drag_noise, n3p.drag_noise_min);
 em.R_grav = max(n3p.grav_noise, n3p.r_floor)^2;
 em.R_dec = n3p.decl_sig^2;
+if pick(over, 'head_fuse', false)
+    % flyer e0p_def_hd: PX4's yaw observation (yaw_fusion.cpp) of the same heading sample as E2. Variance = the noise E2 is given (E3_MODEL em.R_head)
+    % of the mean of em.sub raw samples, floor sq(0.01) rad^2 as ev_yaw_control.cpp:48. The field exists for this flyer only.
+    em.R_hd = max(p3.mag.heading_noise^2/em.sub, fl);
+end
 % initial covariance (E0P_spec.md Section 3)
 vi = max(n3p.gps_v_noise, n3p.r_floor);
 pi_ = max(n3p.gps_p_noise, n3p.r_floor);

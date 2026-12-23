@@ -19,8 +19,9 @@ function fc = p3n_flyers(name, p, p3)
 %   'e2oi5', 'e2of5' (user 2026-12-22, "Lam muc tran 3D"; C0_criteria.md Section 7): the same two oracles built from e2cm5 (the strapdown base) instead of e2cm.
 %   '<base>_q05', '_q10', '_med', '_pool' (run fc, user 2026-12-22; FC_criteria.md): a rival on the strapdown base (e0cm5, iaer5 ... vbt5) with a CONSTANT wind law (P3N_WLAW) instead of the
 %   E0 values; '<base>_our': an IAE / VB flyer on our calibration path; 'e0p_def_cm': the PX4 port with a clean magnetometer. fc.base = the base flyer's name.
+%   'e0p_def_hd' (user 2026-12-23; S78_criteria.md Section 19): the PX4 port given the SAME heading sample as E2, IAE and VB through PX4's own yaw fusion, no magnetometer fused.
 %   p, p3 are the params of the run (unused by e3x0; later configurations derive values from them).
-tok = regexp(name, '^(.+)_(q05|q10|med|pool|our|cm)$', 'tokens', 'once');   % [-] NUMERIC: base flyer and variant key of the run fc
+tok = regexp(name, '^(.+)_(q05|q10|med|pool|our|cm|hd)$', 'tokens', 'once');   % [-] NUMERIC: base flyer and variant key of the run fc
 if ~isempty(tok)
     fc = fair_variant(tok{1}, tok{2}, p, p3);   % [-] NUMERIC: the base flyer with one change
     fc.name = name;                 % [-] NUMERIC: label
@@ -143,7 +144,7 @@ switch key
         ok = any(strcmp(base, [{'e0cm5'}, iv]));    % never e2cm5 (it identifies its law) and never an oracle
     case 'our'
         ok = any(strcmp(base, iv));
-    case 'cm'
+    case {'cm', 'hd'}
         ok = strcmp(base, 'e0p_def');
 end
 if ~ok
@@ -156,6 +157,8 @@ switch key
         fc.path = 'ours';           % [-] NUMERIC: n3.mis.ours, the calibration figure-eight of e2cm5 / e0cm5; the batch drag fit stays
     case 'cm'
         fc.mag_clean = true;        % [-] NUMERIC: P3N_SETUP: this flyer's magnetometer without soft iron and motor-current field (the other flyers get a heading with white noise only)
+    case 'hd'
+        fc.n3p_over.head_fuse = true;   % [-] NUMERIC: E3P_MODEL: the heading sample is fused (E3P_STEP block 1), the magnetometer and the declination are not
     otherwise
         fc.wlaw = p3n_wlaw(key);
 end

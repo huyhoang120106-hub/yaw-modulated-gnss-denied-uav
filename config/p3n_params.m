@@ -96,6 +96,7 @@ n3.e3p.baro_gate = 5;               % [sigma] SOURCE: EKF2_BARO_GATE module.yaml
 n3.e3p.mag_noise = 0.05;            % [gauss] SOURCE: EKF2_MAG_NOISE module.yaml:329 (spec Sec. 5 row M); R = max(this, 0.01)^2
 n3.e3p.mag_gate = 3;                % [sigma] SOURCE: EKF2_MAG_GATE module.yaml:378 (spec Sec. 5 row M)
 n3.e3p.head_noise = 0.3;            % [rad] SOURCE: EKF2_HEAD_NOISE module.yaml:320 (spec Sec. 3: initial yaw std)
+n3.e3p.hdg_gate = 2.6;              % [sigma] SOURCE: EKF2_HDG_GATE module.yaml:362-371 (v1.15.4), yaw_fusion.cpp gate_sigma = max(this, 1); used by the flyer e0p_def_hd only
 n3.e3p.decl_sig = 0.5;              % [rad] SOURCE: declination pseudo-measurement std while no GNSS aiding, mag_fusion.cpp:229-281 (spec Sec. 5 row D)
 n3.e3p.drag_noise = 2.5;            % [(m/s^2)^2] SOURCE: EKF2_DRAG_NOISE module.yaml:1048 (spec Sec. 5 row Dr, 6); a variance, R = max(this, 0.5)
 n3.e3p.drag_gate = 5;               % [sigma] SOURCE: drag_fusion.cpp:153 fixed gate (spec Sec. 5 row Dr)

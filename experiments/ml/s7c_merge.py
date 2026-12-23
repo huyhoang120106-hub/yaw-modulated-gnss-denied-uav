@@ -5,6 +5,7 @@
 OLD  = the output of s7b_merge.py (10 flyers of version v5, 600 seeds). NEW = the S7c tables (S.NEW5, same seeds, tag s7).
 OUT  = s7v5b_flights.csv (9600 rows = 600 seeds x the 16 flyers of version v5b), s7v5b_features.csv. The e2cm3 reference table of s7b_merge.py is used unchanged.
 --to v5c (Section 18): OLD = the 16 flyers of version v5b, NEW = the S7d tables (S.NEW5C), OUT = s7v5c_*.csv (13200 rows = 600 seeds x 22 flyers).
+--to v5d (Section 19): OLD = the 22 flyers of version v5c, NEW = the S7e tables (S.NEW5D), OUT = s7v5d_*.csv (13800 rows = 600 seeds x 23 flyers).
 Cell text is carried through unchanged. Any shortfall is an error (exit 1) and nothing is written.
 """
 import argparse
@@ -18,7 +19,7 @@ import s78_eval as S  # noqa: E402
 from s7b_merge import KEY, MergeError, _cols, _no_dup, read_text  # noqa: E402
 
 
-STEPS = {'v5b': ('v5', S.NEW5), 'v5c': ('v5b', S.NEW5C)}          # output version: (version of the old tables, the added flyers)
+STEPS = {'v5b': ('v5', S.NEW5), 'v5c': ('v5b', S.NEW5C), 'v5d': ('v5c', S.NEW5D)}          # output version: (version of the old tables, the added flyers)
 
 
 def merge(old_fl, old_ft, new_fl, new_ft, seeds, tag=S.S7_TAG, to='v5b'):

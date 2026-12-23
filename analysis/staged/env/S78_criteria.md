@@ -288,3 +288,22 @@ of E2 stronger or leaves them. E2, its scale, the margin and P1 / P2 are not cha
 
 Code: `experiments/ml/s78_eval.py` (version v5c), `s7c_merge.py --to v5c`, planted tests `test_s7d.py`. The S8 judge (`mechanics_s8`, `s8_flyers`, `equal_distance`, P3; tests `test_s8_judge.py`) follows these rules; it accepts only `S7_calib_v5c.json`
 and prints no ratio unless every one of the 600 x n flights passes the mechanics (L33).
+
+## 19. Amendment: a PX4 rival with exactly E2's sensors (S7e; user 2026-12-23, "Lm đi" to: code, tests and criteria for the same-sensor PX4, no flight). Written BEFORE the S7e flights.
+
+Reason: bug L35 (`STRONG_diag.md`). `e0p_def_cm` gets a perfect three-axis field, which also shows the tilt; `e0p_def` gets a disturbed one. No PX4 variant flown so far has E2's sensors. E2, its scale, the margin, P1, P2 and P3 are not changed.
+
+1. **Flyer `e0p_def_hd`**: `e0p_def` with the heading sample that E2, IAE and VB get (yaw + 1 deg white noise, 200 Hz), fused by PX4's own yaw equation (`yaw_fusion.cpp`, v1.15.4: H = 1 on the earth-frame z attitude error, gate EKF2_HDG_GATE 2.6,
+   the whole gain column) with E2's noise value (two raw samples averaged per 100 Hz step, floor 0.01^2 rad^2), yaw reset after 1 s without a fusion (`ev_yaw_control.cpp`). No magnetometer and no declination are fused. Everything else is `e0p_def`.
+   Not PX4's `EKF2_MAG_TYPE 1`: in v1.15.4 that setting still fuses all three axes and zeroes only the two tilt gains (`mag_fusion.cpp`), so velocity and biases still learn from the field.
+2. **Flights.** 600 S7 seeds 94001-94600, 600 flights, tag `s7`. The 13200 flights of version v5c are reused (the older PX4 flyers are bit-identical, checked in closed loop; the other flyers' files are not touched).
+3. **Version `v5d`** (23 flyers): PX4 family + `e0p_def_hd`. The opponent rule does not change: the member with the largest mean S at W 20 at its own c on S7, **whatever its compass**. So P1 is still judged against the strongest PX4, also when that one has more information than E2.
+   Margin as before (a = 17 of 600, x_max 21 of 369). The entries of the 22 old flyers, the regime and the twins must be identical in `S7_calib_v5c.json` and `S7_calib_v5d.json`.
+4. **S8 flyers:** those of Section 18 item 5 plus `e0p_def_cm` and `e0p_def_hd` always. S8 is judged only with `S7_calib_v5d.json`.
+5. **S10 (new, secondary, always printed):** E2 / `e0p_def_hd`, E2 / `e0p_def_cm`, E2 / `e0p_def` at W 20 and W 50, all and by wind class, each row with its compass. The paper names `e0p_def_hd` as the comparison with equal sensors and may not call `e0p_def_cm` equal.
+6. **Mechanics.** M0-M8, M8s, M8c, M8k, M4k, M10 on the 13800 rows; new for `e0p_def_hd`: M8k (its stop curve differs from `e0p_def`'s on every seed), and no law (M4b). FAIL = no freeze file, hypotheses only, STOP.
+7. **What S7e may trigger.** Nothing is re-tuned. If E2 / `e0p_def_hd` in-sample at W 20 is <= 1 overall, S8 is not flown before the user has decided. The strong-wind value is reported whatever it is.
+   Known when written (HYPOTHESIS, `STRONG_diag.md`): median distance to 10 m error in strong wind about 113 m expected for this flyer, E2 120 m, `e0p_def_cm` 135 m.
+
+Request: mode p3n, tag s7, set s7, seeds "s7", flyers [e0p_def_hd], split pair, nparts 40, post `s5_check('s7', ..., struct('flyers', {{'e0p_def_hd'}}))`. Flown only when the user names the run.
+Code: `config/p3n_flyers.m` (`_hd`), `estimator/e3p_model.m`, `e3p_init.m`, `e3p_step.m`, `s78_eval.py` / `s7c_merge.py` version v5d; tests `tests/test_p3n_hd.m`, `test_s7e.py`, `test_s8_judge.py`.

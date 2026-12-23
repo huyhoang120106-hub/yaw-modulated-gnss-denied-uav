@@ -972,3 +972,8 @@ Open for the user: repair the oracle once (option A) or drop the ceiling claim (
   S9 (lost flights at equal distance) as a secondary result. P1, P2, E2 and the margin unchanged.
 - Result (`S7d.md`): PASS, `S7_calib_v5c.json` is the calibration of S8. S8 opponents IAE `iaer1005`, VB `vb5`, PX4 `e0p_def_cm`, law twin `e0cm5_pool`. S8 waits for the user (strong wind).
 - Strong-wind diagnosis (user "Lm đi", 2026-12-23): `STRONG_diag.md`. Proposed, NOT approved yet: rival `e0p_def_hd`, E2 v6.
+
+## 2026-12-23 — Same-sensor PX4 rival built; E2 v6 as proposed withdrawn (user "Lm đi": code, tests, criteria; no flight)
+- `e0p_def_hd` (PX4 port with E2's heading sample, PX4's yaw equation): `S78_criteria.md` Section 19, version v5d. The P1 opponent stays the strongest PX4 whatever its compass; `e0p_def_hd` is the named comparison with equal sensors.
+- The law-fit repair is not built: the true wind law gives nothing in strong wind in the model (`STRONG_diag.md`, second pass). A v6 is built only if the diagnosis run `rec5` supports its cause (`REC5_criteria.md`).
+- Waiting for the user to name: the runs `s7e` (600 S7 flights) and `rec5` (40 recorded dev flights).

@@ -2,7 +2,7 @@
 
 One page. Read it before anything else, then only what the task needs.
 - **Governing plan:** `analysis/PLAN_v5.md`. **Rules:** `CLAUDE.md`. **Closed decisions:** `analysis/decisions.md` (long; search it).
-- **Main criteria:** `analysis/staged/env/S78_criteria.md` (S7 / S8, Sections 1-17). **Lessons:** `analysis/LESSONS.jsonl`. **Bugs:** `analysis/SO_LOI.md`.
+- **Main criteria:** `analysis/staged/env/S78_criteria.md` (S7 / S8, Sections 1-19). **Lessons:** `analysis/LESSONS.jsonl`. **Bugs:** `analysis/SO_LOI.md`.
 
 ## 0. Now
 - `cimu`, `cmas` done, order kept in both, both small effects (`COND.md`).
@@ -10,8 +10,9 @@ One page. Read it before anything else, then only what the task needs.
 - **S8 ON HOLD (review 2026-12-22, `PRE_S8_REVIEW.md`):** no 3D rival has a tuned constant wind law (L32), the S8 judge has no completeness gate (L33). `fc` answered L32 on dev; S7 with the stronger rivals is next.
 - **Run `fc` DONE, mechanics PASS (`FC.md`, dev):** against tuned rivals E2 stays AHEAD: best constant law 1.116 / 1.254 (W 20 / W 50), IAE 1.224 / 1.426, VB 1.226 / 1.460, PX4 1.240 / 1.489. At EQUAL distance (100 m, S7, in-sample): lost E2 4.7 %, PX4 21.5 %, VB 29.9 %, IAE 31.9 % (exploratory; proposed as a secondary S8 result).
 - **S7d done (2026-12-23, `S7d.md`):** mechanics PASS, scales frozen in `S7_calib_v5c.json`. In-sample W 20: IAE 1.21, VB 1.21, PX4 clean compass 1.12, best constant law 1.09; **strong wind: 0.95 against PX4, 0.995 against the constant law.**
-- **Strong-wind diagnosis done (`STRONG_diag.md`):** (1) `e0p_def_cm` had more sensor information than E2 (three-axis field shows tilt); (2) E2's law fit drops gusts faster than 1 s.
-- **Waiting for the user:** approve `e0p_def_hd` (PX4, heading only) and E2 v6 (white term fixed to the known GNSS-speed noise), code and tests first, then one dev run.
+- **Strong-wind diagnosis (`STRONG_diag.md`, two passes):** `e0p_def_cm` had more sensor information than E2; repairing the learned law gives nothing in strong wind (first proposal withdrawn); E2's extra error there starts at the loss (suspect: drag measurement before it).
+- **Built 2026-12-23, not flown:** `e0p_def_hd`, the PX4 port with exactly E2's sensors (`S78_criteria.md` Section 19, evaluator version v5d); recorder and replay for the diagnosis `rec5` (`REC5_criteria.md`).
+- **Waiting for the user:** the runs `s7e` (600 S7 flights) and `rec5` (40 recorded dev flights). E2 v6 only if `rec5` supports its cause.
 - **Waiting for the user:** later `S78_criteria.md` Section 16 (rival stop rules at S8).
 - **Then:** build the blinded S8 wind (storage: a `data-s8` branch proposed, user decides), the release guard, S8 (one run), the paper (`paper/` is empty).
 - Nothing has touched the S8 test days.
@@ -55,6 +56,7 @@ One page. Read it before anything else, then only what the task needs.
 | `iaer5 iaert5 iaer1005 iaert1005 vb5 vbt5` | IAE (window 20 / 100) and VB on the same strapdown base |
 | `e0p`, `e0p_def` | PX4 port, drag fusion on / off |
 | `<base>_q05`, `_q10`, `_med`, `_pool`, `iaer1005_our`, `e0p_def_cm` | fair-comparison rivals of the run `fc` (`config/p3n_wlaw.m`) |
+| `e0p_def_hd` | PX4 port with the same heading sample as E2, no magnetometer (S7e) |
 | `e2oi5`, `e2of5`, `e2oxoff5`, `e2oxw25`, `e2oxw35` | oracles, never estimators: bounds only |
 | names without the 5 | earlier bases, kept bit for bit |
 

@@ -1,4 +1,4 @@
-"""Planted tests of the S8 judge of version v5c (analysis/staged/env/S78_criteria.md Section 18, bug L33): flyer set, completeness gate, P3, S9. Synthetic tables only, no S8 wind.
+"""Planted tests of the S8 judge of version v5d (analysis/staged/env/S78_criteria.md Sections 18 and 19, bug L33): flyer set, completeness gate, P3, S9. Synthetic tables only, no S8 wind.
 Run: python3 -I experiments/ml/test_s8_judge.py"""
 import contextlib
 import io
@@ -14,7 +14,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import s78_eval as S  # noqa: E402
 with contextlib.redirect_stdout(io.StringIO()):
-    import test_s7d as T7  # noqa: E402  (its planted 22-flyer tables; importing it also runs its checks)
+    import test_s7e as T7  # noqa: E402  (its planted 23-flyer tables; importing it also runs its checks and those of test_s7d)
 T = T7.T
 FAILS = []
 
@@ -25,15 +25,15 @@ def check(name, cond, info=''):
         FAILS.append(name)
 
 
-check('test_s7d itself passes', not T7.FAILS, T7.FAILS)
+check('test_s7e itself passes', not T7.FAILS, T7.FAILS)
 cal = json.loads(json.dumps(T7.cal))
 F8 = S.s8_flyers(cal)
-check('S8 flyers: e2cm5, both twins, per family the W 20 choice, the W 50 choice and the published member', set(F8) == {'e2cm5', 'e0cm5', 'e0cm5_pool', 'iaer1005', 'vb5', 'e0p_def'} | set(cal['chosen'].values()) | set(cal['chosen_w50'].values())
-      and len(F8) <= 12 and F8[0] == 'e2cm5' and S.s8_flyers(T7.old) == S.VERSIONS['v5b']['flyers'], F8)
+check('S8 flyers: e2cm5, both twins, per family the W 20 choice, the W 50 choice and the published member', set(F8) == {'e2cm5', 'e0cm5', 'e0cm5_pool', 'iaer1005', 'vb5', 'e0p_def'} | set(cal['chosen'].values()) | set(cal['chosen_w50'].values()) | {'e0p_def_cm', 'e0p_def_hd'}
+      and len(F8) <= 12 and F8[0] == 'e2cm5' and S.s8_flyers(T7.T7.old) == S.VERSIONS['v5b']['flyers'], F8)
 
 # ---- a clean S8 set from the planted S7 rows (seeds moved to the S8 block, tag s8, strap_flag added), distances of a second planted table
 OFF = S.S8_RANGE[0] - S.S7_RANGE[0]
-sg8 = T7.sg.assign(seed=T7.sg.seed + OFF)
+sg8 = T7.T7.sg.assign(seed=T7.T7.sg.seed + OFF)
 fl8 = T7.FL[T7.FL.flyer.isin(F8)].assign(tag='s8', seed=lambda t: t.seed + OFF, strap_flag=lambda t: (~t.flyer.str.startswith('e0p')).astype(int))
 dcols = [f'{a}{w}_{i + 1}' for a in ('ds', 'dg') for w in S.WV for i in range(len(S.CF))]
 
@@ -61,7 +61,7 @@ def cli(fl, ft, green=True, calib=cal):
 
 rc, txt = cli(fl8, ft8)
 check('clean complete set -> judged, WIN, P3 PASS against e0cm5_pool, S9 and S3b printed', rc == 0 and 'VERDICT: C1-EQ WIN' in txt and 'e0cm5_pool, chosen on S7): R_law' in txt and ': PASS' in txt.split('P3 learning')[1].split('\n')[0]
-      and 'S9 lost flights at EQUAL' in txt and 'S3b W 50' in txt, (rc, txt[:600]))
+      and 'S10 PX4 by compass' in txt and txt.count('    e0p_def_hd W ') == 2 and 'S9 lost flights at EQUAL' in txt and 'S3b W 50' in txt, (rc, txt[:600]))
 
 
 def refused(name, fl, ft, row, **k):
@@ -78,7 +78,7 @@ refused('e2cm5 without the strapdown base', T.setr(fl8, 'e2cm5', int(sg8.seed[3]
 refused('a rival without its constant law', T.setr(fl8, 'e0cm5_pool', int(sg8.seed[3]), em_q_wbar=0.01), ft8, 'M4k')
 refused('a wrong tag', fl8.assign(tag='s7'), ft8, 'M0')
 refused('tests not confirmed', fl8, ft8, 'INCOMPLETE', green=False)
-check('an older calibration file is refused', cli(fl8, ft8, calib=json.loads(json.dumps(T7.old)))[0] == 2)
+check('an older calibration file is refused (v5c, v5b)', all(cli(fl8, ft8, calib=json.loads(json.dumps(c)))[0] == 2 for c in (T7.old, T7.T7.old)))
 
 # ---- P3: fixed sequence
 _, r = S.judge(features(T7.OV | {'e0cm5_pool': 60.0}), sg8, cal)

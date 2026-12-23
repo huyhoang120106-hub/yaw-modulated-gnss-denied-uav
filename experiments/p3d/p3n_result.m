@@ -28,6 +28,9 @@ if C.oracle
     r.oracle = S.F.o;
     r.oracle.k_end = S.k;                   % the last step flown: O-full must have written the wind on k_end - k_read + 1 steps
 end
+if isfield(S.F, 's') && isfield(S.F.s, 'hd')
+    r.hd = S.F.s.hd;                        % flyer e0p_def_hd: heading samples fused / rejected / yaw resets (S78_criteria.md Section 19)
+end
 r.geom = R.geom;
 r.regained = R.regained;
 r.entered = R.entered;

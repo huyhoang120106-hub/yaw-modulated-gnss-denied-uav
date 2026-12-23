@@ -87,7 +87,10 @@ jobs:
             # L31d diagnosis (analysis/diag_l31/diag_l31d_gh.m): S7 seeds re-flown with the recording shadows, never judged
             fl=$(q '"{" + ([.flyers[] | "'"'"'" + . + "'"'"'"] | join(",")) + "}"')
             sd=$(q '"[" + (.seeds|map(tostring)|join(" ")) + "]"')
-            cmd="$init addpath(fullfile('analysis', 'diag_l31')); diag_l31d_gh(PART, $n, $sd, $fl)"
+            # "fn": "diag_rec5" = run rec5 (analysis/diag_strong/diag_rec5.m, REC5_criteria.md): dev segments of E2 v5 with the sensor stream before the entry
+            fn=$(q '.fn // "diag_l31d_gh"')
+            case "$fn" in diag_l31d_gh) dd=diag_l31 ;; diag_rec5) dd=diag_strong ;; *) echo "unknown diag fn $fn"; exit 1 ;; esac
+            cmd="$init addpath(fullfile('analysis', '$dd')); $fn(PART, $n, $sd, $fl)"
             post=""
             tag=$(q .tag)
           else

@@ -38,7 +38,20 @@ Data: 1 Hz records of the 139 dev flights (runs c0d 51024195443, fc 51114189364)
 ## Not explained
 The East error of E2 at 5-9 s in strong wind (before the drag has weight in the model). It needs the full sensor stream of a few flights, which is not recorded.
 
-## Proposal (user decides)
+## Second pass, same day: two corrections and what is left (after the user's "Lm đi"; exploratory, no flight)
+1. **Point 3 was half wrong.** The "white noise" of the law fit is not only wind. Compared with the true wind of the same second, E2's observed wind has a measurement error of 0.042 / 0.070 / 0.114 m2/s2 (light / moderate / strong) at 1 s, against a white term of 0.071 / 0.110 / 0.159.
+   In light wind the term is mostly measurement error, in strong wind roughly half.
+2. **Point 4 does not hold: repairing the law gives nothing in strong wind.** One-axis model with the measured observation error, median distance to 10 m error (light / moderate / strong): as flown 194 / 149 / 139 m; best repairs 202-205 / 158 / 139-141; **the true law of the future wind itself 195-202 / 156 / 139-142**.
+   The repair could add about 4-6 % in light and moderate wind to the median, almost nothing to the worst flights, which set the scale. **E2 v6 as proposed below is withdrawn.**
+3. **No hidden fault in E2's own uncertainty.** On 597 S7 flights the growth of E2's error over the first 15 s is larger than 2.5 of its own sigma on 1.3 % of the axis values (1.2 % expected for a Gaussian). In strong wind the East growth is 1.06-1.13 of its own sigma.
+   A 2-4 times over-reaction on the East axis seen on the 139 dev flights did not repeat on the 597 S7 flights.
+4. **What is left.** On East in strong wind the extra error of E2 is there from the first second: speed error 0.066 against 0.047 m/s (PX4) after 0.5 s, 0.110 against 0.064 after 1.5 s, the same with and without the learned law. Suspect: the drag measurement before the loss moves the tilt and the accelerometer bias (HYPOTHESIS).
+   It needs the sensor stream before the loss: run `rec5`, `REC5_criteria.md`.
+5. **`EKF2_MAG_TYPE 1` is not heading-only** (proposal 1 below said so): it zeroes only the two tilt gains of a three-axis fusion. `e0p_def_hd` therefore uses PX4's yaw equation on E2's heading sample (`S78_criteria.md` Section 19).
+
+Scripts of this pass: `analysis/diag_strong/pass2_*.py`.
+
+## Proposal (user decides; superseded by the second pass above)
 1. New rival `e0p_def_hd`: PX4 with the clean compass and heading-only fusion, an official PX4 setting (EKF2_MAG_TYPE 1; `E0P_spec.md` lines 215 and 291): the same information as E2. `e0p_def_cm` stays in every table, labelled "three-axis field, more information than E2".
 2. E2 v6: the law fit with the white term fixed to the known GNSS-speed noise. No new state, no tuned number. The constant-law twin is refitted the same way, so it gets the same benefit.
 3. One dev run with criteria written first; v6 replaces v5 only if it is better in strong wind and not worse elsewhere. Then S7 for the new flyers, then S8.

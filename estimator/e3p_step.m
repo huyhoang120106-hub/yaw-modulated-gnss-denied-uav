@@ -7,6 +7,8 @@ function [x, P, s, info] = e3p_step(x, P, s, sens, em)
 %   [x, P, s, info] = E3P_STEP(x, P, s, sens, em): sens as P3N_SENSORS (gyro, acc, zb ([] or height), zg ([] or 3), zv ([] or 3), zm
 %   ([] or 3, body frame, uT)). info: stepped, fused / rej (logical per source), tr (test ratio, NaN when not computed), S
 %   (innovation variances), R, gps (GNSS flag), hgt_ref (1 GNSS, 2 baro), wind_on. Only sensor samples and em enter (no truth).
+%   em.R_hd (flyer e0p_def_hd only): sens.head is fused by PX4's yaw equation in place of the magnetometer and the declination (yaw_fusion.cpp;
+%   reset to the sample after no_aid_timeout_max without a fusion, ev_yaw_control.cpp); info.hd = innovation, test ratio, rejected, reset.
 ix = em.ix;
 nn = NaN;
 info = struct('stepped', false, 'reset', false, 'gps', s.gps, 'hgt_ref', 1 + (s.t_fix >= em.hgt_timeout || ~s.gps), 'wind_on', s.wind_on, ...
@@ -33,7 +35,10 @@ if isfield(s, 'cal')
     end
 end
 % samples kept for the step
-if ~isempty(sens.zm)
+use_hd = isfield(em, 'R_hd');
+if use_hd
+    s.hd.sc = s.hd.sc + [cos(sens.head); sin(sens.head)];     % mean direction of the raw heading samples of the step
+elseif ~isempty(sens.zm)
     s.zm = sens.zm(:);
 end
 if ~isempty(sens.zg)
@@ -108,7 +113,33 @@ use_g = have_g && s.gps;
 hgt_ref = 1 + (~s.gps || s.t_fix >= em.hgt_timeout);
 info.gps = s.gps;
 info.hgt_ref = hgt_ref;
-% ---- 1 magnetometer (3 axes, gate on each axis, any failing rejects all) and the declination
+% ---- 1 heading (e0p_def_hd only: PX4 fuseYaw, H = 1 on the earth-frame z attitude error), else magnetometer (3 axes, gate on each axis, any failing rejects all) and the declination
+if use_hd
+    Rb = quat2rot_hamilton(x(ix.nq));          % yaw of the 321 sequence: the definition of the heading sample (P3N_SENSORS), as E3X_MEAS
+    inn = atan2(Rb(2, 1), Rb(1, 1)) - atan2(s.hd.sc(2), s.hd.sc(1));
+    inn = atan2(sin(inn), cos(inn));
+    H = zeros(1, ix.n);
+    H(ix.th(3)) = 1;
+    [x, P, rj, tr] = e3p_upd(x, P, H, inn, em.R_hd, max(em.hdg_gate, 1), ix);
+    s.hd.sc = [0; 0];
+    s.hd.t = s.hd.t + dt;
+    info.hd = struct('inn', inn, 'tr', tr, 'rej', rj, 'reset', false);
+    if ~rj
+        s.hd.t = 0;
+        s.hd.n_fused = s.hd.n_fused + 1;
+    else
+        s.hd.n_rej = s.hd.n_rej + 1;
+        if s.hd.t > em.no_aid_timeout_max     % resetQuatStateYaw (ekf_helper.cpp:697): the yaw takes the sample, its variance is decorrelated
+            x = e3p_inject(x, -inn*H.', ix);
+            P(ix.th(3), :) = 0;
+            P(:, ix.th(3)) = 0;
+            P(ix.th(3), ix.th(3)) = em.R_hd;
+            s.hd.t = 0;
+            s.hd.n_reset = s.hd.n_reset + 1;
+            info.hd.reset = true;
+        end
+    end
+end
 if ~isempty(s.zm)
     obs = s.zm*em.gauss_per_uT;
     [h, H] = e3p_meas('mag', x, em);

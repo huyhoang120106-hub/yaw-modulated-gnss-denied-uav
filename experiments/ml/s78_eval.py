@@ -79,6 +79,13 @@ CONST_LAW = {'pool': (0.7495, 7.4598, 0.05831), 'q10': (None, None, 0.1), 'q05':
 CONST_REL = 1e-4                          # CHECK: as fc_eval.LAW_REL (tables written with about 6 digits)
 VERSIONS['v5c'] = dict(ours=OURS5, abl=ABL5, flyers=(OURS5, ABL5, 'e0cm5_pool') + tuple(v for vs in FAMILIES_V5C.values() for v in vs), calib='S7_calib_v5c.json',
                        families=FAMILIES_V5C, same_base=SAME_BASE_V5C, deff=DEFF_V5, twins=TWINS)
+# ---- version v5d (S78_criteria.md Section 19, user 2026-12-23): v5c plus the PX4 port that gets the SAME heading sample as E2 (bug L35: e0p_def_cm sees a perfect three-axis field, more than E2 does).
+NEW5D = ('e0p_def_hd',)
+NEW_ALL = NEW5C + NEW5D
+NO_LAW = ('e0p_def_cm', 'e0p_def_hd')     # the PX4 variants of NEW_ALL: no wind law to check in M4k
+ALWAYS_S8 = {'PX4': ('e0p_def_cm', 'e0p_def_hd')}      # Section 19 item 4: both compass variants fly at S8 whatever S7 chooses
+FAMILIES_V5D = dict(FAMILIES_V5C, PX4=FAMILIES_V5C['PX4'] + list(NEW5D))
+VERSIONS['v5d'] = dict(VERSIONS['v5c'], flyers=VERSIONS['v5c']['flyers'] + NEW5D, calib='S7_calib_v5d.json', families=FAMILIES_V5D)
 TILT_MAX = float(np.pi / 2)               # CHECK: M10 [rad] true tilt of an e2cm5 / e0cm5 flight stays <= the horizontal (= v5_eval.TILT_MAX, asserted by the test)
 M8_DISTINCT_N = 32                        # CHECK: M8 distinct-values arm on S7 = DG2's absolute count (0.5 x 64 flights), not 0.5 x 600 (S78_criteria Section 12, user 2026-12-20)
 REGIME_COLS = ('law_sig', 'law_T', 'law_q', 'wh_n', 'wh_e')   # export columns the regime features need (DG2_criteria.md Section 5)
@@ -373,8 +380,8 @@ def mechanics(fl, ft, seg, tests_green=False, version='v3', ref=None):
                        sig0_ok=c['noapply'] + ((c['ours'],) if version != 'v3' else ()), sig0_applied=(c['ours'],) if version != 'v3' else ())
     if version != 'v3':
         _strap_checks(rep, D2, fl, ft, ref, c)
-    if version == 'v5c':
-        _const_checks(rep, D2.S5, fl, ft)
+    if version in ('v5c', 'v5d'):
+        _const_checks(rep, D2.S5, fl, ft, tuple(f for f in c['flyers'] if f in NEW_ALL))
     return rep
 
 
@@ -432,7 +439,7 @@ def _const_checks(rep, S5, fl, ft, new=NEW5C):
     bad = []
     for f, g in e.groupby('flyer'):
         ok = S5._num(g.n_law_app) == 0
-        if f != 'e0p_def_cm':
+        if f not in NO_LAW:
             for col, v in zip(('sig_h', 'tau_h', 'q_wbar'), CONST_LAW[f.rsplit('_', 1)[1]]):
                 want = S5._num(g['em0_' + col]) if v is None else v
                 ok &= (S5._num(g['em_' + col]) - want).abs() <= CONST_REL * np.abs(want)
@@ -449,12 +456,12 @@ def _const_checks(rep, S5, fl, ft, new=NEW5C):
 
 
 def s8_flyers(cal):
-    """The flyers of S8, fixed by the calibration file: Section 18 item 5 for version v5c, all flyers of the version before."""
+    """The flyers of S8, fixed by the calibration file: Section 18 item 5 for version v5c, plus Section 19 item 4 for v5d, all flyers of the version before."""
     if 'chosen_twin' not in cal:
         return vcfg(cal.get('version', 'v3'))['flyers']
     out = ['e2cm5', 'e0cm5', 'e0cm5_pool']
     for fam, pub in PUBLISHED.items():
-        out += [cal['chosen'][fam], cal['chosen_w50'][fam], pub]
+        out += [cal['chosen'][fam], cal['chosen_w50'][fam], pub] + [f for f in ALWAYS_S8.get(fam, ()) if cal.get('version') == 'v5d']
     return tuple(dict.fromkeys(out))
 
 
@@ -478,7 +485,7 @@ def mechanics_s8(fl, ft, seg, cal, tests_green=False):
     else:
         ok = S5._num(fl.strap_flag) == fl.flyer.isin(strap).astype(int)
         rep.add('M5s', S5.PASS if ok.all() else S5.FAIL, f'strapdown base on exactly {strap}: {int(ok.sum())} of {len(fl)} flights' + ('' if ok.all() else ' -> ' + S5._list(fl[~ok])))
-    _const_checks(rep, S5, fl, ft, tuple(f for f in F if f in NEW5C))
+    _const_checks(rep, S5, fl, ft, tuple(f for f in F if f in NEW_ALL))
     return rep
 
 
@@ -775,6 +782,13 @@ def judge(df, seg, cal, production=False):
                 pt, lo, hi = day_boot(s2[k], sf[k], codes[k])
                 parts.append(f'{fam} {pt:.3f} [{lo:.3f}, {hi:.3f}] ({l2[k].mean():.3f} | {lf[k].mean():.3f})')
             L.append(f'    {c} (n {int(k.sum())}): ' + '; '.join(parts))
+    if 'e0p_def_hd' in fds:               # Section 19 item 5: the PX4 port with the same sensors as E2, always reported next to the three-axis one, W 20 and W 50, by class
+        L.append(f'  S10 PX4 by compass (e0p_def_hd: the SAME heading sample as {OURS}; e0p_def_cm: a perfect three-axis field, more information than {OURS}; e0p_def: soft iron and motor field), R = {OURS} / member:')
+        for v in ('e0p_def_hd', 'e0p_def_cm', 'e0p_def'):
+            for W in WV:
+                (so, _), (sf, lf) = S_glob(OURS, W), S_glob(v, W)
+                parts = [('all', np.ones(m, bool))] + ([(c, cl == c) for c in sorted(set(cl))] if cl is not None else [])
+                L.append(f'    {v} W {W}: ' + '; '.join(f'{nm} {q[0]:.3f} [{q[1]:.3f}, {q[2]:.3f}]' for nm, q in ((nm, day_boot(so[k], sf[k], codes[k])) for nm, k in parts)) + f'; lost {lf.mean():.4f}')
     s9 = {}
     if 'chosen_twin' in cal:
         for W in WV:
@@ -834,7 +848,7 @@ def main(argv=None):
         p.add_argument('--tests-green', action='store_true')
         if c != 'judge':
             p.add_argument('--version', choices=sorted(VERSIONS), default='v3',
-                           help='v3 (default, as frozen at s7-freeze), v5 (S78_criteria.md Section 13: e2cm5 / e0cm5 + 8 competitors), v5b (Section 15: + the 6 competitors on the strapdown base) or v5c (Section 18: + the 6 stronger rivals of fc)')
+                           help='v3 (default, as frozen at s7-freeze), v5 (S78_criteria.md Section 13: e2cm5 / e0cm5 + 8 competitors), v5b (Section 15: + the 6 competitors on the strapdown base) , v5c (Section 18: + the 6 stronger rivals of fc) or v5d (Section 19: + e0p_def_hd)')
             p.add_argument('--ref-e2cm3', default=None, help='v5 / v5b only: s7v5_ref_e2cm3.csv (old e2cm3 export rows, from s7b_merge.py), used by M8s')
     a = ap.parse_args(argv)
     version = getattr(a, 'version', 'v3')
@@ -873,8 +887,8 @@ def main(argv=None):
         return 3 if stop_lines(out) else 0
     with open(a.calib) as f:
         cal = json.load(f)
-    if cal.get('version') != 'v5c':
-        ap.error('S8 is judged only with S7_calib_v5c.json (S78_criteria.md Section 18)')
+    if cal.get('version') != 'v5d':
+        ap.error('S8 is judged only with S7_calib_v5d.json (S78_criteria.md Section 19)')
     fl = pd.read_csv(a.flights, dtype={c: str for c in _dg2().STR_COLS})
     rep = mechanics_s8(fl, df, seg, cal, a.tests_green)
     v = mech_verdict(rep)
