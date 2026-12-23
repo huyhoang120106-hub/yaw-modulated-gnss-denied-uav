@@ -26,3 +26,7 @@ User: "Bay dev PX4 mới". Run 51316174583, commit cfa7fbd, 139 dev flights, 37 
 ## Next, only when the user says so
 1. Remove `or r['out']` from H2 in `hd_gate.py` (one condition, no threshold moves), correct the self-test, judge the same 139 files again.
 2. If the gate then prints PASS: S7e again, exactly as Section 19 (600 flights, version v5d). A mechanics FAIL there drops the rival.
+
+## Update, same day (user "Sửa H2 rồi bay S7")
+
+H2 corrected as written (8715bf4, amendment in Section 19b), the same 139 files judged once more: **GATE PASS** (H1 139 files, H2 0 not entered, H3 0, H4 0, H5 0). S7e requested again.
