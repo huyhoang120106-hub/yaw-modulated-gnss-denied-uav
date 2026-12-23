@@ -325,3 +325,37 @@ Request (dev gate): mode p3n, tag fc, set s3, seeds of `v5_seeds`, flyers [e0p_d
 
 **Amendment to 19b (2026-12-23, AFTER the 139 dev flights were seen; user "Sửa H2 rồi bay S7").** `hd_gate.py` counted a flight with `out` = 1 as not entered; item 4 never said so. `out` is the normal end of the final pass
 (error beyond `e_stop` = 1000 m), after the entry (`HDG.md`, L40). The script now applies H2 as written: `entered`. No threshold moves; the same 139 files are judged once more. On PASS, S7e is flown again exactly as Section 19 (item 5).
+
+## 20. S8 preparation (user 2026-12-23, "Chuẩn bị S8": code, criteria, blinded wind on a new branch `data-s8`; no flight). Written BEFORE any test-day wind was fetched.
+
+E2, the frozen scales, the margin, P1, P2, P3 and the rule for the opponents do not change. This section closes what Sections 6, 8, 9, 16 and `PRE_S8_REVIEW.md` left open.
+
+1. **Frozen file:** `S7_calib_v5d.json`, sha256 `2aaf08f0668c7ebd88deac367ad706aaf4770ca4f6725999d6e81f24a349dbab`. **Flights:** 600 seeds 93201-93800 x the 10 flyers of `s8_flyers`
+   (`e2cm5 e0cm5 e0cm5_pool iaer1005 iaer1005_q10 vb5 vb5_q05 e0p_def_cm e0p_def e0p_def_hd`) = 6000, tag `s8`, set `s8`, split `pair`, flown once, when the user names S8.
+   Opponents of P1, fixed on S7: `iaer1005`, `vb5`, `e0p_def_cm`; law twin of P3: `e0cm5_pool`.
+2. **Section 16 is adopted as written** (V1-V3, wording 16.4). `S7_rivals.json` stays frozen (sha256 `0d9f26ab…`); E2's scale is the same in v5b and v5d (index 11 at W 20, 12 at W 50), so `s8_rivals.py judge` reads v5d.
+3. **Test wind.** Same chain, rules and constants as S7 (`S7_data_criteria.md`), `--s8` day guard, checks D-1 to D-6. Days: `s7_dayplan.py s8` (public day lists only): WFIP2 56, ASIT 46, MoTUS 6. A class below 200 after the order of 3.3 = STOP, the user decides.
+   - Fetch and cut logs go to files that nobody opens before S8; only the strict print gate's lines (integers and words) are read.
+   - **Storage: orphan branch `data-s8`, pushed now.** This amends check B2 ("no `data-s8` ref before the release"): the build container is temporary and the user approved the branch on 2026-12-23. B2 is run before the push. The working branch gets only the sha256 of
+     every file (`ci/s8_manifest.sha256`), so a later change of the test wind is visible. Blinding stays procedural (D4): no one opens, summarises or plots the files before the S8 run. The paper says "blinded by procedure", not more.
+4. **Release guard.** `sim.yml` refuses set `s8` unless `ci/s8_release.json` is on the commit and `ci/s8_guard.sh` passes: `released_by` = "user" with the user's words; `criteria_commit` and `flight_commit` are ancestors of the run commit;
+   no `.m` file and no evaluator (`experiments/ml/*.py`) changed since `flight_commit`; the calibration file has the sha256 of item 1; tag, set, seeds and flyers are exactly those of item 1. Then the jobs take `data/s8` from `data-s8`, check it against
+   the manifest and write `data/s8/RELEASED`; the MATLAB loader keeps refusing without it. Any other set still refuses test rows, and set `s8` refuses calibration rows.
+5. **After the release.** A job that dies (runner, network, time limit) is resumed; existing flights are kept, no seed is dropped or replaced. Mechanics (`mechanics_s8`) FAIL or INCOMPLETE = no ratio is printed; hypotheses only, STOP, the user decides.
+   A code change after the first S8 flight voids S8 as a blind test and the paper would have to say so.
+6. **Secondary tables** (`experiments/ml/s8_tables.py`, all printed, none a claim; they replace the "separate scripts" of Section 6):
+   - **T1 by wind source** (motus, asit, wfip2): E2 / each opponent and the law twin at the frozen c, W 20 and W 50, lost flights.
+   - **T2 self-report:** 2-DoF NEES 60 s after the entry per flyer: mean / 2, median, share inside the 95 % value 5.991; NaN rows counted.
+   - **T3 true run** without a stop rule: median L20 and L50 per flyer and class.
+   - **T4 S7 to S8:** each ratio of P1 and P3 on S7 (in-sample) beside S8.
+   - **T5 make-up of the sets:** segments per class and source, quartiles of `u_mean_20m` and `sigma_u`, S7 against S8. Explains, never changes a verdict.
+   - **T6 advantage against tolerance** (`PRE_S8_REVIEW.md` item 6): W 10, 20, 30, 40, 50 (+-5 to +-25 m), E2 / each opponent and the law twin. S7 has no scale at W 10, 30, 40, so all five use the same cross-fit inside S8: 5 folds of whole days (seed 0),
+     the scale of each flyer = the smallest grid c with at most floor(17/600 x n) lost on the other four folds, applied to the fifth; ratio of mean S with the 90 % day-block interval (scales held). It is a curve for the reader; at W 20 the frozen-scale numbers of P1 are the result.
+7. **Outage-replay Q tuner (Goodall class) is dropped (L34).** Decided on 2026-12-05 as one more competitor, not built. Reasons: (a) the question it answers, "is a well-tuned process noise enough?", is asked by `e0cm5_pool`, the strongest rivals `_q05`, `_q10`, `_pool`
+   and the law twin P3; the constants of `_pool` come from E2's laws on all 600 S7 segments, more data than one flight can replay; (b) IAE and VB are the in-flight adaptive rivals. **What this does not show:** a tuner that adapts per flight could beat a constant.
+   The paper names the class (Goodall 2009) as related work that was **not flown**, and makes no claim against it.
+8. **Truth with a linear drag (user decisions 2026-10-13 and 2026-12-04, L34): run `cdrag`,** a third condition of Section 17. `config/p3n_condition.m` `drag`: the true drag is Chen & Bai's linear fit (`truth_drag.case` 'L'); no flyer and no controller is told.
+   139 dev segments x `e2cm5 e0cm5 e0cm5_pool iaer1005 vb5 e0p_def e0p_def_cm` = 973 flights, set `s3`, split `pair`, nparts 37, evaluator `cond_eval.py` with `S7_calib_v5d.json`. Reading, fixed now, as Section 17: KEPT if the lower bound of `e2cm5` / `iaer1005`,
+   / `vb5`, / `e0p_def_cm` at W 20 stays above 1 and E2 loses at most 7 of 139; the law twin's ratio is printed beside it; otherwise the paper reports the drag form as a limit. No retuning follows. Dev data: a sensitivity table only.
+   It does not block S8 and changes nothing in it. Flown only when the user names the run.
+9. **C0** (upper bound) stays dropped (user 2026-12-22). S8 has no oracle flights.
