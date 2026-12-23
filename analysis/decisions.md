@@ -995,3 +995,9 @@ Open for the user: repair the oracle once (option A) or drop the ceiling claim (
   (own bound, wind std, both, a regression on six features) goes more than about 4 % farther than E2's own bound on the same filter, so work on the stop rule is not worth a new version.
   Open proposal (HYPOTHESIS, waits for the user): E2 v6 = v5 + the three-axis compass that the strongest PX4 rival already has, and the same compass for IAE / VB. On S8 that compass alone gave PX4 1.10 (W 20) and 1.14 (W 50).
   A new claim needs a new blind test: test days not used by S8 are 103 WFIP2 + 15 ASIT, but only about 3 day-equivalents of strong wind, so a new strong-wind source is needed.
+- User (2026-12-24): the paper needs a breakthrough or a special contribution, not only a gain in strong wind. Explored the same day, no flight (`analysis/diag_next/`):
+  - **No calibration at all** (every filter stops at its own 95 % radius, c = 1). S8, +-10 m (pre-registered secondary S2): E2 loses 5.2 % (nominal 5 %) at 94 m, IAE 10.5 %, VB 9.3 %, PX4 0.7 % at 61 m; E2 / PX4 1.53. +-25 m (descriptive, not registered): E2 8.0 %, IAE 22.7 %, VB 19.5 %, PX4 0.5 %; E2 / PX4 1.90.
+    Limits: E2 is above 5 % in strong wind (8 %) and at +-25 m; E2 and PX4 are not at equal safety here.
+  - **Scale found in one wind, flown in another** (S7 only, exploratory): MoTUS -> other sites at +-25 m: IAE 27-33 % lost, VB 25-31 %, constant law 13-19 %, E2 6.5-7.2 %, PX4 cm 4.3-7.2 % (but 122-126 m against E2's 168-186 m).
+  - **Speed after the loss** (free since the user's decision of 2026-11-30, never flown in 3D): the only lever with a pilot gain near 2 (`SPD_pilot.md`, 2D, 3 segments, 5 -> 10 m/s: 1.7-3.0; for every flyer).
+  - Proposal, HYPOTHESIS, waits for the user: "the drone itself decides how far AND how fast, with no calibration". First a dev run on the 139 segments at 5 / 8 / 11 m/s, criteria first; rivals at their best fixed speed. A new claim needs a new blind test.

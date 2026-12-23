@@ -1,0 +1,52 @@
+
+ CLASS W 20 | rows: calibrated on -> flown on: lost %% (mean safe m)
+  e2cm5       ligh>mode  1.5 ( 95) | ligh>stro  5.0 ( 78) | mode>ligh  3.5 (111) | mode>stro  5.5 ( 80) | stro>ligh  0.0 ( 91) | stro>mode  0.5 ( 78)
+  e0cm5_pool  ligh>mode  4.5 ( 88) | ligh>stro  9.5 ( 79) | mode>ligh  0.0 ( 85) | mode>stro  4.5 ( 76) | stro>ligh  0.0 ( 67) | stro>mode  0.5 ( 65)
+  e0cm5       ligh>mode  3.5 ( 87) | ligh>stro  6.5 ( 80) | mode>ligh  0.5 ( 85) | mode>stro  5.0 ( 76) | stro>ligh  0.0 ( 69) | stro>mode  0.5 ( 68)
+  iaer1005    ligh>mode  7.5 ( 79) | ligh>stro 13.5 ( 71) | mode>ligh  1.0 ( 77) | mode>stro  6.0 ( 68) | stro>ligh  0.0 ( 68) | stro>mode  0.5 ( 66)
+  vb5         ligh>mode  7.0 ( 80) | ligh>stro 12.5 ( 72) | mode>ligh  1.0 ( 77) | mode>stro  6.0 ( 69) | stro>ligh  0.0 ( 68) | stro>mode  0.5 ( 67)
+  e0p_def_cm  ligh>mode  1.0 ( 80) | ligh>stro  1.5 ( 79) | mode>ligh  6.0 ( 80) | mode>stro  3.0 ( 83) | stro>ligh  5.0 ( 81) | stro>mode  2.0 ( 83)
+  e0p_def_hd  ligh>mode  3.5 ( 72) | ligh>stro  5.0 ( 71) | mode>ligh  1.5 ( 72) | mode>stro  4.0 ( 71) | stro>ligh  1.0 ( 67) | stro>mode  0.5 ( 68)
+
+ CLASS W 50 | rows: calibrated on -> flown on: lost %% (mean safe m)
+  e2cm5       ligh>mode  2.5 (174) | ligh>stro  7.5 (128) | mode>ligh  3.5 (209) | mode>stro  9.5 (128) | stro>ligh  1.5 (171) | stro>mode  0.5 (146)
+  e0cm5_pool  ligh>mode  7.5 (156) | ligh>stro 18.0 (134) | mode>ligh  0.5 (138) | mode>stro  7.0 (125) | stro>ligh  0.0 (114) | stro>mode  1.0 (114)
+  e0cm5       ligh>mode  9.0 (138) | ligh>stro 20.0 (118) | mode>ligh  0.5 (127) | mode>stro  8.0 (116) | stro>ligh  0.0 (110) | stro>mode  0.5 (111)
+  iaer1005    ligh>mode  6.0 (109) | ligh>stro 12.0 ( 99) | mode>ligh  1.5 (104) | mode>stro  8.0 ( 96) | stro>ligh  1.0 ( 98) | stro>mode  2.0 ( 99)
+  vb5         ligh>mode  6.0 (113) | ligh>stro 14.0 (100) | mode>ligh  2.0 (108) | mode>stro  9.5 ( 99) | stro>ligh  1.0 ( 96) | stro>mode  0.5 ( 99)
+  e0p_def_cm  ligh>mode  0.5 (115) | ligh>stro  1.5 (114) | mode>ligh  7.5 (121) | mode>stro  5.0 (124) | stro>ligh  4.5 (119) | stro>mode  1.0 (124)
+  e0p_def_hd  ligh>mode  1.0 (104) | ligh>stro  3.0 (101) | mode>ligh  4.0 (105) | mode>stro  7.5 (102) | stro>ligh  2.0 (101) | stro>mode  1.0 (103)
+
+ SITE W 20 | rows: calibrated on -> flown on: lost %% (mean safe m)
+  e2cm5       wfip>asit  2.5 ( 90) | wfip>motu  0.0 ( 99) | asit>wfip  3.3 ( 89) | asit>motu  0.0 (103) | motu>wfip  6.9 ( 93) | motu>asit  4.7 ( 99)
+  e0cm5_pool  wfip>asit  1.4 ( 77) | wfip>motu  0.0 ( 81) | asit>wfip  5.8 ( 85) | asit>motu  2.1 ( 89) | motu>wfip 14.5 ( 86) | motu>asit  8.3 ( 90)
+  e0cm5       wfip>asit  2.5 ( 78) | wfip>motu  0.0 ( 83) | asit>wfip  3.6 ( 82) | asit>motu  0.0 ( 85) | motu>wfip  8.3 ( 87) | motu>asit  7.2 ( 86)
+  iaer1005    wfip>asit  2.9 ( 71) | wfip>motu  0.0 ( 75) | asit>wfip  2.2 ( 72) | asit>motu  0.0 ( 74) | motu>wfip 17.4 ( 79) | motu>asit 19.2 ( 75)
+  vb5         wfip>asit  2.9 ( 71) | wfip>motu  0.0 ( 75) | asit>wfip  2.2 ( 72) | asit>motu  0.0 ( 74) | motu>wfip 15.2 ( 81) | motu>asit 18.5 ( 76)
+  e0p_def_cm  wfip>asit  3.3 ( 82) | wfip>motu  2.1 ( 83) | asit>wfip  1.8 ( 79) | asit>motu  0.0 ( 80) | motu>wfip  2.9 ( 83) | motu>asit  4.7 ( 81)
+  e0p_def_hd  wfip>asit  4.0 ( 71) | wfip>motu  0.0 ( 74) | asit>wfip  1.1 ( 68) | asit>motu  0.0 ( 68) | motu>wfip 11.2 ( 73) | motu>asit 10.5 ( 74)
+
+ SITE W 50 | rows: calibrated on -> flown on: lost %% (mean safe m)
+  e2cm5       wfip>asit  1.4 (157) | wfip>motu  0.0 (173) | asit>wfip  3.6 (149) | asit>motu  0.0 (186) | motu>wfip  7.2 (168) | motu>asit  6.5 (186)
+  e0cm5_pool  wfip>asit  1.8 (120) | wfip>motu  0.0 (125) | asit>wfip  5.8 (134) | asit>motu  0.0 (141) | motu>wfip 19.2 (149) | motu>asit 12.7 (155)
+  e0cm5       wfip>asit  2.5 (118) | wfip>motu  0.0 (123) | asit>wfip  2.9 (123) | asit>motu  0.0 (124) | motu>wfip 15.2 (134) | motu>asit 13.0 (132)
+  iaer1005    wfip>asit  3.6 ( 98) | wfip>motu  0.0 (101) | asit>wfip  1.4 (100) | asit>motu  0.0 ( 97) | motu>wfip 27.5 (105) | motu>asit 32.6 ( 95)
+  vb5         wfip>asit  4.0 ( 99) | wfip>motu  0.0 (102) | asit>wfip  1.1 (100) | asit>motu  0.0 ( 97) | motu>wfip 25.4 (108) | motu>asit 30.8 ( 97)
+  e0p_def_cm  wfip>asit  2.5 (119) | wfip>motu  2.1 (119) | asit>wfip  2.9 (122) | asit>motu  2.1 (122) | motu>wfip  7.2 (122) | motu>asit  4.3 (126)
+  e0p_def_hd  wfip>asit  6.2 (103) | wfip>motu  6.2 (102) | asit>wfip  0.4 (103) | asit>motu  2.1 (100) | motu>wfip  1.1 (103) | motu>asit  2.9 (101)
+
+COLLAPSE: quantiles 3/10/50 %% of true distance / own c=1 stop distance by class; spread = max/min over classes
+20 e2cm5       [[0.92, 1.08, 1.65], [0.94, 1.05, 1.63], [0.74, 1.0, 1.34]] spread [1.27 1.08 1.23] corr(logr,log sigma_u) -0.29
+20 e0cm5_pool  [[1.0, 1.12, 1.74], [0.91, 1.1, 1.51], [0.74, 1.0, 1.28]] spread [1.36 1.12 1.36] corr(logr,log sigma_u) -0.37
+20 e0cm5       [[1.0, 1.13, 1.44], [0.96, 1.11, 1.45], [0.77, 1.0, 1.33]] spread [1.3  1.13 1.09] corr(logr,log sigma_u) -0.16
+20 iaer1005    [[0.94, 1.06, 1.31], [0.86, 0.96, 1.21], [0.73, 0.93, 1.17]] spread [1.28 1.14 1.12] corr(logr,log sigma_u) -0.16
+20 vb5         [[0.95, 1.06, 1.31], [0.86, 1.0, 1.22], [0.73, 0.93, 1.18]] spread [1.29 1.14 1.11] corr(logr,log sigma_u) -0.15
+20 e0p_def_cm  [[1.24, 1.39, 1.99], [1.32, 1.48, 2.14], [1.34, 1.48, 2.05]] spread [1.08 1.06 1.07] corr(logr,log sigma_u) -0.04
+20 e0p_def_hd  [[1.18, 1.31, 1.67], [1.17, 1.31, 1.71], [1.08, 1.27, 1.71]] spread [1.09 1.03 1.03] corr(logr,log sigma_u) -0.08
+50 e2cm5       [[0.84, 1.02, 1.59], [0.85, 1.02, 1.65], [0.69, 0.87, 1.34]] spread [1.23 1.18 1.23] corr(logr,log sigma_u) -0.26
+50 e0cm5_pool  [[0.95, 1.15, 2.03], [0.81, 1.08, 1.72], [0.66, 0.87, 1.24]] spread [1.45 1.32 1.64] corr(logr,log sigma_u) -0.46
+50 e0cm5       [[1.08, 1.14, 1.56], [0.89, 1.07, 1.51], [0.77, 0.92, 1.36]] spread [1.4  1.23 1.15] corr(logr,log sigma_u) -0.25
+50 iaer1005    [[0.78, 0.93, 1.28], [0.74, 0.82, 1.09], [0.66, 0.76, 1.02]] spread [1.17 1.22 1.26] corr(logr,log sigma_u) -0.23
+50 vb5         [[0.81, 0.95, 1.3], [0.75, 0.82, 1.11], [0.68, 0.76, 1.03]] spread [1.19 1.25 1.26] corr(logr,log sigma_u) -0.24
+50 e0p_def_cm  [[1.2, 1.35, 1.69], [1.33, 1.4, 1.7], [1.27, 1.44, 1.72]] spread [1.1  1.07 1.02] corr(logr,log sigma_u) -0.04
+50 e0p_def_hd  [[1.11, 1.21, 1.47], [1.14, 1.24, 1.47], [1.09, 1.2, 1.49]] spread [1.04 1.03 1.02] corr(logr,log sigma_u) -0.06
