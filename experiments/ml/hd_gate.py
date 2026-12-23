@@ -38,7 +38,7 @@ def read(f):
 def gate(d, want):
     L, ok = [], True
     miss = sorted(set(want) - set(d))
-    bad = {k: [s for s in sorted(d) if c(d[s])] for k, c in (('not entered', lambda r: not r['entered'] or r['out']), ('error with GNSS', lambda r: r['entered'] and not r['err'] <= MAX_ERR),
+    bad = {k: [s for s in sorted(d) if c(d[s])] for k, c in (('not entered', lambda r: not r['entered']), ('error with GNSS', lambda r: r['entered'] and not r['err'] <= MAX_ERR),
                                                              ('tilt', lambda r: r['entered'] and not r['tilt'] <= MAX_TILT), ('reset', lambda r: r['resets'] > 0))}
     for n, v, lim in (('H1 files missing', miss, 0), ('H2 not entered (every flyer of fc entered all 139)', bad['not entered'], 0), (f'H3 position error with GNSS above {MAX_ERR:.0f} m', bad['error with GNSS'], 0),
                       (f'H4 true tilt before the entry above {MAX_TILT:.0f} deg', bad['tilt'], 0), ('H5 flights with a heading reset while GNSS is on', bad['reset'], MAX_RESET_FLIGHTS)):
@@ -63,10 +63,11 @@ def selftest():
     want = seeds()
     good = {s: dict(entered=True, out=False, resets=0, fused=100, rej=2, err=5.0, tilt=40.0) for s in want}
     res = [len(want) == 139, gate(good, want)[0]]
-    for k, v in (('entered', False), ('out', True), ('err', 10.1), ('err', np.nan), ('tilt', 61.0)):
+    for k, v in (('entered', False), ('err', 10.1), ('err', np.nan), ('tilt', 61.0)):
         q = {s: dict(r) for s, r in good.items()}
         q[want[3]][k] = v
         res.append(not gate(q, want)[0])
+    res.append(gate({s: dict(r, out=True) for s, r in good.items()}, want)[0])      # out = the final pass ended at e_stop (1000 m), the normal end after the entry (L40)
     q = {s: dict(r) for s, r in good.items()}
     del q[want[0]]
     res.append(not gate(q, want)[0])

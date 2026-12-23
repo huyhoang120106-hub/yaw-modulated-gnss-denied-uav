@@ -322,3 +322,6 @@ Code: `config/p3n_flyers.m` (`_hd`), `estimator/e3p_model.m`, `e3p_init.m`, `e3p
    the code returns to version v5c for the S8 judge, and the paper states that its strongest PX4 variant has a three-axis compass, i.e. more information than E2.
 
 Request (dev gate): mode p3n, tag fc, set s3, seeds of `v5_seeds`, flyers [e0p_def_hd], split pair, nparts 35, post `s5_check('fc', fullfile('results', 'env'), '', '', struct('flyers', {{'e0p_def_hd'}}))`. Flown only when the user names the run.
+
+**Amendment to 19b (2026-12-23, AFTER the 139 dev flights were seen; user "Sửa H2 rồi bay S7").** `hd_gate.py` counted a flight with `out` = 1 as not entered; item 4 never said so. `out` is the normal end of the final pass
+(error beyond `e_stop` = 1000 m), after the entry (`HDG.md`, L40). The script now applies H2 as written: `entered`. No threshold moves; the same 139 files are judged once more. On PASS, S7e is flown again exactly as Section 19 (item 5).
