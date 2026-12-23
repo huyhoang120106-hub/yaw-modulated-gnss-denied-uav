@@ -1,0 +1,80 @@
+S8 judgement: 600 segments, 104 days; frozen DEFF 1.62778, k 358 of n_eff 369
+P2 careful enough: e2cm5 lost 15/600 = 0.0250 (Clopper-Pearson 0.0141-0.0409) vs x_max 21 of m_eff 369 = 0.0569: PASS
+P1 farther (R_f = mean S e2cm5 / mean S of the family member chosen on S7, both at their frozen c20; day bootstrap; WIN = lower end of the 90 % interval > 1.00):
+  IAE (iaer1005, chosen on S7): R = 1.195 90 % [1.171, 1.219] 95 % [1.167, 1.225] WIN meaningful; lost iaer1005 0.0217 vs e2cm5 0.0250
+  VB (vb5, chosen on S7): R = 1.192 90 % [1.167, 1.216] 95 % [1.163, 1.222] WIN meaningful; lost vb5 0.0183 vs e2cm5 0.0250
+  PX4 (e0p_def_cm, chosen on S7): R = 1.120 90 % [1.092, 1.148] 95 % [1.087, 1.154] WIN; lost e0p_def_cm 0.0283 vs e2cm5 0.0250
+VERDICT: C1-EQ WIN: claim: at equal safety E2 flies R (CI) times farther than the stronger member of each published competitor family
+P3 learning in the flight against the strongest constant law (e0cm5_pool, chosen on S7): R_law = 1.084 90 % [1.067, 1.100] 95 % [1.064, 1.103]; lost e0cm5_pool 0.0267 vs e2cm5 0.0250: PASS
+Secondary (non-confirmatory; no multiplicity claim):
+  S1 other members of each family, POST HOC on S8 (the gate is the member chosen on S7):
+    IAE (iaer1005_q10): R = 1.188 90 % [1.164, 1.211] WIN; lost 0.0100
+    VB (vb5_q05): R = 1.192 90 % [1.168, 1.215] WIN; lost 0.0150
+    PX4 (e0p_def): R = 1.264 90 % [1.232, 1.294] WIN; lost 0.0150
+    PX4 (e0p_def_hd): R = 1.237 90 % [1.208, 1.267] WIN; lost 0.0317
+  S1b same base as E2, member chosen on S7 (Section 15 item 5): R = e2cm5 / member at their frozen c, W 20 | W 50
+    IAE (iaer1005): 1.195 90 % [1.171, 1.219] WIN | 1.460 90 % [1.405, 1.513] WIN
+    VB (vb5): 1.192 90 % [1.167, 1.216] WIN | 1.447 90 % [1.394, 1.498] WIN
+  S2 own bound (c = 1, as published), W 20: safe distance and lost per flyer; R = e2cm5 / chosen member:
+    e2cm5: mean S 94.16 m, lost 31/600 = 0.0517
+    e0cm5: mean S 81.17 m, lost 28/600 = 0.0467
+    e0cm5_pool: mean S 84.73 m, lost 32/600 = 0.0533
+    iaer1005: mean S 76.85 m, lost 63/600 = 0.1050
+    iaer1005_q10: mean S 79.63 m, lost 39/600 = 0.0650
+    vb5: mean S 77.79 m, lost 56/600 = 0.0933
+    vb5_q05: mean S 79.95 m, lost 39/600 = 0.0650
+    e0p_def_cm: mean S 61.35 m, lost 4/600 = 0.0067
+    e0p_def: mean S 60.85 m, lost 9/600 = 0.0150
+    e0p_def_hd: mean S 59.56 m, lost 8/600 = 0.0133
+    own bound R IAE (iaer1005): 1.225 90 % [1.191, 1.261] WIN
+    own bound R VB (vb5): 1.210 90 % [1.179, 1.243] WIN
+    own bound R PX4 (e0p_def_cm): 1.535 90 % [1.485, 1.581] WIN
+  S3 W 50 (own frozen c50), R = e2cm5 / chosen member (version choice stays the W 20 one):
+    IAE (iaer1005): 1.460 90 % [1.405, 1.513] WIN; lost 0.0367
+    VB (vb5): 1.447 90 % [1.394, 1.498] WIN; lost 0.0267
+    PX4 (e0p_def_cm): 1.347 90 % [1.295, 1.400] WIN; lost 0.0317
+  S3b W 50 against the member that was strongest at W 50 on S7, R = e2cm5 / member:
+    IAE (iaer1005_q10): 1.413 90 % [1.363, 1.461] WIN; lost 0.0167
+    VB (vb5_q05): 1.358 90 % [1.309, 1.409] WIN; lost 0.0250
+    PX4 (e0p_def_cm): 1.347 90 % [1.295, 1.400] WIN; lost 0.0317
+    LAW (e0cm5_pool): 1.257 90 % [1.216, 1.297] WIN; lost 0.0267
+  S4 ablation R_law = e2cm5 / e0cm5 at equal safety: 1.117 90 % [1.099, 1.136] LAW-EQ; c e2cm5 1.2 vs e0cm5 1.2; lost e0cm5 0.0183; at the own bound: 1.160 90 % [1.132, 1.189]
+  S5 by wind class (bank label, reporting only; descriptive, strata are not powered for claims): R = e2cm5 / chosen member, lost e2cm5 | member
+    light (n 200): IAE 1.289 [1.254, 1.324] (0.020 | 0.005); VB 1.290 [1.255, 1.324] (0.020 | 0.005); PX4 1.264 [1.225, 1.302] (0.020 | 0.020)
+    moderate (n 200): IAE 1.179 [1.140, 1.218] (0.015 | 0.010); VB 1.179 [1.140, 1.218] (0.015 | 0.010); PX4 1.116 [1.074, 1.161] (0.015 | 0.030)
+    strong (n 200): IAE 1.107 [1.080, 1.135] (0.040 | 0.050); VB 1.098 [1.069, 1.126] (0.040 | 0.040); PX4 0.977 [0.948, 1.005] (0.040 | 0.035)
+  S10 PX4 by compass (e0p_def_hd: the SAME heading sample as e2cm5; e0p_def_cm: a perfect three-axis field, more information than e2cm5; e0p_def: soft iron and motor field), R = e2cm5 / member:
+    e0p_def_hd W 20: all 1.237 [1.208, 1.267]; light 1.388 [1.348, 1.430]; moderate 1.227 [1.186, 1.269]; strong 1.092 [1.063, 1.119]; lost 0.0317
+    e0p_def_hd W 50: all 1.542 [1.485, 1.599]; light 1.834 [1.764, 1.910]; moderate 1.519 [1.443, 1.596]; strong 1.261 [1.197, 1.330]; lost 0.0117
+    e0p_def_cm W 20: all 1.120 [1.092, 1.148]; light 1.264 [1.225, 1.302]; moderate 1.116 [1.074, 1.161]; strong 0.977 [0.948, 1.005]; lost 0.0283
+    e0p_def_cm W 50: all 1.347 [1.295, 1.400]; light 1.618 [1.543, 1.701]; moderate 1.328 [1.263, 1.396]; strong 1.090 [1.035, 1.152]; lost 0.0317
+    e0p_def W 20: all 1.264 [1.232, 1.294]; light 1.416 [1.378, 1.458]; moderate 1.249 [1.208, 1.291]; strong 1.121 [1.084, 1.155]; lost 0.0150
+    e0p_def W 50: all 1.505 [1.450, 1.558]; light 1.788 [1.719, 1.862]; moderate 1.483 [1.413, 1.559]; strong 1.233 [1.170, 1.298]; lost 0.0167
+  S9 lost flights at EQUAL mean commanded distance, W 20: e2cm5 at its frozen c commands 87.3 m and loses 2.5 %; every rival at the same mean distance (mixture of two neighbouring scales, matched without the loss):
+    e0cm5: lost 5.7 %, +3.2 points 90 % [+1.8, +4.7], ratio 2.3 [1.6, 4.0]
+    e0cm5_pool: lost 4.6 %, +2.1 points 90 % [+1.2, +3.1], ratio 1.9 [1.4, 3.2]
+    iaer1005: lost 13.0 %, +10.5 points 90 % [+8.1, +13.2], ratio 5.2 [3.4, 10.3]
+    iaer1005_q10: lost 7.9 %, +5.4 points 90 % [+3.8, +7.0], ratio 3.1 [2.2, 5.7]
+    vb5: lost 11.8 %, +9.3 points 90 % [+7.0, +11.8], ratio 4.7 [3.2, 9.2]
+    vb5_q05: lost 8.4 %, +5.9 points 90 % [+4.1, +7.8], ratio 3.3 [2.3, 6.2]
+    e0p_def_cm: lost 7.1 %, +4.6 points 90 % [+2.4, +7.0], ratio 2.9 [1.7, 5.8]
+    e0p_def: lost 11.1 %, +8.6 points 90 % [+6.1, +11.2], ratio 4.4 [2.7, 9.0]
+    e0p_def_hd: lost 20.5 %, +18.0 points 90 % [+14.1, +22.2], ratio 8.2 [5.0, 17.3]
+  S9 lost flights at EQUAL mean commanded distance, W 50: e2cm5 at its frozen c commands 158.0 m and loses 2.5 %; every rival at the same mean distance (mixture of two neighbouring scales, matched without the loss):
+    e0cm5: lost 15.8 %, +13.3 points 90 % [+9.6, +16.9], ratio 6.3 [4.0, 11.6]
+    e0cm5_pool: lost 7.3 %, +4.8 points 90 % [+3.1, +6.4], ratio 2.9 [2.0, 4.8]
+    iaer1005: lost 39.9 %, +37.4 points 90 % [+32.6, +41.9], ratio 16.0 [10.4, 29.8]
+    iaer1005_q10: lost 29.0 %, +26.5 points 90 % [+22.3, +30.5], ratio 11.6 [7.5, 21.9]
+    vb5: lost 35.7 %, +33.2 points 90 % [+28.4, +38.0], ratio 14.3 [9.1, 26.6]
+    vb5_q05: lost 26.9 %, +24.4 points 90 % [+19.8, +28.8], ratio 10.7 [6.8, 20.4]
+    e0p_def_cm: lost 36.2 %, +33.7 points 90 % [+26.2, +41.5], ratio 14.5 [8.9, 27.9]
+    e0p_def: lost 39.9 %, +37.4 points 90 % [+30.3, +44.7], ratio 16.0 [9.6, 30.9]
+    e0p_def_hd: lost 76.5 %, +74.0 points 90 % [+65.3, +78.1], ratio 30.6 [19.5, 57.0]
+  S6 regime scale (the DG2 rule: k-means k 3 on ['law_sig', 'law_T', 'law_q', 'wh_h'], one c per learned group, learned on S7 only and frozen; NO finite-sample margin, so its lost rate is not equal to the main rule's; the band below is informational):
+    e2cm5@regime: mean S 93.55 m vs one-c 85.70 m, R = 1.092 90 % [1.079, 1.103] WIN; lost 29/600 = 0.0483 (one-c 0.0250; band 0.0569: inside); groups rank 0: c 1, n 221, lost 5, rank 1: c 1.2, n 61, lost 0, rank 2: c 1, n 314, lost 20
+    e0cm5@regime: mean S 81.95 m vs one-c 76.70 m, R = 1.068 90 % [1.055, 1.083] WIN; lost 31/600 = 0.0517 (one-c 0.0183; band 0.0569: inside); groups rank 2: c 1, n 307, lost 19, rank 0: c 0.9, n 231, lost 8, rank 1: c 1.1, n 59, lost 1
+    e2cm5@regime / IAE (iaer1005): 1.305 90 % [1.267, 1.341] WIN; lost 0.0483 vs 0.0217; unequal safety
+    e2cm5@regime / VB (vb5): 1.302 90 % [1.263, 1.338] WIN; lost 0.0483 vs 0.0183; unequal safety
+    e2cm5@regime / PX4 (e0p_def_cm): 1.222 90 % [1.182, 1.262] WIN; lost 0.0483 vs 0.0283
+    e2cm5@regime / e0cm5@regime: 1.142 90 % [1.114, 1.170] WIN
+  per source, NEES, true run, S7-to-S8 shrinkage, make-up, tolerance curve: s8_tables.py (S78_criteria.md Section 20 item 6); simple stop rules: s8_rivals.py (Section 16)

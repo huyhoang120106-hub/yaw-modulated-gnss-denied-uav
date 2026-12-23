@@ -990,3 +990,4 @@ Open for the user: repair the oracle once (option A) or drop the ceiling claim (
   No flight. Rules: `S78_criteria.md` Section 20 (written before any test-day fetch).
 - S8 preparation done (2026-12-23, `S8_prep.md`): sealed wind on `data-s8`, guard, judges, rehearsals PASS. S8 is flown only when the user names it.
 - User "Bay S8" (2026-12-23): S8 released (`ci/s8_release.json`: criteria 5f12404, code b15d115, `tests` run 51341354407 green on that commit). One run, 6000 flights.
+- **S8 judged (2026-12-24, run 51343645545, `S8.md`): P1, P2, P3 PASS.** W 20: E2 / IAE 1.195, / VB 1.192, / PX4 1.120, / best constant law 1.084; lost 2.5 %. Against us: `e2cm5:wstd` 0.951 [0.928, 0.974] at W 20 (Section 16.4 wording applies), strong wind a tie with PX4 `cm` and with the constant law. The test set is used up; no later tuning on it. Waiting for the user: literature review and paper.

@@ -5,17 +5,15 @@ One page. Read it before anything else, then only what the task needs.
 - **Main criteria:** `analysis/staged/env/S78_criteria.md` (S7 / S8, Sections 1-20). **Lessons:** `analysis/LESSONS.jsonl`. **Bugs:** `analysis/SO_LOI.md`.
 
 ## 0. Now
-- **S8 is READY, not released, not flown (`S8_prep.md`, 2026-12-23).** Rules: `S78_criteria.md` Section 20.
-- **Flown only when the user names S8:** 600 test segments x 10 flyers = 6000 flights, about 6 h, once. Order of the run: Section 20 item 10. Also waiting for a name: `cdrag` (linear true drag, 973 dev flights; does not block S8).
-- **What S7 says before S8** (in-sample): E2 leads every rival, tuned ones too (Section 3). **Weak in strong wind:** a tie with the best constant law, 0.95 against a PX4 with a perfect three-axis compass, 1.08 against PX4 with E2's own heading sample. Cause not found (`STRONG_diag.md`, `REC5.md`); no E2 v6.
+- **S8 is flown and judged: PASS on P1, P2, P3 (`S8.md`, 2026-12-24).** These are the official numbers. E2, scales and rivals are closed: no new version, no tuning on S8.
+- **Next (each waits for the user):** literature review, then the paper (`paper/` is empty; IEEE TAES first). Also waiting for a name: `cdrag` (linear true drag, 973 dev flights, sensitivity table), the friend's repo (cite / co-author).
+- **Weak points the paper must state:** Section 3 of `S8.md` (a fitted wind-std stop on E2's own filter flies 5 % farther at +-10 m; no gain in strong wind over the strongest rivals; simulation with measured wind).
 - **The user has NO drone.** Real evidence = public data only: Matrice 100 (`RL.md`, wind law only). Public PX4 logs surveyed twice, NOT ENOUGH, closed (`RP_survey.md`, `RP2_survey.md`).
-- **Test-day wind is sealed:** nobody opens, prints or plots `data-s8` or its build logs before the S8 run.
-- **Then:** S8 report, careful literature review, the friend's repo (cite / co-author), the paper (`paper/` is empty).
 
 ## 1. The research
 - **Problem.** A quadrotor (SK8, Pixhawk 4 sensors, no camera, no airspeed sensor) loses GNSS without warning in measured wind of every kind (light, moderate, strong; mean 0.8-14.6 m/s on S7), not only gusts. How far may it go before it must stop, at +-10 m (W 20, main) and +-25 m (W 50, secondary)?
 - **Ours (`e2cm5`).** An EKF with strapdown prediction that identifies today's wind law (sigma, T, q) in flight from its own observed wind and applies it after the loss, with drag calibrated on a figure-eight.
-- **Claim to test at S8:** at equal safety (one scale c per flyer, frozen on S7, at most 5 % lost) E2 flies farther than the best PX4-, IAE- and VB-type filter on the SAME base and sensors.
+- **Claim (confirmed at S8):** at equal safety (one scale c per flyer, frozen on S7, at most 5 % lost) E2 flies farther than the best PX4-, IAE- and VB-type filter on the SAME base and sensors.
 - **Official numbers** come only from S8 (3D, seeds 93201-93800). S7 numbers are in-sample.
 
 ## 2. Stages
@@ -30,21 +28,20 @@ One page. Read it before anything else, then only what the task needs.
 | S8 rivals (fixed stop, 60 s wind-std stop) | parameters frozen on S7 | `S7_rivals.md`, `S7_rivals.json` |
 | changed conditions | `cimu` KEPT (1.204 / 1.195 / 1.284 at W 20, dev), `cmas` KEPT (1.189 / 1.198 / 1.291); both weak tests | `COND.md` |
 | S8 preparation | READY: sealed wind on `data-s8` (600 segments, 104 days, checks PASS), release guard, judges rehearsed | `S8_prep.md` |
-| S8 | **not released, not flown** | `S78_criteria.md` Section 20 |
+| **S8, official test** | **PASS** (P1, P2, P3) | `S8.md` |
 
-## 3. Key numbers (S7, 600 segments, in-sample, not for the paper; `S7d.md`, `S7e2.md`, `S7_rivals.md`)
+## 3. Key numbers (S8, 600 unseen segments, 104 days, official; `S8.md`)
 
-| E2 against | W 20 | W 50 | strong wind, W 20 |
-|---|---|---|---|
-| strongest IAE | 1.21 | 1.42 | 1.11 |
-| strongest VB | 1.21 | 1.37 | 1.11 |
-| strongest PX4 (perfect three-axis compass, more information than E2) | 1.12 | 1.35 | 0.95 |
-| PX4 with E2's own heading sample | 1.24 | 1.56 | 1.08 |
-| E2 with the best constant wind law (what learning in the flight is worth) | 1.09 | 1.26 | 1.00 |
-| E2's own filter with a 60 s wind-std stop (cross-fitted) | 1.00 (tie) | 1.00 (tie) | |
+| E2 against | +-10 m | +-25 m | strong wind, +-10 m | S7 (+-10 m) |
+|---|---|---|---|---|
+| IAE (`iaer1005`) | 1.195 [1.171, 1.219] | 1.46 | 1.11 | 1.21 |
+| VB (`vb5`) | 1.192 [1.167, 1.216] | 1.45 | 1.10 | 1.21 |
+| PX4, perfect three-axis compass (more information than E2) | 1.120 [1.092, 1.148] | 1.35 | 0.98 (tie) | 1.12 |
+| PX4 with E2's own heading sample | 1.237 [1.208, 1.267] | 1.54 | 1.09 | 1.24 |
+| E2 with the best constant wind law (what learning in the flight is worth) | 1.084 [1.067, 1.100] | 1.26 | 1.00 (tie) | 1.09 |
+| E2's own filter with a 60 s wind-std stop | **0.951 [0.928, 0.974]** | 1.01 (tie) | | 1.00 |
 
-Lost flights at the same 88 m (W 20): E2 2.3 %, best constant law 4.9 %, PX4 7.6 %, IAE / VB 8.5 %.
-Weak points to state in the paper: strong wind; one drone; simulation driven by measured wind, real flights test the wind law only; the own bound does not stop better than a fitted wind-std rule on the same filter; the Goodall-type tuner was not flown.
+E2 lost 2.5 % of the flights (15 of 600). At the same 87 m: E2 2.5 %, best constant law 4.6 %, PX4 7.1 %, IAE 7.9 %, VB 8.4 %.
 
 ## 4. Flyers (`config/p3n_flyers.m`)
 
