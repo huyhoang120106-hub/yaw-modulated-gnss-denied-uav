@@ -6,7 +6,7 @@ on:
     branches: ['claude/**']
     paths: ['estimator/**', 'model/**', 'sensors/**', 'wind/**', 'config/**', 'tests/**',
             'experiments/p3d/**', 'experiments/p2/ci_summary.m', 'checks/s5_check.m', 'experiments/ml/s5_eval.py',
-            'experiments/ml/test_s5_eval.py', 'experiments/ml/dg_eval.py', 'experiments/ml/test_dg_eval.py', 'experiments/ml/s78_eval.py', 'experiments/ml/test_s78_eval.py', 'experiments/ml/s7b_merge.py', 'experiments/ml/test_s7b.py', 'experiments/ml/s7c_merge.py', 'experiments/ml/test_s7c.py', 'experiments/ml/test_s7d.py',
+            'experiments/ml/test_s5_eval.py', 'experiments/ml/dg_eval.py', 'experiments/ml/test_dg_eval.py', 'experiments/ml/s78_eval.py', 'experiments/ml/test_s78_eval.py', 'experiments/ml/s7b_merge.py', 'experiments/ml/test_s7b.py', 'experiments/ml/s7c_merge.py', 'experiments/ml/test_s7c.py', 'experiments/ml/test_s7d.py', 'experiments/ml/test_s8_judge.py',
             'experiments/ml/dg2_eval.py', 'experiments/ml/dg2_segments.py', 'experiments/ml/test_dg2_eval.py', 'analysis/staged/env/DG2_dev_segments.csv', 'experiments/p2/dg2_seeds.m',
             'experiments/ml/v5_eval.py', 'experiments/ml/v5_segments.py', 'experiments/ml/test_v5_eval.py', 'experiments/ml/c0_eval.py', 'experiments/ml/test_c0_eval.py', 'experiments/ml/s8_rivals.py', 'experiments/ml/test_s8_rivals.py', 'experiments/ml/c0e_eval.py', 'experiments/ml/cond_eval.py', 'experiments/ml/test_c0e_cond_eval.py', 'experiments/ml/fc_eval.py', 'experiments/ml/s7_const_law.py', 'experiments/ml/test_fc_eval.py', 'analysis/staged/env/S7_e2_laws.csv', 'analysis/staged/env/V5_dev_segments.csv', 'experiments/p2/v5_seeds.m',
             'analysis/staged/env/DG_dev_segments.csv', 'experiments/p2/s6_seeds.m', '.github/workflows/tests.yml', 'ci/run_s5_tests.m',
@@ -46,6 +46,7 @@ jobs:
       - run: python -I experiments/ml/test_s7b.py       # S7b (S78_criteria.md Section 13): --version v5 (M10, M8s), s7b_merge.py shortfall / duplicate cases, v3 default unchanged; no MATLAB
       - run: python -I experiments/ml/test_s7c.py       # S7c (S78_criteria.md Section 15): --version v5b (16 flyers, opponent over both bases, frozen DEFF), s7c_merge.py; no MATLAB
       - run: python -I experiments/ml/test_s7d.py       # S7d (S78_criteria.md Section 18): --version v5c (22 flyers, the stronger rivals of fc, law twin), s7c_merge.py --to v5c; no MATLAB
+      - run: python -I experiments/ml/test_s8_judge.py   # S8 judge of v5c: completeness gate (L33), P3 after P1 and P2, lost flights at equal distance (S9); no MATLAB
       - run: python -I experiments/ml/test_v5_eval.py   # lap V5 (V5_criteria.md): planted PASS / FAIL / VOID, G3 boundary, the 139-segment list re-derived from the data files, no MATLAB
       - run: python -I experiments/ml/test_c0_eval.py   # stage C0 on the v5 base (C0_criteria.md Section 7): planted ratios, labels, mechanics violations; no MATLAB
       - run: python -I experiments/ml/test_s8_rivals.py   # simple stop rules as rivals (S78_criteria.md Section 16): planted runs, guards; no MATLAB

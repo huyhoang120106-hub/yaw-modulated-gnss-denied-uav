@@ -35,6 +35,7 @@ M_S8 = 600                                # CHECK: number of S8 segments (PLAN_v
 N_S7 = 600                                # CHECK: number of S7 segments
 S7_RANGE = (94001, 94600)                 # CHECK: calibration seeds (PLAN_v5 Section 6, data/s7)
 S7_TAG = 's7'                             # CHECK: tag column of the S7 flights table (ticket T-S7a)
+S8_TAG = 's8'                             # CHECK: tag column of the S8 flights table
 S8_RANGE = (93201, 93800)                 # CHECK: test seeds (PLAN_v5 Section 6); judged once
 DEFF_MAX = 4.0                            # CHECK: clip of the common design effect (criteria 3.4, GIẢ THUYẾT)
 XMAX_Q = 0.95                             # CHECK: P2 band quantile of the Beta-Binomial lost count
@@ -72,6 +73,7 @@ VERSIONS['v5b'] = dict(ours=OURS5, abl=ABL5, flyers=(OURS5, ABL5) + tuple(v for 
 NEW5C = ('e0cm5_pool', 'iaer1005_pool', 'iaer1005_q10', 'vb5_pool', 'vb5_q05', 'e0p_def_cm')
 SAME_BASE_V5C = {'IAE': SAME_BASE['IAE'] + ['iaer1005_pool', 'iaer1005_q10'], 'VB': SAME_BASE['VB'] + ['vb5_pool', 'vb5_q05']}
 FAMILIES_V5C = {'IAE': SAME_BASE_V5C['IAE'] + FAMILIES['IAE'], 'VB': SAME_BASE_V5C['VB'] + FAMILIES['VB'], 'PX4': FAMILIES['PX4'] + ['e0p_def_cm']}
+PUBLISHED = {'IAE': 'iaer1005', 'VB': 'vb5', 'PX4': 'e0p_def'}      # the choices of S7_calib_v5b.json, always flown at S8 (Section 18 item 5)
 TWINS = {'LAW': [ABL5, 'e0cm5_pool']}     # E2 without learning in the flight: the E0 constant law and the strongest constant law of fc
 CONST_LAW = {'pool': (0.7495, 7.4598, 0.05831), 'q10': (None, None, 0.1), 'q05': (None, None, 0.05)}      # CHECK: config/p3n_wlaw.m (equality asserted by test_s7d.py)
 CONST_REL = 1e-4                          # CHECK: as fc_eval.LAW_REL (tables written with about 6 digits)
@@ -376,12 +378,7 @@ def mechanics(fl, ft, seg, tests_green=False, version='v3', ref=None):
     return rep
 
 
-def _strap_checks(rep, D2, fl, ft, ref, c):
-    """M10 and M8s of V5_criteria.md for the two strapdown flyers of S7b. The S7 flights table has no strap_flag column (checks/s5_check.m, tag s7), so 'built' is NOT
-    read from a flag: M8s asks for the evidence that the strapdown path took effect, a stop-distance curve (ds20 and ds50, 80 numbers) of e2cm5 that differs from the e2cm3 curve
-    of the same seed (old S7 flights, run 50616642830) on EVERY seed entered by both (identical curves = the old code path ran), and at least one such seed."""
-    S5 = D2.S5
-    strap = (c['ours'],) + c['noapply'] + tuple(v for vs in c['same_base'].values() for v in vs)
+def _m10(rep, S5, fl, strap):
     if 'tilt_max' not in fl.columns:
         rep.add('M10', S5.NOT_EVAL, 'the flights table has no tilt_max column: INCOMPLETE')
     else:
@@ -391,6 +388,15 @@ def _strap_checks(rep, D2, fl, ft, ref, c):
         rep.add('M10', S5.PASS if m10.all() and len(ts) else S5.FAIL,
                 f'largest true tilt of every readable {strap} flight <= {TILT_MAX:.4f} rad (90 deg): {int(m10.sum())} of {len(ts)} flights (max {tl.max():.3g} rad)'
                 + ('' if m10.all() else ' -> ' + S5._list(ts[~m10])))
+
+
+def _strap_checks(rep, D2, fl, ft, ref, c):
+    """M10 and M8s of V5_criteria.md for the two strapdown flyers of S7b. The S7 flights table has no strap_flag column (checks/s5_check.m, tag s7), so 'built' is NOT
+    read from a flag: M8s asks for the evidence that the strapdown path took effect, a stop-distance curve (ds20 and ds50, 80 numbers) of e2cm5 that differs from the e2cm3 curve
+    of the same seed (old S7 flights, run 50616642830) on EVERY seed entered by both (identical curves = the old code path ran), and at least one such seed."""
+    S5 = D2.S5
+    strap = (c['ours'],) + c['noapply'] + tuple(v for vs in c['same_base'].values() for v in vs)
+    _m10(rep, S5, fl, strap)
     dcols = [f'ds{w}_{i + 1}' for w in WV for i in range(len(CF))]
     if ref is None or not all(k in ref.columns for k in dcols + ['seed', 'flyer']) or not all(k in ft.columns for k in dcols):
         rep.add('M8s', S5.NOT_EVAL, f'no reference table of {BASE3} stop-distance curves (--ref-e2cm3) or the ds columns are missing: INCOMPLETE')
@@ -419,10 +425,10 @@ def _strap_checks(rep, D2, fl, ft, ref, c):
                 + ('' if ok else f' -> identical on {[int(i) for i in both[eq]][:6]}'))
 
 
-def _const_checks(rep, S5, fl, ft):
+def _const_checks(rep, S5, fl, ft, new=NEW5C):
     """Section 18 item 4, the six rivals of fc. M4k: at the entry the filter holds exactly the constant law of its name (a field without a constant equals the build value), nothing applied in the
     flight. M8k: its stop-distance curve differs from its unchanged base flyer's on every seed entered by both (identical = the change did not reach the filter)."""
-    e = fl[(S5._num(fl.entered) == 1) & fl.flyer.isin(NEW5C)]
+    e = fl[(S5._num(fl.entered) == 1) & fl.flyer.isin(new)]
     bad = []
     for f, g in e.groupby('flyer'):
         ok = S5._num(g.n_law_app) == 0
@@ -431,15 +437,81 @@ def _const_checks(rep, S5, fl, ft):
                 want = S5._num(g['em0_' + col]) if v is None else v
                 ok &= (S5._num(g['em_' + col]) - want).abs() <= CONST_REL * np.abs(want)
         bad += [f'{f}:{int(s)}' for s in g.seed[~ok]]
-    rep.add('M4k', S5.PASS if len(e) and not bad else S5.FAIL, f'constant law held at the entry, none applied, on {len(e) - len(bad)} of {len(e)} flights of {NEW5C}' + (f' -> {bad[:6]}' if bad else ''))
+    rep.add('M4k', S5.PASS if len(e) and not bad else S5.FAIL, f'constant law held at the entry, none applied, on {len(e) - len(bad)} of {len(e)} flights of {tuple(new)}' + (f' -> {bad[:6]}' if bad else ''))
     dcols = [f'ds{w}_{i + 1}' for w in WV for i in range(len(CF))]
-    for v in NEW5C:
+    for v in new:
         b = v.rsplit('_', 1)[0]
         x, y = (ft[ft.flyer.astype(str) == f].assign(seed=lambda t: t.seed.astype(int)).set_index('seed')[dcols].apply(S5._num) for f in (v, b))
         both = x.index.intersection(y.index)
         eq = (x.loc[both].to_numpy(float) == y.loc[both].to_numpy(float)).all(axis=1)
         rep.add('M8k-' + v, S5.PASS if len(both) and not eq.any() else S5.FAIL, f'the change took effect: {v} curves (W 20 and 50) differ from {b} on {int((~eq).sum())} of {len(both)} seeds entered by both'
                 + (f' -> identical on {[int(i) for i in both[eq]][:6]}' if eq.any() else ''))
+
+
+def s8_flyers(cal):
+    """The flyers of S8, fixed by the calibration file: Section 18 item 5 for version v5c, all flyers of the version before."""
+    if 'chosen_twin' not in cal:
+        return vcfg(cal.get('version', 'v3'))['flyers']
+    out = ['e2cm5', 'e0cm5', 'e0cm5_pool']
+    for fam, pub in PUBLISHED.items():
+        out += [cal['chosen'][fam], cal['chosen_w50'][fam], pub]
+    return tuple(dict.fromkeys(out))
+
+
+def mechanics_s8(fl, ft, seg, cal, tests_green=False):
+    """The completeness and mechanism gate of S8 (bug L33; Sections 11, 14, 18): every one of the 600 x n flights present, readable and exported, else no ratio is printed. -> s5_eval.Report"""
+    D2 = _dg2()
+    c = vcfg(cal['version'])
+    F = s8_flyers(cal)
+    check_seeds(seg, S8_RANGE, 'S8 mechanics')
+    px = tuple(f for f in F if f in c['families']['PX4'])
+    idl = tuple(f for f in F if f in c['noapply'])
+    rep = D2.mechanics(fl, ft, seg, tests_green, flyers=F, seeds=tuple(range(S8_RANGE[0], S8_RANGE[1] + 1)), tag=S8_TAG, what='S8', law_applied=(c['ours'],), v3=(c['ours'],) + idl, abl=idl, px4=px,
+                       leak_distinct_n=M8_DISTINCT_N, sig0_ok=idl + (c['ours'],), sig0_applied=(c['ours'],))
+    if any(r[0] == 'M0c' for r in rep.rows):
+        return rep
+    S5 = D2.S5
+    strap = tuple(f for f in F if f not in px)
+    _m10(rep, S5, fl, strap)
+    if 'strap_flag' not in fl.columns:
+        rep.add('M5s', S5.NOT_EVAL, 'the S8 flights table has no strap_flag column: INCOMPLETE')
+    else:
+        ok = S5._num(fl.strap_flag) == fl.flyer.isin(strap).astype(int)
+        rep.add('M5s', S5.PASS if ok.all() else S5.FAIL, f'strapdown base on exactly {strap}: {int(ok.sum())} of {len(fl)} flights' + ('' if ok.all() else ' -> ' + S5._list(fl[~ok])))
+    _const_checks(rep, S5, fl, ft, tuple(f for f in F if f in NEW5C))
+    return rep
+
+
+# ---------------------------------------------------------------- S9: lost flights at equal flown distance (Section 18 item 7)
+def equal_distance(fds, codes, ours, idx, rivals, W, reps=BOOT_REPS, seed=BOOT_SEED):
+    """E2 at its frozen grid index idx commands the mean distance D (a non-entry flight counts 0 m and lost). Each rival is read at the same mean commanded distance on the same segments: a mixture of
+    the two neighbouring grid scales whose mean is exactly D. The matching uses the commanded distance only, never the loss; it is repeated in every day-block replicate.
+    -> dict D, ours, rivals {f: share, diff (lo, hi), ratio (lo, hi), reached}"""
+    u, inv = np.unique(np.asarray(codes), return_inverse=True)
+    n = np.bincount(inv, minlength=len(u)).astype(float)
+    grp = lambda M: np.stack([np.bincount(inv, weights=M[:, j], minlength=len(u)) for j in range(M.shape[1])], axis=1)  # noqa: E731
+    T = {f: (grp(np.nan_to_num(fds[f].DS[W], nan=0.0)), grp(fds[f].lost[W].astype(float))) for f in (ours, *rivals)}
+    ix = np.random.default_rng(seed).integers(0, len(u), (reps, len(u)))
+    K = np.vstack([np.ones(len(u))] + [np.bincount(r, minlength=len(u)) for r in ix])            # row 0 = the point estimate
+    N = K @ n
+    D = (K @ T[ours][0][:, idx]) / N
+    e = (K @ T[ours][1][:, idx]) / N
+    out = dict(D=float(D[0]), ours=float(e[0]), rivals={})
+    for f in rivals:
+        m, l = (K @ T[f][0]) / N[:, None], (K @ T[f][1]) / N[:, None]           # mean commanded distance falls with the scale
+        if (np.diff(m[0]) > 1e-9).any():
+            raise MonotoneError(f'{f} W {W}: the mean commanded distance grows with the scale; STOP')
+        j = np.clip((m > D[:, None]).sum(1) - 1, 0, m.shape[1] - 2)
+        r = np.arange(len(D))
+        lam = np.clip((D - m[r, j + 1]) / np.maximum(m[r, j] - m[r, j + 1], 1e-12), 0, 1)
+        s = lam * l[r, j] + (1 - lam) * l[r, j + 1]
+        with np.errstate(divide='ignore', invalid='ignore'):
+            q = s / e
+        d = np.percentile(s[1:] - e[1:], [BOOT_LO, BOOT_HI])
+        qq = np.sort(np.where(np.isnan(q[1:]), 1.0, q[1:]))
+        out['rivals'][f] = dict(share=float(s[0]), diff=float(s[0] - e[0]), diff_ci=(float(d[0]), float(d[1])), ratio=float(q[0]),
+                                ratio_ci=(float(qq[int(np.floor(BOOT_LO / 100 * (reps - 1)))]), float(qq[int(np.ceil(BOOT_HI / 100 * (reps - 1)))])), reached=bool(m[0, 0] >= D[0] - 1e-9), dmax=float(m[0, 0]))
+    return out
 
 
 def mech_verdict(rep):
@@ -592,7 +664,7 @@ def judge(df, seg, cal, production=False):
     if cal.get('format') != FORMAT:
         raise ValueError(f'calibration file format {cal.get("format")!r}, expected {FORMAT!r}')
     c_ = vcfg(cal.get('version', 'v3'))          # the version is frozen in the file (the v3 file has no key: v3)
-    OURS, ABL, V3, ALL_FLYERS = c_['ours'], c_['abl'], c_['v3'], c_['flyers']   # local names shadow the v3 module constants
+    OURS, ABL, V3, ALL_FLYERS = c_['ours'], c_['abl'], c_['v3'], s8_flyers(cal)   # local names shadow the v3 module constants
     if cal['regime_consts'] != regime_consts():
         raise ValueError('the DG2 regime implementation differs from the one frozen at S7 (dg2_eval constants changed)')
     if stop_lines(cal):
@@ -604,7 +676,7 @@ def judge(df, seg, cal, production=False):
         check_flyers(df, ALL_FLYERS)
     codes = day_codes(seg)
     m = len(seg)
-    flyers = set(cal['flyers'])
+    flyers = set(ALL_FLYERS) if 'chosen_twin' in cal else set(cal['flyers'])
     if production and set(df.flyer.unique()) != flyers:
         raise ValueError('the S8 flyers differ from the S7 calibration flyers')
     fds = {f: FlyerData(df, seg, f) for f in flyers}
@@ -638,16 +710,25 @@ def judge(df, seg, cal, production=False):
     L += rows
     vd = verdict(p2, labels)
     L.append(f'VERDICT: {vd}: {PAPER[vd]}')
+    p3 = None
+    if 'chosen_twin' in cal:              # Section 18 item 6: tested only after P1 and P2 (fixed sequence)
+        tw = cal['chosen_twin'][f'W{W_MAIN}']
+        st, lt = S_glob(tw, W_MAIN)
+        pt, lo, hi, lo95, hi95 = _boot(s2, st, codes)
+        gate = vd == 'C1-EQ WIN'
+        p3 = dict(member=tw, R=pt, lo=lo, hi=hi, tested=gate, passed=bool(gate and lo > WIN_LOWER))
+        L.append(f'P3 learning in the flight against the strongest constant law ({tw}, chosen on S7): R_law = {_fmt(pt, lo, hi, lo95, hi95)}; lost {tw} {lt.mean():.4f} vs {OURS} {lr:.4f}: '
+                 + ('PASS' if p3['passed'] else 'NOT SHOWN' if gate else 'NOT TESTED (P1 and P2 did not both pass); the value is descriptive'))
     # ---- secondary (non-confirmatory)
     L.append('Secondary (non-confirmatory; no multiplicity claim):')
     L.append('  S1 other members of each family, POST HOC on S8 (the gate is the member chosen on S7):')
     for fam, vers in c_['families'].items():
         for v in vers:
-            if v in fds and v != ch.get(fam):
+            if v in fds and v in ALL_FLYERS and v != ch.get(fam):
                 sf, lf = S_glob(v, W_MAIN)
                 pt, lo, hi = day_boot(s2, sf, codes)
                 L.append(f'    {fam} ({v}): R = {pt:.3f} 90 % [{lo:.3f}, {hi:.3f}] {label(lo, hi)}; lost {lf.mean():.4f}')
-    if 'chosen_same_base' in cal:
+    if 'chosen_same_base' in cal and all(v in fds for v in cal['chosen_same_base'].values()):
         L.append(f'  S1b same base as E2, member chosen on S7 (Section 15 item 5): R = {OURS} / member at their frozen c, W 20 | W 50')
         for fam, v in cal['chosen_same_base'].items():
             pt, lo, hi = day_boot(s2, S_glob(v, W_MAIN)[0], codes)
@@ -669,6 +750,12 @@ def judge(df, seg, cal, production=False):
         sf, lf = S_glob(v, 50)
         pt, lo, hi = day_boot(s50o, sf, codes)
         L.append(f'    {fam} ({v}): {pt:.3f} 90 % [{lo:.3f}, {hi:.3f}] {label(lo, hi)}; lost {lf.mean():.4f}')
+    if 'chosen_twin' in cal:
+        L.append(f'  S3b W 50 against the member that was strongest at W 50 on S7, R = {OURS} / member:')
+        for fam, v in {**cal['chosen_w50'], 'LAW': cal['chosen_twin']['W50']}.items():
+            sf, lf = S_glob(v, 50)
+            pt, lo, hi = day_boot(s50o, sf, codes)
+            L.append(f'    {fam} ({v}): {pt:.3f} 90 % [{lo:.3f}, {hi:.3f}] {label(lo, hi)}; lost {lf.mean():.4f}')
     if ABL in fds:
         sa, la = S_glob(ABL, W_MAIN)
         pt, lo, hi = day_boot(s2, sa, codes)
@@ -688,6 +775,15 @@ def judge(df, seg, cal, production=False):
                 pt, lo, hi = day_boot(s2[k], sf[k], codes[k])
                 parts.append(f'{fam} {pt:.3f} [{lo:.3f}, {hi:.3f}] ({l2[k].mean():.3f} | {lf[k].mean():.3f})')
             L.append(f'    {c} (n {int(k.sum())}): ' + '; '.join(parts))
+    s9 = {}
+    if 'chosen_twin' in cal:
+        for W in WV:
+            s9[W] = equal_distance(fds, codes, OURS, cal['flyers'][OURS][f'W{W}']['idx'], [f for f in ALL_FLYERS if f != OURS], W)
+            L.append(f'  S9 lost flights at EQUAL mean commanded distance, W {W}: {OURS} at its frozen c commands {s9[W]["D"]:.1f} m and loses {100 * s9[W]["ours"]:.1f} %; every rival at the same mean distance '
+                     '(mixture of two neighbouring scales, matched without the loss):')
+            for f, r in s9[W]['rivals'].items():
+                L.append(f'    {f}: lost {100 * r["share"]:.1f} %, {100 * r["diff"]:+.1f} points 90 % [{100 * r["diff_ci"][0]:+.1f}, {100 * r["diff_ci"][1]:+.1f}], ratio {r["ratio"]:.1f} [{r["ratio_ci"][0]:.1f}, {r["ratio_ci"][1]:.1f}]'
+                         + ('' if r['reached'] else f' (DOES NOT REACH the distance: at most {r["dmax"]:.1f} m)'))
     # regime scale (DG2 rule, frozen on S7)
     D2 = _dg2()
     L.append(f'  S6 regime scale (the DG2 rule: k-means k {D2.K_GROUPS} on {[c for c, _ in D2.FEATURES]}, one c per learned group, learned on S7 only and frozen; '
@@ -719,7 +815,7 @@ def judge(df, seg, cal, production=False):
             pt, lo, hi = day_boot(s, reg[ABL][0], codes)
             L.append(f'    {OURS}@regime / {ABL}@regime: {pt:.3f} 90 % [{lo:.3f}, {hi:.3f}] {label(lo, hi)}')
     L.append('  not implemented here: NEES / L* tables, per source, dev-to-test shrinkage, shift diagnostic (S78_criteria.md Section 7: separate scripts, written before S8)')
-    return '\n'.join(L), dict(verdict=vd, labels=labels, p2=p2, R=R, lost=float(lr), x_rate=float(xrate),
+    return '\n'.join(L), dict(verdict=vd, labels=labels, p2=p2, R=R, lost=float(lr), x_rate=float(xrate), p3=p3, s9=s9,
                               regime={f: dict(S=v[0], lost=v[1], g=v[2]) for f, v in reg.items()})
 
 
@@ -734,9 +830,9 @@ def main(argv=None):
                        help='calibrate: required for v3; for v5 it defaults to analysis/staged/env/S7_calib_v5.json')
         if c == 'judge':
             p.add_argument('--calib', required=True)
-        else:
-            p.add_argument('--flights', required=True)
-            p.add_argument('--tests-green', action='store_true')
+        p.add_argument('--flights', required=True)
+        p.add_argument('--tests-green', action='store_true')
+        if c != 'judge':
             p.add_argument('--version', choices=sorted(VERSIONS), default='v3',
                            help='v3 (default, as frozen at s7-freeze), v5 (S78_criteria.md Section 13: e2cm5 / e0cm5 + 8 competitors), v5b (Section 15: + the 6 competitors on the strapdown base) or v5c (Section 18: + the 6 stronger rivals of fc)')
             p.add_argument('--ref-e2cm3', default=None, help='v5 / v5b only: s7v5_ref_e2cm3.csv (old e2cm3 export rows, from s7b_merge.py), used by M8s')
@@ -777,6 +873,17 @@ def main(argv=None):
         return 3 if stop_lines(out) else 0
     with open(a.calib) as f:
         cal = json.load(f)
+    if cal.get('version') != 'v5c':
+        ap.error('S8 is judged only with S7_calib_v5c.json (S78_criteria.md Section 18)')
+    fl = pd.read_csv(a.flights, dtype={c: str for c in _dg2().STR_COLS})
+    rep = mechanics_s8(fl, df, seg, cal, a.tests_green)
+    v = mech_verdict(rep)
+    if v != 'PASS':                       # L33: an incomplete or broken S8 set prints no ratio
+        txt = '\n'.join([f'{r[1]:>14}  {r[0]:<4} {r[2]}' for r in rep.rows] + [f'S8 MECHANICS {v}: no ratio is computed or printed (S78_criteria.md Sections 11 and 18, bug L33)'])
+        with open(a.out, 'w') as f:
+            f.write(txt + '\n')
+        print(txt)
+        return 4
     text, _ = judge(df, seg, cal, production=True)
     with open(a.out, 'w') as f:
         f.write(text + '\n')

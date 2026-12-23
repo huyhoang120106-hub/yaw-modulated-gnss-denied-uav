@@ -282,6 +282,9 @@ of E2 stronger or leaves them. E2, its scale, the margin and P1 / P2 are not cha
    same mean commanded distance on the same segments: a mixture of the two neighbouring grid scales whose mean ds is exactly D (the commanded distance is known on board; the loss is not used for the matching). Reported per rival:
    share lost, difference in percentage points and ratio to E2, 90 % day-block interval with the matching repeated in every replicate. A rival that cannot reach D on the grid is reported at its largest distance and labelled.
    Known when written (exploratory, in-sample, untuned rivals, `FC.md`): S7 at 100 m: E2 4.7 %, `e0cm5` 16 %, `e0p_def` 21 %, `vb5` 30 %, `iaer1005` 32 %. It is the same trade-off curve as P1 read at equal distance; it can never replace P1.
+   At E2's FROZEN scale (the operating point S8 will use; same S7 tables, computed 2026-12-23 before the S7d flights): D 87.6 m, E2 2.3 %, `e0cm5` 5.9 %, `e0p_def` 11.6 %, `vb5` 12.3 %, `iaer1005` 13.2 %;
+   W 50: D 159.7 m, E2 2.8 %, 18.0 %, 44.9 %, 42.5 %, 44.1 %.
 8. **What S7d itself may trigger.** Nothing is re-tuned. If E2's in-sample ratio at W 20 against the chosen member of a family or against the law twin is <= 1, S8 is not flown before the user has decided.
 
-Code: `experiments/ml/s78_eval.py` (version v5c), `s7c_merge.py --to v5c`, planted tests `test_s7d.py`. The S8 judge (completeness gate L33, P3, S9, flyer set of item 5) is written and tested before S8, by these rules.
+Code: `experiments/ml/s78_eval.py` (version v5c), `s7c_merge.py --to v5c`, planted tests `test_s7d.py`. The S8 judge (`mechanics_s8`, `s8_flyers`, `equal_distance`, P3; tests `test_s8_judge.py`) follows these rules; it accepts only `S7_calib_v5c.json`
+and prints no ratio unless every one of the 600 x n flights passes the mechanics (L33).
