@@ -46,7 +46,7 @@ The East error of E2 at 5-9 s in strong wind (before the drag has weight in the 
 3. **No hidden fault in E2's own uncertainty.** On 597 S7 flights the growth of E2's error over the first 15 s is larger than 2.5 of its own sigma on 1.3 % of the axis values (1.2 % expected for a Gaussian). In strong wind the East growth is 1.06-1.13 of its own sigma.
    A 2-4 times over-reaction on the East axis seen on the 139 dev flights did not repeat on the 597 S7 flights.
 4. **What is left.** On East in strong wind the extra error of E2 is there from the first second: speed error 0.066 against 0.047 m/s (PX4) after 0.5 s, 0.110 against 0.064 after 1.5 s, the same with and without the learned law. Suspect: the drag measurement before the loss moves the tilt and the accelerometer bias (HYPOTHESIS).
-   It needs the sensor stream before the loss: run `rec5`, `REC5_criteria.md`.
+   It needs the sensor stream before the loss: run `rec5`, `REC5_criteria.md`. **Result, same day: not supported (ratio 1.046 [0.984, 1.127], `REC5.md`); no v6.**
 5. **`EKF2_MAG_TYPE 1` is not heading-only** (proposal 1 below said so): it zeroes only the two tilt gains of a three-axis fusion. `e0p_def_hd` therefore uses PX4's yaw equation on E2's heading sample (`S78_criteria.md` Section 19).
 
 Scripts of this pass: `analysis/diag_strong/pass2_*.py`.

@@ -12,7 +12,8 @@ One page. Read it before anything else, then only what the task needs.
 - **S7d done (2026-12-23, `S7d.md`):** mechanics PASS, scales frozen in `S7_calib_v5c.json`. In-sample W 20: IAE 1.21, VB 1.21, PX4 clean compass 1.12, best constant law 1.09; **strong wind: 0.95 against PX4, 0.995 against the constant law.**
 - **Strong-wind diagnosis (`STRONG_diag.md`, two passes):** `e0p_def_cm` had more sensor information than E2; repairing the learned law gives nothing in strong wind (first proposal withdrawn); E2's extra error there starts at the loss (suspect: drag measurement before it).
 - **S7e FAIL (2026-12-23, `S7e.md`):** the PX4 port with E2's heading sample (`e0p_def_hd`) loses its attitude with GNSS on in about 2 % of the flights (L38); no scale frozen, version v5c stays. Repair waits for the user.
-- **Run `rec5` flown (40 recorded dev flights), checks A PASS;** reading of `REC5_criteria.md` in progress: does the drag measurement before the loss spoil E2 in strong wind?
+- **`rec5` (`REC5.md`): cause of the strong-wind weakness NOT found**; the drag measurement before the loss is not it (ratio 1.046). By the rule fixed before: no E2 v6, v5 goes to S8, the paper states the strong-wind limit.
+- **Waiting for the user:** repair `e0p_def_hd` once (yaw equation with its tilt terms, L39 cut), fly 139 dev segments first, then S7e again; or drop it.
 - **Waiting for the user:** later `S78_criteria.md` Section 16 (rival stop rules at S8).
 - **Then:** build the blinded S8 wind (storage: a `data-s8` branch proposed, user decides), the release guard, S8 (one run), the paper (`paper/` is empty).
 - Nothing has touched the S8 test days.

@@ -977,3 +977,4 @@ Open for the user: repair the oracle once (option A) or drop the ceiling claim (
 - `e0p_def_hd` (PX4 port with E2's heading sample, PX4's yaw equation): `S78_criteria.md` Section 19, version v5d. The P1 opponent stays the strongest PX4 whatever its compass; `e0p_def_hd` is the named comparison with equal sensors.
 - The law-fit repair is not built: the true wind law gives nothing in strong wind in the model (`STRONG_diag.md`, second pass). A v6 is built only if the diagnosis run `rec5` supports its cause (`REC5_criteria.md`).
 - Waiting for the user to name: the runs `s7e` (600 S7 flights) and `rec5` (40 recorded dev flights).
+- User "Chạy đi" (2026-12-23): both runs flown. `rec5` NOT SUPPORTED -> no E2 v6 (`REC5.md`). S7e FAIL, mechanics of the new rival (`S7e.md`, L38, L39); nothing repaired, `S7_calib_v5c.json` stays. Waiting for the user: one repair of the rival or dropping it.
