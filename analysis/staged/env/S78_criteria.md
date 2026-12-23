@@ -359,3 +359,9 @@ E2, the frozen scales, the margin, P1, P2, P3 and the rule for the opponents do 
    / `vb5`, / `e0p_def_cm` at W 20 stays above 1 and E2 loses at most 7 of 139; the law twin's ratio is printed beside it; otherwise the paper reports the drag form as a limit. No retuning follows. Dev data: a sensitivity table only.
    It does not block S8 and changes nothing in it. Flown only when the user names the run.
 9. **C0** (upper bound) stays dropped (user 2026-12-22). S8 has no oracle flights.
+10. **Request and order of the run** (sizing from the measured walls of the same 10 flyers on S7: 212 job-hours; `nparts` 119 has no common factor with 10 flyers: about 1.9 h per job, 3 waves of 40, about 6 h). `ci/sim_request.json`:
+    `{"mode": "p3n", "engine": "matlab", "tag": "s8", "set": "s8", "seeds": "s8", "split": "pair", "nparts": 119, "max_parallel": 40, "flyers": [the 10 of item 1, in that order], "post": "s5_check('s8')", "purpose": "..."}`.
+    Order: the user names S8 -> `ci/s8_release.json` (with the user's words, this file's last commit and the commit whose `tests` run is green) -> push the request -> `s78_eval.py judge` -> `s8_tables.py` -> `s8_rivals.py extract` and `judge` -> report. All with `S7_calib_v5d.json`.
+11. **Rehearsals done before the release** (calibration data only, no test wind): the 6000 S7 rows of the 10 flyers relabelled as S8 pass the gate and give back the S7 ratios (1.208, 1.210, 1.118, law twin 1.088);
+    the loader, the run and the two exports are flown on a copy of the repository with relabelled calibration wind and unit-test seeds.
+    Seen there and stated now: in-sample, the `wstd` rule on E2's own filter flies 5 % farther than E2's own bound at W 20 (0.948, it uses 17 lost flights, E2's bound 14) and equal at W 50 (1.015); cross-fitted it was a tie (16.2). Section 16.4 says what the paper writes in either case.

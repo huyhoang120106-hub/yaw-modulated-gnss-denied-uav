@@ -2,21 +2,15 @@
 
 One page. Read it before anything else, then only what the task needs.
 - **Governing plan:** `analysis/PLAN_v5.md`. **Rules:** `CLAUDE.md`. **Closed decisions:** `analysis/decisions.md` (long; search it).
-- **Main criteria:** `analysis/staged/env/S78_criteria.md` (S7 / S8, Sections 1-19). **Lessons:** `analysis/LESSONS.jsonl`. **Bugs:** `analysis/SO_LOI.md`.
+- **Main criteria:** `analysis/staged/env/S78_criteria.md` (S7 / S8, Sections 1-20). **Lessons:** `analysis/LESSONS.jsonl`. **Bugs:** `analysis/SO_LOI.md`.
 
 ## 0. Now
-- `cimu`, `cmas` done, order kept in both, both small effects (`COND.md`).
-- **C0 (ceiling) dropped** 2026-12-22 (`C0e.md`).
-- **S8 ON HOLD (review 2026-12-22, `PRE_S8_REVIEW.md`):** no 3D rival has a tuned constant wind law (L32), the S8 judge has no completeness gate (L33). `fc` answered L32 on dev; S7 with the stronger rivals is next.
-- **Run `fc` DONE, mechanics PASS (`FC.md`, dev):** against tuned rivals E2 stays AHEAD: best constant law 1.116 / 1.254 (W 20 / W 50), IAE 1.224 / 1.426, VB 1.226 / 1.460, PX4 1.240 / 1.489. At EQUAL distance (100 m, S7, in-sample): lost E2 4.7 %, PX4 21.5 %, VB 29.9 %, IAE 31.9 % (exploratory; proposed as a secondary S8 result).
-- **S7d done (2026-12-23, `S7d.md`):** mechanics PASS, scales frozen in `S7_calib_v5c.json`. In-sample W 20: IAE 1.21, VB 1.21, PX4 clean compass 1.12, best constant law 1.09; **strong wind: 0.95 against PX4, 0.995 against the constant law.**
-- **Strong-wind diagnosis (`STRONG_diag.md`, two passes):** `e0p_def_cm` had more sensor information than E2; repairing the learned law gives nothing in strong wind (first proposal withdrawn); E2's extra error there starts at the loss (suspect: drag measurement before it).
-- **S7e done after one repair (2026-12-23, `S7e2.md`; first try FAIL, `S7e.md`):** with the SAME heading sample E2 / PX4 = 1.24 at W 20 (strong 1.08), 1.56 at W 50, in-sample; the 0.95 in strong wind is against a PX4 with a perfect three-axis compass.
-- **`rec5` (`REC5.md`): cause of the strong-wind weakness NOT found**; the drag measurement before the loss is not it (ratio 1.046). By the rule fixed before: no E2 v6, v5 goes to S8, the paper states the strong-wind limit.
-- **Waiting for the user:** S8 preparation, no flight: `S78_criteria.md` Section 16 (rival stop rules), L34 (Goodall-type tuner, linear-drag truth).
-- **Then:** build the blinded S8 wind (storage: a `data-s8` branch proposed, user decides), the release guard, S8 (one run), the paper (`paper/` is empty).
+- **S8 is being prepared (user 2026-12-23, "Chuẩn bị S8"), NOT flown.** Rules: `S78_criteria.md` Section 20. State: see the S8 line of Section 2.
+- **Flown only when the user names S8:** 600 test segments x 10 flyers = 6000 flights, about 6 h, once. Order of the run: Section 20 item 10. Also waiting for a name: `cdrag` (linear true drag, 973 dev flights; does not block S8).
+- **What S7 says before S8** (in-sample): E2 leads every rival, tuned ones too (Section 3). **Weak in strong wind:** a tie with the best constant law, 0.95 against a PX4 with a perfect three-axis compass, 1.08 against PX4 with E2's own heading sample. Cause not found (`STRONG_diag.md`, `REC5.md`); no E2 v6.
 - **The user has NO drone.** Real evidence = public data only: Matrice 100 (`RL.md`, wind law only). Public PX4 logs surveyed twice, NOT ENOUGH, closed (`RP_survey.md`, `RP2_survey.md`).
-- Nothing has touched the S8 test days.
+- **Test-day wind is sealed:** nobody opens, prints or plots `data-s8` or its build logs before the S8 run.
+- **Then:** S8 report, careful literature review, the friend's repo (cite / co-author), the paper (`paper/` is empty).
 
 ## 1. The research
 - **Problem.** A quadrotor (SK8, Pixhawk 4 sensors, no camera, no airspeed sensor) loses GNSS without warning in measured wind of every kind (light, moderate, strong; mean 0.8-14.6 m/s on S7), not only gusts. How far may it go before it must stop, at +-10 m (W 20, main) and +-25 m (W 50, secondary)?
@@ -37,17 +31,19 @@ One page. Read it before anything else, then only what the task needs.
 | changed conditions | `cimu` KEPT (1.204 / 1.195 / 1.284 at W 20, dev), `cmas` KEPT (1.189 / 1.198 / 1.291); both weak tests | `COND.md` |
 | S8 | not built, not flown | `S78_criteria.md` |
 
-## 3. Key numbers (S7, in-sample, not for the paper)
+## 3. Key numbers (S7, 600 segments, in-sample, not for the paper; `S7d.md`, `S7e2.md`, `S7_rivals.md`)
 
-| E2 against | W 20 | W 50 | source |
+| E2 against | W 20 | W 50 | strong wind, W 20 |
 |---|---|---|---|
-| best IAE on the same base (`iaer1005`) | 1.21 | 1.45 | `S7c.md` |
-| best VB on the same base (`vb5`) | 1.21 | 1.45 | `S7c.md` |
-| PX4 without drag fusion (`e0p_def`) | 1.28 | 1.52 | `S7c.md` |
-| E2 without the learned law (`e0cm5`) | 1.13 | 1.32 | `S7c.md` |
-| E2's own estimator with a 60 s wind-std stop (cross-fitted) | 1.00 (tie) | 1.00 (tie) | `S7_rivals.md` |
+| strongest IAE | 1.21 | 1.42 | 1.11 |
+| strongest VB | 1.21 | 1.37 | 1.11 |
+| strongest PX4 (perfect three-axis compass, more information than E2) | 1.12 | 1.35 | 0.95 |
+| PX4 with E2's own heading sample | 1.24 | 1.56 | 1.08 |
+| E2 with the best constant wind law (what learning in the flight is worth) | 1.09 | 1.26 | 1.00 |
+| E2's own filter with a 60 s wind-std stop (cross-fitted) | 1.00 (tie) | 1.00 (tie) | |
 
-**These leads are against rivals with an untuned wind law (L32) and may shrink.** Weak points to state in the paper: strong wind at W 20 (the law helps only 1.03); one drone; real flights test the wind law, not the whole filter; the own bound does not stop better than a fitted wind-std rule.
+Lost flights at the same 88 m (W 20): E2 2.3 %, best constant law 4.9 %, PX4 7.6 %, IAE / VB 8.5 %.
+Weak points to state in the paper: strong wind; one drone; simulation driven by measured wind, real flights test the wind law only; the own bound does not stop better than a fitted wind-std rule on the same filter; the Goodall-type tuner was not flown.
 
 ## 4. Flyers (`config/p3n_flyers.m`)
 
