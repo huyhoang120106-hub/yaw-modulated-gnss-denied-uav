@@ -373,6 +373,8 @@ def mechanics(fl, ft, seg, tests_green, flyers=FLYERS, seeds=DG2_SEEDS, tag='dg2
     sig0_ok: flyers whose identified law may sit on the sig = 0 bound (law identified but never applied; S78_criteria Section 12). Defaults keep DG2 unchanged.
     sig0_applied: law-applying flyers whose law may sit on the sig = 0 bound in M4a (S78_criteria Section 14); the rest of M4a (applied, em = law, moved) unchanged."""
     FLYERS, LAW_APPLIED, ABL, PX4, V3 = tuple(flyers), tuple(law_applied), abl, tuple(px4), tuple(v3)
+    ABLS = (abl,) if isinstance(abl, str) else tuple(abl)      # S78_criteria Section 18: several flyers may identify a law without applying it
+    ABL = ABLS[0] if len(ABLS) == 1 else ABLS
     V2BASE = tuple(f for f in FLYERS if f not in PX4)
     n_seg, n_exp = len(seeds), len(seeds) * len(FLYERS)
     rep = S5.Report()
@@ -430,13 +432,13 @@ def mechanics(fl, ft, seg, tests_green, flyers=FLYERS, seeds=DG2_SEEDS, tag='dg2
     rep.add('M4a', S5.PASS if m4a.all() and len(e2) == n_seg * len(LAW_APPLIED) else S5.FAIL,
             f'{LAW_APPLIED}: law finite and positive' + (f' (sig = 0 bound allowed for {tuple(sig0_applied)})' if tuple(sig0_applied) else '') + f', >= 1 update applied, em = law (rel <= {S5.REL_TOL:g}), moved from build > {S5.MOVE_TOL:g} on {int(m4a.sum())} of {len(e2)} '
             f'flights (every entered flight; clean non-entries exempt)' + ('' if m4a.all() else ' -> ' + S5._list(e2[~m4a])))
-    a0 = fl[fl.flyer == ABL]
+    a0 = fl[fl.flyer.isin(ABLS)]
     m4b = (a0.readable == 1) & (a0.law_present == 1) & a0.law_sig.notna() & a0.law_T.notna() & a0.law_q.notna() & S5._rel_ok(a0.c3_move)
     m4b = m4b | ((a0.readable == 1) & (a0.entered == 0))
-    oth = fl[~fl.flyer.isin(LAW_APPLIED + (ABL,))]
+    oth = fl[~fl.flyer.isin(LAW_APPLIED + ABLS)]
     m4c = (oth.readable == 1) & (oth.law_present == 0)
     rep.add('M4b', S5.PASS if m4b.all() and m4c.all() and len(a0) and len(oth) else S5.FAIL,
-            f'{ABL}: law identified, never applied on {int(m4b.sum())} of {len(a0)}; the other {len(FLYERS) - len(LAW_APPLIED) - 1} flyers carry no law on {int(m4c.sum())} of {len(oth)}'
+            f'{ABL}: law identified, never applied on {int(m4b.sum())} of {len(a0)}; the other {len(FLYERS) - len(LAW_APPLIED) - len(ABLS)} flyers carry no law on {int(m4c.sum())} of {len(oth)}'
             + ('' if m4b.all() and m4c.all() else ' -> ' + S5._list(pd.concat([a0[~m4b], oth[~m4c]]))))
     v2 = fl[fl.flyer.isin(V2BASE)]
     px = fl[fl.flyer.isin(PX4)]

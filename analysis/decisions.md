@@ -966,3 +966,7 @@ Open for the user: repair the oracle once (option A) or drop the ceiling claim (
 ## 2026-12-22 — `fc` result: learning beats the best constant law tried (dev)
 - Rule of `FC_criteria.md` Section 4: LAW AHEAD at W 20 (1.116 [1.060, 1.219]) and W 50 (1.254 [1.144, 1.473]); IAE, VB, PX4 AHEAD of their strongest member. Report `FC.md`.
 - Follows: a gated S8 hypothesis e2cm5 / `e0cm5_pool`; the stronger rivals go to S7 before S8 (waiting for the user). E2 unchanged.
+
+## 2026-12-23 — S7 for the 6 stronger rivals, P3 and the equal-distance loss rate (user "Lam du")
+- `S78_criteria.md` Section 18, written before the flights: 3600 S7 flights (`e0cm5_pool iaer1005_pool iaer1005_q10 vb5_pool vb5_q05 e0p_def_cm`), version v5c, P3 (learning against the strongest constant law) gated behind P1 and P2,
+  S9 (lost flights at equal distance) as a secondary result. P1, P2, E2 and the margin unchanged.

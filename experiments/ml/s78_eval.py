@@ -68,6 +68,15 @@ FAMILIES_V5B = {'IAE': SAME_BASE['IAE'] + FAMILIES['IAE'], 'VB': SAME_BASE['VB']
 DEFF_V5 = 1.627776222603119               # CHECK: the design effect frozen in S7_calib_v5.json (Section 15 item 3): margin a = 17 and x_max 21 do not move with the added flyers
 VERSIONS['v5b'] = dict(ours=OURS5, abl=ABL5, flyers=(OURS5, ABL5) + tuple(v for vs in FAMILIES_V5B.values() for v in vs), calib='S7_calib_v5b.json',
                        families=FAMILIES_V5B, same_base=SAME_BASE, deff=DEFF_V5)
+# ---- version v5c (S78_criteria.md Section 18, user 2026-12-22): v5b plus the six stronger rivals that the dev run fc found (FC.md): constant wind laws tuned beforehand, a clean magnetometer.
+NEW5C = ('e0cm5_pool', 'iaer1005_pool', 'iaer1005_q10', 'vb5_pool', 'vb5_q05', 'e0p_def_cm')
+SAME_BASE_V5C = {'IAE': SAME_BASE['IAE'] + ['iaer1005_pool', 'iaer1005_q10'], 'VB': SAME_BASE['VB'] + ['vb5_pool', 'vb5_q05']}
+FAMILIES_V5C = {'IAE': SAME_BASE_V5C['IAE'] + FAMILIES['IAE'], 'VB': SAME_BASE_V5C['VB'] + FAMILIES['VB'], 'PX4': FAMILIES['PX4'] + ['e0p_def_cm']}
+TWINS = {'LAW': [ABL5, 'e0cm5_pool']}     # E2 without learning in the flight: the E0 constant law and the strongest constant law of fc
+CONST_LAW = {'pool': (0.7495, 7.4598, 0.05831), 'q10': (None, None, 0.1), 'q05': (None, None, 0.05)}      # CHECK: config/p3n_wlaw.m (equality asserted by test_s7d.py)
+CONST_REL = 1e-4                          # CHECK: as fc_eval.LAW_REL (tables written with about 6 digits)
+VERSIONS['v5c'] = dict(ours=OURS5, abl=ABL5, flyers=(OURS5, ABL5, 'e0cm5_pool') + tuple(v for vs in FAMILIES_V5C.values() for v in vs), calib='S7_calib_v5c.json',
+                       families=FAMILIES_V5C, same_base=SAME_BASE_V5C, deff=DEFF_V5, twins=TWINS)
 TILT_MAX = float(np.pi / 2)               # CHECK: M10 [rad] true tilt of an e2cm5 / e0cm5 flight stays <= the horizontal (= v5_eval.TILT_MAX, asserted by the test)
 M8_DISTINCT_N = 32                        # CHECK: M8 distinct-values arm on S7 = DG2's absolute count (0.5 x 64 flights), not 0.5 x 600 (S78_criteria Section 12, user 2026-12-20)
 REGIME_COLS = ('law_sig', 'law_T', 'law_q', 'wh_n', 'wh_e')   # export columns the regime features need (DG2_criteria.md Section 5)
@@ -82,6 +91,8 @@ def vcfg(version='v3'):
     c.setdefault('families', FAMILIES)
     c.setdefault('same_base', {})
     c.setdefault('deff', None)
+    c.setdefault('twins', {})
+    c['noapply'] = tuple(v for vs in c['twins'].values() for v in vs) or (c['abl'],)      # flyers that identify the law and never apply it
     return c
 
 
@@ -356,10 +367,12 @@ def mechanics(fl, ft, seg, tests_green=False, version='v3', ref=None):
     c = vcfg(version)
     check_seeds(seg, S7_RANGE, 'S7 mechanics')
     rep = D2.mechanics(fl, ft, seg, tests_green, flyers=c['flyers'], seeds=tuple(range(S7_RANGE[0], S7_RANGE[1] + 1)), tag=S7_TAG, what='S7',
-                       law_applied=(c['ours'],), v3=c['v3'], abl=c['abl'], px4=tuple(FAMILIES['PX4']), leak_distinct_n=M8_DISTINCT_N,
-                       sig0_ok=(c['abl'],) + ((c['ours'],) if version != 'v3' else ()), sig0_applied=(c['ours'],) if version != 'v3' else ())
+                       law_applied=(c['ours'],), v3=(c['ours'],) + c['noapply'], abl=c['noapply'], px4=tuple(c['families']['PX4']), leak_distinct_n=M8_DISTINCT_N,
+                       sig0_ok=c['noapply'] + ((c['ours'],) if version != 'v3' else ()), sig0_applied=(c['ours'],) if version != 'v3' else ())
     if version != 'v3':
         _strap_checks(rep, D2, fl, ft, ref, c)
+    if version == 'v5c':
+        _const_checks(rep, D2.S5, fl, ft)
     return rep
 
 
@@ -368,7 +381,7 @@ def _strap_checks(rep, D2, fl, ft, ref, c):
     read from a flag: M8s asks for the evidence that the strapdown path took effect, a stop-distance curve (ds20 and ds50, 80 numbers) of e2cm5 that differs from the e2cm3 curve
     of the same seed (old S7 flights, run 50616642830) on EVERY seed entered by both (identical curves = the old code path ran), and at least one such seed."""
     S5 = D2.S5
-    strap = (c['ours'], c['abl']) + tuple(v for vs in c['same_base'].values() for v in vs)
+    strap = (c['ours'],) + c['noapply'] + tuple(v for vs in c['same_base'].values() for v in vs)
     if 'tilt_max' not in fl.columns:
         rep.add('M10', S5.NOT_EVAL, 'the flights table has no tilt_max column: INCOMPLETE')
     else:
@@ -396,7 +409,7 @@ def _strap_checks(rep, D2, fl, ft, ref, c):
             f'strapdown base took effect (no strap_flag in the S7 table; evidence instead): {c["ours"]} stop-distance curves (W 20 and 50) differ from {BASE3} on {len(both) - len(same)} of '
             f'{len(both)} seeds entered by both' + ('' if ok else (f' -> identical on seeds {same[:6]}' if same else ' -> no seed entered by both')))
     # v5b, Section 15 item 4: each competitor on the new base differs from its v2-base twin on every seed entered by both
-    for v in strap[2:]:
+    for v in (v for v in strap if v in NEW5):
         tw = v[:-1] + '2'
         x, y = (ft[ft.flyer.astype(str) == f].assign(seed=lambda t: t.seed.astype(int)).set_index('seed')[dcols].apply(S5._num) for f in (v, tw))
         both = x.index.intersection(y.index)
@@ -404,6 +417,29 @@ def _strap_checks(rep, D2, fl, ft, ref, c):
         ok = len(both) > 0 and not eq.any()
         rep.add('M8c-' + v, S5.PASS if ok else S5.FAIL, f'strapdown base took effect: {v} curves (W 20 and 50) differ from {tw} on {int((~eq).sum())} of {len(both)} seeds entered by both'
                 + ('' if ok else f' -> identical on {[int(i) for i in both[eq]][:6]}'))
+
+
+def _const_checks(rep, S5, fl, ft):
+    """Section 18 item 4, the six rivals of fc. M4k: at the entry the filter holds exactly the constant law of its name (a field without a constant equals the build value), nothing applied in the
+    flight. M8k: its stop-distance curve differs from its unchanged base flyer's on every seed entered by both (identical = the change did not reach the filter)."""
+    e = fl[(S5._num(fl.entered) == 1) & fl.flyer.isin(NEW5C)]
+    bad = []
+    for f, g in e.groupby('flyer'):
+        ok = S5._num(g.n_law_app) == 0
+        if f != 'e0p_def_cm':
+            for col, v in zip(('sig_h', 'tau_h', 'q_wbar'), CONST_LAW[f.rsplit('_', 1)[1]]):
+                want = S5._num(g['em0_' + col]) if v is None else v
+                ok &= (S5._num(g['em_' + col]) - want).abs() <= CONST_REL * np.abs(want)
+        bad += [f'{f}:{int(s)}' for s in g.seed[~ok]]
+    rep.add('M4k', S5.PASS if len(e) and not bad else S5.FAIL, f'constant law held at the entry, none applied, on {len(e) - len(bad)} of {len(e)} flights of {NEW5C}' + (f' -> {bad[:6]}' if bad else ''))
+    dcols = [f'ds{w}_{i + 1}' for w in WV for i in range(len(CF))]
+    for v in NEW5C:
+        b = v.rsplit('_', 1)[0]
+        x, y = (ft[ft.flyer.astype(str) == f].assign(seed=lambda t: t.seed.astype(int)).set_index('seed')[dcols].apply(S5._num) for f in (v, b))
+        both = x.index.intersection(y.index)
+        eq = (x.loc[both].to_numpy(float) == y.loc[both].to_numpy(float)).all(axis=1)
+        rep.add('M8k-' + v, S5.PASS if len(both) and not eq.any() else S5.FAIL, f'the change took effect: {v} curves (W 20 and 50) differ from {b} on {int((~eq).sum())} of {len(both)} seeds entered by both'
+                + (f' -> identical on {[int(i) for i in both[eq]][:6]}' if eq.any() else ''))
 
 
 def mech_verdict(rep):
@@ -455,6 +491,9 @@ def calibrate(df, seg, deff=None, production=False, version='v3'):
     out['chosen'] = pick_versions(glob[W_MAIN], c['families'])
     if c['same_base']:
         out['chosen_same_base'] = pick_versions(glob[W_MAIN], c['same_base'])
+    if c['twins']:                    # Section 18: the law twin of P3 and, for the W 50 secondary, the strongest member of every family at W 50
+        out['chosen_twin'] = {f'W{W}': pick_versions(glob[W], c['twins'])['LAW'] for W in WV}
+        out['chosen_w50'] = pick_versions(glob[50], c['families'])
     if ours in glob[W_MAIN]:
         g = glob[W_MAIN][ours]
         if g['infeasible']:
@@ -499,6 +538,9 @@ def calib_report(cal):
     L.append('chosen member per family (W 20, mean S at its own c): ' + ', '.join(f'{k}: {v}' for k, v in cal['chosen'].items()))
     if 'chosen_same_base' in cal:
         L.append('strongest member on the SAME base as E2 (secondary S1b): ' + ', '.join(f'{k}: {v}' for k, v in cal['chosen_same_base'].items()))
+    if 'chosen_twin' in cal:
+        L.append(f'strongest E2 without learning (P3): W 20 {cal["chosen_twin"]["W20"]}, W 50 {cal["chosen_twin"]["W50"]}; strongest member per family at W 50 (secondary): '
+                 + ', '.join(f'{k}: {v}' for k, v in cal['chosen_w50'].items()))
     for f, r in cal['regime'].items():
         if 'skipped' in r:
             L.append(f'regime {f}: {r["skipped"]}')
@@ -696,7 +738,7 @@ def main(argv=None):
             p.add_argument('--flights', required=True)
             p.add_argument('--tests-green', action='store_true')
             p.add_argument('--version', choices=sorted(VERSIONS), default='v3',
-                           help='v3 (default, as frozen at s7-freeze), v5 (S78_criteria.md Section 13: e2cm5 / e0cm5 + 8 competitors) or v5b (Section 15: + the 6 competitors on the strapdown base)')
+                           help='v3 (default, as frozen at s7-freeze), v5 (S78_criteria.md Section 13: e2cm5 / e0cm5 + 8 competitors), v5b (Section 15: + the 6 competitors on the strapdown base) or v5c (Section 18: + the 6 stronger rivals of fc)')
             p.add_argument('--ref-e2cm3', default=None, help='v5 / v5b only: s7v5_ref_e2cm3.csv (old e2cm3 export rows, from s7b_merge.py), used by M8s')
     a = ap.parse_args(argv)
     version = getattr(a, 'version', 'v3')

@@ -260,3 +260,28 @@ Why: S8 has one drone and one sensor set. These runs show whether the order of t
 - **Reported** for W 20 and W 50: mean S and lost flights per flyer, `e2cm5` / each other flyer with the 90 % day bootstrap, the nominal values on the same segments beside them.
 - **Reading, fixed now:** KEPT if the lower bound of `e2cm5` / `iaer1005`, / `vb5` and / `e0p_def` at W 20 stays above 1 and `e2cm5` loses at most 7 of 139 (5 %); otherwise the paper reports the condition as a limit of the method. No retuning follows.
 - Dev segments: the paper may show these numbers only as a sensitivity table, labelled as such, never next to the S8 verdict.
+
+## 18. Amendment: stronger rivals, a gated law hypothesis, the loss rate at equal distance (S7d; user 2026-12-22/23, "Lam du" to: add the secondary result and fly S7 for the 6 strong rivals). Written BEFORE the S7d flights.
+
+Reason: `PRE_S8_REVIEW.md` item 1 (L32) and `FC.md`. The dev run `fc` showed that rivals with a constant wind law tuned beforehand are stronger than the untuned ones. This amendment only makes the opponents
+of E2 stronger or leaves them. E2, its scale, the margin and P1 / P2 are not changed.
+
+1. **Flights.** `e0cm5_pool iaer1005_pool iaer1005_q10 vb5_pool vb5_q05 e0p_def_cm` (`FC_criteria.md` Section 2) on the 600 S7 seeds 94001-94600: 3600 flights, tag `s7`. The 9600 flights of version v5b are reused
+   (the flyers there are bit-identical: `tests/test_p3n_fc.m` 2-3, and check X of `fc`).
+2. **Families** (version `v5c`, 22 flyers): IAE + `iaer1005_pool`, `iaer1005_q10`; VB + `vb5_pool`, `vb5_q05`; PX4 + `e0p_def_cm`. The opponent at S8 is, as before, the member with the largest mean S at W 20 at its own c on S7.
+   New: the **law twin** = the stronger of {`e0cm5`, `e0cm5_pool`} (E2 without learning in the flight); and, for the W 50 lines only, the strongest member of every family at W 50.
+   The `pool` law was computed from E2's laws on these same 600 segments: that favours the rival on S7.
+3. **Margin** as in Section 15 item 3 (a = 17 of 600, x_max 21 of 369). The entries of the 16 old flyers and of the regime must be identical in `S7_calib_v5b.json` and `S7_calib_v5c.json`; checked after the run.
+4. **Mechanics.** M0-M8, M8s, M8c, M10 on the 13200 rows; `e0cm5_pool` counts as a flyer that identifies the law and never applies it (M4b, M7, M8). New M4k: at the entry each of the six holds exactly its constant law
+   (relative 1e-4); new M8k: its stop curve differs from its unchanged base flyer's on every seed. FAIL = no freeze file, hypotheses only, STOP.
+5. **S8 flyers** (so that S8 stays one affordable run): `e2cm5 e0cm5 e0cm5_pool`; per family the W 20 choice, the W 50 choice and the published member of version v5b (`iaer1005`, `vb5`, `e0p_def`). At most 12 flyers, 7200 flights.
+   Replaces "the same flyers as S7" of Sections 2 and 9. The calibration file still holds all 22.
+6. **P3 (new, confirmatory, tested only if P1 and P2 pass, so no correction is needed):** R_law = mean S `e2cm5` / mean S of the law twin at W 20, each at its frozen c; PASS = lower end of the 90 % day-block interval > 1.
+   PASS: "learning the wind law in the flight flies farther than the strongest constant law we tuned beforehand". Not PASS: the paper says that this was not shown, and the abstract does not claim it. P3 does not change the verdict of P1 / P2.
+7. **S9 (new, secondary, always printed; W 20 and W 50): lost flights at EQUAL flown distance.** E2 at its frozen c gives the mean commanded distance D (mean of ds over all S8 segments, lost flights included). Every rival is read at the
+   same mean commanded distance on the same segments: a mixture of the two neighbouring grid scales whose mean ds is exactly D (the commanded distance is known on board; the loss is not used for the matching). Reported per rival:
+   share lost, difference in percentage points and ratio to E2, 90 % day-block interval with the matching repeated in every replicate. A rival that cannot reach D on the grid is reported at its largest distance and labelled.
+   Known when written (exploratory, in-sample, untuned rivals, `FC.md`): S7 at 100 m: E2 4.7 %, `e0cm5` 16 %, `e0p_def` 21 %, `vb5` 30 %, `iaer1005` 32 %. It is the same trade-off curve as P1 read at equal distance; it can never replace P1.
+8. **What S7d itself may trigger.** Nothing is re-tuned. If E2's in-sample ratio at W 20 against the chosen member of a family or against the law twin is <= 1, S8 is not flown before the user has decided.
+
+Code: `experiments/ml/s78_eval.py` (version v5c), `s7c_merge.py --to v5c`, planted tests `test_s7d.py`. The S8 judge (completeness gate L33, P3, S9, flyer set of item 5) is written and tested before S8, by these rules.
