@@ -37,4 +37,6 @@ Section 18 item 8: every in-sample ratio at W 20 is above 1, so the stop rule is
    that only integrates the accelerometer is not hurt. With the right weight E2 should not fall below pure integration. 9 of E2's 14 lost flights are strong-wind flights, and they set the one common scale c for every wind, so a better strong-wind E2 would
    also lengthen the light-wind distances.
 
+**Correction (2026-12-23, `STRONG_diag.md`): `e0p_def_cm` receives a perfect three-axis magnetic field, which also shows the tilt; E2 receives a heading only. Its rows here compare unequal sensors, in PX4's favour. The hypothesis of item 3 (too much trust in the drag) is replaced by the causes found there.**
+
 Independent recomputation (own code, `analysis/diag_s7d/indep.py`): same scales, ratios equal to three decimals, intervals within 0.002.

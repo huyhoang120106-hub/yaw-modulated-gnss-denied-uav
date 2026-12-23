@@ -971,3 +971,4 @@ Open for the user: repair the oracle once (option A) or drop the ceiling claim (
 - `S78_criteria.md` Section 18, written before the flights: 3600 S7 flights (`e0cm5_pool iaer1005_pool iaer1005_q10 vb5_pool vb5_q05 e0p_def_cm`), version v5c, P3 (learning against the strongest constant law) gated behind P1 and P2,
   S9 (lost flights at equal distance) as a secondary result. P1, P2, E2 and the margin unchanged.
 - Result (`S7d.md`): PASS, `S7_calib_v5c.json` is the calibration of S8. S8 opponents IAE `iaer1005`, VB `vb5`, PX4 `e0p_def_cm`, law twin `e0cm5_pool`. S8 waits for the user (strong wind).
+- Strong-wind diagnosis (user "Lm đi", 2026-12-23): `STRONG_diag.md`. Proposed, NOT approved yet: rival `e0p_def_hd`, E2 v6.

@@ -98,3 +98,5 @@ here safety at equal distance: E2 at its own scale (lost <= 5 %), every rival at
 - Tuned rivals, dev only (139 flights, 100 m): E2 1.4 % (2 flights, so very uncertain), `e0cm5_pool` 10.5 %, `e0p_def_cm` 19 %, `iaer1005_pool` 21 %, `vb5_pool` 20 %.
 - In-sample, scales of E2 chosen on the same flights; the S7 rivals are the untuned ones. It is NOT a new main criterion. To be used in the paper it must be written into `S78_criteria.md` as a secondary result before S8.
 - Head room: E2 commands about 60 % of its true distance (median). L31 found that most of the flight-to-flight spread cannot be foreseen at the loss, and the regime scales did not hold (DG2), so no further tuning of the stop is proposed.
+
+**Correction (2026-12-23, `STRONG_diag.md`):** `e0p_def_cm` receives a perfect three-axis field (tilt information), the other flyers a heading only. It is not an equal-sensor rival; the comparison favours PX4.
