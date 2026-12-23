@@ -7,8 +7,10 @@ function [x, P, s, info] = e3p_step(x, P, s, sens, em)
 %   [x, P, s, info] = E3P_STEP(x, P, s, sens, em): sens as P3N_SENSORS (gyro, acc, zb ([] or height), zg ([] or 3), zv ([] or 3), zm
 %   ([] or 3, body frame, uT)). info: stepped, fused / rej (logical per source), tr (test ratio, NaN when not computed), S
 %   (innovation variances), R, gps (GNSS flag), hgt_ref (1 GNSS, 2 baro), wind_on. Only sensor samples and em enter (no truth).
-%   em.R_hd (flyer e0p_def_hd only): sens.head is fused by PX4's yaw equation in place of the magnetometer and the declination (yaw_fusion.cpp;
-%   reset to the sample after no_aid_timeout_max without a fusion, ev_yaw_control.cpp); info.hd = innovation, test ratio, rejected, reset.
+%   em.R_hd (flyer e0p_def_hd only): sens.head is fused as PX4's 3-2-1 yaw in place of the magnetometer and the declination, with the yaw Jacobian of
+%   PX4 v1.14.3 (compute_yaw_321_innov_var_and_h, derivation.py:256-271: the full derivative of atan2(R21, R11)); v1.15.4 has H = 1 on the vertical only, which
+%   fits a heading projected with the filter's own tilt, not a 3-2-1 yaw sample (L38, S78_criteria.md 19b). Gate and gain: yaw_fusion.cpp; reset
+%   to the sample after no_aid_timeout_max without a fusion (ev_yaw_control.cpp); info.hd = innovation, test ratio, rejected, reset.
 ix = em.ix;
 nn = NaN;
 info = struct('stepped', false, 'reset', false, 'gps', s.gps, 'hgt_ref', 1 + (s.t_fix >= em.hgt_timeout || ~s.gps), 'wind_on', s.wind_on, ...
@@ -113,13 +115,15 @@ use_g = have_g && s.gps;
 hgt_ref = 1 + (~s.gps || s.t_fix >= em.hgt_timeout);
 info.gps = s.gps;
 info.hgt_ref = hgt_ref;
-% ---- 1 heading (e0p_def_hd only: PX4 fuseYaw, H = 1 on the earth-frame z attitude error), else magnetometer (3 axes, gate on each axis, any failing rejects all) and the declination
+% ---- 1 heading (e0p_def_hd only: PX4 fuseYaw, 3-2-1 yaw Jacobian of v1.14.3), else magnetometer (3 axes, gate on each axis, any failing rejects all) and the declination
 if use_hd
     Rb = quat2rot_hamilton(x(ix.nq));          % yaw of the 321 sequence: the definition of the heading sample (P3N_SENSORS), as E3X_MEAS
     inn = atan2(Rb(2, 1), Rb(1, 1)) - atan2(s.hd.sc(2), s.hd.sc(1));
     inn = atan2(sin(inn), cos(inn));
     H = zeros(1, ix.n);
-    H(ix.th(3)) = 1;
+    b1 = Rb(:, 1);
+    dn = b1(1)^2 + b1(2)^2;
+    H(ix.th) = [-b1(1)*b1(3), -b1(2)*b1(3), dn]/dn;      % d yaw / d (earth-frame attitude error), as row 3 of E3X_MEAS
     [x, P, rj, tr] = e3p_upd(x, P, H, inn, em.R_hd, max(em.hdg_gate, 1), ix);
     s.hd.sc = [0; 0];
     s.hd.t = s.hd.t + dt;
@@ -130,12 +134,15 @@ if use_hd
     else
         s.hd.n_rej = s.hd.n_rej + 1;
         if s.hd.t > em.no_aid_timeout_max     % resetQuatStateYaw (ekf_helper.cpp:697): the yaw takes the sample, its variance is decorrelated
-            x = e3p_inject(x, -inn*H.', ix);
+            dz = zeros(ix.n, 1);
+            dz(ix.th(3)) = -inn;
+            x = e3p_inject(x, dz, ix);
             P(ix.th(3), :) = 0;
             P(:, ix.th(3)) = 0;
             P(ix.th(3), ix.th(3)) = em.R_hd;
             s.hd.t = 0;
             s.hd.n_reset = s.hd.n_reset + 1;
+            s.hd.n_reset_g = s.hd.n_reset_g + double(s.gps);       % with GNSS on (gate of S78_criteria.md 19b)
             info.hd.reset = true;
         end
     end

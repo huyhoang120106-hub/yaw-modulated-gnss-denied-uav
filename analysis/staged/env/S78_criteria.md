@@ -307,3 +307,18 @@ Reason: bug L35 (`STRONG_diag.md`). `e0p_def_cm` gets a perfect three-axis field
 
 Request: mode p3n, tag s7, set s7, seeds "s7", flyers [e0p_def_hd], split pair, nparts 40, post `s5_check('s7', ..., struct('flyers', {{'e0p_def_hd'}}))`. Flown only when the user names the run.
 Code: `config/p3n_flyers.m` (`_hd`), `estimator/e3p_model.m`, `e3p_init.m`, `e3p_step.m`, `s78_eval.py` / `s7c_merge.py` version v5d; tests `tests/test_p3n_hd.m`, `test_s7e.py`, `test_s8_judge.py`.
+
+## 19b. One repair of `e0p_def_hd` after the S7e FAIL (user 2026-12-23, "Sửa PX4 một lần": code, tests, criteria; no flight). Written BEFORE any flight of the repaired flyer.
+
+`S7e.md`: the first version lost its attitude with GNSS on in about 2 % of the flights (L38); no scale was frozen and no distance was read. The files of run 51302058614 are not used again.
+
+1. **Cause, reproduced on short synthetic stretches** (test seeds 92811-92819, GNSS on): with H = 1 on the vertical the tilt error of the first seconds is read as a yaw error and fed back (tilt error up to 47 deg, 17 resets, 216 m off).
+   Our heading sample is a 3-2-1 Euler yaw; PX4 v1.15.4's H = 1 fits a heading projected with the filter's own tilt.
+2. **Repair (estimator):** the Jacobian of the 3-2-1 yaw, as in PX4 v1.14.3 (`compute_yaw_321_innov_var_and_h`, derivation.py:256-271), the same row E2, IAE and VB use. Gate, gain, noise and reset rule unchanged. On the 8 stretches: no reset, tilt error at most 6.9 deg.
+3. **Repair (mission, L39):** no phase goes past the last wind sample (1600 s); such a flight ends as a non-entry (lost, as Section 8), `reenter_cut` logs the missing time. Flights that fit in the 1600 s are bit-identical, so the 13200 flights of v5c stay valid.
+4. **Dev gate first (new rule after L38): `e0p_def_hd` on the 139 dev segments** (tag fc, set s3, 139 flights), judged by `experiments/ml/hd_gate.py` on mechanics only, no distance computed:
+   H1 139 files; H2 all enter (every flyer of `fc` did); H3 position error with GNSS on, from 20 s after the regain to the entry, at most 10 m in every flight; H4 true tilt before the entry at most 60 deg; H5 a heading reset with GNSS on in at most 7 flights (5 %); and `s5_check('fc')` with this flyer without a failed row.
+5. **Gate PASS:** S7e is flown again exactly as Section 19 (600 flights, version v5d), when the user names it. **Gate FAIL, or S7e FAIL on mechanics again:** the flyer is dropped, no second repair; S8 is judged with `S7_calib_v5c.json`,
+   the code returns to version v5c for the S8 judge, and the paper states that its strongest PX4 variant has a three-axis compass, i.e. more information than E2.
+
+Request (dev gate): mode p3n, tag fc, set s3, seeds of `v5_seeds`, flyers [e0p_def_hd], split pair, nparts 35, post `s5_check('fc', fullfile('results', 'env'), '', '', struct('flyers', {{'e0p_def_hd'}}))`. Flown only when the user names the run.

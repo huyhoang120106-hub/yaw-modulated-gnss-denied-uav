@@ -1,8 +1,10 @@
 % TEST_P3N_HD The PX4 port with E2's heading sample, flyer 'e0p_def_hd' (analysis/staged/env/S78_criteria.md Section 19).
 %   1  the configuration: one change to e0p_def, refused for every other base; only this flyer has em.R_hd and s.hd
-%   2  one fusion equals PX4's scalar formula (H = 1 on the earth-frame z attitude error, both raw samples of the step averaged across +-pi); gate 2.6 sigma; reset after 1 s
+%   2  one fusion equals PX4's scalar formula (level: H = 1 on the earth-frame z attitude error, both raw samples of the step averaged across +-pi); gate 2.6 sigma; reset after 1 s;
+%      tilted: H is the numerical derivative of the 3-2-1 yaw (L38, PX4 v1.14.3)
 %   3  heading only: the magnetometer sample has no effect at all, a yaw error of 0.3 rad is removed, tilt and velocity are not corrected by the heading in a level hover
 %   4  the unchanged flyers: e0p_def and e0p_def_cm do not react to sens.head; a short closed-loop flight through a GNSS loss (mechanics only)
+%   5  L38: a closed loop in strong synthetic wind that lost its attitude with the first yaw equation (tilt error 47 deg, 17 resets) keeps it
 % Seed 92843 (dev block 92801-92850, mechanics only). Every section runs alone (L14, L22, L26).
 root = add_project_paths();
 for d = {'wpr', 'wpn', 'p3d', 'p2'}
@@ -103,7 +105,35 @@ for k = k0 + (1:round(1.5/dt))
 end
 assert(~isnan(kr) && (kr - k0)*dt > 0.985 && (kr - k0)*dt <= 1.03 && abs(wrp(yaw(x) - psi - 0.5)) <= 1e-9 && s.hd.n_reset == 1);
 assert(abs(P(ix.th(3), ix.th(3)) - em.R_hd) <= 1e-15 && nnz(P(ix.th(3), :)) == 1);
-fprintf('test_p3n_hd 2: gain, wrap, gate, reset after %.3f s\n', (kr - k0)*dt);
+% tilted: the innovation variance and the correction follow the derivative of the 3-2-1 yaw, taken here by central differences
+q0 = e3p_qmul([cos(psi/2); 0; 0; sin(psi/2)], e3p_qmul([cos(-0.35); 0; sin(-0.35); 0], [cos(0.15); sin(0.15); 0; 0]));     % TEST ONLY: pitch -40 deg, roll 17 deg
+xt = xi;
+xt(ix.nq) = q0;
+fb = quat2rot_hamilton(q0).'*[0; 0; -pw.g];
+Hn = zeros(1, ix.n);
+for i = 1:3
+    dq = zeros(ix.n, 1);
+    dq(ix.th(i)) = 1e-6;
+    Hn(ix.th(i)) = wrp(yaw(e3p_inject(xt, dq, ix)) - yaw(e3p_inject(xt, -dq, ix)))/2e-6;
+end
+assert(max(abs(Hn(ix.th(1:2)))) > 0.5, 'the test attitude couples tilt and yaw');
+a = mk(1, false, 0, zeros(3, 1));
+a.acc = fb;
+a.head = yaw(xt) + 0.02;
+b = a;
+b.k = 2;
+b.t = 2*dt;
+[x, P, s] = e3p_step(xt, Pi_, si, a, em);
+[x2, ~, s2, info] = e3p_step(x, P, s, b, em);
+[xp, Pp] = e3p_pred(xt, Pi_, zeros(3, 1), 2*fb*dt, em.dt, em);
+Sg = Hn*Pp*Hn.' + em.R_hd;
+xe = e3p_inject(xp, Pp*Hn.'/Sg*0.02, ix);
+assert(abs(info.hd.tr - 0.02^2/(2.6^2*Sg)) <= 1e-6*info.hd.tr && ~info.hd.rej && max(abs(x2(ix.nq) - xe(ix.nq))) <= 1e-8);
+hx = c0_test_helper('flyer', 'e2cm5', pw, p3, c, n3, struct('acc', [0; 0; -p.g], 'head', 0, 'zb', 0, 'zg', [0; 0; 0]));
+hx.x(hx.em.ix.nq) = q0;
+[~, H3] = e3x_meas(hx.x, hx.em);
+assert(max(abs(H3(3, hx.em.ix.th) - Hn(ix.th))) <= 1e-8, 'the same yaw Jacobian as E2, IAE and VB');
+fprintf('test_p3n_hd 2: gain, wrap, gate, tilted Jacobian, reset after %.3f s\n', (kr - k0)*dt);
 
 %% 3 heading only
 rs = rand_stream(92843);
@@ -146,4 +176,17 @@ fprintf('test_p3n_hd 4: 20 s flown, loss at 8 s: position error %.2f m at the lo
 assert(all(isfinite(eL)) && ~S.out && eL(9) <= 10 && h.n_fused + h.n_rej == round(20/dt)/em.sub && h.n_rej <= 0.03*h.n_fused && h.n_reset == 0);
 lg = p3n_flyer_log(S.F);
 assert(all(size(lg.Pp) == [3 3]));
+
+%% 5 the closed loop that lost its attitude (L38)
+wm = 13*[-1; 0; 0];                                    % TEST ONLY: strong mean wind and gusts
+cfg = struct('mode', 'flyer', 'c', c, 'T_draw', 35, 'wind', struct('mean', wm, 'sigma_u', 1.5), 'wind_nom', struct('mean', wm, 'sigma', 1.5), 'truth_drag', 'mp', 'pre_fig8', true, 't_loss', 33);
+[S, C] = p3n_setup(pw, p3, mp, n3, 92817, 'e0p_def_hd', [], cfg);
+et = 0;
+for k = 40:40:round(15/dt)
+    S = p3n_advance(S, k, C);
+    Da = quat2rot_hamilton(S.x(7:10))*quat2rot_hamilton(S.F.x(ix.nq)).';
+    et = max(et, 0.5*norm([Da(3, 2) - Da(2, 3); Da(1, 3) - Da(3, 1)]));
+end
+fprintf('test_p3n_hd 5: 15 s in strong wind: tilt error at most %.1f deg, heading resets %d\n', et*180/pi, S.F.s.hd.n_reset);
+assert(et <= 8*pi/180 && S.F.s.hd.n_reset == 0 && S.F.s.hd.n_reset_g == 0);
 disp('test_p3n_hd: ALL PASS');

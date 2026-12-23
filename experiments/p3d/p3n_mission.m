@@ -53,7 +53,7 @@ if ~isempty(M.test_edge_shift)
     S.Ss.s_e = S.Ss.s_e - M.test_edge_shift;
     geom.s_e = S.mis.s_e;
 end
-S = p3n_advance(S, k_h0, C);
+S = p3n_advance(S, min(k_h0, C.nk_draw), C);        % L39: no phase goes past the last wind draw; the later calls then fly nothing and the flight is a non-entry
 regained = strcmp(S.mis.result, 'regained');
 t_regain = nan;
 if regained
@@ -71,14 +71,14 @@ if ~regained && M.until_regain
     S.mis.seg(end + 1, :) = [t_h0, s_h, 0, -v, Tr];
     S.mis.k_hor = k_h0 + round(M.ret_max/dt);
     S.mis.result = '';
-    S = p3n_advance(S, S.mis.k_hor, C);
+    S = p3n_advance(S, min(S.mis.k_hor, C.nk_draw), C);
     if strcmp(S.mis.result, 'regained')
         t_regain = S.k*dt;
         geom.x_regain = S.x(1);
         S.mis.stop = '';
         S.mis.result = '';
         ka = S.k + round(M.ret_settle/dt);
-        S = p3n_advance(S, ka, C);
+        S = p3n_advance(S, min(ka, C.nk_draw), C);
         nav = p3n_flyer_nav(S.F);
         xa = [nav.p(1), nav.v(1)];
         t_anchor = ka*dt;
@@ -104,7 +104,7 @@ R.fallback = fallback;
 if regained && ~strcmp(C.stop_after, 'return')
     S.mis.stop = '';
     S.mis.result = '';
-    S = p3n_advance(S, k_hy, C);                % to the stop point, in the GNSS zone
+    S = p3n_advance(S, min(k_hy, C.nk_draw), C);                % to the stop point, in the GNSS zone
     % 5 back leg, figure-eight loops, calibration window
     Tf = M.Tfwd;
     s_f = s_hy - v*Tf;
@@ -113,7 +113,7 @@ if regained && ~strcmp(C.stop_after, 'return')
     S.mis.seg(end + 1, :) = [t_d, s_f + v*Tr/2, -v, 0, Tr];
     t8 = t_d + Tr;
     k8 = round(t8/dt);
-    S = p3n_advance(S, k8, C);
+    S = p3n_advance(S, min(k8, C.nk_draw), C);
     S.mis.f8 = [t8, T8, s_f, C.f8.amp, Inf];
     S.mis.f8_yaw = C.f8.yaw;
     wl = zeros(2, 0);
@@ -125,7 +125,7 @@ if regained && ~strcmp(C.stop_after, 'return')
             S.F = p3n_flyer_cal(S.F, 'open', t8 + (nl - 1)*T8);
         end
         kk = k8 + round(nl*T8/dt);
-        S = p3n_advance(S, kk, C);
+        S = p3n_advance(S, min(kk, C.nk_draw), C);
         nav = p3n_flyer_nav(S.F);
         wl(:, end + 1) = nav.wind(1:2);
         settled = nl >= M.loops(1) && size(wl, 2) >= 2 && norm(wl(:, end) - wl(:, end - 1)) < M.tol;
@@ -141,7 +141,8 @@ if regained && ~strcmp(C.stop_after, 'return')
     k_max = kk + round((Tr + (s_eh - s_f + v*Tr/2)/v + M.reenter_max)/dt);
     % L23: as L18 for the final pass, a re-entry window that would outlast the measured wind draws is cut at the last
     % draw; a flyer not back in the zone by then is a non-entry (regained_not_entered), never a crash, and the cut is logged
-    % (reenter_cut, s; 0 when the flyer entered first).
+    % (reenter_cut, s; 0 when the flyer entered first). L39: the same cut in the return, back-leg and figure-eight phases;
+    % reenter_cut then counts from the last draw to the end of the re-entry window.
     ev.reenter_cut = max(k_max - C.nk_draw, 0)*dt;
     k_max = min(k_max, C.nk_draw);
     S.mis.stop = 'reenter';

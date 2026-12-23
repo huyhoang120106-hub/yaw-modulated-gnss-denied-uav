@@ -217,6 +217,15 @@ assert(Rd.regained && ~Rd.entered, 'the cut run-up cannot reach the zone');
 assert(Rd.events.reenter_cut > 0 && isnan(Rd.events.t_entry), 'the re-entry cut is logged');
 assert(Rd.S.k == Rd.C.nk_draw, 'the re-entry ends at the last draw');
 fprintf('test_p3n_mission 4d: draws end in the run-up: re-entry cut %.2f s at step %d of %d\n', Rd.events.reenter_cut, Rd.S.k, Rd.C.nk_draw);
+% L39: draws that end in the back leg, or in the figure-eight, end the flight there as a non-entry (never an error)
+Td = [floor(ev.t_f8) - 3, ceil(ev.t_f8) + 3];      % TEST ONLY
+for i = 1:2
+    cfg4d.T_draw = Td(i);
+    Re = p3n_mission(struct('p', pw, 'p3', p3, 'mp', mp, 'n3', n3, 'seg', [], 'cfg', cfg4d), seed, 'e3x0');
+    assert(Re.regained && ~Re.entered && isnan(Re.events.t_entry) && Re.S.k == Re.C.nk_draw, 'cut at the last draw, not entered');
+    assert(Re.events.reenter_cut > Rd.events.reenter_cut, 'the missing time is logged');
+    fprintf('test_p3n_mission 4e: draws end at %.0f s (figure-eight from %.1f s): cut %.2f s\n', Td(i), ev.t_f8, Re.events.reenter_cut);
+end
 pft = St.tr.pf(:, 1:St.ntr); assert(all(isfinite(pft(:))));
 lg = p3n_flyer_log(St.F);
 assert(isequal(size(lg.Pp), [3 3]) && numel(lg.p) == 3);

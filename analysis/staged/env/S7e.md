@@ -11,6 +11,7 @@ In the 461 ordinary flights (first outage, re-learning and entry as for the othe
 - **H1.** Our heading sample is the 3-2-1 Euler yaw of the true attitude. PX4's yaw equation (H = 1 about the vertical) assumes a heading projected with PX4's own tilt, and PX4 switches to a 3-1-2 yaw at large pitch. With the sample we give it, a tilt error e enters the innovation as e tan(tilt), and PX4 puts it on the yaw.
   At large tilt this can feed itself: wrong yaw -> wrong tilt -> samples rejected -> reset to a wrong yaw. E2, IAE and VB use the full 3-2-1 Jacobian, so the same sample is harmless for them.
   Against H1: in open-loop replays of two recorded E2 flights (tilt up to 45 deg) the rival's yaw stays within 0.7 deg with and without the tilt terms, with no reset (`analysis/diag_strong/s7e_hd_replay.m.txt`). So the start of the failure has not been seen yet.
+  **Update, same day (user: one repair):** H1 reproduced on short synthetic closed loops; it starts from the tilt error of the first seconds, not only at large tilt. Repair and dev gate: `S78_criteria.md` Section 19b.
 - **H2.** The mission code cuts a flight at the last wind sample in the final pass (L18) and in the re-entry window (L23), not in the back leg and the figure-eight. A flyer that is far away then stops the job instead of being counted as not entered.
 
 **Not allowed by the criteria:** a freeze, a comparison, or S8 with this rival. S8 stays on hold.
