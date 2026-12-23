@@ -5,7 +5,7 @@ One page. Read it before anything else, then only what the task needs.
 - **Main criteria:** `analysis/staged/env/S78_criteria.md` (S7 / S8, Sections 1-20). **Lessons:** `analysis/LESSONS.jsonl`. **Bugs:** `analysis/SO_LOI.md`.
 
 ## 0. Now
-- **S8 is being prepared (user 2026-12-23, "Chuẩn bị S8"), NOT flown.** Rules: `S78_criteria.md` Section 20. State: see the S8 line of Section 2.
+- **S8 is READY, not released, not flown (`S8_prep.md`, 2026-12-23).** Rules: `S78_criteria.md` Section 20.
 - **Flown only when the user names S8:** 600 test segments x 10 flyers = 6000 flights, about 6 h, once. Order of the run: Section 20 item 10. Also waiting for a name: `cdrag` (linear true drag, 973 dev flights; does not block S8).
 - **What S7 says before S8** (in-sample): E2 leads every rival, tuned ones too (Section 3). **Weak in strong wind:** a tie with the best constant law, 0.95 against a PX4 with a perfect three-axis compass, 1.08 against PX4 with E2's own heading sample. Cause not found (`STRONG_diag.md`, `REC5.md`); no E2 v6.
 - **The user has NO drone.** Real evidence = public data only: Matrice 100 (`RL.md`, wind law only). Public PX4 logs surveyed twice, NOT ENOUGH, closed (`RP_survey.md`, `RP2_survey.md`).
@@ -29,7 +29,8 @@ One page. Read it before anything else, then only what the task needs.
 | C0: ceiling with a perfect state at the loss | **DROPPED**: no oracle is a bound, before or after one repair | `C0d.md`, `C0e.md` |
 | S8 rivals (fixed stop, 60 s wind-std stop) | parameters frozen on S7 | `S7_rivals.md`, `S7_rivals.json` |
 | changed conditions | `cimu` KEPT (1.204 / 1.195 / 1.284 at W 20, dev), `cmas` KEPT (1.189 / 1.198 / 1.291); both weak tests | `COND.md` |
-| S8 | not built, not flown | `S78_criteria.md` |
+| S8 preparation | READY: sealed wind on `data-s8` (600 segments, 104 days, checks PASS), release guard, judges rehearsed | `S8_prep.md` |
+| S8 | **not released, not flown** | `S78_criteria.md` Section 20 |
 
 ## 3. Key numbers (S7, 600 segments, in-sample, not for the paper; `S7d.md`, `S7e2.md`, `S7_rivals.md`)
 

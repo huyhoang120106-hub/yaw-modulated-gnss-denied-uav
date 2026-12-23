@@ -10,7 +10,7 @@ on:
             'experiments/ml/dg2_eval.py', 'experiments/ml/dg2_segments.py', 'experiments/ml/test_dg2_eval.py', 'analysis/staged/env/DG2_dev_segments.csv', 'experiments/p2/dg2_seeds.m',
             'experiments/ml/v5_eval.py', 'experiments/ml/v5_segments.py', 'experiments/ml/test_v5_eval.py', 'experiments/ml/c0_eval.py', 'experiments/ml/test_c0_eval.py', 'experiments/ml/s8_rivals.py', 'experiments/ml/test_s8_rivals.py', 'experiments/ml/c0e_eval.py', 'experiments/ml/cond_eval.py', 'experiments/ml/test_c0e_cond_eval.py', 'experiments/ml/fc_eval.py', 'experiments/ml/s7_const_law.py', 'experiments/ml/test_fc_eval.py', 'analysis/staged/env/S7_e2_laws.csv', 'analysis/staged/env/V5_dev_segments.csv', 'experiments/p2/v5_seeds.m',
             'analysis/staged/env/DG_dev_segments.csv', 'experiments/p2/s6_seeds.m', '.github/workflows/tests.yml', 'ci/run_s5_tests.m',
-            'experiments/ml/s8_tables.py', 'experiments/ml/test_s8_tables.py', 'experiments/ml/cond_eval.py', 'ci/s8_guard.sh', 'ci/s8_fetch.sh', 'ci/test_s8_guard.sh', '.github/workflows/sim.yml',
+            'experiments/ml/s8_tables.py', 'experiments/ml/test_s8_tables.py', 'experiments/ml/cond_eval.py', 'ci/s8_guard.sh', 'ci/s8_fetch.sh', 'ci/test_s8_guard.sh', 'ci/s8_manifest.sha256', '.github/workflows/sim.yml',
             'analysis/**/*.m']   # the repo-wide static scans (test_e3o_oracle 1) read analysis/ too
   workflow_dispatch:
 concurrency:

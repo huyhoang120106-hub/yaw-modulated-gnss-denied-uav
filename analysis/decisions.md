@@ -988,3 +988,4 @@ Open for the user: repair the oracle once (option A) or drop the ceiling claim (
 - User "Khảo sát 6C và 6X" (2026-12-23): 480 logs, 23 of 240 vehicles usable, NOT ENOUGH (`RP2_survey.md`); public PX4 logs closed as a source for the main comparison. Next: S8 preparation, waits for the user.
 - User "Chuẩn bị S8" (2026-12-23), to the list: S8 run code and release guard; blinded test wind on a new branch `data-s8`; simple stop rules as in S78 Section 16; Goodall tuner dropped in writing; criteria for a linear-drag truth case.
   No flight. Rules: `S78_criteria.md` Section 20 (written before any test-day fetch).
+- S8 preparation done (2026-12-23, `S8_prep.md`): sealed wind on `data-s8`, guard, judges, rehearsals PASS. S8 is flown only when the user names it.

@@ -10,3 +10,4 @@ __pycache__/
 figures/*.png
 refs/pdf/
 tests/tmpiso_*.m
+data/s8/
