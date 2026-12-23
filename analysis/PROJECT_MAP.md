@@ -9,7 +9,8 @@ One page. Read it before anything else, then only what the task needs.
 - **C0 (ceiling) dropped** 2026-12-22 (`C0e.md`).
 - **S8 ON HOLD (review 2026-12-22, `PRE_S8_REVIEW.md`):** no 3D rival has a tuned constant wind law (L32), the S8 judge has no completeness gate (L33). `fc` answered L32 on dev; S7 with the stronger rivals is next.
 - **Run `fc` DONE, mechanics PASS (`FC.md`, dev):** against tuned rivals E2 stays AHEAD: best constant law 1.116 / 1.254 (W 20 / W 50), IAE 1.224 / 1.426, VB 1.226 / 1.460, PX4 1.240 / 1.489. At EQUAL distance (100 m, S7, in-sample): lost E2 4.7 %, PX4 21.5 %, VB 29.9 %, IAE 31.9 % (exploratory; proposed as a secondary S8 result).
-- **Flying: S7d (user 2026-12-23):** the 6 stronger rivals (`e0cm5_pool`, `iaer1005_pool`, `iaer1005_q10`, `vb5_pool`, `vb5_q05`, `e0p_def_cm`) on the 600 S7 segments, 3600 flights, `S78_criteria.md` Section 18. Then: merge (`s7c_merge.py --to v5c`), calibrate `--version v5c`, write `S7_calib_v5c.json`.
+- **S7d done (2026-12-23, `S7d.md`):** mechanics PASS, scales frozen in `S7_calib_v5c.json`. In-sample W 20: IAE 1.21, VB 1.21, PX4 clean compass 1.12, best constant law 1.09; **strong wind: 0.95 against PX4, 0.995 against the constant law.**
+- **Waiting for the user:** diagnose E2 in strong wind on dev data before S8, or go on to S8 with the claim limited to light and moderate wind.
 - **Waiting for the user:** later `S78_criteria.md` Section 16 (rival stop rules at S8).
 - **Then:** build the blinded S8 wind (storage: a `data-s8` branch proposed, user decides), the release guard, S8 (one run), the paper (`paper/` is empty).
 - Nothing has touched the S8 test days.
@@ -26,7 +27,7 @@ One page. Read it before anything else, then only what the task needs.
 |---|---|---|
 | 3D port, mechanics (S5, S6), wind QC | PASS | `S5_5g.md`, `S6.md`, `WQC.md` |
 | E2 v3 (vertical wind), v5 (strapdown base) | PASS on dev | `DG2_dev.md`, `V5.md`, `L31d_diag.md` |
-| S7 calibration, 16 flyers x 600 segments | PASS, scales frozen in `S7_calib_v5b.json` | `S7c.md` |
+| S7 calibration, 22 flyers x 600 segments | PASS, scales frozen in `S7_calib_v5c.json` (replaces v5b) | `S7c.md`, `S7d.md` |
 | RL: real flights (DJI Matrice 100, 99 flights, 8 unseen days) | PASS for the wind law only | `RL.md` |
 | C0: ceiling with a perfect state at the loss | **DROPPED**: no oracle is a bound, before or after one repair | `C0d.md`, `C0e.md` |
 | S8 rivals (fixed stop, 60 s wind-std stop) | parameters frozen on S7 | `S7_rivals.md`, `S7_rivals.json` |
