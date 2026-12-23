@@ -11,10 +11,9 @@ One page. Read it before anything else, then only what the task needs.
 - **Run `fc` DONE, mechanics PASS (`FC.md`, dev):** against tuned rivals E2 stays AHEAD: best constant law 1.116 / 1.254 (W 20 / W 50), IAE 1.224 / 1.426, VB 1.226 / 1.460, PX4 1.240 / 1.489. At EQUAL distance (100 m, S7, in-sample): lost E2 4.7 %, PX4 21.5 %, VB 29.9 %, IAE 31.9 % (exploratory; proposed as a secondary S8 result).
 - **S7d done (2026-12-23, `S7d.md`):** mechanics PASS, scales frozen in `S7_calib_v5c.json`. In-sample W 20: IAE 1.21, VB 1.21, PX4 clean compass 1.12, best constant law 1.09; **strong wind: 0.95 against PX4, 0.995 against the constant law.**
 - **Strong-wind diagnosis (`STRONG_diag.md`, two passes):** `e0p_def_cm` had more sensor information than E2; repairing the learned law gives nothing in strong wind (first proposal withdrawn); E2's extra error there starts at the loss (suspect: drag measurement before it).
-- **S7e FAIL (2026-12-23, `S7e.md`):** the PX4 port with E2's heading sample (`e0p_def_hd`) loses its attitude with GNSS on in about 2 % of the flights (L38); no scale frozen, version v5c stays. Repair waits for the user.
+- **S7e done after one repair (2026-12-23, `S7e2.md`; first try FAIL, `S7e.md`):** with the SAME heading sample E2 / PX4 = 1.24 at W 20 (strong 1.08), 1.56 at W 50, in-sample; the 0.95 in strong wind is against a PX4 with a perfect three-axis compass.
 - **`rec5` (`REC5.md`): cause of the strong-wind weakness NOT found**; the drag measurement before the loss is not it (ratio 1.046). By the rule fixed before: no E2 v6, v5 goes to S8, the paper states the strong-wind limit.
-- **`e0p_def_hd` repaired once, dev gate PASS (`HDG.md`); S7e again is flying (600 flights).** PASS -> `S7_calib_v5d.json`; a mechanics FAIL drops the rival and S8 uses `S7_calib_v5c.json`.
-- **Waiting for the user:** later `S78_criteria.md` Section 16 (rival stop rules at S8).
+- **Waiting for the user:** S8 preparation, no flight: `S78_criteria.md` Section 16 (rival stop rules), L34 (Goodall-type tuner, linear-drag truth).
 - **Then:** build the blinded S8 wind (storage: a `data-s8` branch proposed, user decides), the release guard, S8 (one run), the paper (`paper/` is empty).
 - Nothing has touched the S8 test days.
 
@@ -30,7 +29,7 @@ One page. Read it before anything else, then only what the task needs.
 |---|---|---|
 | 3D port, mechanics (S5, S6), wind QC | PASS | `S5_5g.md`, `S6.md`, `WQC.md` |
 | E2 v3 (vertical wind), v5 (strapdown base) | PASS on dev | `DG2_dev.md`, `V5.md`, `L31d_diag.md` |
-| S7 calibration, 22 flyers x 600 segments | PASS, scales frozen in `S7_calib_v5c.json` (replaces v5b) | `S7c.md`, `S7d.md` |
+| S7 calibration, 23 flyers x 600 segments | PASS, scales frozen in `S7_calib_v5d.json` (replaces v5c) | `S7c.md`, `S7d.md`, `S7e2.md` |
 | RL: real flights (DJI Matrice 100, 99 flights, 8 unseen days) | PASS for the wind law only | `RL.md` |
 | C0: ceiling with a perfect state at the loss | **DROPPED**: no oracle is a bound, before or after one repair | `C0d.md`, `C0e.md` |
 | S8 rivals (fixed stop, 60 s wind-std stop) | parameters frozen on S7 | `S7_rivals.md`, `S7_rivals.json` |
