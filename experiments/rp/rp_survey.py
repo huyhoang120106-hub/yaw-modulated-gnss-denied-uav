@@ -1,7 +1,8 @@
 """RP survey of public Pixhawk 4 logs (analysis/staged/env/RP_survey_criteria.md). Counts and filters logs; runs no estimator.
   python3 -I rp_survey.py --db dbinfo.json --out DIR [--workers 4] [--limit n]     download, assess, delete; re-running skips finished logs
   python3 -I rp_survey.py --db dbinfo.json --out DIR --report                      the verdict
-  python3 -I rp_survey.py --selftest"""
+  python3 -I rp_survey.py --selftest
+--boards v6: Pixhawk 6C and 6X (RP2_survey_criteria.md); default v5: Pixhawk 4 (RP_survey_criteria.md)"""
 import argparse
 import collections
 import concurrent.futures as cf
@@ -19,7 +20,8 @@ import numpy as np
 
 MODES = {2, 3, 4, 5}
 WIN, EPH, GAP_G, RATE_G, RATE_I, GAP_I, MISS_I, V_MOVE, T_MOVE, JUMP = 240.0, 2.0, 1.0, 4.0, 190.0, 0.1, 0.01, 3.0, 60.0, 3.0     # CHECK: criteria Section 2
-N_VEH, N_LOG, MAX_B, NEED = 60, 2, 300e6, 80                                                                                      # CHECK: Sections 1 and 3
+N_LOG, MAX_B, NEED = 2, 300e6, 80                                                                                      # CHECK: Sections 1 and 3
+BOARDS = dict(v5=dict(hw=('PX4_FMU_V5',), seed=92102, n=60, dedupe=False), v6=dict(hw=('PX4_FMU_V6C', 'PX4_FMU_V6X'), seed=92103, n=120, dedupe=True))
 RULES = ('U0', 'U1', 'U2', 'U3', 'U4', 'U5', 'U6')
 
 
@@ -41,20 +43,23 @@ def half(uuid):
     return 'dev' if hashlib.sha256(('rp1:' + uuid).encode()).digest()[0] % 2 == 0 else 'test'
 
 
-def candidates(db):
+def candidates(db, b):
     old, n_old = p1_ids(db)
-    v = collections.defaultdict(list)
-    for e in db:
-        if (gnss_quad(e) and e['sys_hw'] == 'PX4_FMU_V5' and e.get('estimator') == 'EKF2' and (e.get('duration_s') or 0) >= 300 and e.get('vehicle_uuid') and e['log_id'] not in old
+    v, seen = collections.defaultdict(list), set()
+    for e in sorted(db, key=lambda e: e['log_id']) if b['dedupe'] else db:
+        if (gnss_quad(e) and e['sys_hw'] in b['hw'] and e.get('estimator') == 'EKF2' and (e.get('duration_s') or 0) >= 300 and e.get('vehicle_uuid') and e['log_id'] not in old
                 and not any(w in str(e.get('airframe_name')).upper() for w in ('HIL', 'SIH', 'SIMUL')) and e.get('sys_autostart_id') not in (1001, 1100, 1101, 1102)):
-            v[e['vehicle_uuid']].append(e)
+            k = (e['vehicle_uuid'], e['duration_s'])
+            if not (b['dedupe'] and k in seen):
+                v[e['vehicle_uuid']].append(e)
+            seen.add(k)
     return v, n_old
 
 
-def sample(v):
-    rng, out = random.Random(92102), []
+def sample(v, b):
+    rng, out = random.Random(b['seed']), []
     for h in ('dev', 'test'):
-        for u in rng.sample(sorted(u for u in v if len(v[u]) >= 2 and half(u) == h), N_VEH):
+        for u in rng.sample(sorted(u for u in v if len(v[u]) >= 2 and half(u) == h), b['n']):
             out += [(h, u, e) for e in rng.sample(sorted(v[u], key=lambda e: e['log_id']), N_LOG)]
     return out
 
@@ -244,6 +249,11 @@ def selftest():
     d['tl'], d['landed'] = np.array([0.0, 100.0]), np.array([0, 1])
     res.append(assess(d)['fail'] == ['U1'])
     R = [dict(half=h, vehicle=f'{h}{i}', fail=[] if i < 20 else ['U1'], t=300.0, v_med=4.0) for h in ('dev', 'test') for i in range(60)]
+    e0 = dict(mav_type='Quadrotor', sys_hw='PX4_FMU_V6C', flight_modes=[2], estimator='EKF2', airframe_name='S500', sys_autostart_id=4014, log_date='2026-12-01', vehicle_uuid='a')
+    db = [dict(e0, log_id=f'{i:03d}', duration_s=400, log_date='2026-01-01', sys_hw='PX4_FMU_V5', vehicle_uuid=f'p{i}') for i in range(160)]
+    db += [dict(e0, log_id='x2', duration_s=500), dict(e0, log_id='x1', duration_s=500), dict(e0, log_id='x3', duration_s=600), dict(e0, log_id='x4', duration_s=700, airframe_name='SIH Quad'), dict(e0, log_id='x5', duration_s=200)]
+    v6, v5 = candidates(db, BOARDS['v6'])[0], candidates(db, BOARDS['v5'])[0]
+    res += [[e['log_id'] for e in v6['a']] == ['x1', 'x3'], len(v6) == 1, len(v5) == 10]
     res += [report(R, 500)[0], not report(R, 200)[0], not report([dict(r, fail=['U4'] if r['half'] == 'test' else r['fail']) for r in R], 5000)[0], half('x') in ('dev', 'test'), abs(wilson(40, 120)[0] - 0.255) < 0.002]
     print('rp_survey selftest: ' + ('ALL PASS' if all(res) else f'FAIL {[i for i, r in enumerate(res) if not r]}'))
     return 0 if all(res) else 1
@@ -251,14 +261,15 @@ def selftest():
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    for a, k in (('--db', {}), ('--out', {}), ('--workers', dict(type=int, default=4)), ('--limit', dict(type=int)), ('--report', dict(action='store_true')), ('--selftest', dict(action='store_true'))):
+    for a, k in (('--db', {}), ('--out', {}), ('--workers', dict(type=int, default=4)), ('--limit', dict(type=int)), ('--boards', dict(choices=sorted(BOARDS), default='v5')), ('--report', dict(action='store_true')), ('--selftest', dict(action='store_true'))):
         ap.add_argument(a, **k)
     a = ap.parse_args()
     if a.selftest:
         return selftest()
-    v, n_old = candidates(load(a.db))
+    b = BOARDS[a.boards]
+    v, n_old = candidates(load(a.db), b)
     pool = sum(len(x) >= 2 for x in v.values())
-    J = sample(v)
+    J = sample(v, b)
     print(f'P1 pool {n_old}; candidate logs {sum(map(len, v.values()))}, vehicles {len(v)}, with >= 2 logs {pool} (dev {sum(len(x) >= 2 and half(u) == "dev" for u, x in v.items())}); sample {len(J)} logs', flush=True)
     os.makedirs(a.out, exist_ok=True)
     if not a.report:
