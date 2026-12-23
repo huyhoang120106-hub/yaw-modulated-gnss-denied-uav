@@ -28,3 +28,7 @@ Open-loop replay with the variance of the drag measurement (`em.R_acc0`) multipl
 - Limits: open loop (the drone flew on v5), one flyer, 40 flights; a sweep on dev data is a design aid, not evidence.
 
 Tools checked before the run: the recorded flight equals the unrecorded one bit for bit, and the replay of a recorded stretch gives the flown state exactly (Octave, seeds 92845 and 92846); `rec5_eval.py --selftest`.
+
+## Note after the run, before any reading (2026-12-23)
+Check B is computed at the flight's own log steps inside the replay tool (`<out>.chk`). A first comparison interpolated the 0.5 s output to the log steps and differed by up to 0.5 m: the position error is not smooth on that scale (the drag updates move the position directly), so the interpolation was wrong, not the replay.
+Three flights replayed at the exact steps agree with the flown error to the last printed digit (1e-6 m). Reading rule, variants and thresholds unchanged.
