@@ -19,7 +19,7 @@ One page. Read it before anything else, then only what the task needs.
 - Nothing has touched the S8 test days.
 
 ## 1. The research
-- **Problem.** A quadrotor (SK8, Pixhawk 4 sensors, no camera, no airspeed sensor) loses GNSS without warning in gusty wind. How far may it go before it must stop, at +-10 m (W 20, main) and +-25 m (W 50, secondary)?
+- **Problem.** A quadrotor (SK8, Pixhawk 4 sensors, no camera, no airspeed sensor) loses GNSS without warning in measured wind of every kind (light, moderate, strong; mean 0.8-14.6 m/s on S7), not only gusts. How far may it go before it must stop, at +-10 m (W 20, main) and +-25 m (W 50, secondary)?
 - **Ours (`e2cm5`).** An EKF with strapdown prediction that identifies today's wind law (sigma, T, q) in flight from its own observed wind and applies it after the loss, with drag calibrated on a figure-eight.
 - **Claim to test at S8:** at equal safety (one scale c per flyer, frozen on S7, at most 5 % lost) E2 flies farther than the best PX4-, IAE- and VB-type filter on the SAME base and sensors.
 - **Official numbers** come only from S8 (3D, seeds 93201-93800). S7 numbers are in-sample.
