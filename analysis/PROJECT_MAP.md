@@ -15,7 +15,7 @@ One page. Read it before anything else, then only what the task needs.
 - **`rec5` (`REC5.md`): cause of the strong-wind weakness NOT found**; the drag measurement before the loss is not it (ratio 1.046). By the rule fixed before: no E2 v6, v5 goes to S8, the paper states the strong-wind limit.
 - **Waiting for the user:** S8 preparation, no flight: `S78_criteria.md` Section 16 (rival stop rules), L34 (Goodall-type tuner, linear-drag truth).
 - **Then:** build the blinded S8 wind (storage: a `data-s8` branch proposed, user decides), the release guard, S8 (one run), the paper (`paper/` is empty).
-- **The user has NO drone.** Real evidence = public data only: Matrice 100 (`RL.md`, wind law only). Survey of public Pixhawk 4 logs for the whole E2: NOT ENOUGH (`RP_survey.md`, 14 of 120 vehicles usable); a survey of Pixhawk 6C / 6X logs is proposed.
+- **The user has NO drone.** Real evidence = public data only: Matrice 100 (`RL.md`, wind law only). Public PX4 logs surveyed twice, NOT ENOUGH, closed (`RP_survey.md`, `RP2_survey.md`).
 - Nothing has touched the S8 test days.
 
 ## 1. The research
