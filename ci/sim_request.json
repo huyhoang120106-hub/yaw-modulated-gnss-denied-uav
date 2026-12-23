@@ -1,15 +1,24 @@
 {
-  "purpose": "S7e again (user 2026-12-23: 'Sửa H2 rồi bay S7'; S78_criteria.md Sections 19 and 19b): the repaired e0p_def_hd (dev gate PASS, HDG.md) on the 600 S7 calibration seeds; the 13200 flights of version v5c reused",
   "mode": "p3n",
-  "tag": "s7",
-  "set": "s7",
+  "engine": "matlab",
+  "tag": "s8",
+  "set": "s8",
+  "seeds": "s8",
+  "split": "pair",
+  "nparts": 119,
+  "max_parallel": 40,
   "flyers": [
+    "e2cm5",
+    "e0cm5",
+    "e0cm5_pool",
+    "iaer1005",
+    "iaer1005_q10",
+    "vb5",
+    "vb5_q05",
+    "e0p_def_cm",
+    "e0p_def",
     "e0p_def_hd"
   ],
-  "seeds": "s7",
-  "split": "pair",
-  "post": "s5_check('s7', fullfile('results', 'env'), '', '', struct('flyers', {{'e0p_def_hd'}}))",
-  "engine": "matlab",
-  "nparts": 40,
-  "max_parallel": 40
+  "post": "s5_check('s8')",
+  "purpose": "S8, the one test run (user 2026-12-23 \"Bay S8\"): 600 sealed test segments 93201-93800 x 10 flyers = 6000 flights, criteria S78_criteria.md Section 20, scales frozen in S7_calib_v5d.json"
 }

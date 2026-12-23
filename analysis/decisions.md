@@ -989,3 +989,4 @@ Open for the user: repair the oracle once (option A) or drop the ceiling claim (
 - User "Chuẩn bị S8" (2026-12-23), to the list: S8 run code and release guard; blinded test wind on a new branch `data-s8`; simple stop rules as in S78 Section 16; Goodall tuner dropped in writing; criteria for a linear-drag truth case.
   No flight. Rules: `S78_criteria.md` Section 20 (written before any test-day fetch).
 - S8 preparation done (2026-12-23, `S8_prep.md`): sealed wind on `data-s8`, guard, judges, rehearsals PASS. S8 is flown only when the user names it.
+- User "Bay S8" (2026-12-23): S8 released (`ci/s8_release.json`: criteria 5f12404, code b15d115, `tests` run 51341354407 green on that commit). One run, 6000 flights.
