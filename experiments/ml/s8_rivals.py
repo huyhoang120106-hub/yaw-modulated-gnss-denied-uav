@@ -8,7 +8,7 @@ p is the least-squares slope of log L on log s, k the largest value with at most
 
   python3 -I s8_rivals.py extract --mats DIR --prefix s7 --out wstd.csv                                     (1 Hz logs -> s per flight)
   python3 -I s8_rivals.py freeze  --features s7*.csv --wstd wstd.csv --segments data/s7/s7_segments.csv --out S7_rivals.json          (S7 seeds only)
-  python3 -I s8_rivals.py judge   --features s8*.csv --wstd wstd.csv --segments S8.csv --calib S7_calib_v5b.json --rivals S7_rivals.json   (S8 seeds only)
+  python3 -I s8_rivals.py judge   --features s8*.csv --wstd wstd.csv --segments S8.csv --calib S7_calib_v5d.json --rivals S7_rivals.json   (S8 seeds only)
 """
 import argparse
 import csv
@@ -124,7 +124,7 @@ def judge(ft, ws, seg, cal, riv, production=True):
     """Lines and a table. R = mean S of e2cm5 with its frozen own-bound scale / mean S of the rule; day-block bootstrap, 90 % interval."""
     if production:
         E.check_seeds(seg, (93201, 93800), 'judge')
-    if riv.get('format') != FORMAT or cal.get('version') != 'v5b':
+    if riv.get('format') != FORMAT or cal.get('version') != 'v5d':     # Section 20 item 2: E2's frozen scales are the same in v5b and v5d
         raise ValueError('frozen files of another version')
     check_wstd(ws, seg)
     codes, lines, T = E.day_codes(seg), [], {}

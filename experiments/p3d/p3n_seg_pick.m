@@ -4,6 +4,7 @@ function [sr, Bk, cache] = p3n_seg_pick(S, seed, cache)
 %   that P3N_WIND_SEG reads with sr.row. Set 's3': one file, sr.row is the table row (unchanged). By-class sets ('s7', 's8'):
 %   the file of the row's class is loaded (cache, a struct by class, avoids reloading) and sr.row is made the row INSIDE that
 %   file (table row minus the first row of the class); the table row itself stays in tab(i).row for the result file.
+%   A row of a test set ('s8') also gets sr.released = true.
 %   Errors: p3n_seg_pick:seed (seed outside the set's range or not in its table), p3n_seg_pick:rows (class rows not
 %   contiguous or not the size of the file).
 if nargin < 3 || isempty(cache)
@@ -15,6 +16,9 @@ assert(isscalar(seed) && seed >= cs.seeds(1) && seed <= cs.seeds(2), 'p3n_seg_pi
 i = find([S.tab.seed] == seed);
 assert(numel(i) == 1, 'p3n_seg_pick:seed', 'seed %d has no segment in the %s table', seed, S.set);
 sr = S.tab(i);
+if strcmp(cs.kind, 'test')
+    sr.released = true;            % P3N_SEG_SET opened this set, so its release file exists; P3N_WIND_SEG refuses a test row without this mark
+end
 if ~cs.by_class
     if ~isfield(cache, 'all')
         cache.all = load(fullfile(S.dir, cs.win));

@@ -14,7 +14,7 @@ function [S, C] = p3n_setup(p, p3, mp, n3, seed, fname, seg, cfg)
 %       truth_drag 'n3' (default: P3N_TRUTH_DRAG, tdb2a per seed) | 'mp' (mp.pl as is; for the parity with P3_MISSION)
 %       mis_on (default true: the zone rule of the sensors is active), vib struct lib, sg, label (default from seg)
 %       T_draw  seconds of noise and wind drawn (default p3.loss.range(2) + n3.mis.T_extra, as the 2D runs)
-%       cond  a sensitivity condition of P3N_CONDITION ('imu' | 'mass'): the truth changes, no flyer is told (S78_criteria.md Section 17)
+%       cond  a sensitivity condition of P3N_CONDITION ('imu' | 'mass' | 'drag'): the truth changes, no flyer is told (S78_criteria.md Section 17)
 %       TEST ONLY (shorten a flight for the unit tests; never set in a judged run): t_loss, cal_sweep, pre_fig8,
 %       traj (t_start, t_stop, amp overrides of the designed figure-eight), mis (overrides of n3.mis), stop_after
 %     S  truth x (17), f (specific force), Dryden state, sensor state Ss, flyer F, mission struct mis, 1 Hz trace tr
@@ -53,10 +53,14 @@ if isfield(cfg, 't_loss')
     D.t_loss = cfg.t_loss;                  % TEST ONLY
 end
 % --- truth platform: the flyer never sees pl; the controller gets the nominal platform (mass, inertia)
+n3t = n3;                                   % read by the truth drag only
+if ~isempty(kc) && ~isempty(kc.drag_case)
+    n3t.truth_drag.case = kc.drag_case;
+end
 if strcmp(pick(cfg, 'truth_drag', 'n3'), 'mp')
     pl = mp.pl;
 else
-    pl = p3n_truth_drag(mp.pl, D.u_td, n3);
+    pl = p3n_truth_drag(mp.pl, D.u_td, n3t);
 end
 if ~isempty(kc)
     pl.m = pl.m*kc.mass;

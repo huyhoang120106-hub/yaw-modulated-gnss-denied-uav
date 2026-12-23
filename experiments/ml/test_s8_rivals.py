@@ -55,7 +55,7 @@ k = (t <= 170.5) & (t > 110.5)
 assert k.sum() == 60 and abs(V.wind_std(t, w, 170.5) - np.sqrt(np.sin(t[k]).var()/2)) < 1e-12
 assert np.isnan(V.wind_std(t, w, np.nan)) and np.isnan(V.wind_std(t[:4], w[:, :4], 170.0))
 # 4 judge on other seeds: planted lead, planted tie, planted loss
-cal = dict(version='v5b', flyers=dict(e2cm5=dict(W20=dict(idx=9), W50=dict(idx=9))))
+cal = dict(version='v5d', flyers=dict(e2cm5=dict(W20=dict(idx=9), W50=dict(idx=9))))
 f8, w8, s8 = world(93201, G)
 _, T = V.judge(f8, w8, s8, cal, Z)
 S = np.where(1.3*base > 60, 60.0, 0.0)
@@ -91,5 +91,5 @@ def raises(fn, *a):
 
 assert raises(V.freeze, f8, w8, s8) and raises(V.judge, ft, ws, seg, cal, Z)
 assert raises(V.freeze, ft, ws.iloc[1:], seg)
-assert raises(V.judge, f8, w8, s8, cal, dict(Z, format='x')) and raises(V.judge, f8, w8, s8, dict(cal, version='v3'), Z)
+assert raises(V.judge, f8, w8, s8, cal, dict(Z, format='x')) and raises(V.judge, f8, w8, s8, dict(cal, version='v5b'), Z)
 print('test_s8_rivals: ALL PASS')

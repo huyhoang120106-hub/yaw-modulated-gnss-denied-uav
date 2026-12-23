@@ -9,12 +9,14 @@ function T = s5_check(tag, od, ref_dir, ref_tag, ex)
 %              'dg2' (DG2_criteria.md Section 12: dg2_seeds, 64 unseen dev segments), the flyers e2cm3 e0cm3 e2cm2 iaer2 iaert2 iaer1002 iaert1002 vb2 vbt2 e0p e0p_def;
 %                    the flights table has v3_flag, v3_Tw and the export has wh_n, wh_e after cal_ok (only this tag)
 %              's7' (S7 ticket: the 600 seeds of data/s7/s7_segments.csv via S7_SEEDS, set 's7'), the flyers e2cm3 e0cm3 iaer2 iaert2 iaer1002 iaert1002 vb2 vbt2 e0p e0p_def (6000 flights); the same columns as dg2;
-%                    's8' is a stub that refuses without data/s8/RELEASED and reads nothing
+%              's8' (S78_criteria.md Section 20: the 600 test seeds via S8_SEEDS, set 's8', refused without data/s8/RELEASED), the 10 flyers of s78_eval.s8_flyers (6000 flights); the v5 columns,
+%                    and a second export s8_tol.csv at W 10, 30, 40 for the tolerance curve
 %              'v5' (V5_criteria.md Section 7: v5_seeds, the 139 clean dev segments, set 's3'), the flyers e2cm5 e0cm5 e2cm3 e0p_def e0p (695 flights); the same columns as dg2
 %                    plus strap_flag (1 for the flyers built with fc.strap: e2cm5, e0cm5) after v3_Tw
 %              'c0d' (C0_criteria.md Section 7: the 3D oracle bound on the v5 base; V5_SEEDS, set 's3'), the flyers e2cm5 iaer1005 vb5 e0p_def e2oi5 e2of5 (834 flights); the v5 columns
 %                    plus the oracle's read log oracle_* (NaN and oracle_present 0 for a real flyer)
 %              'c0e' (C0_criteria.md Section 9), the flyers e2cm5 e2oxoff5 e2oxw25 e2oxw35 (556 flights); the c0d columns
+%              'cdrag' (S78_criteria.md Section 20 item 8), as cimu / cmas with e0cm5_pool and e0p_def_cm (973 flights)
 %              'cimu', 'cmas' (S78_criteria.md Section 17; V5_SEEDS, set 's3'), the flyers e2cm5 e0cm5 iaer1005 vb5 e0p_def in a sensitivity condition (695 flights each); the v5 columns
 %              'fc' (FC_criteria.md; V5_SEEDS, set 's3'), e2cm5 and 12 rivals with a tuned constant wind law / our path / a clean magnetometer (1807 flights); the v5 columns
 %              'dg' (S6_SEEDS, DG_dev_criteria.md Section 10), the flyers e2cm2 e0cm2 iaer2 iaert2 iaer1002 iaert1002 vb2 vbt2 e0p e0p_def
@@ -72,6 +74,9 @@ switch tag
     case {'cimu', 'cmas'}
         seeds = v5_seeds();                          % the same 139 dev segments (S78_criteria.md Section 17: sensitivity conditions, cfg.cond 'imu' / 'mass')
         flyers = {'e2cm5', 'e0cm5', 'iaer1005', 'vb5', 'e0p_def'};
+    case 'cdrag'
+        seeds = v5_seeds();                          % S78_criteria.md Section 20 item 8: linear true drag (cfg.cond 'drag'), the same 139 dev segments
+        flyers = {'e2cm5', 'e0cm5', 'e0cm5_pool', 'iaer1005', 'vb5', 'e0p_def', 'e0p_def_cm'};
     case 'fc'
         seeds = v5_seeds();                          % FC_criteria.md: the same 139 dev segments; e2cm5 against rivals with a tuned constant wind law, our path, a clean magnetometer
         flyers = {'e2cm5', 'e0cm5_q05', 'e0cm5_q10', 'e0cm5_med', 'e0cm5_pool', 'iaer1005_q05', 'iaer1005_q10', 'iaer1005_med', 'iaer1005_pool', 'iaer1005_our', ...
@@ -80,9 +85,8 @@ switch tag
         seeds = s7_seeds();                          % the 600 calibration seeds of data/s7/s7_segments.csv (S7 ticket), read from the file
         flyers = {'e2cm3', 'e0cm3', 'iaer2', 'iaert2', 'iaer1002', 'iaert1002', 'vb2', 'vbt2', 'e0p', 'e0p_def'};
     case 's8'
-        assert(exist(fullfile(root, 'data', 's8', 'RELEASED'), 'file') == 2, 's5_check:s8', ...
-            'tag s8 is refused: data/s8/RELEASED is absent (test data are read only in the S8 run, released by the director)');
-        error('s5_check:s8', 'tag s8 is not implemented: no test table is read before the S8 ticket');
+        seeds = s8_seeds();                          % the 600 test seeds; P3N_SEG_SET refuses without data/s8/RELEASED before any file is read
+        flyers = {'e2cm5', 'e0cm5', 'e0cm5_pool', 'iaer1005', 'iaer1005_q10', 'vb5', 'vb5_q05', 'e0p_def_cm', 'e0p_def', 'e0p_def_hd'};
     otherwise
         assert(nargin >= 5 && isfield(ex, 'seeds'), 's5_check:tag', 'tag "%s" has no expected set (s5f | s5g, or pass ex)', tag);
         seeds = ex.seeds;
@@ -108,15 +112,15 @@ hd = [{'tag', 'seed', 'flyer', 'exists', 'readable', 'log_finite', 'regained', '
     'v_err', 'e_first', 'e_entry', 'frac_sat', 'frac_clamp', 'tilt_max', 'det', 'det_same_commit', 'akf_N_am', 'akf_N_b', 'akf_N_g', ...
     'akf_rho_am', 'akf_rho_b', 'akf_rho_g', 'akf_n_iter', 'akf_alpha0', 'akf_dt', 'akf_baro_every', 'akf_gnss_every', 'akf_Nu_am', ...
     'akf_Nu_b', 'akf_Nu_g', 'vel_fused', 'v_first'}];
-is2 = any(strcmp(tag, {'dg2', 's7', 'v5', 'c0d', 'c0e', 'cimu', 'cmas', 'fc'}));   % the dg2 columns (v3_flag, v3_Tw, wh_n, wh_e) for the four
+is2 = any(strcmp(tag, {'dg2', 's7', 's8', 'v5', 'c0d', 'c0e', 'cimu', 'cmas', 'cdrag', 'fc'}));   % the dg2 columns (v3_flag, v3_Tw, wh_n, wh_e) for the four
 segset = 's3';
-if strcmp(tag, 's7')
-    segset = 's7';
+if any(strcmp(tag, {'s7', 's8'}))
+    segset = tag;
 end
 if is2
     hd = [hd, {'v3_flag', 'v3_Tw'}];       % DG2_criteria.md Section 12: fc.post.e2_v3 of the flyer's configuration (1 / 0), E2 v3's T_w at the entry
 end
-if any(strcmp(tag, {'v5', 'c0d', 'c0e', 'cimu', 'cmas', 'fc'}))
+if any(strcmp(tag, {'s8', 'v5', 'c0d', 'c0e', 'cimu', 'cmas', 'cdrag', 'fc'}))
     hd = [hd, {'strap_flag'}];             % V5_criteria.md Section 7: fc.strap of the flyer's configuration (1 / 0): the strapdown base of E2 v5 (E5X_STEP)
 end
 if any(strcmp(tag, {'c0d', 'c0e'}))
@@ -148,6 +152,9 @@ for i = 1:size(T, 1)
 end
 fclose(fid);
 n = p3n_export(od, fullfile(od, [tag '_features.csv']), [20 50], tag, 'entry', flyers, is2, segset);
+if strcmp(tag, 's8')
+    p3n_export(od, fullfile(od, 's8_tol.csv'), [10 30 40], tag, 'entry', flyers, is2, segset);   % CHECK: corridor widths of table T6 (S78_criteria.md Section 20 item 6)
+end
 fprintf('s5_check %s: %d expected flights, %d files, %d entered with an export row; tables in %s\n', tag, size(rows, 1), ...
     sum(cell2mat(rows(:, strcmp(hd, 'exists')))), n, od);
 end

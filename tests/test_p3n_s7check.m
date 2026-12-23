@@ -1,5 +1,5 @@
 % TEST_P3N_S7CHECK Stage S7 ticket: CHECKS/S5_CHECK with tag 's7' (the 600 calibration seeds of data/s7/s7_segments.csv x 10 flyers = 6000 flights),
-% S7_SEEDS, the 'seeds': 's7' key of .github/workflows/sim.yml, the export of the s7 table, the s8 stub.
+% S7_SEEDS, the 'seeds': 's7' key of .github/workflows/sim.yml, the export of the s7 table, the refusal of tag s8.
 %   1  S7_SEEDS = the seed column of the csv (read here with textscan, not typed), 600 values, all in 94001-94600; the tag names 6000 flights in the ticket's order
 %      (seed-major, flyers in the ticket's order), the header equals tag dg2's header (same columns, v3_flag and v3_Tw last), nothing exists, v3_flag NaN
 %   2  purpose 'S7 tag smoke': ONE s7 seed (94001) and ONE flyer (e2cm3), a short mission (TEST ONLY values), flown by P3N_RUN with set 's7'; s5_check('s7') on a
@@ -7,7 +7,8 @@
 %      set 's7' reached the flight (r.seg_row = the csv row of the seed), the features table (when the flight entered) names the seed and the csv's class
 %   3  the old tags are unchanged: s6 has no v3 columns; dg2 and s7 have the same header; dg2 names 704 flights, s6 600 flights; p3n_export without a segset is the s3 export
 %   4  the guard of sim.yml: seeds "s7" gives s7_seeds() in the p3n command and needs set s7 (a request with another set is refused); the request lists no seed
-%   5  the s8 tag is a stub: refuses (s5_check:s8) while data/s8/RELEASED is absent, reads nothing
+%   5  the s8 tag refuses (p3n_seg_set:not_released) while data/s8/RELEASED is absent, before any file is read or written; also when the test's ex names seeds or flyers
+%   6  the second export of tag s8 (corridor widths 10, 30, 40), on the flown s7 file: its header, and L10 <= L30 <= L40
 % Seed: 94001 (calibration, mechanics only; no result is read for any claim). No flight on GitHub, no 93xxx seed, no S8 data.
 % Every %% section runs alone under runtests (bug L14, L22, L26): shared variables are in the preamble; no chained indexing of a cell literal (L29).
 root = add_project_paths();
@@ -94,11 +95,37 @@ assert(~isempty(strfind(yml, 'sd="s7_seeds()"')), 'sim.yml expands seeds "s7"');
 assert(~isempty(regexp(yml, 's7\) \[ "\$\(q ''\.set // "s3"''\)" = s7 \]', 'once')), 'seeds "s7" needs set s7');
 assert(~isempty(strfind(yml, 'sd="rn_pre_seeds()"')) && ~isempty(strfind(yml, 'addpath(fullfile(''experiments'', ''p3d''))')), 'rn_pre and the p3d path unchanged');
 
-%% 5 the s8 stub
+%% 5 tag s8 without the release
 assert(exist(fullfile(root, 'data', 's8', 'RELEASED'), 'file') ~= 2, 'this test needs data/s8/RELEASED to be absent');
-try
-    s5_check('s8', fullfile(tdir, 'a'));
-    error('no error');
-catch err
-    assert(strcmp(err.identifier, 's5_check:s8'), 'id=%s', err.identifier);
+od8 = fullfile(tdir, 'e8');
+mkdir(od8);
+ex8 = struct('seeds', 93201, 'flyers', {{'e2cm5'}});
+for k = 1:2
+    id = 'none';
+    try
+        if k == 1
+            s5_check('s8', od8);
+        else
+            s5_check('s8', od8, '', '', ex8);
+        end
+    catch err
+        id = err.identifier;
+    end
+    assert(strcmp(id, 'p3n_seg_set:not_released'), 'id=%s', id);
+end
+assert(isempty(dir(fullfile(od8, '*.csv'))), 'a refused tag writes nothing');
+
+%% 6 the second export of tag s8
+ftol = fullfile(tdir, 'tol.csv');
+ntol = p3n_export(od2, ftol, [10 30 40], 's7', 'entry', {'e2cm3'}, true, 's7');
+tl = strsplit(strtrim(fileread(ftol)), char(10));
+th = strsplit(tl{1}, ',');
+for w = [10 30 40]
+    assert(any(strcmp(th, sprintf('L%d', w))) && any(strcmp(th, sprintf('ds%d_1', w))) && any(strcmp(th, sprintf('dg%d_40', w))), 'columns of W %d', w);
+end
+assert(~any(strcmp(th, 'L20')) && ntol == numel(tl) - 1);
+if ntol > 0
+    v = strsplit(tl{2}, ',');
+    L = cellfun(@str2double, v(ismember(th, {'L10', 'L30', 'L40'})));
+    assert(numel(L) == 3 && issorted(L), 'a wider corridor is left later');
 end

@@ -1,5 +1,5 @@
-"""Sensitivity conditions (analysis/staged/env/S78_criteria.md Section 17): the runs cimu (IMU at the datasheet maxima) and cmas (+20 % mass) on the 139 dev segments.
-Every flyer stops by its own bound times the scale c FROZEN on S7 (S7_calib_v5b.json): nothing is refitted. Descriptive: no PASS / FAIL on performance, never part of the S8 verdict.
+"""Sensitivity conditions (analysis/staged/env/S78_criteria.md Sections 17 and 20 item 8): the runs cimu (IMU at the datasheet maxima), cmas (+20 % mass) and cdrag (linear true drag) on the 139 dev segments.
+Every flyer stops by its own bound times the scale c FROZEN on S7 (S7_calib_v5b.json; cdrag: S7_calib_v5d.json, the same scales plus the stronger rivals): nothing is refitted. Descriptive: no PASS / FAIL on performance, never part of the S8 verdict.
 
   python3 -I cond_eval.py --tag cimu --flights cimu_flights.csv --features cimu_features.csv --segments ../../analysis/staged/env/V5_dev_segments.csv
                           --calib ../../analysis/staged/env/S7_calib_v5b.json [--nominal c0d_features.csv v5_features.csv] [--tests-green] [--out r.txt]
@@ -19,9 +19,13 @@ import s5_eval as S5  # noqa: E402
 import s78_eval as E  # noqa: E402
 import v5_eval as V5  # noqa: E402
 
-TAGS = {'cimu': 'imu', 'cmas': 'mass'}
+TAGS = {'cimu': 'imu', 'cmas': 'mass', 'cdrag': 'drag'}
 OURS = 'e2cm5'
 FLYERS = (OURS, 'e0cm5', 'iaer1005', 'vb5', 'e0p_def')      # the order of checks/s5_check.m
+TAG_FLYERS = {'cimu': FLYERS, 'cmas': FLYERS, 'cdrag': (OURS, 'e0cm5', 'e0cm5_pool', 'iaer1005', 'vb5', 'e0p_def', 'e0p_def_cm')}
+TAG_CALIB = {'cimu': 'v5b', 'cmas': 'v5b', 'cdrag': 'v5d'}
+KEPT_AGAINST = {'cdrag': ('iaer1005', 'vb5', 'e0p_def_cm')}      # CHECK: Section 20 item 8, lower bound at W 20 above 1
+KEPT_LOST = 7                                                   # CHECK: at most 7 of 139 lost at W 20 (5 %)
 REQ = ('tag', 'exists', 'readable', 'log_finite', 'cfg_sim_n', 'entered', 'nonentry_class', 'mode', 'strap_flag', 'vel_fused', 'wall')
 
 
@@ -52,22 +56,28 @@ def mechanics(fl, ft, tag, green, flyers=FLYERS, sim_n=1):
     return rep
 
 
-def table(ft, seg, cal, codes):
+def table(ft, seg, cal, codes, flyers=FLYERS):
     T = {}
     for w in E.WV:
-        S = {f: E.S_at(E.FlyerData(ft, seg, f), w, cal['flyers'][f][f'W{w}']['idx']) for f in FLYERS if (ft.flyer == f).any()}
+        S = {f: E.S_at(E.FlyerData(ft, seg, f), w, cal['flyers'][f][f'W{w}']['idx']) for f in flyers if (ft.flyer == f).any()}
         for f, (d, lost) in S.items():
             T[(w, f)] = (float(d.mean()), int(lost.sum())) + (E.day_boot(S[OURS][0], d, codes) if f != OURS else ())
     return T
 
 
-def report(ft, nom, seg, cal):
+def reading(A, tag):
+    """KEPT / NOT KEPT by the rule fixed before the run (cdrag only; cimu and cmas were read by hand, COND.md)"""
+    ok = all(A[(E.W_MAIN, f)][3] > 1 for f in KEPT_AGAINST[tag]) and A[(E.W_MAIN, OURS)][1] <= KEPT_LOST
+    return f'reading by the fixed rule: {"KEPT" if ok else "NOT KEPT"}'
+
+
+def report(ft, nom, seg, cal, flyers=FLYERS):
     codes, out = E.day_codes(seg), []
-    A = table(ft, seg, cal, codes)
-    N = table(nom, seg, cal, codes) if nom is not None else {}
+    A = table(ft, seg, cal, codes, flyers)
+    N = table(nom, seg, cal, codes, flyers) if nom is not None else {}
     for w in E.WV:
         out.append(f'W {w}, scales frozen on S7, {len(seg)} segments (nominal conditions in brackets):')
-        for f in FLYERS:
+        for f in flyers:
             a, n = A[(w, f)], N.get((w, f))
             t = f'  {f}: mean S {a[0]:.1f} m, lost {a[1]}' + (f' ({n[0]:.1f} m, {n[1]})' if n else '')
             out.append(t + (f'; {OURS} / it {a[2]:.3f} [{a[3]:.3f}, {a[4]:.3f}]' + (f' ({n[2]:.3f})' if n else '') if f != OURS else ''))
@@ -84,13 +94,17 @@ def main(argv=None):
     ap.add_argument('--out')
     a = ap.parse_args(argv)
     seg, cal = V5.load_segments(a.segments), json.load(open(a.calib))
-    assert cal.get('version') == 'v5b', 'the frozen scales must be S7_calib_v5b.json'
+    assert cal.get('version') == TAG_CALIB[a.tag], f'the frozen scales must be S7_calib_{TAG_CALIB[a.tag]}.json'
     fl, ft = pd.read_csv(a.flights), E.load_features([a.features])
     nom = E.load_features(a.nominal) if a.nominal else None
-    rep = mechanics(fl, ft, a.tag, a.tests_green)
+    rep = mechanics(fl, ft, a.tag, a.tests_green, TAG_FLYERS[a.tag])
     v = rep.verdict()
     out = [f'{r[0]} {r[1]}: {r[2]}' for r in rep.rows] + [f'{a.tag} mechanics: {v}']
-    out += report(ft, nom, seg, cal)[0] if v == 'PASS' else ['no ratio is printed unless the mechanics pass']
+    if v == 'PASS':
+        lines, A, _ = report(ft, nom, seg, cal, TAG_FLYERS[a.tag])
+        out += lines + ([reading(A, a.tag)] if a.tag in KEPT_AGAINST else [])
+    else:
+        out.append('no ratio is printed unless the mechanics pass')
     txt = '\n'.join(out)
     print(txt)
     if a.out:

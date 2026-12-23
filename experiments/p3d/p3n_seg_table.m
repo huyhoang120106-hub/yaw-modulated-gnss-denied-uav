@@ -1,13 +1,21 @@
-function tab = p3n_seg_table(file)
+function tab = p3n_seg_table(file, kind)
 %P3N_SEG_TABLE The 150-segment table of data/s3_segments.csv, all 11 columns (stage S5, item W).
 %   tab = P3N_SEG_TABLE(file) (default data/s3_segments.csv) is a struct array, one element per segment, with the
 %   fields of the header: seed, row, class, vib, source, day, seg, start_sample, u_mean_20m, sigma_u, split.
-%   Only calibration/dev segments are read: the loader errors (p3n_seg_table:split) if any split does not start with
-%   'calibration' (the bank's test days are not in this file and must never be read before S8).
+%   kind 'calibration' (default): only calibration/dev segments are read; the loader errors (p3n_seg_table:split) if any split does
+%   not start with 'calibration', and refuses the S8 table by its name before opening it (p3n_seg_table:kind).
+%   kind 'test' (P3N_SEG_SET('s8') only, after the release): the file must be s8_segments.csv and every split must start with 'test'.
+%   The two kinds never mix (analysis/staged/env/S7_data_criteria.md Section 6).
 %   The 2D reader (S3_CELLS) keeps 4 columns and is not changed. Pure file read, no truth, no parameters.
 if nargin < 1 || isempty(file)
     file = fullfile(fileparts(fileparts(fileparts(mfilename('fullpath')))), 'data', 's3_segments.csv');
 end
+if nargin < 2
+    kind = 'calibration';
+end
+[~, fn, fe] = fileparts(file);
+assert(any(strcmp(kind, {'calibration', 'test'})) && strcmp([fn fe], 's8_segments.csv') == strcmp(kind, 'test'), 'p3n_seg_table:kind', ...
+    'kind "%s" does not fit the table %s (only s8_segments.csv holds test segments)', kind, [fn fe]);
 txt = fileread(file);
 cols = {'seed', 'row', 'class', 'vib', 'source', 'day', 'seg', 'start_sample', 'u_mean_20m', 'sigma_u', 'split'};
 hdr = strtrim(strsplit(strtrim(txt(1:find(txt == char(10), 1) - 1)), ','));
@@ -22,7 +30,7 @@ tab = struct('seed', num2cell(T{1}), 'row', num2cell(T{2}), 'class', T{3}, 'vib'
     'u_mean_20m', num2cell(T{9}), 'sigma_u', num2cell(T{10}), 'split', T{11});
 tab = tab(:).';
 for i = 1:n
-    assert(strncmp(tab(i).split, 'calibration', numel('calibration')), 'p3n_seg_table:split', ...
-        'row %d: split "%s" is not calibration/dev', i, tab(i).split);
+    assert(strncmp(tab(i).split, kind, numel(kind)), 'p3n_seg_table:split', ...
+        'row %d: split "%s" is not %s', i, tab(i).split, kind);
 end
 end

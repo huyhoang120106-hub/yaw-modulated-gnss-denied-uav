@@ -828,7 +828,7 @@ def judge(df, seg, cal, production=False):
         if ABL in reg:
             pt, lo, hi = day_boot(s, reg[ABL][0], codes)
             L.append(f'    {OURS}@regime / {ABL}@regime: {pt:.3f} 90 % [{lo:.3f}, {hi:.3f}] {label(lo, hi)}')
-    L.append('  not implemented here: NEES / L* tables, per source, dev-to-test shrinkage, shift diagnostic (S78_criteria.md Section 7: separate scripts, written before S8)')
+    L.append('  per source, NEES, true run, S7-to-S8 shrinkage, make-up, tolerance curve: s8_tables.py (S78_criteria.md Section 20 item 6); simple stop rules: s8_rivals.py (Section 16)')
     return '\n'.join(L), dict(verdict=vd, labels=labels, p2=p2, R=R, lost=float(lr), x_rate=float(xrate), p3=p3, s9=s9,
                               regime={f: dict(S=v[0], lost=v[1], g=v[2]) for f, v in reg.items()})
 

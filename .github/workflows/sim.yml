@@ -6,7 +6,7 @@
 #   mode "diag":  L31d diagnosis re-flights of S7 seeds with recording shadows (analysis/diag_l31/diag_l31d_gh.m), never judged.
 #   mode "p3n":   every job flies (seed, flyer) pairs of the 3D port through experiments/p3d/p3n_run.m (tag, flyers, seeds as a
 #                 list, "rn_pre" or "s7" (all 600 seeds of data/s7), split "pair" (default) or "seed", set "s3" (default, dev bank) | "s7" (data/s7, seeds 94001-94600)
-#                 | "s8" (refused unless data/s8/RELEASED exists)), files results/env/<tag>_<flyer>_<seed>.mat; the summary
+#                 | "s8" (the one test run: refused unless ci/s8_guard.sh passes, S78_criteria.md Section 20; the wind comes from the branch data-s8)), files results/env/<tag>_<flyer>_<seed>.mat; the summary
 #                 job then runs the request's "post" (for stage S5: s5_check('s5f'), checks/s5_check.m) after ci_summary.
 # MATLAB R2022b is free on GitHub-hosted runners for a public repo (matlab-actions). Octave ("engine": "octave") is
 # for code checks only: its random streams differ from MATLAB's, never mix the two in one comparison.
@@ -46,12 +46,17 @@ jobs:
       post: ${{ steps.r.outputs.post }}
       resume: ${{ steps.r.outputs.resume }}
       tag: ${{ steps.r.outputs.tag }}
+      set: ${{ steps.r.outputs.set }}
     steps:
       - uses: actions/checkout@v4
       - id: r
         run: |
           f="$REQ"
           q() { jq -r "$1" "$f"; }
+          if [ "$(q '.set // ""')" = s8 ] || [ "$(q '.tag // ""')" = s8 ]; then   # the one test run: the guard needs the history
+            git fetch -q --unshallow origin "$GITHUB_SHA" 2>/dev/null || true
+            bash ci/s8_guard.sh "$f" || exit 1
+          fi
           n=$(q '.nparts')
           mode=$(q '.mode // "cells"')
           init="addpath('checks'); add_project_paths; addpath(fullfile('experiments', 'p2'));"
@@ -67,17 +72,19 @@ jobs:
                 rn_pre) sd="rn_pre_seeds()";;
                 s7) [ "$(q '.set // "s3"')" = s7 ] || { echo "p3n: seeds s7 needs set s7"; exit 1; }
                     sd="s7_seeds()";;   # the 600 seeds of data/s7/s7_segments.csv, read by experiments/p3d/s7_seeds.m
-                *) echo "p3n: seeds must be a list, rn_pre or s7"; exit 1;;
+                s8) [ "$(q '.set // "s3"')" = s8 ] || { echo "p3n: seeds s8 needs set s8"; exit 1; }
+                    sd="s8_seeds()";;   # the 600 test seeds, read by experiments/p3d/s8_seeds.m (refused without the release)
+                *) echo "p3n: seeds must be a list, rn_pre, s7 or s8"; exit 1;;
               esac
             else
               sd=$(q '"[" + (.seeds|map(tostring)|join(" ")) + "]"')
             fi
             split=$(q '.split // "pair"')
             cond=$(q '.cond // ""')   # sensitivity condition (config/p3n_condition.m), only with its own tag
-            case "$cond:$(q .tag)" in :cimu|:cmas) echo "p3n: tags cimu and cmas need cond"; exit 1;; :*) ;; imu:cimu|mass:cmas) cond=", 'sim', struct('cond', '$cond')";; *) echo "p3n: cond must be imu with tag cimu or mass with tag cmas"; exit 1;; esac
+            case "$cond:$(q .tag)" in :cimu|:cmas|:cdrag) echo "p3n: tags cimu, cmas and cdrag need cond"; exit 1;; :*) ;; imu:cimu|mass:cmas|drag:cdrag) cond=", 'sim', struct('cond', '$cond')";; *) echo "p3n: cond must be imu with tag cimu, mass with tag cmas or drag with tag cdrag"; exit 1;; esac
             case "$split" in pair|seed) ;; *) echo "p3n: split must be pair or seed"; exit 1;; esac
             set=$(q '.set // "s3"')
-            case "$set" in s3|s7|s8) ;; *) echo "p3n: set must be s3, s7 or s8"; exit 1;; esac   # s8 is refused by p3n_seg_set without data/s8/RELEASED
+            case "$set" in s3|s7|s8) ;; *) echo "p3n: set must be s3, s7 or s8"; exit 1;; esac   # s8: ci/s8_guard.sh above, and p3n_seg_set refuses without data/s8/RELEASED
             init="$init addpath(fullfile('experiments', 'p3d'));"   # p3n_run lives in experiments/p3d (it adds the rest)
             cmd="$init p3n_run(PART, $n, '$(q .tag)', $sd, struct('flyers', {$fl}, 'outdir', fullfile('results', 'env'), 'split', '$split', 'set', '$set'$cond))"
             post=$(q '.post // ""')
@@ -109,6 +116,7 @@ jobs:
             echo "post=$post"
             echo "resume=$(q '.resume_run // ""')"
             echo "tag=$tag"
+            echo "set=$(q '.set // ""')"
           } >> "$GITHUB_OUTPUT"
           { echo "### Request"; echo; q '.purpose'; echo; echo '```'; cat "$f"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
@@ -123,6 +131,9 @@ jobs:
         part: ${{ fromJson(needs.plan.outputs.parts) }}
     steps:
       - uses: actions/checkout@v4
+      - if: needs.plan.outputs.set == 's8'
+        name: S8 test wind (branch data-s8, checked against the manifest)
+        run: bash ci/s8_fetch.sh
       - id: c
         env:
           CMD: ${{ needs.plan.outputs.cmd }}
@@ -191,6 +202,9 @@ jobs:
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
+      - if: needs.plan.outputs.set == 's8'
+        name: S8 test wind (branch data-s8, checked against the manifest)
+        run: bash ci/s8_fetch.sh
       - uses: actions/download-artifact@v4
         with:
           pattern: part-*

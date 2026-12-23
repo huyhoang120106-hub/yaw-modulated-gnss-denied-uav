@@ -34,7 +34,7 @@ def planted(tag, flyers, mult=MULT, sim_n=0, seed0=0):
             if o:
                 x |= dict(oracle_n_read=1, oracle_t_read=450.2, oracle_n_future=2000 if full else 0, oracle_n_out=2000, oracle_e_p=0.0, oracle_e_v=0.0, oracle_e_att=0.0, oracle_dw=0.0, oracle_ew_post=0.0)
             fl.append(x)
-            rng = np.random.default_rng([sd, sorted(MULT).index(f), seed0])
+            rng = np.random.default_rng([sd, sorted(mult).index(f), seed0])
             d = base * mult[f] * (1 + 0.05 * rng.standard_normal())
             y = dict(seed=sd, flyer=f, cls=SEG['class'][i], L20=d, L50=2 * d, cen20=0.0, cen50=0.0)
             for w, m in ((20, 1), (50, 2)):
@@ -109,9 +109,22 @@ for w in (20, 50):
     if min(i, j) >= 10:                               # both frozen scales keep the planted flights (dg = 0 from the 10th scale)
         assert abs(N[(w, 'iaer1005')][2] - 1.2 * j / i) < 1e-9 and abs(A[(w, 'iaer1005')][2] / N[(w, 'iaer1005')][2] - 2) < 1e-9, (w, i, j)
         assert A[(w, 'e2cm5')][1] == 0
+# --- cdrag (Section 20 item 8): its own flyers, the v5d scales, the reading fixed before the run
+CD = json.load(open(os.path.join(ROOT, 'analysis', 'staged', 'env', 'S7_calib_v5d.json')))
+FD = K.TAG_FLYERS['cdrag']
+assert set(FD) <= set(CD['flyers']) and set(K.KEPT_AGAINST['cdrag']) == {CD['chosen'][k] for k in ('IAE', 'VB', 'PX4')} and CD['chosen_twin']['W20'] in FD
+MD = MULT | {f: 1.0 for f in FD if f not in MULT}
+FC, XC = planted('cdrag', FD, MD, sim_n=1)
+assert K.mechanics(FC, XC, 'cdrag', True, FD).verdict() == S5.PASS and fails(K.mechanics(FC, XC, 'cdrag', True)) != []
+AD = {(20, f): (1.0, 0, 1.2, 1.1, 1.3) for f in FD}
+AD[(20, 'e2cm5')] = (1.0, 7)
+assert K.reading(AD, 'cdrag').endswith(': KEPT')
+for ch in ({(20, 'vb5'): (1.0, 0, 1.1, 1.0, 1.2)}, {(20, 'e2cm5'): (1.0, 8)}):
+    assert K.reading(AD | ch, 'cdrag').endswith('NOT KEPT')
+assert K.reading(AD | {(20, 'e0cm5_pool'): (1.0, 0, 0.9, 0.8, 1.0)}, 'cdrag').endswith(': KEPT')      # the law twin is printed, not judged
 # --- the flyer orders are those of checks/s5_check.m
 src = open(os.path.join(ROOT, 'checks', 's5_check.m')).read()
-for case, want in (("case 'c0e'", G.FLYERS), ("case {'cimu', 'cmas'}", K.FLYERS)):
+for case, want in (("case 'c0e'", G.FLYERS), ("case {'cimu', 'cmas'}", K.FLYERS), ("case 'cdrag'", FD)):
     m = re.search(r"flyers = \{([^}]*)\}", src[src.index(case):])
     assert tuple(re.findall(r"'([^']+)'", m.group(1))) == tuple(want), case
 print('test_c0e_cond_eval: ALL PASS')

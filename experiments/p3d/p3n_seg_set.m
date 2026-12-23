@@ -12,5 +12,5 @@ if ~isempty(cs.release)
     assert(exist(fullfile(d, cs.release), 'file') == 2, 'p3n_seg_set:not_released', ...
         'set %s is not released: %s is missing (test segments are flown only in S8)', set, fullfile(cs.dir, cs.release));
 end
-S = struct('set', set, 'dir', d, 'cfg', cs, 'tab', p3n_seg_table(fullfile(d, cs.seg)));
+S = struct('set', set, 'dir', d, 'cfg', cs, 'tab', p3n_seg_table(fullfile(d, cs.seg), cs.kind));
 end
