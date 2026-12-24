@@ -1,0 +1,39 @@
+== range_formula.py
+S7 5 m/s       +-10 m: formula median   145 m, flown   155 m | per flight rank correlation 0.63 | six groups, formula -> flown median: 125->118, 130->119, 139->149, 155->169, 179->203, 231->298
+S7 5 m/s       +-25 m: formula median   278 m, flown   309 m | per flight rank correlation 0.67 | six groups, formula -> flown median: 204->190, 221->205, 258->275, 311->366, 365->447, 498->582
+dev 5 m/s      +-10 m: formula median   149 m, flown   158 m | per flight rank correlation 0.63 | six groups, formula -> flown median: 124->119, 130->145, 144->143, 161->202, 180->213, 216->280
+dev 5 m/s      +-25 m: formula median   298 m, flown   308 m | per flight rank correlation 0.71 | six groups, formula -> flown median: 197->200, 222->226, 274->254, 326->419, 373->476, 496->543
+dev 8 m/s      +-10 m: formula median   240 m, flown   232 m | per flight rank correlation 0.64 | six groups, formula -> flown median: 198->168, 206->199, 230->214, 256->249, 289->309, 362->367
+dev 8 m/s      +-25 m: formula median   474 m, flown   511 m | per flight rank correlation 0.63 | six groups, formula -> flown median: 314->269, 360->381, 438->500, 518->518, 599->800, 787->784
+dev 11 m/s     +-10 m: formula median   330 m, flown   327 m | per flight rank correlation 0.49 | six groups, formula -> flown median: 270->263, 283->241, 316->329, 349->353, 393->436, 492->507
+dev 11 m/s     +-25 m: formula median   657 m, flown   646 m | per flight rank correlation 0.57 | six groups, formula -> flown median: 432->434, 492->386, 619->667, 712->929, 829->817, 1082->969
+dev 14 m/s     +-10 m: formula median   424 m, flown   399 m | per flight rank correlation 0.64 | six groups, formula -> flown median: 343->304, 360->296, 402->359, 444->484, 500->515, 623->580
+dev 14 m/s     +-25 m: formula median   840 m, flown   732 m | per flight rank correlation 0.59 | six groups, formula -> flown median: 550->581, 626->518, 784->663, 915->1265, 1054->1136, 1388->1037
+all 60 groups on one line: flown = 1.13 x formula^0.98, scatter 15 %, range 118-1265 m; ratio flown/formula p10-p90 0.85-1.28
+== range_formula_checks.py
++-10 m
+  formula                            n 597 rank corr +0.63 | flown/predicted median 1.02, middle half 0.82-1.31
+   simple predictor 1/s60: rank corr +0.63
+   simple predictor 1/wind mean: rank corr +0.45, 1/sigma_u of the segment +0.58
+  light                              n 200 rank corr +0.59 | flown/predicted median 1.13, middle half 0.85-1.50
+  moderate                           n 200 rank corr +0.51 | flown/predicted median 1.10, middle half 0.87-1.38
+  strong                             n 197 rank corr +0.31 | flown/predicted median 0.92, middle half 0.78-1.11
+  wfip2                              n 276 rank corr +0.57 | flown/predicted median 0.99, middle half 0.82-1.27
+  asit                               n 273 rank corr +0.63 | flown/predicted median 1.02, middle half 0.82-1.38
+  motus                              n  48 rank corr +0.54 | flown/predicted median 1.19, middle half 0.95-1.48
+  one median law for all flights     n 597 rank corr +nan | flown/predicted median 1.08, middle half 0.82-1.52
++-25 m
+  formula                            n 597 rank corr +0.67 | flown/predicted median 1.04, middle half 0.81-1.43
+   simple predictor 1/s60: rank corr +0.64
+   simple predictor 1/wind mean: rank corr +0.44, 1/sigma_u of the segment +0.61
+  light                              n 200 rank corr +0.55 | flown/predicted median 1.14, middle half 0.86-1.52
+  moderate                           n 200 rank corr +0.59 | flown/predicted median 1.15, middle half 0.89-1.61
+  strong                             n 197 rank corr +0.46 | flown/predicted median 0.92, middle half 0.74-1.20
+  wfip2                              n 276 rank corr +0.63 | flown/predicted median 1.05, middle half 0.83-1.36
+  asit                               n 273 rank corr +0.67 | flown/predicted median 1.03, middle half 0.79-1.50
+  motus                              n  48 rank corr +0.51 | flown/predicted median 1.19, middle half 0.87-1.57
+  one median law for all flights     n 597 rank corr +nan | flown/predicted median 1.08, middle half 0.72-1.65
+sensor numbers QA 0.0047 SL 0.40: +-10 m                             n 597 rank corr +0.63 | flown/predicted median 0.85, middle half 0.68-1.12 | +-25 m                             n 597 rank corr +0.67 | flown/predicted median 0.91, middle half 0.71-1.27
+sensor numbers QA 0.0190 SL 0.40: +-10 m                             n 597 rank corr +0.63 | flown/predicted median 1.21, middle half 0.97-1.55 | +-25 m                             n 597 rank corr +0.68 | flown/predicted median 1.17, middle half 0.91-1.61
+sensor numbers QA 0.0095 SL 0.28: +-10 m                             n 597 rank corr +0.63 | flown/predicted median 1.02, middle half 0.82-1.32 | +-25 m                             n 597 rank corr +0.67 | flown/predicted median 1.05, middle half 0.81-1.43
+sensor numbers QA 0.0095 SL 0.57: +-10 m                             n 597 rank corr +0.63 | flown/predicted median 1.02, middle half 0.82-1.31 | +-25 m                             n 597 rank corr +0.67 | flown/predicted median 1.04, middle half 0.81-1.43
