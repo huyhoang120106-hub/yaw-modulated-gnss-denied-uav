@@ -1,4 +1,4 @@
-function n = p3n_export(od, fout, Wv, prefix, dref, flyers, wh, segset)
+function n = p3n_export(od, fout, Wv, prefix, dref, flyers, wh, segset, corr)
 %P3N_EXPORT One row per (segment, flyer) of the 3D final passes for the safe-distance predictor (ticket T-L; S5_design.md
 %   Section 6): AP_EXPORT's columns in its order (seed ... nees60, dref; 30 + 2 |Wv| + 2 |Wv| |CF| + 2 names), then the 3D
 %   columns alt_err (median |D error| after the entry [m]), nees3_60 (3-DoF NEES 60 s after the entry), frac_sat, frac_clamp
@@ -12,9 +12,13 @@ function n = p3n_export(od, fout, Wv, prefix, dref, flyers, wh, segset)
 %   wh (default false): true appends wh_n, wh_e AFTER cal_ok (no column moves) = the MEAN of the flyer's own wind estimate env.wind_hat(1:2, .) [N, E, m/s]
 %   over the samples in the last xp.wh_win s up to the entry (e.t in (te - wh_win, te]); NaN when there is none or the log has no wind_hat (tag dg2).
 %   segset (default 's3'): the wind set whose segment table names the seeds and classes, 's3' = data/s3_segments.csv, 's7' = data/s7 (P3N_SEG_SET; 's8' is refused without data/s8/RELEASED).
+%   corr (default false): true counts a flight whose true position left the corridor as lost (stage SPEED, P3N_EXPORT_EVAL xp.corr).
 %   Flyer-side estimates only: env.tilt (truth) is never read here.
 %   The helpers are P3N_EXPORT_EVAL (copies of AP_EXPORT's local functions). No flight.
 xp = p3n_export_params();
+if nargin >= 9 && corr
+    xp.corr = true;                         % stage SPEED: leaving the corridor counts as lost (P3N_EXPORT_EVAL)
+end
 if nargin < 1 || isempty(od)
     od = fullfile('results', 'p3n');
 end

@@ -20,7 +20,15 @@ function fc = p3n_flyers(name, p, p3)
 %   '<base>_q05', '_q10', '_med', '_pool' (run fc, user 2026-12-22; FC_criteria.md): a rival on the strapdown base (e0cm5, iaer5 ... vbt5) with a CONSTANT wind law (P3N_WLAW) instead of the
 %   E0 values; '<base>_our': an IAE / VB flyer on our calibration path; 'e0p_def_cm': the PX4 port with a clean magnetometer. fc.base = the base flyer's name.
 %   'e0p_def_hd' (user 2026-12-23; S78_criteria.md Section 19): the PX4 port given the SAME heading sample as E2, IAE and VB through PX4's own yaw fusion, no magnetometer fused.
+%   '<flyer>_v05', '_v08', '_v11', '_v14' (stage SPEED, user 2026-12-24; SPEED_criteria.md): the same flyer whose final pass is flown at 5, 8, 11, 14 m/s; '<flyer>_va': at the speed
+%   it chooses itself (P3N_SPEED_PLAN). fc.pass (struct v, auto) is read by the mission only; the estimator is the flyer's, unchanged.
 %   p, p3 are the params of the run (unused by e3x0; later configurations derive values from them).
+tok = regexp(name, '^(.+)_v(05|08|11|14|a)$', 'tokens', 'once');       % [-] NUMERIC: flyer and speed key of the stage SPEED
+if ~isempty(tok)
+    fc = pass_variant(tok{1}, tok{2}, p, p3);   % [-] NUMERIC: the flyer unchanged, only the speed of its final pass
+    fc.name = name;                 % [-] NUMERIC: label
+    return;
+end
 tok = regexp(name, '^(.+)_(q05|q10|med|pool|our|cm|hd)$', 'tokens', 'once');   % [-] NUMERIC: base flyer and variant key of the run fc
 if ~isempty(tok)
     fc = fair_variant(tok{1}, tok{2}, p, p3);   % [-] NUMERIC: the base flyer with one change
@@ -162,4 +170,16 @@ switch key
     otherwise
         fc.wlaw = p3n_wlaw(key);
 end
+end
+
+function fc = pass_variant(base, key, p, p3)
+% the flyers of the stage SPEED: any real flyer with its final pass at another speed; the estimator's configuration is untouched
+fc = p3n_flyers(base, p, p3);
+if strcmp(fc.kind, 'e3o') || isfield(fc, 'pass')
+    error('p3n_flyers:name', 'no speed variant of the flyer "%s"', base);
+end
+if ~isfield(fc, 'base')
+    fc.base = base;                 % [-] NUMERIC: label, the name the adaptive block's settings are read from (P3N_FLYER_MAKE)
+end
+fc.pass = struct('v', str2double(key), 'auto', strcmp(key, 'a'));    % [m/s] NUMERIC: the speed in the flyer's name (a grid value of n3.pass, checked by P3N_SETUP); NaN: its own choice
 end

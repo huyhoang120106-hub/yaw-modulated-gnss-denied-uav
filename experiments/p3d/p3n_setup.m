@@ -16,7 +16,7 @@ function [S, C] = p3n_setup(p, p3, mp, n3, seed, fname, seg, cfg)
 %       T_draw  seconds of noise and wind drawn (default p3.loss.range(2) + n3.mis.T_extra, as the 2D runs)
 %       cond  a sensitivity condition of P3N_CONDITION ('imu' | 'mass' | 'drag'): the truth changes, no flyer is told (S78_criteria.md Section 17)
 %       TEST ONLY (shorten a flight for the unit tests; never set in a judged run): t_loss, cal_sweep, pre_fig8,
-%       traj (t_start, t_stop, amp overrides of the designed figure-eight), mis (overrides of n3.mis), stop_after
+%       traj (t_start, t_stop, amp overrides of the designed figure-eight), mis (overrides of n3.mis), pass (overrides of n3.pass), stop_after
 %     S  truth x (17), f (specific force), Dryden state, sensor state Ss, flyer F, mission struct mis, 1 Hz trace tr
 %     C  constants of the flight: p, p3, mp, n3, M (mission values), D (draws), pl (truth platform), pl_ctrl, W, ...
 %   The estimator receives only sensor samples and n3.e3x (isolation as T-E): the flyer is built here from the first
@@ -122,6 +122,19 @@ C.f8_designed = struct('amp', q0.traj.amp, 'yaw', [q0.traj.yaw_amp, q0.traj.yaw_
 fc = struct('path', 'nm');
 if flyer
     fc = p3n_flyers(fname, p, p3);
+end
+C.pass = [];                               % stage SPEED: the speed of the final pass, only for the flyers '<base>_v..' (P3N_FLYERS); [] = the mission speed, nothing changes
+if isfield(fc, 'pass')
+    C.pass = n3.pass;
+    C.pass.v = fc.pass.v;
+    C.pass.auto = fc.pass.auto;
+    assert(C.pass.auto || any(C.pass.v == C.pass.grid), 'p3n_setup:pass', 'the pass speed %g m/s is not on the grid of n3.pass', C.pass.v);
+    if isfield(cfg, 'pass')
+        fn = fieldnames(cfg.pass);          % TEST ONLY
+        for i = 1:numel(fn)
+            C.pass.(fn{i}) = cfg.pass.(fn{i});
+        end
+    end
 end
 C.oracle = isfield(fc, 'oracle');          % stage C0: the oracle flyers (kind e3o) get the harness's truth read P3N_ORC; no real flyer's configuration has the field
 C.nlp = 0;

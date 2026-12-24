@@ -8,23 +8,37 @@ function S = p3n_advance(S, k_end, C)
 %   S = P3N_ADVANCE(S, k_end, C), S and C from P3N_SETUP. The 1 Hz trace S.tr (t, p, v, tilt, wind, p_ref, and the
 %   flyer's own pf, vf) is written at the start of every step whose index is a multiple of the log step, as P3_MISSION.
 %   S.out becomes true when the flyer's horizontal error exceeds C.M.e_stop (checked at the 1 Hz log); advance then returns at once.
+%   With S.mis.gov (stage SPEED only) the reference clock is t - S.mis.lag: it waits for the drone as PX4's trajectory generator does.
 %   The mission zone edge S.mis.s_e is the true x(1) at the step k_loss. Reads the flyer only through P3N_FLYER_NAV.
 dt = C.dt;
 ns = C.ns;
 h = C.h;
 g = C.p.g;
 flyer = strcmp(C.mode, 'flyer');
+gov = isfield(S.mis, 'gov');                % stage SPEED: the final pass's reference waits for a drone that falls behind; no other flight has the field
 while S.k < k_end && ~S.out
     assert(S.k < C.nk_draw, 'p3n_advance:draws', 'step %d outlasts the noise draws (%d steps): raise cfg.T_draw / n3.mis.T_extra', ...
         S.k + 1, C.nk_draw);
     k0 = S.k;
     t = k0*dt;
     R = quat2rot_hamilton(S.x(7:10));
-    rr = p3n_ref(t, S.mis, C);
+    tr = t;
+    if gov
+        tr = t - S.mis.lag;
+    end
+    rr = p3n_ref(tr, S.mis, C);
     if flyer
         nav = p3n_flyer_nav(S.F);
     else
         nav = struct('p', S.x(1:3), 'v', S.x(4:6), 'R', R, 'om', S.x(11:13), 'wind', C.wm, 'dm', C.pl);
+    end
+    if gov
+        % PX4 v1.15.4 PositionSmoothing.cpp:277-293: the trajectory's clock slows with the position error (the flyer's own) and stops at MPC_XY_ERR_MAX,
+        % unless the drone is ahead of its reference
+        eg = rr.p(1:2) - nav.p(1:2);
+        if eg.'*rr.v(1:2) >= 0
+            S.mis.lag = S.mis.lag + min(norm(eg)/S.mis.gov, 1)*dt;
+        end
     end
     if mod(k0, C.n_log) == 0
         j = S.ntr + 1;

@@ -12,6 +12,7 @@ function R = p3n_mission(C0, seed, fname)
 %   R: events (t_loss, t_det, t_regain, t_back (stop point), t_leg (back leg start), t_f8, t_runup, t_cal_end,
 %   t_entry, t_anchor, fallback, n_loops; NaN when not reached), geom (s_e, s_eh, s_h, s_hy, s_f, r0 = [s, v] at the
 %   detection, x_regain, x_entry, xa), regained, entered, fallback, S (final state with the 1 Hz trace S.tr), C.
+%   Flyers '<base>_v..' (stage SPEED): the final pass at another speed (PASS_SPEED below), R.speed = its log; every other flyer is unchanged.
 %   cfg.stop_after 'return' ends the mission after the return block (TEST ONLY).
 [S, C] = p3n_setup(C0.p, C0.p3, C0.mp, C0.n3, seed, fname, C0.seg, C0.cfg);
 assert(strcmp(C.mode, 'flyer'), 'p3n_mission:mode', 'the mission flies a flyer');
@@ -147,7 +148,12 @@ if regained && ~strcmp(C.stop_after, 'return')
     k_max = min(k_max, C.nk_draw);
     S.mis.stop = 'reenter';
     S.mis.out_seen = false;
-    S = p3n_advance(S, k_max, C);
+    if ~isempty(C.pass)
+        [S, R.speed] = pass_speed(S, C, struct('t_v', t_c + Tr + M.cal_tail + C.pass.delay, 't_c', t_c, 's_f', s_f, 'k_max', k_max));
+    end
+    if ~strcmp(S.mis.result, 'entered')         % always so, except when the edge came before the stage SPEED decision
+        S = p3n_advance(S, k_max, C);
+    end
     entered = strcmp(S.mis.result, 'entered');
     if entered
         ev.reenter_cut = 0;                     % the flyer entered before the last draw: the cut did not act
@@ -165,6 +171,9 @@ if regained && ~strcmp(C.stop_after, 'return')
         S.k_entry = S.k;                        % stage C0: the oracle flyers read the truth from here (P3N_ORC)
         geom.x_entry = S.x(1);
         k_pass = S.k + C.mis.k_hor;
+        if ~isempty(C.pass)
+            k_pass = S.k + round(C.pass.horizon/dt);
+        end
         % L18: the measured wind segments are 1600 s long (data/s3_wind.mat), so the draws cannot be lengthened; a final
         % pass that would outlast them is cut at the last draw and the cut is logged. A flyer still inside a corridor at
         % the cut is a censored row (cen = 1 in the export), never a silent value.
@@ -176,5 +185,35 @@ end
 R.out = S.out;
 R.events = ev;
 R.geom = geom;
+if ~isempty(C.pass) && isfield(R, 'speed') && isfield(S.mis, 'lag')
+    R.speed.lag = S.mis.lag;                    % [s] how long the reference waited for the drone
+end
 R.S = S;
+end
+
+function [S, sp] = pass_speed(S, C, q)
+%PASS_SPEED Stage SPEED (SPEED_criteria.md Section 3): inside the GNSS zone, C.pass.delay s after the calibration window's end, the flyer plans its speed
+%   (P3N_SPEED_PLAN, logged in every flight of the stage) and the reference changes from the mission speed to the pass speed with the mean acceleration of
+%   the mission's own speed-up (v / T_ramp). Until then the flight is the same at every pass speed. The deadline of the entry stays the mission's.
+dt = C.dt;
+v = C.mis.v;
+Tr = C.mis.T_ramp;
+k_v = min(round(q.t_v/dt), q.k_max);
+S = p3n_advance(S, min(k_v, C.nk_draw), C);
+sp = struct('t_speed', NaN, 'v_pass', v, 'auto', C.pass.auto, 'plan', [], 'lag', 0);
+if S.k < k_v || strcmp(S.mis.result, 'entered')
+    return;                                     % the zone edge came before the decision, or the draws ended: the pass keeps the mission speed, and the log says so (t_speed NaN)
+end
+sp.t_speed = S.k*dt;
+sp.plan = p3n_speed_plan(S.F, [1; 0], C.pass);
+sp.v_pass = C.pass.v;
+if C.pass.auto
+    sp.v_pass = sp.plan.v_sel(1);
+end
+if sp.v_pass ~= v
+    s_v = q.s_f + v*Tr/2 + v*(sp.t_speed - q.t_c - Tr);
+    S.mis.seg(end + 1, :) = [sp.t_speed, s_v, v, sp.v_pass, abs(sp.v_pass - v)*Tr/v];
+end
+S.mis.gov = C.pass.err_max;
+S.mis.lag = 0;
 end

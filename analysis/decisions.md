@@ -1001,3 +1001,7 @@ Open for the user: repair the oracle once (option A) or drop the ceiling claim (
   - **Scale found in one wind, flown in another** (S7 only, exploratory): MoTUS -> other sites at +-25 m: IAE 27-33 % lost, VB 25-31 %, constant law 13-19 %, E2 6.5-7.2 %, PX4 cm 4.3-7.2 % (but 122-126 m against E2's 168-186 m).
   - **Speed after the loss** (free since the user's decision of 2026-11-30, never flown in 3D): the only lever with a pilot gain near 2 (`SPD_pilot.md`, 2D, 3 segments, 5 -> 10 m/s: 1.7-3.0; for every flyer).
   - Proposal, HYPOTHESIS, waits for the user: "the drone itself decides how far AND how fast, with no calibration". First a dev run on the 139 segments at 5 / 8 / 11 m/s, criteria first; rivals at their best fixed speed. A new claim needs a new blind test.
+- User "Lm đi" (2026-12-24), to "may I write code and criteria for E2 choosing its own speed after the GNSS loss, no flight?": stage SPEED built, NO flight. `SPEED_criteria.md`, `p3n_speed_plan.m`, flyers `<flyer>_v05/_v08/_v11/_v14/_va`,
+  tag `spd` (4587 dev flights), `spd_eval.py`. Without the suffix every flight is bit-identical to before.
+  - Plan check on 40 recorded E2 states: E2 picks 14 m/s on 33, 11 on 4, 8 on 3. The choice itself may add little (HYPOTHESIS); rule G4 decides whether "E2 chooses its speed" may be claimed at all. Rivals fly the same speeds and may use their own hold rule.
+  - GO allows only a new calibration and a new blind test. Waiting for the user: the dev run `spd`.

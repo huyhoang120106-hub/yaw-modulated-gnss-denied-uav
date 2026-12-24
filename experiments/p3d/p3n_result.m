@@ -31,6 +31,9 @@ end
 if isfield(S.F, 's') && isfield(S.F.s, 'hd')
     r.hd = S.F.s.hd;                        % flyer e0p_def_hd: heading samples fused / rejected / yaw resets (S78_criteria.md Section 19)
 end
+if isfield(R, 'speed')
+    r.speed = R.speed;                      % stage SPEED: the pass speed, the flyer's own plan and the wait of the reference (P3N_MISSION, PASS_SPEED)
+end
 r.geom = R.geom;
 r.regained = R.regained;
 r.entered = R.entered;

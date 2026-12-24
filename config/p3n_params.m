@@ -61,6 +61,19 @@ n3.mis.nom_dir = nw.test_dir;       % [rad] SOURCE: wpn_params test_dir, directi
 n3.mis.nom_sigma = nw.test_sigma;   % [m/s] SOURCE: wpn_params test_sigma, the nominal gust sigma the filters are given
 n3.mis.e_stop = 1000;               % [m] SOURCE: g3d_cells.m:30 e_stop (PLAN_ENV stop): the flight ends once the flyer's horizontal error exceeds it (wpn_simulate.m:1568, 1709; 2D also requires its E0 shadow beyond it, 3D has no shadow)
 
+% --- the final pass flown at its own speed (stage SPEED, user 2026-12-24; SPEED_criteria.md): read only by the flyers '<base>_v05' ... '_v14', '_va' ---
+n3.pass.grid = [5 8 11 14];         % [m/s] SOURCE: lower end PX4 MPC_XY_CRUISE default 5 (mp.v), upper end the platform's airspeed at the 45 deg tilt limit, 14.7 -> 14 (decisions.md 2026-11-01); equal steps between
+n3.pass.W = [20 50];                % [m] CHECK: corridor widths the choice is made for, as the export; '_va' flies the choice of the first (+-10 m, the main result)
+n3.pass.k_gust = 1.645;             % [-] SOURCE: standard normal, one-sided 95 % quantile: the chosen speed can be held in 95 % of the gusts of the flyer's own gust sigma
+n3.pass.chi2_95 = 5.991;            % [-] SOURCE: chi-square, 2 degrees of freedom, 95 % quantile, the own stop bound (P3N_EXPORT_PARAMS)
+n3.pass.T_max = 120;                % [s] NUMERIC: longest outage rolled forward by the plan
+n3.pass.dt_check = 0.1;             % [s] NUMERIC: the plan's bound is compared with W/2 this often
+n3.pass.tilt_max = pi/4;            % [rad] SOURCE: PX4 MPC_TILTMAX_AIR default 45 deg (as the controller, P3_MISSION_PARAMS)
+n3.pass.sig_nom = nw.test_sigma;    % [m/s] SOURCE: wpn_params test_sigma, the nominal gust sigma: the PX4 port has no gust model of its own
+n3.pass.err_max = 2;                % [m] SOURCE: PX4 v1.15.4 MPC_XY_ERR_MAX default (multicopter_autonomous_params.c:133): the reference waits for a drone that falls behind (PositionSmoothing.cpp:277-293)
+n3.pass.delay = 1;                  % [s] NUMERIC: the decision, this long after the calibration window's end, so the calibrated drag and the law of that window are in the filter
+n3.pass.horizon = 300;              % [s] CHECK: length of the final pass (the 5 m/s mission flies 600 s); at 5 m/s the median distance to 25 m of error is reached within 100 s on the dev segments (run fc)
+
 % --- 3-axis magnetometer output zm for the PX4 baseline e0p (ticket T-S2; E0P_spec.md Section 14 Q-4, Q-10) -----------
 n3.mag.rate = p3.mag.rate;          % [Hz] SOURCE: [IST] IST8310 maximum output data rate 200 Hz (p3.mag.rate), the simulator's mag rate (decision Q-10); must divide the IMU rate
 n3.mag.noise_range = [0 0.3];       % [uT] RANGE: per-axis white noise std before quantisation, drawn per flight (u_mag). The IST8310 data sheet v1.5 Sec. 4.4 gives no noise density (analysis/p3d_step1.md:53), so no sourced value exists in the repo: lower end 0 = the existing p3_mag (quantisation only), upper end one LSB (p3.mag.lsb, 0.3 uT); GIẢ THUYẾT that the true RMS noise lies inside
