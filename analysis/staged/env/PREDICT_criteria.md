@@ -6,16 +6,16 @@ User: "Viết luật phép thử" (2026-12-24). Rules only; **no flight is autho
 Before GNSS is lost, E2 already holds three numbers about today's wind (sigma, T, q). Can a formula turn them into **how many metres the drone will get**, in places it has never seen, well enough to accept or refuse a mission?
 Words: a **prediction**, never "the limit". It does not make the drone fly farther than its own bound does (Section 2), and no claim "E2 chooses its speed" is made (stage SPEED: STOP).
 
-## 2. Known before (S7 = 600 calibration flights, dev; exploratory)
+## 2. Known before (S7 = 600 calibration flights; exploratory; `analysis/diag_next/predict_s7_table.py`)
 
 | | +-10 m | +-25 m |
 |---|---|---|
 | flown / predicted, median: all; WFIP2, ASIT, MoTUS | 1.02; 0.99, 1.02, 1.19 | 1.04; 1.05, 1.03, 1.19 |
-| one flight: half of them lie within | 0.82-1.31 | wider |
+| one flight: half of them lie within | 0.82-1.31 | 0.81-1.43 |
 | mean abs. log error: formula, one number for all | 0.292, 0.373 | 0.352, 0.471 |
 | safe distance, gauge / E2's own bound in flight | 1.00 | 0.98 |
-| gauge / rivals (IAE, VB; PX4 `_cm`; best constant law) | 1.21-1.22; 1.12; 1.09 | 1.35-1.44; 1.33; 1.25 |
-| **gauge / simple rule** (60 s wind std on the same filter), both fitted on S7 | **0.95** [0.92, 0.97] | 1.00 [0.97, 1.02] |
+| gauge / rivals (IAE, VB; PX4 `_cm`; best constant law) | 1.20; 1.11; 1.08 | 1.35-1.43; 1.32; 1.24 |
+| **gauge / simple rule** (60 s wind std on the same filter, `S7_rivals.json`), both fitted on S7 | **0.94** [0.92, 0.97] | 1.00 [0.97, 1.02] |
 | the same, both fitted on two sites and carried to the third | 0.99 [0.95, 1.02] | 1.01 [0.98, 1.04] |
 
 - **Fact against the idea:** at +-10 m the simple rule is as good or better, and S8 said the same (0.951). In strong wind the formula is ahead (76 / 66 m), in light wind behind (95 / 107 m).
@@ -71,7 +71,7 @@ Printed without a rule: missions of 50-150 m (+-10) and 50-300 m (+-25): accepte
 T0: exactly seeds 97001-97360, 120 per place, all ten flyers flown on all, frozen files of the registered versions. T1: E2's wind law in stage B equals the locked one (1e-6). T2: the locked table follows from the locked law and constants.
 
 ## 7. Size, cost, tickets
-- Precision expected from S7: gauge / PX4 `_cm` lower end 1.095, gauge / best constant law 1.073, gauge - one number -0.08 +- 0.013. S3 can only separate differences above about 4 %.
+- Precision expected from S7: gauge / PX4 `_cm` lower end 1.08, gauge / best constant law 1.06, gauge - one number -0.08 +- 0.013. S3 can only separate differences above about 4 %.
 - Flights: stage A 360 short ones, stage B 3600. S8 flew 6000 in about 6 h, so about 4 h in all (estimate).
 - **T-0 prior art first:** a real literature search (Crossref, OpenAlex, reading the closest papers) on predicting the reachable distance or error growth after GNSS loss from wind identified in flight. If a paper already does and verifies it, HEADLINE is void and the user decides before any flight.
 - T-1 converters for the three places, dev days only. T-2 day plan and blind build, sealed branch `data-pf` (a new branch: needs the user's word). T-3 run option "stop at the final entry" and the export of the law; old runs bit-identical. T-4 workflow tags `pfa`, `pfb`, export of the 60 s wind std.
