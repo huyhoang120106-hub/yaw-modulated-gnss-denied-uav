@@ -49,3 +49,16 @@ Does E2 v5 fly farther than it when both stand on the same base?
 ## 5. Expected (HYPOTHESIS, written before the flights)
 E2 ahead of `crc5` and `crc5n` clearly (their wind law is badly set and the true drag is mostly linear), ahead of `crc5x_pool` by about what it leads `e0cm5_pool`, a few percent at +-10 m. What could make this wrong: the
 drag estimated throughout could absorb slow wind errors and help the rival; or absorb gusts and hurt it, more in strong wind.
+
+## 6. Scales on S7 (user 2026-12-24, "Bay Crocoll S7"). Written AFTER the dev run (`CRC.md`) and BEFORE any S7 flight of these builds
+- **Run:** `crc5n` and `crc5x_pool`, unchanged since 48c06ee, on the 600 S7 segments 94001-94600 = **1200 flights**; tag `s7`, set `s7`, split `pair`, nparts 79, post `s5_check('s7', ..., struct('flyers', {{'crc5n', 'crc5x_pool'}}))`.
+  E2 and the other rivals are not flown again; their S7 flights are the ones behind `S7_calib_v5d.json`. No `.m` file changed between the dev run, where `e2cm5` repeated its older flights exactly, and this run.
+- **Scale:** the rule of every S8 flyer, with the frozen margin: the smallest grid c with at most 17 of 600 lost, at W 20 and at W 50 (`experiments/ml/crc_s7.py`, tests `test_crc_s7.py`), written to `CRC_calib.json`.
+  `S7_calib_v5d.json` is read, never changed; E2's scale stays 1.2 / 1.3. Fed with the S7 rows of `iaer1005_q10` and `e0cm5_pool`, the program returns their frozen entries exactly.
+- **Mechanics (all must pass, else nothing is frozen and no ratio is printed):** C0-C2 complete tables, L constant law held, E drag estimated and noise measured, R the frozen file and its reference table are the right ones.
+- **Opponent on the S8 segments:** the build with the larger mean safe distance at W 20 at its own scale on S7 (the rule of Section 4 of `S78_criteria.md`). The other build is reported beside it.
+- **Reading:** E2 / opponent <= 1 in-sample at W 20 -> STOP, the S8 segments are not flown before the user has decided. A build with more than 30 of 600 flights (5 %) not in the final pass or flipped = WEAK BUILD, not quoted as
+  beaten, cause first; both weak = VOID. Otherwise: scales frozen, and both builds on the 600 S8 segments are proposed.
+- Flights whose drag scale lies outside 0.3-3 at the entry are counted and reported (the lesson of the dev run). They stay in the score; the rival is not repaired, because `crc5x_pool` has none and carries the reading.
+- S7 ratios are in-sample for both sides and are not a paper result.
+- Expected (HYPOTHESIS): `crc5x_pool` close to `e0cm5_pool`, i.e. about 1.09 at W 20 and 1.26 at W 50; `crc5n` about 1.15-1.20 at W 20.

@@ -1061,3 +1061,5 @@ Scripts and output: `analysis/diag_next/wind_preview_model.py`, `wind_forecast_s
 - User (2026-12-24): "đóng góp mỗi phần học gió khá là ít", then "có cái gì chưa có ai làm, và mình làm tốt hơn or cải thiện từ bài khác mà bài mình tốt hơn". Prior-art search (`LIT_E2.md` Section 5): the gap that E2 fills is
   named and left open by Crocoll (2015) and by the EPFL patent US 9,978,285 (wind noise set by hand); nothing found that fills it. Proposed framing: "the gap they named, filled and tested"; it makes the flights of
   Crocoll's method on S7 and the S8 segments the key comparison. Waits for the user.
+- User (2026-12-24): "Bay Crocoll S7" -> `CRC_criteria.md` Section 6 and `crc_s7.py` committed first, then the run (1200 flights, `crc5n` and `crc5x_pool`). The tolerance stays +-10 m (the user asked whether to raise it; answer:
+  not after the results, the paper shows the registered curve T6 instead).
