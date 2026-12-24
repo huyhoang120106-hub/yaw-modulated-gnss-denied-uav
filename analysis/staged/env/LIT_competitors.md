@@ -340,3 +340,17 @@ Until the journal texts are compared, "implemented as published" means "as in th
   - In our 2D simulation the truth drag is parametric, so a φ learned on another vehicle cannot show a gain without either real GNSS-denied flights or a truth model independent of φ (otherwise an inverse crime).
   - The data have no raw IMU, so GNSS-denied dead reckoning cannot be replayed on them faithfully.
 - **Mismatch above the training range** (S7) is a warning for our strong-wind class: SK8 airspeeds reach 17 m/s.
+
+## What the rivals did and won in their OWN papers (read again 2026-12-24, user: "check thử xem mấy thuật toán so sánh kia")
+
+| source | task there | compared with | gain there | GNSS loss? wind? |
+|---|---|---|---|---|
+| IAE, Mohamed & Schwarz 1999 (Table 2) | INS/GPS surveying; platform on a 2 m track, at most 0.179 m/s, GPS always there | the same Kalman filter without adaptation | position 5 -> 3 mm, velocity 6 -> 3 mm/s, roll/pitch 40 -> 35 arcsec, azimuth 18 -> 12 (R) or 4 arcmin (Q) | none tested |
+| VB-AKF, Sarkka & Nummenmaa 2009 (Fig. 3, read off the plot) | tracking a simulated resonator signal whose noise variance changes | fixed-noise Kalman filters; IMM | RMSE 1.147 against 1.1495 for the best fixed filter (0.2 %), about 1.163 for the worst drawn (1.4 %); IMM is slightly better (1.144) but needs 100 x the CPU time | none |
+| PX4 EKF2 | autopilot, no paper | - | no peer-reviewed dead-reckoning result found | drag fusion exists, off by default |
+| Crocoll et al. 2014 | quadrotor, real flights, no aiding sensor | INS alone, vehicle model alone | 27 m RMS after 120 s | yes; calm wind, none modelled (wind = future work) |
+| Khaghani & Skaloud 2016 | fixed wing, simulation, 5 min outage | INS alone | under 110 m against 11.7 km | yes; wind estimated |
+
+- IAE and VB solve another problem (unknown MEASUREMENT noise while GNSS is there). That E2 beats them says little by itself; the paper must call them adaptive-filter baselines, not outage methods.
+- The closest published quadrotor method (Crocoll) is **not** among the S8 flyers: it was flown only in 2D (stage G3f), where it collapsed under real vibration on the OLD base, together with E0 and IAE-Q. It has never flown on the strapdown base. HYPOTHESIS: the constant-law flyers (`e0cm5`, `e0cm5_pool`) are close to it in structure (quadratic drag, wind as constant plus Gauss-Markov), but this has not been shown.
+- Only the R version of IAE is in S8; the Q version lost control in the 2D pilot. The paper has to say so.
