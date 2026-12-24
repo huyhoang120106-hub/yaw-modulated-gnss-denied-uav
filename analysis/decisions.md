@@ -1027,3 +1027,10 @@ Scripts and output: `analysis/diag_next/wind_preview_model.py`, `wind_forecast_s
   checked on the 6000 flights of S8 with rules written before the analysis, no new flight. S8 has been opened, so the paper must call it a secondary, after-the-fact analysis.
 - User: "Kiểm vùng gió lạ" (2026-12-24). Rules committed first (d8ccb29), then judged once on S8: **WEAK** at both widths: C1, C2, C4, C5 met, C3 not (`XSITE.md`). By the rule: one paragraph in the paper, labelled secondary, not the headline.
   Correction of what the user was told before: the loss of 15-19 % is that of the PUBLISHED IAE and VB; the strengthened ones lose 7-9 % at +-10 m.
+
+## 2026-12-24 — Search for a contribution nobody has made (the user: "phải có đột phá chưa có 1 ai từng nghĩ ra"); exploratory, no flight
+- Two candidate information sources that do not need GNSS, a camera or a ground station, to be tested on measured wind only, before anything is proposed as a result:
+  (A) **air temperature and vertical wind as witnesses of the horizontal wind change**: they are correlated with the horizontal gusts (turbulent heat and momentum flux), the drone can measure them after the loss, and the filter can learn the joint law while GNSS is there;
+  (B) **differential wind**: another vehicle or the operator's station with GNSS sends its wind change, as DGPS sends its error (this one leaves "onboard sensors only", Path 1; it needs the user's word).
+- The wind archive of WFIP2 now refuses the account (403, explicit deny). Not worked around.
+- New open sources (CC BY 4.0), split fixed here BEFORE any file is opened (rule R4): Nafingalm 2025 (Zenodo 19609145), ISABEL (Zenodo 16357742), PIANO (Zenodo 5795430). A day belongs to **test** when the first byte of sha256("<source>|<YYYYMMDD>") is odd, else to **dev**; source names `nafingalm25`, `isabel`, `piano`. Test days are not opened.
