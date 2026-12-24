@@ -1005,3 +1005,10 @@ Open for the user: repair the oracle once (option A) or drop the ceiling claim (
   tag `spd` (4587 dev flights), `spd_eval.py`. Without the suffix every flight is bit-identical to before.
   - Plan check on 40 recorded E2 states: E2 picks 14 m/s on 33, 11 on 4, 8 on 3. The choice itself may add little (HYPOTHESIS); rule G4 decides whether "E2 chooses its speed" may be claimed at all. Rivals fly the same speeds and may use their own hold rule.
   - GO allows only a new calibration and a new blind test. Waiting for the user: the dev run `spd`.
+
+## 2026-12-24 — No redundant (four-axis) accelerometer; wait for run `spd`
+- User asked for a four-axis accelerometer so that the drone flies better, then, after the numbers below, chose "Chờ kết quả spd". Nothing was changed in the code.
+- A fourth skewed axis is one redundant measurement: noise per axis x 0.866 (tetrahedral layout, computed), and it can reveal a failed sensor.
+- Noise is not what limits E2: accelerometer noise 150 -> 210 ug/sqrt(Hz) together with a worse gyro moved the distance by a median 0.5 m at W 20 (`COND.md`); the exact state at the loss gives 148 m against 156 m, the future wind as well 791 m (`C0d.md`, `C0e.md`; dev, medians of L*).
+- A far better IMU class did help in the old 2D study (STIM300, 48 s against 31 s at W 20, partly assumed values, `escape_feasibility.md`), but every rival would gain too. Not planned.
+- Run `spd` (51490229246, commit a160ea6) was started on the user's "Chạy đi" of the same day.
