@@ -17,6 +17,7 @@ function T = s5_check(tag, od, ref_dir, ref_tag, ex)
 %                    plus the oracle's read log oracle_* (NaN and oracle_present 0 for a real flyer)
 %              'c0e' (C0_criteria.md Section 9), the flyers e2cm5 e2oxoff5 e2oxw25 e2oxw35 (556 flights); the c0d columns
 %              'cdrag' (S78_criteria.md Section 20 item 8), as cimu / cmas with e0cm5_pool and e0p_def_cm (973 flights)
+%              'crc' (CRC_criteria.md; V5_SEEDS, set 's3'): e2cm5 and the four builds of the rival Crocoll (695 flights); the v5 columns
 %              'spd' (SPEED_criteria.md; V5_SEEDS, set 's3'): the 33 flyers of SPD_FLYERS (4587 flights); the v5 columns, a second export spd_corr.csv (leaving the corridor
 %                    counts as lost) and spd_plan.csv (SPD_PLAN: the speed flown, the flyer's own plan, the speed over ground and the distance from the line)
 %              'cimu', 'cmas' (S78_criteria.md Section 17; V5_SEEDS, set 's3'), the flyers e2cm5 e0cm5 iaer1005 vb5 e0p_def in a sensitivity condition (695 flights each); the v5 columns
@@ -83,6 +84,9 @@ switch tag
         seeds = v5_seeds();                          % FC_criteria.md: the same 139 dev segments; e2cm5 against rivals with a tuned constant wind law, our path, a clean magnetometer
         flyers = {'e2cm5', 'e0cm5_q05', 'e0cm5_q10', 'e0cm5_med', 'e0cm5_pool', 'iaer1005_q05', 'iaer1005_q10', 'iaer1005_med', 'iaer1005_pool', 'iaer1005_our', ...
             'vb5_q05', 'vb5_pool', 'e0p_def_cm'};
+    case 'crc'
+        seeds = v5_seeds();                          % CRC_criteria.md: the same 139 dev segments; e2cm5 against the quadrotor vehicle-model rival (Crocoll) on the same base
+        flyers = {'e2cm5', 'crc5', 'crc5n', 'crc5n_pool', 'crc5x_pool'};
     case 'spd'
         seeds = v5_seeds();                          % SPEED_criteria.md: the same 139 dev segments; every flyer's final pass at 5, 8, 11, 14 m/s, and e2cm5 at the speed it chooses itself
         flyers = spd_flyers();
@@ -117,7 +121,7 @@ hd = [{'tag', 'seed', 'flyer', 'exists', 'readable', 'log_finite', 'regained', '
     'v_err', 'e_first', 'e_entry', 'frac_sat', 'frac_clamp', 'tilt_max', 'det', 'det_same_commit', 'akf_N_am', 'akf_N_b', 'akf_N_g', ...
     'akf_rho_am', 'akf_rho_b', 'akf_rho_g', 'akf_n_iter', 'akf_alpha0', 'akf_dt', 'akf_baro_every', 'akf_gnss_every', 'akf_Nu_am', ...
     'akf_Nu_b', 'akf_Nu_g', 'vel_fused', 'v_first'}];
-is2 = any(strcmp(tag, {'dg2', 's7', 's8', 'v5', 'c0d', 'c0e', 'cimu', 'cmas', 'cdrag', 'fc', 'spd'}));   % the dg2 columns (v3_flag, v3_Tw, wh_n, wh_e) for the four
+is2 = any(strcmp(tag, {'dg2', 's7', 's8', 'v5', 'c0d', 'c0e', 'cimu', 'cmas', 'cdrag', 'fc', 'spd', 'crc'}));   % the dg2 columns (v3_flag, v3_Tw, wh_n, wh_e) for the four
 segset = 's3';
 if any(strcmp(tag, {'s7', 's8'}))
     segset = tag;
@@ -125,7 +129,7 @@ end
 if is2
     hd = [hd, {'v3_flag', 'v3_Tw'}];       % DG2_criteria.md Section 12: fc.post.e2_v3 of the flyer's configuration (1 / 0), E2 v3's T_w at the entry
 end
-if any(strcmp(tag, {'s8', 'v5', 'c0d', 'c0e', 'cimu', 'cmas', 'cdrag', 'fc', 'spd'}))
+if any(strcmp(tag, {'s8', 'v5', 'c0d', 'c0e', 'cimu', 'cmas', 'cdrag', 'fc', 'spd', 'crc'}))
     hd = [hd, {'strap_flag'}];             % V5_criteria.md Section 7: fc.strap of the flyer's configuration (1 / 0): the strapdown base of E2 v5 (E5X_STEP)
 end
 if any(strcmp(tag, {'c0d', 'c0e'}))

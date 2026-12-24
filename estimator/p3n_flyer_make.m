@@ -24,6 +24,13 @@ switch fc.kind
         if isfield(fc, 'wlaw')
             em = const_law(em, fc.wlaw);    % run fc: a rival's constant wind law (P3N_WLAW), from the start of the flight
         end
+        if isfield(fc, 'kd_sig0')
+            % the rival Crocoll (crc5, crc5n, crc5x; CRC_criteria.md): the drag scale is an estimated state from take-off on; absent in every other flyer
+            if ~(strcmp(fc.kind, 'e3x') && isfield(fc, 'strap') && fc.strap)
+                error('p3n_flyer_make:kd_sig0', 'the estimated drag scale is built for kind e3x on the strapdown base (flyer %s)', name);
+            end
+            em = e5x_kd_free(em, fc.kd_sig0);
+        end
         if isfield(fc, 'base')
             name = fc.base;                 % the variants of the run fc: the adaptive block's settings are the base flyer's (F.name keeps the variant's name)
         end

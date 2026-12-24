@@ -22,6 +22,8 @@ function fc = p3n_flyers(name, p, p3)
 %   'e0p_def_hd' (user 2026-12-23; S78_criteria.md Section 19): the PX4 port given the SAME heading sample as E2, IAE and VB through PX4's own yaw fusion, no magnetometer fused.
 %   '<flyer>_v05', '_v08', '_v11', '_v14' (stage SPEED, user 2026-12-24; SPEED_criteria.md): the same flyer whose final pass is flown at 5, 8, 11, 14 m/s; '<flyer>_va': at the speed
 %   it chooses itself (P3N_SPEED_PLAN). fc.pass (struct v, auto) is read by the mission only; the estimator is the flyer's, unchanged.
+%   'crc5', 'crc5n', 'crc5x' (user 2026-12-24, "Them Crocoll"; CRC_criteria.md): the quadrotor vehicle-model rival of Crocoll (diss. KIT 2015, ch. 6, horizontal drag model) on the strapdown base:
+%   as published / + noise awareness / everything e0cm5 has; the drag coefficients are estimated in the filter from take-off on (E5X_KD_FREE). 'crc5n_pool', 'crc5x_pool': with the pooled constant wind law.
 %   p, p3 are the params of the run (unused by e3x0; later configurations derive values from them).
 tok = regexp(name, '^(.+)_v(05|08|11|14|a)$', 'tokens', 'once');       % [-] NUMERIC: flyer and speed key of the stage SPEED
 if ~isempty(tok)
@@ -95,6 +97,24 @@ switch name
         % over them does not come from the prediction. Not given, as before (decision 2026-12-01): E2's law, noise awareness, wide figure-eight and whole-series fit.
         fc = p3n_flyers([name(1:end - 1) '2'], p, p3);  % [-] NUMERIC: the v2 competitor's configuration (iaer2 ... vbt2)
         fc.strap = true;            % [-] NUMERIC: strapdown prediction (P3N_FLYER_MAKE sets em.strapdown, P3N_FLYER_STEP runs AKF5_STEP)
+    case {'crc5', 'crc5n'}
+        % the quadrotor vehicle-dynamics-model navigation of P. Crocoll (diss. KIT 2015, ch. 6; Crocoll et al., NAVIGATION 61(4) 2014) on E2 v5's base: the recommended "horizontal drag
+        % model" (Sec. 6.4.1.3): QUADRATIC drag, k_fx and k_fy constant states estimated inside the filter from take-off on (eq. 6.84, 6.87), no rotor speeds, wind static + first-order
+        % Gauss-Markov (Sec. 6.5.1). No batch fit: the 4 figure-eight loops are the manoeuvres his method learns from. crc5n: + the noise awareness of E2 (E3G_PRE), because
+        % Sec. 6.3.4.1 demands that vibration be treated. No E2 law in either.
+        fc.kind = 'e3x';            % [-] NUMERIC: the e3x core, strapdown step (E5X_STEP)
+        fc.path = 'ours';           % [-] NUMERIC: n3.mis.ours: speeds along body x AND y, which Sec. 6.4.1.4 asks for
+        fc.em = struct('kd_meas', 'schmidt');   % [-] NUMERIC: the drag columns stay in H (needed by E5X_KD_FREE)
+        fc.post = struct('e2', false, 'e2_obs', false, 'cal', false, 'cal_pre', false, 'gust_update', false, 'noise_adapt', strcmp(name, 'crc5n'));   % [-] NUMERIC: no law, no batch fit
+        fc.vel = true;              % [-] NUMERIC: the GNSS velocity fused, as every flyer of the strapdown base
+        fc.strap = true;            % [-] NUMERIC: strapdown prediction; with the drag as a measurement it holds the information of the source's Unified Model (Sec. 6.2, 6.3.2)
+        fc.kd_sig0 = 1;             % [-] RANGE: broad prior of the drag scale. The source's 0.10 (+-30 %, 3 sigma, Sec. 6.5.3) is for values from an earlier flight, which does not exist here: the first value is Chen & Bai's quadratic law with a +-15 % draw, and at 4-5 m/s of airspeed a mostly linear law of the range n3.truth_drag.range is worth 1.5-2.9 of it
+    case 'crc5x'
+        % the strongest Crocoll this project can build: e0cm5 (whole-series fit of a linear, quadratic or mixed drag law, noise awareness; no E2 law) with the drag scale an estimated
+        % state from take-off on; at the fit it restarts at 1 with the fit's own uncertainty (E3G_CAL_APPLY) and stays estimated, in the outage too
+        fc = p3n_flyers('e0cm5', p, p3);    % [-] NUMERIC: E2 v5 without its law
+        fc.em.kd_meas = 'schmidt';  % [-] NUMERIC: the drag columns stay in H (needed by E5X_KD_FREE)
+        fc.kd_sig0 = 1;             % [-] RANGE: prior before the fit, as crc5
     case {'e2oi3', 'e2of3', 'e2oi5', 'e2of5', 'e2oxoff5', 'e2oxw25', 'e2oxw35'}
         % stage C0 (analysis/staged/env/C0_criteria.md Section 2; ticket C0-1): the 3D oracle flyers, for the oracle-based performance
         % bound only (never an estimator, never exported as a flyer for the maps or C1). e2oi3 (O-init) = e2cm + ONE labelled truth read at the
@@ -149,7 +169,7 @@ function fc = fair_variant(base, key, p, p3)
 iv = {'iaer5', 'iaert5', 'iaer1005', 'iaert1005', 'vb5', 'vbt5'};
 switch key
     case {'q05', 'q10', 'med', 'pool'}
-        ok = any(strcmp(base, [{'e0cm5'}, iv]));    % never e2cm5 (it identifies its law) and never an oracle
+        ok = any(strcmp(base, [{'e0cm5'}, iv])) || (strcmp(key, 'pool') && any(strcmp(base, {'crc5n', 'crc5x'})));    % never e2cm5 (it identifies its law) and never an oracle
     case 'our'
         ok = any(strcmp(base, iv));
     case {'cm', 'hd'}
