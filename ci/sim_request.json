@@ -1,16 +1,16 @@
 {
-  "purpose": "crc S7 (user 2026-12-24: 'Bay Crocoll S7'; CRC_criteria.md Section 6): scales of two builds of Crocoll's vehicle-model navigation on the 600 S7 calibration segments, 1200 flights; the flights behind S7_calib_v5d.json reused",
   "mode": "p3n",
-  "tag": "s7",
-  "set": "s7",
+  "engine": "matlab",
+  "tag": "s8",
+  "set": "s8",
+  "seeds": "s8",
+  "split": "pair",
+  "nparts": 79,
+  "max_parallel": 40,
   "flyers": [
     "crc5n",
     "crc5x_pool"
   ],
-  "seeds": "s7",
-  "split": "pair",
-  "post": "s5_check('s7', fullfile('results', 'env'), '', '', struct('flyers', {{'crc5n', 'crc5x_pool'}}))",
-  "engine": "matlab",
-  "nparts": 79,
-  "max_parallel": 40
+  "post": "s5_check('s8', fullfile('results','env'), '', '', struct('flyers', {{'crc5n','crc5x_pool'}}))",
+  "purpose": "CRC_criteria.md Section 7: the two builds of the rival Crocoll on the 600 S8 segments, scales frozen in CRC_calib.json; E2 is not flown (user: \"Bay Crocoll S8\")"
 }
