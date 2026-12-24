@@ -21,6 +21,8 @@ import s78_eval as S  # noqa: E402
 import s8_tables as T8  # noqa: E402
 
 CRC_SHA = '5f62b07c06f38e9af43e9430eab9a84cb0920b93c5c73d3ed7525752cfdc8ed7'         # CRC_calib.json, CRC_S7.md
+REF_SHA = '4f076b2f3ab1f840cd8e7fb414dc277ff3acbfdb3376c2a9e50ffb88a72266cf'         # the official export of S8, the file s78_eval.py judge read on 2026-12-23
+REF_LOST = {'e2cm5': (15, 15), 'e0cm5_pool': (16, 16), 'iaer1005': (13, 22), 'vb5': (11, 16), 'e0p_def_cm': (17, 19)}      # SOURCE: S8_judge_output.txt, lost of 600 at the frozen scales, W 20 / W 50
 OURS = Z.OURS
 
 
@@ -28,23 +30,23 @@ def others(cal):
     return (Z.TWIN,) + tuple(cal['chosen'].values())
 
 
-def ref_check(ref, table, seg, cal):
-    """The official S8 export must give back the published per-flight stop distance and loss of every flyer used here. -> list of what differs."""
+def ref_check(ref, table, seg, cal, ref_lost):
+    """The official S8 export must give back the published stop distances and the lost counts the S8 judge printed. -> list of what differs.
+    Repaired after the flights (CRC_criteria.md Section 7.1): the lost column of S8_flights.csv follows another rule (first exit from the corridor) and is not compared."""
     miss = []
     for f in (OURS,) + others(cal):
         fd, t = S.FlyerData(ref, seg, f), table[table.flyer == f].set_index('seed').reindex(seg.seed)
-        for W in S.WV:
+        for k, W in enumerate(S.WV):
             i = cal['flyers'][f][f'W{W}']['idx']
-            ds, lost = np.nan_to_num(fd.DS[W][:, i]), fd.lost[W][:, i]
-            if (lost.astype(int) != t[f'lost{W}'].to_numpy()).any() or (np.abs(ds - t[f'stop{W}'].fillna(0).to_numpy(float)) > 0.0501).any():       # NUMERIC: the table is written with one decimal
+            if int(fd.lost[W][:, i].sum()) != ref_lost[f][k] or (np.abs(np.nan_to_num(fd.DS[W][:, i]) - t[f'stop{W}'].fillna(0).to_numpy(float)) > 0.0501).any():       # NUMERIC: the table is written with one decimal
                 miss.append(f'{f} W {W}')
     return miss
 
 
-def mechanics(fl, ft, ref, table, seg, cal, sha, crc_sha):
+def mechanics(fl, ft, ref, table, seg, cal, sha, crc_sha, ref_sha, ref_lost=None):
     out = Z.flight_checks(fl, ft, seg, 's8')
-    bad = [n for n, a, b in (('S7_calib_v5d.json', sha, Z.FROZEN_SHA), ('CRC_calib.json', crc_sha, CRC_SHA)) if a != b] + ref_check(ref, table, seg, cal)
-    out.append(('R', not bad, 'both calibration files are the frozen ones and the official S8 export gives back the published table' + (f' -> {bad}' if bad else '')))
+    bad = [n for n, a, b in (('S7_calib_v5d.json', sha, Z.FROZEN_SHA), ('CRC_calib.json', crc_sha, CRC_SHA), ('official S8 export', ref_sha, REF_SHA)) if a != b] + ref_check(ref, table, seg, cal, ref_lost or REF_LOST)
+    out.append(('R', not bad, 'both calibration files and the S8 export are the official ones; the export gives back the published stop distances and lost counts' + (f' -> {bad}' if bad else '')))
     return out
 
 
@@ -105,11 +107,11 @@ def main(argv=None):
     for k in ('flights', 'features', 'ref-features', 'ref-flights', 'tol', 'ref-tol', 'segments', 'calib', 'crc-calib', 'out'):
         ap.add_argument('--' + k, required=True)
     a = ap.parse_args(argv)
-    r1, r2 = open(a.calib, 'rb').read(), open(a.crc_calib, 'rb').read()
+    r1, r2, r3 = (open(k, 'rb').read() for k in (a.calib, a.crc_calib, a.ref_features))
     cal, crc, seg = json.loads(r1), json.loads(r2), S.load_segments(a.segments)
     S.check_seeds(seg, S.S8_RANGE, 'S8')
     fl, ft, ref = pd.read_csv(a.flights), S.load_features([a.features]), S.load_features([a.ref_features])
-    mech = mechanics(fl, ft, ref, pd.read_csv(a.ref_flights), seg, cal, *(hashlib.sha256(r).hexdigest() for r in (r1, r2)))
+    mech = mechanics(fl, ft, ref, pd.read_csv(a.ref_flights), seg, cal, *(hashlib.sha256(r).hexdigest() for r in (r1, r2, r3)))
     lines = [f'{n} {"PASS" if ok else "FAIL"}: {t}' for n, ok, t in mech]
     ok = all(k for _, k, _ in mech)
     if ok:

@@ -12,7 +12,7 @@ import s78_eval as S  # noqa: E402
 import test_crc_s7 as T7  # noqa: E402   (its planted tests run first)
 
 SEG = T7.SEG.assign(seed=T7.SEG.seed - 94001 + 93201)
-SH = (Z.FROZEN_SHA, Y.CRC_SHA)
+SH = (Z.FROZEN_SHA, Y.CRC_SHA, Y.REF_SHA)
 
 
 def shift(t):
@@ -30,6 +30,10 @@ def published(ref, cal):
     return pd.concat(rows, ignore_index=True)
 
 
+def counts(ref, cal):
+    return {f: tuple(int(S.FlyerData(ref, SEG, f).lost[W][:, cal['flyers'][f][f'W{W}']['idx']].sum()) for W in S.WV) for f in (Y.OURS,) + Y.others(cal)}
+
+
 def world(**k):
     ft, ref, cal = T7.world(**k)
     crc = Z.freeze(ft, ref, T7.SEG, cal, T7.flights())[0]          # the scales come from the calibration side only
@@ -37,11 +41,12 @@ def world(**k):
     return ft, ref, cal, crc, shift(T7.flights()).assign(tag='s8'), published(ref, cal)
 
 
-def fails(fl, ft, ref, tab, cal, sh=SH):
-    return T7.names_failed(Y.mechanics(fl, ft, ref, tab, SEG, cal, *sh))
+def fails(fl, ft, ref, tab, cal, sh=SH, lost=None):
+    return T7.names_failed(Y.mechanics(fl, ft, ref, tab, SEG, cal, *sh, lost or LOST))
 
 
 ft, ref, cal, crc, fl, tab = world()
+LOST = counts(ref, cal)
 assert fails(fl, ft, ref, tab, cal) == []
 L, T = Y.judge(ft, ref, SEG, cal, crc, fl)
 i, j = cal['flyers']['e2cm5']['W20']['idx'] + 1, crc['flyers']['crc5x_pool']['W20']['idx'] + 1
@@ -69,9 +74,11 @@ assert set(o6) == {10, 20, 30, 40, 50} and all(o6[w]['crc5x_pool'] == o6[20]['cr
 print('2b tolerance curve ok')
 # mechanics
 t2, r2 = tab.copy(), ref.copy()
-t2.loc[t2.index[5], 'lost20'] = 1 - t2.loc[t2.index[5], 'lost20']
+t2.loc[t2.index[5], 'stop20'] += 0.2
+assert fails(fl, ft, ref, tab.assign(lost50=1 - tab.lost50), cal) == []           # Section 7.1: the lost column of the table follows another rule and is not compared
+one = {**LOST, 'e0cm5_pool': (LOST['e0cm5_pool'][0], LOST['e0cm5_pool'][1] + 1)}
 r2.loc[r2.flyer == 'e2cm5', f'ds20_{i}'] += 1.0
-cases = [('R', (fl, ft, ref, t2, cal)), ('R', (fl, ft, r2, tab, cal)), ('R', (fl, ft, ref, tab, cal, ('x', Y.CRC_SHA))), ('R', (fl, ft, ref, tab, cal, (Z.FROZEN_SHA, 'x'))), ('C0', (fl.assign(tag='s7'), ft, ref, tab, cal)),
+cases = [('R', (fl, ft, ref, t2, cal)), ('R', (fl, ft, r2, tab, cal)), ('R', (fl, ft, ref, tab, cal, ('x', *SH[1:]))), ('R', (fl, ft, ref, tab, cal, (SH[0], 'x', SH[2]))), ('R', (fl, ft, ref, tab, cal, (*SH[:2], 'x'))), ('R', (fl, ft, ref, tab, cal, SH, one)), ('C0', (fl.assign(tag='s7'), ft, ref, tab, cal)),
          ('C0', (fl.iloc[1:], ft, ref, tab, cal)), ('L', (T7.edit(fl, 'em_sig_h', 9.0, [900]), ft, ref, tab, cal)), ('E', (fl, T7.edit(ft, 'kd2', 1.0, [3]), ref, tab, cal))]
 for n, a in cases:
     assert n in fails(*a), n

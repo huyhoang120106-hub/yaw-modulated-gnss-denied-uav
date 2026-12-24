@@ -79,3 +79,8 @@ drag estimated throughout could absorb slow wind errors and help the rival; or a
 - Whatever comes out is reported. No second run, no new scale, no repair of the rival or of E2.
 - **Checks before the flights:** fed with the official S8 rows of two known flyers, the evaluator returns their published ratios (1.195, 1.192, 1.120, 1.084), the published loss at equal distance and the published T6 curve.
 - **Expected (HYPOTHESIS):** `crc5x_pool` flew like `e0cm5_pool` on dev and on S7, and that flyer is already known on S8: so about 1.08 at W 20 and 1.26 at W 50, level in strong wind at W 20. The result is largely foreseeable; the run turns it into a number the paper may quote.
+
+### 7.1 Repair of check R (user 2026-12-24, "Sửa đi", in answer to the request to repair this one check and judge the same flights again). Written AFTER the flights and after the independent ratios had been seen
+The check compared the lost flags of the official export (error at the stop, the rule of the S8 judge) with those of the compact table `S8_flights.csv` (first exit from the corridor); the two rules differ on one flight of `e0cm5_pool` at W 50 (`CRC_S8.md`, L42).
+**R now asks:** the export is, by sha256 (4f076b2f...), the file the S8 judge read; its stop distances equal the published table; its lost counts at the frozen scales equal those printed in `S8_judge_output.txt` (W 20 / W 50: `e2cm5` 15 / 15, `e0cm5_pool` 16 / 16, `iaer1005` 13 / 22,
+`vb5` 11 / 16, `e0p_def_cm` 17 / 19). Nothing else of Section 7 changes: same flights, scales, judged quantity, limits and readings. The evaluator is run once more on the same 1200 flights.
