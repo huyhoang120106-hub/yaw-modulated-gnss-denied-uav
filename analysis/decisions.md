@@ -1069,3 +1069,5 @@ Scripts and output: `analysis/diag_next/wind_preview_model.py`, `wind_forecast_s
   E2, its scales and the S8 verdict do not change. The paper says that this rival was added after the test set had been opened.
 - **CRC on the S8 segments (run 51620735742, 1200 flights, complete): MECHANICS FAIL at check R, no verdict (`CRC_S8.md`).** The check compared two old S8 files that count lost flights by different rules; the new flights pass every check of their own.
   Waits for the user: repair of R only (L42). Not to be flown again.
+- **CRC on the S8 segments judged after the repair of check R (user: "Sửa đi"): AHEAD (`CRC_S8.md`).** E2 / strongest Crocoll build 1.085 [1.068, 1.102] at +-10 m, 1.256 [1.214, 1.297] at +-25 m; strong wind level at +-10 m (1.005). Lost at the same 87 m: 2.5 % against 4.4 %.
+  A paper number, with two notes: rival added after S8 was opened; one reference check corrected after the flights. No further rival run is planned; next is the paper.
