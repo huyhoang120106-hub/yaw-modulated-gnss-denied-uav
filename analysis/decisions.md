@@ -1055,3 +1055,6 @@ Scripts and output: `analysis/diag_next/wind_preview_model.py`, `wind_forecast_s
 - User (2026-12-24): "check thử xem mấy thuật toán so sánh kia, trong bài nó dùng làm gì, và nó có thắng nhiều trong bìa nó ko", then **"Thêm Crocoll"**: rules and code to add the quadrotor vehicle-model navigation of
   Crocoll (KIT 2015) on E2 v5's base; no flight. Done: `CRC_criteria.md`, flyers `crc5`, `crc5n`, `crc5n_pool`, `crc5x_pool`, tag `crc` (695 dev flights), `crc_eval.py`. The dissertation was reread (Sec. 6.3-6.5): the drag is
   estimated from take-off on, so a first draft that learned it only after the loops was discarded before any flight. S8 stays closed for E2; the rival would be reported as added after S8.
+- User (2026-12-24): "Bay lượt crc" -> run 51583867276, 695 dev flights. **CRC: AHEAD at both widths** (`CRC.md`): E2 / strongest Crocoll build = 1.126 [1.067, 1.203] at +-10 m and 1.276 [1.142, 1.486] at +-25 m. That build
+  equals E2 without wind learning (0.99), so the lead is the learned wind law. The three weaker builds have a negative drag scale on 5 / 3 / 2 of 139 flights; disclosed, does not touch the reading. Waits for the user:
+  `crc5x_pool` and `crc5n` on S7 (scales), then on the S8 segments as a rival added after S8.
