@@ -221,3 +221,24 @@ Confidence: moderate-to-good. It is still an absence-of-evidence claim, but the 
 
 ## Added 2026-12-22 (review before S8)
 Rhudy 2019 (10.2514/1.i010652, title only), Yoon et al. 2019 (10.1016/j.ifacol.2019.11.280, covariance-based escape time), Zhao, Fang, Li 2015 (10.1017/S0373463314000599, wind = constant + first-order process, fixed parameters, airspeed needed). Table and the defensible novelty sentence: `PRE_S8_REVIEW.md`.
+
+## 5. Addendum 2026-12-24 (user: "có cái gì chưa có ai làm, và mình làm tốt hơn or cải thiện từ bài khác mà bài mình tốt hơn")
+**The gap is named by others and left open.** Three independent sources say that the wind noise after a GNSS loss must fit the day's wind, and none of them does it:
+1. **Crocoll, dissertation KIT 2015, Sec. 6.5.2** (read): "Das Prozessrauschen des Windes sollte zumindest grob an die vorherrschenden Windverhältnisse angepasst werden. Je nach Einsatzgebiet könnte auch eine adaptive
+   Schätzung realisiert werden." (the wind noise should be matched at least roughly to the prevailing wind; depending on the use an adaptive estimate could also be realised). Not realised there.
+2. **Khaghani & Skaloud, patent US 9,978,285 B2 (EPFL, 2018)** (passage read on Google Patents): "When gustier conditions are expected, higher values of process noise can be used [...] This may come at the price of increasing
+   the uncertainty on the navigation solution during GNSS outage." Set by hand; the answer they offer is an airspeed sensor.
+3. **Melmoth & Loewen, patent US 12,625,507 B2 (2026), tilt dead reckoning** (passage read): the methods "may not account for a change in wind speed after the loss of GNSS signal and such occurrence will directly affect the
+   accuracy of navigation".
+
+**Search of this date.** Five web searches (two extended); OpenAlex: 121 works that cite Crocoll 2014, Mueller 2016, Ko 2019, Rhudy 2017 / 2018 / 2025, filtered by abstract for wind + (adaptive, identification, noise,
+turbulence, online, learning); works without an abstract are not covered. Abstracts or passages read of the hits:
+- Gao et al. 2022 (J. Aerosp. Eng., 10.1061/(ASCE)AS.1943-5525.0001455): turbulence model fitted to flight data (Gaussian process + AR) with an adaptive smoother; AFTER the flight, civil aircraft with air data, no GNSS loss.
+- Multicopter navigation reconstruction 2021 (Electronics 10:528): drag parameters identified online, measurement noise adapted by fuzzy logic; no wind statistics in the abstract.
+- arXiv 2606.30581, 2606.30804 (ACC / CCTA 2026, quadrotor wind estimation): random-walk wind with fixed noise. arXiv 2604.20290: moving-average weights adapted, wind statistics not identified, no GNSS loss.
+- Rigoni et al. 2024 (arXiv 2410.02442, self-rescue under GNSS attack): wind measured by an onboard anemometer; no filter, no error bound. ION 2026 (10.33012/2026.20768): fixed uncertainties, sensitivity study.
+**Result:** nothing found that identifies the wind's statistics in flight from the filter's own estimate and uses them after a GNSS loss. The sentence in `PRE_S8_REVIEW.md` stands. Confidence moderate; full texts still
+unread: Mueller 2016, Rhudy 2018 and 2025, Allam 2026.
+
+**How the paper can say it:** gap named by [Crocoll 2015] and [Khaghani & Skaloud 2018] -> filled here -> tested on 600 unseen segments of measured wind against (a) the best hand-set constant wind law (S8: 1.084 at +-10 m,
+1.256 at +-25 m; lost at equal distance 4.6 -> 2.5 % and 7.3 -> 2.5 %) and (b) Crocoll's own method (dev only so far, `CRC.md`: 1.126 and 1.276 against its strongest build; S7 and the S8 segments still to be flown).

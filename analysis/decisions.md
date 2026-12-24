@@ -1058,3 +1058,6 @@ Scripts and output: `analysis/diag_next/wind_preview_model.py`, `wind_forecast_s
 - User (2026-12-24): "Bay lượt crc" -> run 51583867276, 695 dev flights. **CRC: AHEAD at both widths** (`CRC.md`): E2 / strongest Crocoll build = 1.126 [1.067, 1.203] at +-10 m and 1.276 [1.142, 1.486] at +-25 m. That build
   equals E2 without wind learning (0.99), so the lead is the learned wind law. The three weaker builds have a negative drag scale on 5 / 3 / 2 of 139 flights; disclosed, does not touch the reading. Waits for the user:
   `crc5x_pool` and `crc5n` on S7 (scales), then on the S8 segments as a rival added after S8.
+- User (2026-12-24): "đóng góp mỗi phần học gió khá là ít", then "có cái gì chưa có ai làm, và mình làm tốt hơn or cải thiện từ bài khác mà bài mình tốt hơn". Prior-art search (`LIT_E2.md` Section 5): the gap that E2 fills is
+  named and left open by Crocoll (2015) and by the EPFL patent US 9,978,285 (wind noise set by hand); nothing found that fills it. Proposed framing: "the gap they named, filled and tested"; it makes the flights of
+  Crocoll's method on S7 and the S8 segments the key comparison. Waits for the user.
