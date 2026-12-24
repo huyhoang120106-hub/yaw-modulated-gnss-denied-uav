@@ -33,7 +33,7 @@ Rules: `XSITE_criteria.md`, committed with the evaluator (d8ccb29) before any S8
 - Three sites only, all measured on masts; simulation.
 
 ## Recheck
-`analysis/diag_next/xsite_indep.py` (own code, own bootstrap, 400 replicates): the same lost shares, distances and ratios; interval ends within 0.02 (ratios) and 3.5 points (loss differences), every C-reading the same.
+`analysis/diag_next/xsite_indep.py` (own code, own bootstrap, 400 replicates): the same lost shares, distances and ratios; interval ends within 0.03 (ratios) and 3.5 points (loss differences), every C-reading the same.
 
 ## Debate: XSITE, result, 2026-12-24
 - Optimist: rules first, unseen days, E2 within the limit from any home and the longest distance of all ten.
