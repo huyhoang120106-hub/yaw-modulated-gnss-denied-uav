@@ -228,6 +228,8 @@ Rhudy 2019 (10.2514/1.i010652, title only), Yoon et al. 2019 (10.1016/j.ifacol.2
    Schätzung realisiert werden." (the wind noise should be matched at least roughly to the prevailing wind; depending on the use an adaptive estimate could also be realised). Not realised there.
 2. **Khaghani & Skaloud, patent US 9,978,285 B2 (EPFL, 2018)** (passage read on Google Patents): "When gustier conditions are expected, higher values of process noise can be used [...] This may come at the price of increasing
    the uncertainty on the navigation solution during GNSS outage." Set by hand; the answer they offer is an airspeed sensor.
+   **The same sentence stands in their peer-reviewed article** (Khaghani & Skaloud, NAVIGATION 2016, `refs/pdf/khaghani2016navigation.pdf`, read): cite the article, not the patent. There the wind noise is one fixed number,
+   0.1 m/s^2 per axis, "to allow capturing moderate changes in wind velocity". Crocoll's remark is on p. 149 of the dissertation; his article (NAVIGATION 2014) flew in calm wind and leaves wind estimation to future work.
 3. **Melmoth & Loewen, patent US 12,625,507 B2 (2026), tilt dead reckoning** (passage read): the methods "may not account for a change in wind speed after the loss of GNSS signal and such occurrence will directly affect the
    accuracy of navigation".
 
