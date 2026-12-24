@@ -1063,3 +1063,5 @@ Scripts and output: `analysis/diag_next/wind_preview_model.py`, `wind_forecast_s
   Crocoll's method on S7 and the S8 segments the key comparison. Waits for the user.
 - User (2026-12-24): "Bay Crocoll S7" -> `CRC_criteria.md` Section 6 and `crc_s7.py` committed first, then the run (1200 flights, `crc5n` and `crc5x_pool`). The tolerance stays +-10 m (the user asked whether to raise it; answer:
   not after the results, the paper shows the registered curve T6 instead).
+- **CRC on S7 (run 51598621013, 1200 flights): scales frozen (`CRC_S7.md`, `CRC_calib.json`).** E2 / strongest Crocoll build 1.088 [1.070, 1.106] at +-10 m, 1.259 [1.215, 1.306] at +-25 m, in-sample; strong wind 1.00 / 1.03.
+  Waits for the user: both builds on the 600 S8 segments (1200 flights), a rival added after S8.
