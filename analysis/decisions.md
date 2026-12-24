@@ -1012,3 +1012,10 @@ Open for the user: repair the oracle once (option A) or drop the ceiling claim (
 - Noise is not what limits E2: accelerometer noise 150 -> 210 ug/sqrt(Hz) together with a worse gyro moved the distance by a median 0.5 m at W 20 (`COND.md`); the exact state at the loss gives 148 m against 156 m, the future wind as well 791 m (`C0d.md`, `C0e.md`; dev, medians of L*).
 - A far better IMU class did help in the old 2D study (STIM300, 48 s against 31 s at W 20, partly assumed values, `escape_feasibility.md`), but every rival would gain too. Not planned.
 - Run `spd` (51490229246, commit a160ea6) was started on the user's "Chạy đi" of the same day.
+
+## 2026-12-24 — Can the algorithm know the wind a short time ahead? (user's question; exploratory, no flight, nothing changed)
+Scripts and output: `analysis/diag_next/wind_preview_model.py`, `wind_forecast_skill.py`, `wind_future.txt`. One-axis model on the 139 dev winds, not 3D flights.
+- What it would be worth: with the true wind of the first 10 / 20 / 30 s after the loss, the median distance to a 10 m error at 5 m/s goes from 154 m to 193 / 244 / 291 m. 3 s give nothing.
+- Forecast from the past: E2's identified law is already as good as the trained models. Mean wind over the next 10 s, rms error: law 0.59, linear model 0.60, boosted trees 0.61 m/s (trained on 280 calibration segments, days shared with the dev set removed); the same picture from 1 to 60 s.
+  Limits: the past is the true wind (optimistic for all); the law was identified inside the same segment.
+- Other sources (a lidar, a wind mast or a second drone upwind with a radio link) break "onboard sensors only" (user, Path 1). Not planned. Flying faster uses the same known seconds for more metres: run `spd`.
