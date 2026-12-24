@@ -1019,3 +1019,9 @@ Scripts and output: `analysis/diag_next/wind_preview_model.py`, `wind_forecast_s
 - Forecast from the past: E2's identified law is already as good as the trained models. Mean wind over the next 10 s, rms error: law 0.59, linear model 0.60, boosted trees 0.61 m/s (trained on 280 calibration segments, days shared with the dev set removed); the same picture from 1 to 60 s.
   Limits: the past is the true wind (optimistic for all); the law was identified inside the same segment.
 - Other sources (a lidar, a wind mast or a second drone upwind with a radio link) break "onboard sensors only" (user, Path 1). Not planned. Flying faster uses the same known seconds for more metres: run `spd`.
+
+## 2026-12-24 — Stage SPEED flown and closed: STOP
+- User: "Chạy đi" (run `spd`, 51490229246, 4587 dev flights). Mechanics PASS. G0, G1 (2.05 [1.87, 2.30]) and G3 met; **G2 not met** (IAE 0.975 [0.905, 1.116], VB 1.004 [0.903, 1.129] at +-10 m). G4 and G5 level. Report `analysis/staged/env/SPEED.md`.
+- By the rule written before the run: no speed version, no claim that E2 chooses its speed, the paper is written on S8. The +-25 m lead (about 1.3) is descriptive and may not become the judged width after the fact.
+- Proposed next, waits for the user: the exploratory S7 finding "a scale found in one wind fails in another for IAE, VB and the constant law, hardly for E2" (line "Scale found in one wind" above; at +-10 m, MoTUS -> other sites: IAE 17-19 % lost, VB 15-19 %, constant law 8-15 %, E2 5-7 %, PX4 3-5 % but 81-83 m against 93-99 m),
+  checked on the 6000 flights of S8 with rules written before the analysis, no new flight. S8 has been opened, so the paper must call it a secondary, after-the-fact analysis.

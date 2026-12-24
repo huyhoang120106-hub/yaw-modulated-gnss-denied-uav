@@ -6,7 +6,7 @@ One page. Read it before anything else, then only what the task needs.
 
 ## 0. Now
 - **S8 is flown and judged: PASS on P1, P2, P3 (`S8.md`, 2026-12-24).** These are the official numbers. E2, scales and rivals are closed: no new version, no tuning on S8.
-- **Stage SPEED (user 2026-12-24, S8 is not a breakthrough):** E2 chooses its own speed after the loss. Code, tests and `SPEED_criteria.md` ready, NO flight yet; the dev run `spd` (4587 flights) waits for the user. S8 is not touched.
+- **Stage SPEED: STOP, closed (`SPEED.md`, run 51490229246, dev, 2026-12-24).** Flying 14 instead of 5 m/s doubles the distance for EVERY filter; at +-10 m E2's lead over IAE / VB is gone (0.98 / 1.00). No speed version. At +-25 m still 1.3 (descriptive).
 - **Next (each waits for the user):** literature review, then the paper (`paper/` is empty; IEEE TAES first). Also waiting for a name: `cdrag` (linear true drag, 973 dev flights, sensitivity table), the friend's repo (cite / co-author).
 - **Weak points the paper must state:** Section 3 of `S8.md` (a fitted wind-std stop on E2's own filter flies 5 % farther at +-10 m; no gain in strong wind over the strongest rivals; simulation with measured wind).
 - **The user has NO drone.** Real evidence = public data only: Matrice 100 (`RL.md`, wind law only). Public PX4 logs surveyed twice, NOT ENOUGH, closed (`RP_survey.md`, `RP2_survey.md`).
@@ -26,6 +26,7 @@ One page. Read it before anything else, then only what the task needs.
 | S7 calibration, 23 flyers x 600 segments | PASS, scales frozen in `S7_calib_v5d.json` (replaces v5c) | `S7c.md`, `S7d.md`, `S7e2.md` |
 | RL: real flights (DJI Matrice 100, 99 flights, 8 unseen days) | PASS for the wind law only | `RL.md` |
 | C0: ceiling with a perfect state at the loss | **DROPPED**: no oracle is a bound, before or after one repair | `C0d.md`, `C0e.md` |
+| SPEED: E2 chooses its speed after the loss (dev) | **STOP** (G2 not met) | `SPEED.md` |
 | S8 rivals (fixed stop, 60 s wind-std stop) | parameters frozen on S7 | `S7_rivals.md`, `S7_rivals.json` |
 | changed conditions | `cimu` KEPT (1.204 / 1.195 / 1.284 at W 20, dev), `cmas` KEPT (1.189 / 1.198 / 1.291); both weak tests | `COND.md` |
 | S8 preparation | READY: sealed wind on `data-s8` (600 segments, 104 days, checks PASS), release guard, judges rehearsed | `S8_prep.md` |
