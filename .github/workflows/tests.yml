@@ -60,3 +60,4 @@ jobs:
       - run: python -I experiments/ml/test_fc_eval.py   # fair comparison (FC_criteria.md): planted ratios, readings, mechanics violations, the constant laws re-derived; no MATLAB
       - run: python -I experiments/ml/test_spd_eval.py   # stage SPEED (SPEED_criteria.md): planted gains, choices, unsafe strategies, mechanics violations; no MATLAB
       - run: python -I experiments/ml/test_xsite_eval.py   # site transfer of the safety scale (XSITE_criteria.md): planted shift, no shift, picks; no MATLAB
+      - run: python -I experiments/ml/test_predict_eval.py   # predict first, then fly (PREDICT_criteria.md): each verdict, each rule broken alone, the stops T0-T2; no MATLAB
