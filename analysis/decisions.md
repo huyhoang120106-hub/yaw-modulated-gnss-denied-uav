@@ -1067,3 +1067,5 @@ Scripts and output: `analysis/diag_next/wind_preview_model.py`, `wind_forecast_s
   Waits for the user: both builds on the 600 S8 segments (1200 flights), a rival added after S8.
 - **User: "Bay Crocoll S8" (2026-12-24).** Both Crocoll builds on the 600 S8 segments, 1200 flights, once; rule `CRC_criteria.md` Section 7, evaluator `crc_s8.py`, second pre-registered request in `ci/s8_guard.sh` (own release file).
   E2, its scales and the S8 verdict do not change. The paper says that this rival was added after the test set had been opened.
+- **CRC on the S8 segments (run 51620735742, 1200 flights, complete): MECHANICS FAIL at check R, no verdict (`CRC_S8.md`).** The check compared two old S8 files that count lost flights by different rules; the new flights pass every check of their own.
+  Waits for the user: repair of R only (L42). Not to be flown again.

@@ -1,0 +1,7 @@
+C0 PASS: 1200 rows for 1200 expected flights, tag s8
+C1 PASS: complete, readable, finite log, no setup override: 1200 of 1200
+C2 PASS: export rows 1194 for 1194 entered flights
+L PASS: constant wind law held, none applied, batch fit only in crc5x_pool
+E PASS: the drag scale is an estimate and the accelerometer noise is measured in flight
+R FAIL: both calibration files are the frozen ones and the official S8 export gives back the published table -> ['e0cm5_pool W 50']
+MECHANICS FAIL: no ratio printed
