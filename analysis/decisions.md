@@ -1034,3 +1034,4 @@ Scripts and output: `analysis/diag_next/wind_preview_model.py`, `wind_forecast_s
   (B) **differential wind**: another vehicle or the operator's station with GNSS sends its wind change, as DGPS sends its error (this one leaves "onboard sensors only", Path 1; it needs the user's word).
 - The wind archive of WFIP2 now refuses the account (403, explicit deny). Not worked around.
 - New open sources (CC BY 4.0), split fixed here BEFORE any file is opened (rule R4): Nafingalm 2025 (Zenodo 19609145), ISABEL (Zenodo 16357742), PIANO (Zenodo 5795430). A day belongs to **test** when the first byte of sha256("<source>|<YYYYMMDD>") is odd, else to **dev**; source names `nafingalm25`, `isabel`, `piano`. Test days are not opened.
+- User, same day: "dugf thêm 1 drone khác hay trạm gió thì ko phải chủ đề". **Candidate (B), differential wind, is dropped, untested.** Only onboard information counts (Path 1). PIANO, chosen for (B), is not fetched. (A) goes on.
