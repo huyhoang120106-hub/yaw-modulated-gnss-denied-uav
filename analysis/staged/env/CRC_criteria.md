@@ -62,3 +62,20 @@ drag estimated throughout could absorb slow wind errors and help the rival; or a
 - Flights whose drag scale lies outside 0.3-3 at the entry are counted and reported (the lesson of the dev run). They stay in the score; the rival is not repaired, because `crc5x_pool` has none and carries the reading.
 - S7 ratios are in-sample for both sides and are not a paper result.
 - Expected (HYPOTHESIS): `crc5x_pool` close to `e0cm5_pool`, i.e. about 1.09 at W 20 and 1.26 at W 50; `crc5n` about 1.15-1.20 at W 20.
+
+## 7. The two builds on the 600 S8 segments (user 2026-12-24, "Bay Crocoll S8"). Written AFTER S8 was opened and AFTER `CRC_S7.md`, BEFORE any flight of these builds on test wind
+- **Status, stated in the paper:** the test set was opened on 2026-12-23 for the ten flyers of S8. This rival was added afterwards. Its builds, scales and this rule were fixed without any flight of it on test wind, and nothing of E2 may change because of it.
+  It is therefore a pre-registered **addition**, not part of the original test P1-P3, whose verdict stays as it is in `S8.md`.
+- **Run:** `crc5n` and `crc5x_pool` on 93201-93800 = **1200 flights**; tag `s8`, set `s8`, split `pair`, nparts 79, post `s5_check('s8', fullfile('results','env'), '', '', struct('flyers', {{'crc5n','crc5x_pool'}}))`. Flown once.
+  E2 and the other rivals are **not** flown again: their S8 flights (run 51343645545) are the reference. The flown code is the one of the dev run, where `e2cm5` repeated its older flights bit for bit, so the two sets are paired on the same segments and draws.
+- **Guard:** `ci/s8_guard.sh` accepts a second request, exactly this one, with its own release file `ci/s8_release_crc.json`; it never accepts E2 in it. The release of 2026-12-23 does not release it, nor the other way round. Tests: `ci/test_s8_guard.sh`.
+- **Scales:** `CRC_calib.json` (sha256 5f62b07c...) and `S7_calib_v5d.json`, both frozen: `crc5n` 1.2 / 1.4, `crc5x_pool` 1.2 / 1.4, E2 1.2 / 1.3 at W 20 / W 50.
+- **Evaluation:** `experiments/ml/crc_s8.py` (tests `test_crc_s8.py`). Mechanics C0-C2, L, E as on S7, and R: both calibration files are the frozen ones and the official S8 export gives back the published `S8_flights.csv`. Any FAIL: no ratio is printed, hypotheses only, stop.
+- **Judged:** E2 / `crc5x_pool` (the opponent fixed on S7), mean safe distance at the frozen scales, **W 20**, 90 % day-block interval: the rule of P1.
+  - **AHEAD** (lower end > 1): the paper may say that E2 flies farther than the closest published quadrotor method at equal safety, with the note above.
+  - **LEVEL:** no claim against this method at +-10 m. **BEHIND** (upper end < 1): reported among the main results; stop and tell the user.
+  - **WEAK BUILD** (more than 30 of 600 not in the final pass or flipped): not quoted as beaten, cause first.
+- **Beside it, no claim:** `crc5n`; W 50; wind class; wind source; lost flights and the band of P2 (more than 5.7 % lost is printed as unequal safety); lost flights at the same commanded distance; `crc5x_pool` / `e0cm5_pool`; the tolerance curve T6; flights with a drag scale outside 0.3-3.
+- Whatever comes out is reported. No second run, no new scale, no repair of the rival or of E2.
+- **Checks before the flights:** fed with the official S8 rows of two known flyers, the evaluator returns their published ratios (1.195, 1.192, 1.120, 1.084), the published loss at equal distance and the published T6 curve.
+- **Expected (HYPOTHESIS):** `crc5x_pool` flew like `e0cm5_pool` on dev and on S7, and that flyer is already known on S8: so about 1.08 at W 20 and 1.26 at W 50, level in strong wind at W 20. The result is largely foreseeable; the run turns it into a number the paper may quote.

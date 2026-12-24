@@ -29,12 +29,12 @@ KD_LO, KD_HI = 0.3, 3.0                              # NUMERIC: range of the dra
 FORMAT = 'crc-calib-v1'
 
 
-def mechanics(fl, ft, ref, seg, cal, sha):
-    """-> list of (name, ok, text)."""
+def flight_checks(fl, ft, seg, tag):
+    """C0-C2, L, E of the two builds on the segments of a set. -> list of (name, ok, text)."""
     out, d = [], C.numeric(fl)
     want = {(int(s), f) for s in seg.seed for f in BUILDS}
     have = list(zip(d.seed.astype(int), d.flyer))
-    out.append(('C0', len(have) == len(want) and set(have) == want and (d.tag == 's7').all(), f'{len(have)} rows for {len(want)} expected flights, tag s7'))
+    out.append(('C0', len(have) == len(want) and set(have) == want and (d.tag == tag).all(), f'{len(have)} rows for {len(want)} expected flights, tag {tag}'))
     good = (d.exists == 1) & (d.readable == 1) & (d.log_finite == 1) & (d.cfg_sim_n == 0)
     out.append(('C1', bool(good.all()), f'complete, readable, finite log, no setup override: {int(good.sum())} of {len(d)}'))
     e = d[d.entered == 1]
@@ -51,7 +51,12 @@ def mechanics(fl, ft, ref, seg, cal, sha):
     k = ft[['kd1', 'kd2', 'ram1']].astype(float)
     bad = [n for n, i in ft.groupby('flyer').groups.items() if ((k.loc[i, 'kd1'] == 1) | (k.loc[i, 'kd2'] == 1)).any() or k.loc[i, 'ram1'].max() - k.loc[i, 'ram1'].min() <= 1e-9 * k.loc[i, 'ram1'].max()]
     out.append(('E', not bad, 'the drag scale is an estimate and the accelerometer noise is measured in flight' + (f' -> {bad}' if bad else '')))
-    miss = []
+    return out
+
+
+def mechanics(fl, ft, ref, seg, cal, sha):
+    """-> list of (name, ok, text)."""
+    out, miss = flight_checks(fl, ft, seg, 's7'), []
     if sha != FROZEN_SHA:
         miss.append('sha256 of the calibration file')
     for f in (OURS, TWIN) + tuple(cal['chosen'].values()):
@@ -64,22 +69,27 @@ def mechanics(fl, ft, ref, seg, cal, sha):
     return out
 
 
-def freeze(ft, ref, seg, cal, fl):
-    codes, cls = S.day_codes(seg), seg['class'].astype(str).to_numpy()
-    fds = {**{f: S.FlyerData(ref, seg, f) for f in {OURS, TWIN, *cal['chosen'].values()}}, **{f: S.FlyerData(ft, seg, f) for f in BUILDS}}
-    glob = {W: S.calibrate_globals({f: fds[f] for f in BUILDS}, cal['margin'], W) for W in S.WV}
-    d = C.numeric(fl)
-    res = dict(format=FORMAT, frozen_file_sha256=FROZEN_SHA, margin=cal['margin'], ours={f'W{W}': cal['flyers'][OURS][f'W{W}'] for W in S.WV},
-               flyers={f: {f'W{W}': glob[W][f] for W in S.WV} for f in BUILDS}, weak=[], unphysical={}, deff_by_flyer=S.estimate_deff({f: fds[f] for f in BUILDS}, codes)[1])
-    lines = []
+def health(fl, ft):
+    """-> lines, weak builds (more than WEAK_N flights not in the final pass or flipped), {build: flights with an unphysical drag scale}."""
+    lines, weak, un, d = [], [], {}, C.numeric(fl)
     for f in BUILDS:
         g = d[d.flyer == f]
         non, flip = int((g.entered != 1).sum()), int((g.tilt_max > S.TILT_MAX).sum())
         k = ft[ft.flyer == f][['kd1', 'kd2']].astype(float)
-        res['unphysical'][f] = int(((k < KD_LO) | (k > KD_HI)).any(axis=1).sum())
+        un[f] = int(((k < KD_LO) | (k > KD_HI)).any(axis=1).sum())
         if int(((g.entered != 1) | (g.tilt_max > S.TILT_MAX)).sum()) > WEAK_N:
-            res['weak'].append(f)
-        lines.append(f'{f}: not in the final pass {non}, flipped {flip} of {len(g)}; drag scale outside {KD_LO:g}-{KD_HI:g} on {res["unphysical"][f]}')
+            weak.append(f)
+        lines.append(f'{f}: not in the final pass {non}, flipped {flip} of {len(g)}; drag scale outside {KD_LO:g}-{KD_HI:g} on {un[f]}')
+    return lines, weak, un
+
+
+def freeze(ft, ref, seg, cal, fl):
+    codes, cls = S.day_codes(seg), seg['class'].astype(str).to_numpy()
+    fds = {**{f: S.FlyerData(ref, seg, f) for f in {OURS, TWIN, *cal['chosen'].values()}}, **{f: S.FlyerData(ft, seg, f) for f in BUILDS}}
+    glob = {W: S.calibrate_globals({f: fds[f] for f in BUILDS}, cal['margin'], W) for W in S.WV}
+    res = dict(format=FORMAT, frozen_file_sha256=FROZEN_SHA, margin=cal['margin'], ours={f'W{W}': cal['flyers'][OURS][f'W{W}'] for W in S.WV},
+               flyers={f: {f'W{W}': glob[W][f] for W in S.WV} for f in BUILDS}, weak=[], unphysical={}, deff_by_flyer=S.estimate_deff({f: fds[f] for f in BUILDS}, codes)[1])
+    lines, res['weak'], res['unphysical'] = health(fl, ft)
     feas = [f for f in BUILDS if not glob[S.W_MAIN][f]['infeasible']] or list(BUILDS)
     res['opponent'] = max(feas, key=lambda f: glob[S.W_MAIN][f]['mean_S'])
     res['in_sample'] = {}
