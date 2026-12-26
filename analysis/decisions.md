@@ -1086,3 +1086,7 @@ Scripts and output: `analysis/diag_next/wind_preview_model.py`, `wind_forecast_s
   Radar is excluded: it measures the ground velocity, so learning the wind is no longer needed, and radar-inertial odometry is published (Doer and Trommer 2020, 10.1109/MFI49285.2020.9235254).
 - Proposed side tables, each waits for the user's word: (1) how long E2 must learn the wind before the loss (no data yet); (2) run `cdrag` (another true drag law, ready, 973 dev flights);
   (3) computing cost of the filter. Already available for the paper: advantage against tolerance (S8), unfamiliar sites (`XSITE.md`), 99 real flights (`RL.md`).
+
+## 2026-12-26 - "Viết luật học gió": the test LEARN is written, not flown
+- `analysis/staged/env/LEARN_criteria.md`; flyers `e2cm5_l060`, `_l120`, `_l300` (E2 v5 whose law sees only the last 60, 120, 300 s; one setting, no estimator file touched); evaluator `learn_eval.py`; tests.
+- A sensitivity table for the paper on the S7 segments. E2 v5 stays closed with its 900 s window, whatever the result. The run waits for the user to name it.

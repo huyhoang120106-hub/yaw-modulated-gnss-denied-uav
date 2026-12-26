@@ -24,6 +24,8 @@ function fc = p3n_flyers(name, p, p3)
 %   it chooses itself (P3N_SPEED_PLAN). fc.pass (struct v, auto) is read by the mission only; the estimator is the flyer's, unchanged.
 %   'crc5', 'crc5n', 'crc5x' (user 2026-12-24, "Them Crocoll"; CRC_criteria.md): the quadrotor vehicle-model rival of Crocoll (diss. KIT 2015, ch. 6, horizontal drag model) on the strapdown base:
 %   as published / + noise awareness / everything e0cm5 has; the drag coefficients are estimated in the filter from take-off on (E5X_KD_FREE). 'crc5n_pool', 'crc5x_pool': with the pooled constant wind law.
+%   'e2cm5_l060', '_l120', '_l300' (user 2026-12-26, "Viet luat hoc gio"; LEARN_criteria.md): e2cm5 whose wind law is learned from the last 60, 120, 300 s of its own observed wind only
+%   (fc.post.e2_win; e2cm5 itself: 900 s). Nothing else differs. For a sensitivity table; e2cm5 stays as it is.
 %   p, p3 are the params of the run (unused by e3x0; later configurations derive values from them).
 tok = regexp(name, '^(.+)_v(05|08|11|14|a)$', 'tokens', 'once');       % [-] NUMERIC: flyer and speed key of the stage SPEED
 if ~isempty(tok)
@@ -34,6 +36,13 @@ end
 tok = regexp(name, '^(.+)_(q05|q10|med|pool|our|cm|hd)$', 'tokens', 'once');   % [-] NUMERIC: base flyer and variant key of the run fc
 if ~isempty(tok)
     fc = fair_variant(tok{1}, tok{2}, p, p3);   % [-] NUMERIC: the base flyer with one change
+    fc.name = name;                 % [-] NUMERIC: label
+    return;
+end
+tok = regexp(name, '^e2cm5_l(060|120|300)$', 'tokens', 'once');        % [-] NUMERIC: learning window of the wind law [s]
+if ~isempty(tok)
+    fc = p3n_flyers('e2cm5', p, p3);            % [-] NUMERIC: E2 v5
+    fc.post.e2_win = str2double(tok{1});        % [s] RANGE: 60, 120, 300 s against the 900 s of E1G_PARAMS (LEARN_criteria.md Section 2)
     fc.name = name;                 % [-] NUMERIC: label
     return;
 end
