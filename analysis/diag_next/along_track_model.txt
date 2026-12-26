@@ -1,0 +1,14 @@
++-10 m, mean safe distance [m] learned law | constant law | ratio | light / moderate / strong | scales | median distance to the limit, learned / constant
+  nothing              |  103.7 |   87.4 | 1.19 | 1.30 / 1.14 / 1.10 | 1.0 1.1 |  165 /  145
+  along track, bias 1 % |  111.7 |   97.2 | 1.15 | 1.26 / 1.09 / 1.08 | 1.1 1.1 |  205 /  175
+  along track, bias 3 % |  109.9 |  100.6 | 1.09 | 1.19 / 1.04 / 1.04 | 1.1 1.0 |  205 /  175
+  along track, bias 5 % |  109.7 |  100.6 | 1.09 | 1.18 / 1.04 / 1.04 | 1.1 1.0 |  205 /  175
+  both axes, bias 1 %  |  460.7 |  495.1 | 0.93 | 0.93 / 0.93 / 0.93 | 1.1 1.0 | 1060 / 1055
+  both axes, bias 3 %  |  344.5 |  342.3 | 1.01 | 1.01 / 1.01 / 1.01 | 1.0 1.0 |  718 /  728
++-25 m, mean safe distance [m] learned law | constant law | ratio | light / moderate / strong | scales | median distance to the limit, learned / constant
+  nothing              |  186.2 |  148.3 | 1.26 | 1.45 / 1.19 / 1.08 | 1.1 1.1 |  315 /  275
+  along track, bias 1 % |  217.2 |  172.0 | 1.26 | 1.46 / 1.19 / 1.11 | 1.1 1.1 |  435 /  380
+  along track, bias 3 % |  227.2 |  172.0 | 1.32 | 1.53 / 1.25 / 1.14 | 1.0 1.1 |  435 /  380
+  along track, bias 5 % |  225.6 |  172.0 | 1.31 | 1.53 / 1.25 / 1.12 | 1.0 1.1 |  435 /  378
+  both axes, bias 1 %  | 1162.6 | 1162.6 | 1.00 | 1.00 / 1.00 / 1.00 | 0.4 0.4 | 1200 / 1200
+  both axes, bias 3 %  |  802.2 |  847.3 | 0.95 | 0.95 / 0.95 / 0.94 | 1.1 1.0 | 1200 / 1200
