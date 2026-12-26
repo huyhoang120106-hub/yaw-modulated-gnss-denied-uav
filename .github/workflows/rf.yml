@@ -1,5 +1,5 @@
 # Replay of recorded public PX4 logs through the filters with GNSS hidden (analysis/staged/env/RF_criteria.md, stages A and B). No flight is simulated.
-# Request: ci/rf_request.json {purpose, half: dev | test, nparts, flyers: [] = all}. Every job downloads its logs, converts and deletes them; only tables leave the job:
+# Request: ci/rf_request.json {purpose, half: dev | test, nparts, flyers: [] = all, sets: [] = the start setting in force, first: 0 = all outages (Section 10)}. Every job downloads its logs, converts and deletes them; only tables leave the job:
 # no coordinates, names or dates. The test half is refused unless the freeze file of stage A matches the code (experiments/rp/rf_fetch.py).
 name: rf
 
@@ -23,6 +23,8 @@ jobs:
       nparts: ${{ steps.r.outputs.nparts }}
       half: ${{ steps.r.outputs.half }}
       flyers: ${{ steps.r.outputs.flyers }}
+      sets: ${{ steps.r.outputs.sets }}
+      first: ${{ steps.r.outputs.first }}
     steps:
       - uses: actions/checkout@v4
       - id: r
@@ -31,7 +33,8 @@ jobs:
           h=$(jq -r .half $f); case "$h" in dev|test) ;; *) echo "half must be dev or test"; exit 1;; esac
           n=$(jq -r .nparts $f)
           { echo "half=$h"; echo "nparts=$n"; echo "parts=$(jq -cn --argjson n "$n" '[range(1; $n + 1)]')"
-            echo "flyers=$(jq -r '"{" + ([(.flyers // [])[] | "'"'"'" + . + "'"'"'"] | join(",")) + "}"' $f)"; } >> "$GITHUB_OUTPUT"
+            echo "flyers=$(jq -r '"{" + ([(.flyers // [])[] | "'"'"'" + . + "'"'"'"] | join(",")) + "}"' $f)"
+            echo "sets=$(jq -c '.sets // []' $f)"; echo "first=$(jq -r '.first // 0' $f)"; } >> "$GITHUB_OUTPUT"
           { echo "### Request"; echo '```'; cat $f; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
   replay:
@@ -48,14 +51,14 @@ jobs:
       - name: Logs of this job (downloaded, converted, deleted)
         run: |
           pip install -q numpy scipy pandas pyulog==1.4.0 pygeomag==1.1.0
-          python3 -I experiments/rp/rf_fetch.py --half ${{ needs.plan.outputs.half }} --part ${{ matrix.part }} --nparts ${{ needs.plan.outputs.nparts }} --out rfmat
+          python3 -I experiments/rp/rf_fetch.py --half ${{ needs.plan.outputs.half }} --first ${{ needs.plan.outputs.first }} --part ${{ matrix.part }} --nparts ${{ needs.plan.outputs.nparts }} --out rfmat
       - uses: matlab-actions/setup-matlab@v2
         with:
           release: R2022b
           cache: true
       - uses: matlab-actions/run-command@v2
         with:
-          command: addpath('checks'); add_project_paths; for q = {'wpr', 'wpn', 'p3d', 'p2', 'rp'}, addpath(fullfile('experiments', q{1})); end; rf_run('rfmat', 'rows_${{ matrix.part }}.csv', ${{ needs.plan.outputs.flyers }})
+          command: addpath('checks'); add_project_paths; for q = {'wpr', 'wpn', 'p3d', 'p2', 'rp'}, addpath(fullfile('experiments', q{1})); end; rf_run('rfmat', 'rows_${{ matrix.part }}.csv', ${{ needs.plan.outputs.flyers }}, ${{ needs.plan.outputs.sets }})
       - uses: actions/upload-artifact@v4
         with:
           name: rows-${{ matrix.part }}
@@ -74,7 +77,7 @@ jobs:
           path: rows
       - run: |
           pip install -q pandas
-          python3 -I experiments/rp/rf_fetch.py --half ${{ needs.plan.outputs.half }} --join 'rows/*.csv' --table rf_outages.csv
+          python3 -I experiments/rp/rf_fetch.py --half ${{ needs.plan.outputs.half }} --first ${{ needs.plan.outputs.first }} --join 'rows/*.csv' --table rf_outages.csv
       - if: always()
         uses: actions/upload-artifact@v4
         with:

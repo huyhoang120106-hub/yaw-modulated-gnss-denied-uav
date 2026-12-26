@@ -23,25 +23,27 @@ def digest():
     return {f: hashlib.sha256(open(os.path.join(ROOT, f), 'rb').read()).hexdigest() for f in CODE}
 
 
-def table(half, count=os.path.join(ENV, 'RF_count.csv')):
+def table(half, first=0, count=os.path.join(ENV, 'RF_count.csv')):
+    """The counted outages of a half; first = N: only the earliest outage of the first log of the first N vehicles (Section 10, choice of the start setting)."""
     c = pd.read_csv(count); c = c[(c.half == half) & c.cut.notna()].drop_duplicates(['log_id', 'cut'])
-    first = c.sort_values('log_id').drop_duplicates(['vehicle', 'dur'])[['log_id']]                      # double uploads (as rf_count.verdict)
-    return c[c.log_id.isin(first.log_id)].sort_values(['log_id', 'cut'])
+    keep = c.sort_values('log_id').drop_duplicates(['vehicle', 'dur'])[['log_id']]                      # double uploads (as rf_count.verdict)
+    c = c[c.log_id.isin(keep.log_id)].sort_values(['log_id', 'cut'])
+    return c.drop_duplicates('vehicle').sort_values('vehicle').head(first).sort_values(['log_id', 'cut']) if first else c
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('--half', choices=['dev', 'test']); ap.add_argument('--part', type=int); ap.add_argument('--nparts', type=int); ap.add_argument('--out'); ap.add_argument('--join', nargs='*'); ap.add_argument('--table'); ap.add_argument('--freeze', action='store_true')
+    ap.add_argument('--half', choices=['dev', 'test']); ap.add_argument('--first', type=int, default=0); ap.add_argument('--part', type=int); ap.add_argument('--nparts', type=int); ap.add_argument('--out'); ap.add_argument('--join', nargs='*'); ap.add_argument('--table'); ap.add_argument('--freeze', action='store_true')
     a = ap.parse_args(); fz = os.path.join(ENV, 'RF_freeze.json')
     if a.freeze:
         json.dump(digest(), open(fz, 'w'), indent=1); return 0
     if a.half == 'test' and not (os.path.exists(fz) and json.load(open(fz)) == digest()):
         print('refused: the test half needs RF_freeze.json of stage A, and code that still matches it'); return 1
-    t = table(a.half)
+    t = table(a.half, a.first)
     if a.table:
         r = pd.concat([pd.read_csv(f) for x in a.join for f in sorted(glob.glob(x))], ignore_index=True)
-        t = t.assign(k=t.groupby('log_id').cumcount() + 1)[['log_id', 'k', 'half', 'vehicle', 'hw', 'cut', 't_pre', 't_move', 'v_std']]
-        m = t.merge(r.rename(columns={'cut': 'k'}), on=['log_id', 'k'], how='outer', indicator=True)
+        t = t.assign(k=t.groupby('log_id').cumcount() + 1)[['log_id', 'k', 'half', 'vehicle', 'hw', 'cut', 't_pre', 't_move', 'v_std']].merge(r[['set']].drop_duplicates(), how='cross')
+        m = t.merge(r.rename(columns={'cut': 'k'}), on=['log_id', 'k', 'set'], how='outer', indicator=True)
         print(f'{len(t)} outages counted, {len(m)} rows; without a row {int((m._merge == "left_only").sum())}, not counted {int((m._merge == "right_only").sum())}')
         m.drop(columns=['_merge', 'k']).to_csv(a.table, index=False)
         return 0 if (m._merge == 'both').all() else 1

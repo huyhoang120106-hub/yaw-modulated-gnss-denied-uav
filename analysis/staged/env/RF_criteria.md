@@ -74,3 +74,15 @@ E2 ahead of IAE and VB, by less than at S8; ahead of or level with PX4; level wi
 - **Added 2026-12-26 after about 180 logs of this pool were opened: rule U7.** A log whose accelerometer is PX4's simulated one (device type 0x14) is not a real flight and does not count. At that moment 18 opened logs had one and none of them was usable, so no count changes.
 - Sensors not in the table of `rf_params.m` get the noisiest values, as before; the table may be extended from datasheets on dev, before stage B.
 - If the count allows it, stages A and B follow without a new question (user, 2026-12-26: "m phải xử lý hết cho t").
+
+## 10. Stage A in steps (written 2026-12-26 before any dev table exists; stage A starts only when the count has reached 30 test vehicles)
+The simulated flights gave every filter the start uncertainty of S8 (compass 1 deg, accelerometer never calibrated). Real drones differ, so the start setting is chosen on dev, **one for all vehicles and all filters**, from nine fixed in advance:
+- compass heading, std: 1 deg (S8), 3 deg, 0.3 rad (PX4 default `EKF2_HEAD_NOISE`);
+- accelerometer bias and tilt at the start, std: as at S8; 0.2 m/s^2 and 0.1 rad (PX4 defaults `EKF2_ABIAS_INIT`, `EKF2_ANGERR_INIT`); 0.05 m/s^2 and 0.02 rad (a calibrated sensor). The PX4 port as shipped keeps its own.
+
+| step | flights | gives |
+|---|---|---|
+| **A1** | first outage of the first 40 dev vehicles (fewer if there are fewer), nine settings, the nine filters without `e0cm5_dev` | the setting with the smallest **mean log error at 40 s over all nine filters**, every vehicle once; within 1 % the lower number (S8 = 1). A setting that drops more than 10 % of the outages (V3) cannot be taken (`rf_settings.py --choose`) |
+| **A2** | all dev outages, `e2cm5` alone, that setting | the constant law of `e0cm5_dev`: recipe of the S7 constant law, every vehicle once (`rf_settings.py --law`) |
+| **A3** | all dev outages, all ten filters | V1-V3 and the dev table (`rf_eval.py --half dev`), reported to the user, good or bad; then the freeze |
+- If A3 breaks V3 or shows a fault of the converter, the fault is repaired and A3 flown again; every repair is listed in the report. E2's own rank is never a reason.

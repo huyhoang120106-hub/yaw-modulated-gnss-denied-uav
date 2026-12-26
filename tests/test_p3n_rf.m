@@ -24,6 +24,22 @@ assert(isempty(bad), 'untagged: %s', strjoin(bad, ' | '));
 b = rf_build(D);
 assert(b.p.g == D.g && isequal(b.n3.e3p.mag_B_ned, D.B(:)) && abs(b.p3.mag.heading_noise - r.head_sig*sqrt(D.n/numel(D.km))) < 1e-12);
 
+%% 1b start settings (RF_criteria.md Section 10): 1 = as at S8, the others reach every strapdown filter, the PX4 port keeps its own
+veh = struct('cal', struct('ok', true, 'form', 'L', 'c', D.k, 'sig_rel', [0.05; 0.07]), 'off', D.off);
+b1 = rf_build(D, 1);
+b0 = rf_build(D);
+b6 = rf_build(D, 6);
+b8 = rf_build(D, 8);
+assert(b1.r.head_sig == pi/180 && isnan(b1.r.sig_ba) && b6.r.head_sig == 0.3 && b6.r.sig_ba == 0.2 && b6.r.sig_tilt == 0.1 && abs(b8.r.head_sig - pi/60) < 1e-15 && b8.r.sig_ba == 0.05);
+assert(b0.r.set == b0.r.set0);
+F1 = rf_make('e2cm5', b1, D, veh);
+F6 = rf_make('e2cm5', b6, D, veh);
+ix = F1.em.ix;
+assert(isequal(F6.P(ix.ba, ix.ba), 0.2^2*eye(3)) && isequal(F6.P(ix.th(1:2), ix.th(1:2)), 0.1^2*eye(2)) && F1.P(ix.ba(1), ix.ba(1)) > 0.04 && isequal(F1.x, F6.x));
+P1 = rf_make('e0p_def', b1, D, veh);
+P6 = rf_make('e0p_def', b6, D, veh);
+assert(isequal(P1.P, P6.P));
+
 %% 2 compass
 b = rf_build(D);
 F = rf_make('e0cm5_pool', b, D, []);

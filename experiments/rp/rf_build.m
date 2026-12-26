@@ -1,7 +1,10 @@
-function b = rf_build(d)
+function b = rf_build(d, set)
 %RF_BUILD Parameters of the filters for one recorded flight (RF stage A): S8's own (P3N_SETUP), with this flight's gravity, earth field and inertial sensor.
-%   b = RF_BUILD(d): d = the streams of RF_CONVERT.PY. b: p, c, p3, n3 for P3N_FLYER_MAKE, r = RF_PARAMS.
-r = rf_params(d.acc_id);
+%   b = RF_BUILD(d, set): d = the streams of RF_CONVERT.PY, set = the start setting (RF_PARAMS, default the one in force). b: p, c, p3, n3 for P3N_FLYER_MAKE, r = RF_PARAMS.
+if nargin < 2
+    set = [];
+end
+r = rf_params(d.acc_id, set);
 p = params_default();
 c = sk8_px4_params(p);
 p = wpn_sk8px4(p, wpr_params(p), c, 'WORST');

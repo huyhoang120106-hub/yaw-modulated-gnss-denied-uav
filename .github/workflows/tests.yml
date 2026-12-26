@@ -5,7 +5,7 @@ on:
   push:
     branches: ['claude/**']
     paths: ['estimator/**', 'model/**', 'sensors/**', 'wind/**', 'config/**', 'tests/**',
-            'experiments/p3d/**', 'experiments/p2/ci_summary.m', 'checks/s5_check.m', 'experiments/ml/s5_eval.py',
+            'experiments/p3d/**', 'experiments/rp/**', '.github/workflows/rf.yml', 'experiments/p2/ci_summary.m', 'checks/s5_check.m', 'experiments/ml/s5_eval.py',
             'experiments/ml/test_s5_eval.py', 'experiments/ml/dg_eval.py', 'experiments/ml/test_dg_eval.py', 'experiments/ml/s78_eval.py', 'experiments/ml/test_s78_eval.py', 'experiments/ml/s7b_merge.py', 'experiments/ml/test_s7b.py', 'experiments/ml/s7c_merge.py', 'experiments/ml/test_s7c.py', 'experiments/ml/test_s7d.py', 'experiments/ml/test_s7e.py', 'experiments/ml/hd_gate.py', 'experiments/ml/test_s8_judge.py',
             'experiments/ml/dg2_eval.py', 'experiments/ml/dg2_segments.py', 'experiments/ml/test_dg2_eval.py', 'analysis/staged/env/DG2_dev_segments.csv', 'experiments/p2/dg2_seeds.m',
             'experiments/ml/v5_eval.py', 'experiments/ml/spd_eval.py', 'experiments/ml/test_spd_eval.py', 'experiments/ml/crc_eval.py', 'experiments/ml/test_crc_eval.py', 'experiments/ml/crc_s7.py', 'experiments/ml/test_crc_s7.py', 'experiments/ml/learn_eval.py', 'experiments/ml/test_learn_eval.py', 'experiments/ml/rf_eval.py', 'experiments/ml/test_rf_eval.py', 'experiments/ml/crc_s8.py', 'experiments/ml/test_crc_s8.py', 'analysis/staged/env/CRC_calib.json', 'experiments/ml/xsite_eval.py', 'experiments/ml/test_xsite_eval.py', 'experiments/ml/v5_segments.py', 'experiments/ml/test_v5_eval.py', 'experiments/ml/c0_eval.py', 'experiments/ml/test_c0_eval.py', 'experiments/ml/s8_rivals.py', 'experiments/ml/test_s8_rivals.py', 'experiments/ml/c0e_eval.py', 'experiments/ml/cond_eval.py', 'experiments/ml/test_c0e_cond_eval.py', 'experiments/ml/fc_eval.py', 'experiments/ml/s7_const_law.py', 'experiments/ml/test_fc_eval.py', 'analysis/staged/env/S7_e2_laws.csv', 'analysis/staged/env/V5_dev_segments.csv', 'experiments/p2/v5_seeds.m',
@@ -59,6 +59,7 @@ jobs:
       - run: bash ci/test_s8_guard.sh   # release guard and sealed-wind fetch of S8 (Section 20 item 4) on a throw-away repository; no real wind
       - run: python -I experiments/ml/test_fc_eval.py   # fair comparison (FC_criteria.md): planted ratios, readings, mechanics violations, the constant laws re-derived; no MATLAB
       - run: python -I experiments/ml/test_rf_eval.py   # whole filters on recorded real flights (RF_criteria.md): planted readings and check violations; no MATLAB
+      - run: for f in rf_count rf_convert rf_settings; do python -I experiments/rp/$f.py --selftest || exit 1; done   # counting, conversion and start settings of the recorded flights (RF_criteria.md Sections 3, 9, 10); planted streams, no log
       - run: python -I experiments/ml/test_learn_eval.py   # how long E2 must observe the wind (LEARN_criteria.md): planted windows, readings, mechanics violations; no MATLAB
       - run: python -I experiments/ml/test_crc_s7.py   # scales of the rival Crocoll on S7 (CRC_criteria.md Section 6); no MATLAB
       - run: python -I experiments/ml/test_crc_s8.py   # the rival Crocoll on the S8 segments (CRC_criteria.md Section 7): planted leads, readings, violations; no test wind; no MATLAB

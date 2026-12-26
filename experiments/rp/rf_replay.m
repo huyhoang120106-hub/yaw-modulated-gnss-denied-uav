@@ -1,8 +1,11 @@
-function T = rf_replay(d, flyers, ncut)
+function T = rf_replay(d, flyers, ncut, set)
 %RF_REPLAY One recorded flight through the filters, GNSS hidden from each cut on (RF_criteria.md, stages A and B).
-%   T = RF_REPLAY(d, flyers, ncut): d = the streams of RF_CONVERT.PY (struct), flyers (default RF_PARAMS), ncut = which cuts (default all).
+%   T = RF_REPLAY(d, flyers, ncut, set): set = start setting (default the one in force, RF_PARAMS); d = the streams of RF_CONVERT.PY (struct), flyers (default RF_PARAMS), ncut = which cuts (default all).
 %   T: struct array, one per cut and filter: the columns of rf_eval.py that a filter gives, and veh (the vehicle layer, for the log).
-b = rf_build(d);
+if nargin < 4
+    set = [];
+end
+b = rf_build(d, set);
 r = b.r;
 if nargin < 2 || isempty(flyers)
     flyers = r.flyers;
@@ -10,7 +13,7 @@ if nargin < 2 || isempty(flyers)
         flyers = setdiff(flyers, {'e0cm5_dev'}, 'stable');
     end
 end
-if nargin < 3
+if nargin < 3 || isempty(ncut)
     ncut = 1:numel(d.cut);
 end
 kc = zeros(size(d.cut));
@@ -32,6 +35,7 @@ for c = ncut
         [F, o] = rf_fly(rf_make(f{1}, b, d, veh), d, d.cut(c), ke, false);
         x = rf_score(o, kc(c), d.dt, r, f{1});
         x.cut = c;
+        x.set = r.set;
         x.flyer = f{1};
         x.veh = veh;
         x.law = [NaN NaN NaN];

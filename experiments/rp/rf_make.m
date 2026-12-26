@@ -29,6 +29,10 @@ if strcmp(F.kind, 'e3p')
     return;                                         % the PX4 port as shipped uses no drag
 end
 sh = numel(ix.nq) - numel(ix.th);
+if isfinite(b.r.sig_ba)                             % the start setting of RF_criteria.md Section 10
+    F.P(ix.ba, ix.ba) = b.r.sig_ba^2*eye(numel(ix.ba));
+    F.P(ix.th(1:2), ix.th(1:2)) = b.r.sig_tilt^2*eye(2);
+end
 if ~isempty(veh)
     Pkd = F.P(ix.kd(1:2), ix.kd(1:2));
     [F.x, F.P, F.em] = e3g_cal_apply(F.x, F.P, F.em, veh.cal);

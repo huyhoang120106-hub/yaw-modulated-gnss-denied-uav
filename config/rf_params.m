@@ -1,6 +1,7 @@
-function r = rf_params(acc_id)
+function r = rf_params(acc_id, set)
 %RF_PARAMS Settings of the replay of recorded real flights (analysis/staged/env/RF_criteria.md, stage A). One set for all vehicles and all filters.
 %   r = RF_PARAMS(acc_id): acc_id = PX4 device id of the accelerometer in use, as logged; its type (bits 16-23, PX4 drv_sensor.h v1.15.4) selects the noise densities of that part.
+%   set (default r.set0): which start setting of RF_criteria.md Section 10, 1-9; one for all vehicles and all filters.
 %   An unknown type gets the noisiest values of the table. All numbers read again in the named datasheets on 2026-12-26 (typical values).
 mg = 9.80665e-3;                    % [m/s^2] SOURCE: 1 mg, standard gravity
 d2r = pi/180;                       % [rad/deg] SOURCE: definition
@@ -22,7 +23,17 @@ else
     r.acc_nd = tab(i, 3)*1e-3*mg;           % [m/s^2/sqrt(Hz)] SOURCE: computed from the table
 end
 r.known = ~isempty(i);              % [-] NUMERIC: the part is in the table
-r.head_sig = 1*d2r;                 % [rad] RANGE: std of one compass heading, as at S8 (SK8_PX4_PARAMS c.mag.heading_noise, 1 deg); the replay spreads it over the 200 Hz steps between two magnetometer samples
+r.set0 = 1;                         % [-] NUMERIC: the start setting in force; 1 = as at S8, until the dev run of Section 10 has chosen
+if nargin < 2 || isempty(set)
+    set = r.set0;                   % [-] NUMERIC: the default
+end
+head = [1*d2r, 3*d2r, 0.3];         % [rad] RANGE: std of one compass heading: 1 deg as at S8 (SK8_PX4_PARAMS), 3 deg, 0.3 rad (PX4 EKF2_HEAD_NOISE default, module.yaml v1.15.4)
+start = [NaN NaN; 0.2 0.1; 0.05 0.02];      % [m/s^2, rad] RANGE: std of the accelerometer bias and of roll and pitch at the start: NaN = as at S8 (an uncalibrated sensor, datasheet tolerance); PX4 defaults EKF2_ABIAS_INIT, EKF2_ANGERR_INIT; a calibrated sensor
+[i, j] = ind2sub([3 3], set);       % [-] NUMERIC: set = heading (1-3) + 3 (start - 1)
+r.set = set;                        % [-] NUMERIC: the setting used
+r.head_sig = head(i);               % [rad] RANGE: as above; the replay spreads it over the 200 Hz steps between two magnetometer samples
+r.sig_ba = start(j, 1);             % [m/s^2] RANGE: as above
+r.sig_tilt = start(j, 2);           % [rad] RANGE: as above
 r.law = p3n_wlaw('pool');           % [-] SOURCE: P3N_WLAW, the constant law of the S7 calibration flights: holds the wind together in the drag fit, the same for all filters
 r.law_dev = [];                     % [-] STATE: the constant law of flyer e0cm5_dev, fitted on the dev vehicles (RF_criteria.md Section 4); empty until then
 r.T_fit = 600;                      % [s] NUMERIC: the drag fit uses at most the last 600 s before the cut
