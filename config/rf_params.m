@@ -1,8 +1,7 @@
 function r = rf_params(acc_id)
 %RF_PARAMS Settings of the replay of recorded real flights (analysis/staged/env/RF_criteria.md, stage A). One set for all vehicles and all filters.
 %   r = RF_PARAMS(acc_id): acc_id = PX4 device id of the accelerometer in use, as logged; its type (bits 16-23, PX4 drv_sensor.h v1.15.4) selects the noise densities of that part.
-%   An unknown type gets the noisiest values of the table. The table's numbers were written down from memory of the named datasheets and are NOT YET CHECKED against them:
-%   check before stage A of RF_criteria.md runs.
+%   An unknown type gets the noisiest values of the table. All numbers read again in the named datasheets on 2026-12-26 (typical values).
 mg = 9.80665e-3;                    % [m/s^2] SOURCE: 1 mg, standard gravity
 d2r = pi/180;                       % [rad/deg] SOURCE: definition
 % type, gyro noise [deg/s/sqrt(Hz)], accelerometer noise [ug/sqrt(Hz)]
@@ -11,7 +10,7 @@ tab = [hex2dec('38') 0.004 100      % SOURCE: TDK ICM-20602 datasheet DS-000176,
     hex2dec('41') 0.014 150         % SOURCE: Bosch BMI055 datasheet BST-BMI055-DS000, typical
     hex2dec('6A') 0.014 190         % SOURCE: Bosch BMI088 datasheet BST-BMI088-DS001, typical (accelerometer: the noisier axis, z)
     hex2dec('26') 0.0028 70         % SOURCE: TDK ICM-42688-P datasheet DS-000347, Tables 1-2, typical (accelerometer: z)
-    hex2dec('34') 0.0038 70         % SOURCE: TDK ICM-45686 datasheet DS-000577, typical, low-noise mode
+    hex2dec('34') 0.0038 110        % SOURCE: TDK ICM-45686 datasheet DS-000577, typical; accelerometer at the +-32 g range PX4 sets (ICM45686.cpp; 70 only up to +-8 g)
     hex2dec('25') 0.0175 285];      % SOURCE: TDK ICM-20649 datasheet DS-000192, Tables 1-2, typical
 ty = mod(floor(acc_id/65536), 256); % [-] SOURCE: PX4 lib/drivers/device/Device.hpp, devtype byte
 i = find(tab(:, 1) == ty, 1);     % [-] NUMERIC: row of the part

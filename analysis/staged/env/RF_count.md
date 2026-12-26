@@ -20,7 +20,7 @@ While the logs were still being opened, the tools of stage A were written and tr
 - Seen on those dev logs: the logged GNSS velocity is 0.16-0.28 s late (PX4 assumes 0.11 s); the compass heading is 1-2 deg off the vehicle's own yaw on four of them, one compass is unusable; the vehicle's own filter sees accelerometer biases of about 0.03 m/s^2, far below the
   simulated ones (up to 0.785).
 - Two first outages, settings still raw, one cut each: error at 40 s E2 32.8 and 35.3 m, PX4 (as shipped) 41.5 and 20.9 m. **Two debugging runs, not a result.** They show that the start settings (compass trust, accelerometer bias prior) must be settled on dev first.
-- Not yet checked: the sensor noise table of `rf_params.m` against the datasheets.
+- The sensor noise table of `rf_params.m`, first written from memory, was read again in the seven datasheets on the same day: one value was wrong (ICM-45686 accelerometer, 110 instead of 70 ug/sqrt(Hz) at the range PX4 sets), corrected; the rest agrees.
 
 ## Why so few (HYPOTHESIS), and what is possible
 Most public uploads are hover tests, tuning flights and flights with vibration. The split by vehicle fell 33 to 20 by chance.

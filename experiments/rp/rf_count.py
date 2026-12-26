@@ -143,6 +143,11 @@ def one(job, out):
     json.dump(r, open(dst, 'w')); time.sleep(1.0)
 
 
+def real(r):
+    """U7 (Section 9): a log whose accelerometer is PX4's simulated one (device type 0x14, drv_sensor.h) is not a real flight."""
+    return dict(r, fail=r['fail'] + ['U7'], cuts=[]) if any((int(i) >> 16) & 255 == 0x14 for i in (r.get('dev') or [])) else r
+
+
 def verdict(R):
     """R: rows of all jobs. -> (go, lines). Two logs of a vehicle with the same duration count once (double upload)."""
     ok, seen = [], set()
@@ -175,6 +180,7 @@ def selftest():
            for i, d in enumerate(D)]
     x = jobs_ext(db, [(None, 'g')] + [(None, f'p{i}') for i in range(160)]); y = collections.Counter(j[1] for j in x)
     res += [dict(y) == {'a': 2, 'b': 1, 'f': 1}, {j[1]: j[3] for j in x} == {'a': 'other', 'b': 'same', 'f': 'other'}, all(j[2]['duration_s'] >= 360 for j in x), x == jobs_ext(db, [(None, 'g')] + [(None, f'p{i}') for i in range(160)])]
+    y = [real(dict(fail=[], cuts=[0], dev=[v])) for v in (0x14 << 16 | 8, 0x38 << 16 | 0x14, 1310988)]; res += [y[0]['cuts'] == [] and y[0]['fail'] == ['U7'], y[1]['cuts'] == [0], y[2]['fail'] == ['U7'], real(dict(fail=['U0'], cuts=[]))['fail'] == ['U0']]
     print('rf_count selftest: ' + (f'ALL PASS ({len(res)})' if all(res) else f'FAIL {[i for i, r in enumerate(res) if not r]}'))
     return 0 if all(res) else 1
 
@@ -194,7 +200,7 @@ def main():
         with cf.ProcessPoolExecutor(a.workers) as ex:
             list(ex.map(one, todo, [a.out]*len(todo)))
         return 0
-    R = [json.load(open(os.path.join(a.out, j[2]['log_id'] + '.json'))) for j in todo]
+    R = [json.load(open(os.path.join(a.out, j[2]['log_id'] + '.json'))) for j in todo]; R = [real(r) for r in R]
     err = [r['log_id'] for r in R if 'note' in r]
     print(f'opened {len(R)}, unreadable or not downloaded {len(err)}, above 300 MB {sum("skipped" in r for r in R)}; reasons {dict(collections.Counter(k for r in R for k in r["fail"]))}')
     with open(a.report, 'w', newline='') as f:

@@ -71,5 +71,6 @@ E2 ahead of IAE and VB, by less than at S8; ahead of or level with PX4; level wi
 - **All of them are opened, however the count stands on the way**; the first pool stays in. Code: `rf_count.py --ext`, planted tests first. If the test half still has fewer than 30 vehicles: STOP for good, no third pool.
 - **Known when this was written:** the counts of the first pool, and two debugging outages of stage A on dev logs (`RF_count.md`). No filter has seen a test log.
 - One maker's fleet could fill the table: the report gives the vehicles per board, and F1 again without the board that has the most vehicles (descriptive).
+- **Added 2026-12-26 after about 180 logs of this pool were opened: rule U7.** A log whose accelerometer is PX4's simulated one (device type 0x14) is not a real flight and does not count. At that moment 18 opened logs had one and none of them was usable, so no count changes.
 - Sensors not in the table of `rf_params.m` get the noisiest values, as before; the table may be extended from datasheets on dev, before stage B.
 - If the count allows it, stages A and B follow without a new question (user, 2026-12-26: "m phải xử lý hết cho t").

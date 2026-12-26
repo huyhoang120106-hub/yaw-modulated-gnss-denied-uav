@@ -76,6 +76,11 @@ def streams(d, cuts):
     return out
 
 
+def wmm(yr):
+    """World Magnetic Model of the flight's date (five-year models, NOAA)."""
+    return 'wmm/WMM_' + ('2025' if yr >= 2025 else '2020' if yr >= 2020 else '2015v2') + '.COF'
+
+
 def raw(path):
     from pyulog import ULog
     import datetime
@@ -97,7 +102,7 @@ def raw(path):
     utc = np.asarray(g['time_utc_usec'], float); utc = utc[utc > 1.4e15]
     y = datetime.datetime.fromtimestamp(float(np.median(utc))*1e-6, datetime.timezone.utc) if utc.size else datetime.datetime(2026, 1, 1, tzinfo=datetime.timezone.utc)
     yr = y.year + (y.timetuple().tm_yday - 1)/365.25
-    B = GeoMag(coefficients_file=f'wmm/WMM_{"2025" if yr >= 2025 else "2020"}.COF').calculate(glat=float(lat[i0]), glon=float(lon[i0]), alt=float(alt[i0])*1e-3, time=float(np.clip(yr, 2020, 2029.9)))
+    B = GeoMag(coefficients_file=wmm(yr)).calculate(glat=float(lat[i0]), glon=float(lon[i0]), alt=float(alt[i0])*1e-3, time=float(np.clip(yr, 2015, 2029.9)))
     P = U.initial_parameters; sel = get('sensors_status_imu'); ids = [int(sel['accel_device_id_primary'][0])] if sel is not None else []
     if not ids and get('sensor_selection') is not None:
         ids = [int(get('sensor_selection')['accel_device_id'][0])]
