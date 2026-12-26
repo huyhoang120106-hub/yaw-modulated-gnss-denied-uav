@@ -12,7 +12,12 @@ tab = [hex2dec('38') 0.004 100      % SOURCE: TDK ICM-20602 datasheet DS-000176,
     hex2dec('6A') 0.014 190         % SOURCE: Bosch BMI088 datasheet BST-BMI088-DS001, typical (accelerometer: the noisier axis, z)
     hex2dec('26') 0.0028 70         % SOURCE: TDK ICM-42688-P datasheet DS-000347, Tables 1-2, typical (accelerometer: z)
     hex2dec('34') 0.0038 110        % SOURCE: TDK ICM-45686 datasheet DS-000577, typical; accelerometer at the +-32 g range PX4 sets (ICM45686.cpp; 70 only up to +-8 g)
-    hex2dec('25') 0.0175 285];      % SOURCE: TDK ICM-20649 datasheet DS-000192, Tables 1-2, typical
+    hex2dec('25') 0.0175 285        % SOURCE: TDK ICM-20649 datasheet DS-000192, Tables 1-2, typical
+    hex2dec('2E') 0.005 70          % SOURCE: TDK IIM-42653 datasheet DS-000529, Tables 1-2, typical (accelerometer: z)
+    hex2dec('2B') 0.0038 70         % SOURCE: TDK IIM-42652 datasheet DS-000440, Tables 1-2, typical
+    hex2dec('37') 0.007 160         % SOURCE: Bosch BMI270 datasheet BST-BMI270-DS000, typical, gyroscope in performance mode
+    hex2dec('24') 0.01 300          % SOURCE: InvenSense MPU-9250 datasheet PS-MPU-9250A-01, Tables 1-2, typical, low-noise mode
+    hex2dec('21') 0.005 400];       % SOURCE: InvenSense MPU-6000/6050 datasheet PS-MPU-6000A-00, typical
 ty = mod(floor(acc_id/65536), 256); % [-] SOURCE: PX4 lib/drivers/device/Device.hpp, devtype byte
 i = find(tab(:, 1) == ty, 1);     % [-] NUMERIC: row of the part
 if isempty(i)

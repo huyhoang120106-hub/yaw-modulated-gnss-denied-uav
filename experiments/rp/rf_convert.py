@@ -21,6 +21,8 @@ DELAY = 0.110                          # [s] SOURCE: PX4 EKF2_GPS_DELAY default 
 D_MAX, D_LAG, D_GAIN = 0.5, 5, 0.97    # NUMERIC: [s] largest delay tried; velocity change over 5 fixes (1 s); the estimate must lower the mismatch by 3 % against the default
 A84, F84 = 6378137.0, 1/298.257223563  # SOURCE: WGS 84
 
+OLD = {0x13: 0x21, 0x16: 0x24, 0x34: 0x36, 0x37: 0x38, 0x3B: 0x3C}              # SOURCE: PX4 drv_sensor.h v1.8.2 (accelerometer types MPU6000, MPU9250, MPU6500, ICM20602, ICM20689) against v1.15.4
+
 
 def gravity(lat, h):
     """Normal gravity [m/s^2]: Somigliana's formula, free-air correction (WGS 84)."""
@@ -76,6 +78,13 @@ def streams(d, cuts):
     return out
 
 
+def part(acc_id, yr):
+    """PX4 changed the meaning of its device types (drv_sensor.h v1.8-v1.10 against v1.11 on): the id of a log flown before 2021 is written with today's type of the same part; a type
+    reused since then (0x13, 0x16, 0x17) that comes from a newer log stays as it is (not in the table of rf_params.m = the noisiest part)."""
+    ty = (int(acc_id) >> 16) & 255
+    return (int(acc_id) & ~0xFF0000) | (OLD.get(ty, ty) if yr < 2021 else ty) << 16
+
+
 def wmm(yr):
     """World Magnetic Model of the flight's date (five-year models, NOAA)."""
     return 'wmm/WMM_' + ('2025' if yr >= 2025 else '2020' if yr >= 2020 else '2015v2') + '.COF'
@@ -120,7 +129,7 @@ def raw(path):
     return dict(ti=sec(s['timestamp']), gyro=np.column_stack([s[f'gyro_rad[{i}]'] for i in range(3)]).astype(float), acc=np.column_stack([s[f'accelerometer_m_s2[{i}]'] for i in range(3)]).astype(float),
                 tg=C['tg'], p=ned(np.asarray(lat, float), np.asarray(lon, float), np.asarray(alt, float)), v=np.vstack([g['vel_n_m_s'], g['vel_e_m_s'], g['vel_d_m_s']]).astype(float), window=win,
                 tb=tb, zb=zb, tm=tm, zm=zm, tq=ts(q), q=np.column_stack([q[f'q[{i}]'] for i in range(4)]).astype(float), delay=DELAY, delay_px4=float(P.get('EKF2_GPS_DELAY', DELAY*1e3))*1e-3,
-                g=gravity(float(lat[i0]), float(alt[i0])), B=np.array([B.x, B.y, B.z])*1e-3, acc_id=float(ids[0]) if ids else 0.0)
+                g=gravity(float(lat[i0]), float(alt[i0])), B=np.array([B.x, B.y, B.z])*1e-3, acc_id=float(part(ids[0], yr)) if ids else 0.0)
 
 
 def selftest():
@@ -138,6 +147,7 @@ def selftest():
     h = .3*np.sin(.4*t) + .1*np.sin(1.7*t); vel = lambda x: np.vstack([5*np.sin(.3*x), 3*np.cos(.5*x), 0*x]); c, y = np.cos(h), np.sin(h); ax, ay = (np.diff(vel(t)[j], prepend=0)/dt for j in (0, 1)); ax[0] = ay[0] = 0
     D = dict(d, acc=np.column_stack([c*ax + y*ay, -y*ax + c*ay, 0*t - 9.8]) + np.random.default_rng(2).normal(0, .1, (t.size, 3)), q=np.column_stack([np.cos(h/2), 0*t, 0*t, np.sin(h/2)]), tq=t, v=vel(tg - .23), tg=tg)
     res += [abs(gnss_delay(D, tg[0], 80.) - .23) < .011, gnss_delay(dict(D, v=0*D['v'] + np.random.default_rng(3).normal(0, .1, D['v'].shape), acc=0*D['acc'] + [0, 0, -9.8]), tg[0], 80.) == DELAY]
+    res += [part(0x340000 | 21, 2018.) == (0x360000 | 21), part(0x340000 | 21, 2025.) == (0x340000 | 21), part(0x370001, 2019.9) == 0x380001, part(0x410102, 2018.) == 0x410102]
     print('rf_convert selftest: ' + (f'ALL PASS ({len(res)})' if all(res) else f'FAIL {[i for i, r in enumerate(res) if not r]}'))
     return 0 if all(res) else 1
 

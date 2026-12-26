@@ -1,4 +1,18 @@
-# RF stage 0: how many real flights can carry the test? STOP (2026-12-26)
+# RF stage 0, larger pool: GO ON (2026-12-26)
+**130 test vehicles (30 needed), 122 dev vehicles (20 needed).** The first pool alone had ended with STOP (below); the user then approved a larger pool ("Mở rộng kho log"), whose rules were pushed before any of its logs was opened (`RF_criteria.md` Section 9, commit 4a9c124).
+
+| half | vehicles (needed) | flights | outages |
+|---|---|---|---|
+| test | **130 (30)** | 149 | 363 |
+| dev | 122 (20) | 141 | 336 |
+
+- 9800 logs of 7349 vehicles opened, none unreadable, 38 skipped above 300 MB. Table `RF_count.csv` (all logs of both pools; the first pool's own table is in commit 04870ce). Recounted with separate code: same numbers, no cut breaks R7, no vehicle in both halves, none with more than two flights.
+- 33 board types in the test half; the largest has 16 of 130 vehicles (Pixhawk 4), so no single maker carries the result.
+- Why logs fail (several rules possible): too little flight above 3 m/s 3335; inertial sensor too slow or with gaps 2837; no usable GNSS window 2555; accelerometer clipping 1764; GNSS too slow 1684; a topic missing 1543; R7 294; GNSS jumps 107; simulated sensor (U7) 46, none of
+  them otherwise usable.
+- 3.0 % of the opened logs (292, double uploads included) carry a valid outage. Public logs are mostly hover and tuning flights.
+
+# First pool: STOP (2026-12-26)
 
 **Verdict by the rule of `RF_criteria.md` Section 5: STOP. The test half has 20 vehicles, 30 are needed. No filter is compared.** The threshold stays.
 

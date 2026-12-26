@@ -18,7 +18,7 @@ assert(r.known && abs(r.gyro_nd*180/pi - 0.004) < 1e-12 && abs(r.acc_nd - 100e-6
 u = rf_params(hex2dec('34')*65536);                 % ICM-45686 at +-32 g
 assert(abs(u.acc_nd - 110e-6*9.80665) < 1e-12);
 u = rf_params(255*65536);
-assert(~u.known && abs(u.gyro_nd*180/pi - 0.0175) < 1e-12 && abs(u.acc_nd - 285e-6*9.80665) < 1e-12);
+assert(~u.known && abs(u.gyro_nd*180/pi - 0.0175) < 1e-12 && abs(u.acc_nd - 400e-6*9.80665) < 1e-12);
 bad = p3_param_classes(fullfile(root, 'config', 'rf_params.m'));
 assert(isempty(bad), 'untagged: %s', strjoin(bad, ' | '));
 b = rf_build(D);
