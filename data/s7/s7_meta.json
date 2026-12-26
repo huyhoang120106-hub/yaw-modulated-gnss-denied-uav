@@ -1,0 +1,67 @@
+{
+ "set": "s7",
+ "seed0": 94000,
+ "n_class": 200,
+ "cap": 8,
+ "cap_raised": 12,
+ "rule_H": {
+  "g": 9.80665,
+  "m": 7.91,
+  "D2": 0.36,
+  "T_rotor": 52.681323799999994,
+  "n_rotor": 4,
+  "tilt_max": 0.7853981633974483,
+  "K_R": 3.0,
+  "win_s": 1.0,
+  "V45": 14.679029022914136,
+  "T_max": 210.72529519999998
+ },
+ "wqc": {
+  "STUCK_N": 20,
+  "WIN_S": 300.0,
+  "K_SIG": [
+   3.5,
+   3.5,
+   5.0
+  ],
+  "MAX_RUN": 3,
+  "N_PASS": 20,
+  "REJECT_FRAC": 0.01
+ },
+ "targets": {
+  "light": {
+   "wfip2": 76,
+   "asit": 76,
+   "motus": 48
+  },
+  "moderate": {
+   "wfip2": 100,
+   "asit": 100,
+   "motus": 0
+  },
+  "strong": {
+   "wfip2": 100,
+   "asit": 100,
+   "motus": 0
+  }
+ },
+ "counts": {
+  "days": 103,
+  "cut": 5549,
+  "quality": 5299,
+  "dev_excluded": 85,
+  "wqc": 4974,
+  "h": 4707,
+  "rebuild_checked": 85
+ },
+ "stage": {
+  "light": 0,
+  "moderate": 0,
+  "strong": 0
+ },
+ "drawn": {
+  "light": 200,
+  "moderate": 200,
+  "strong": 200
+ }
+}

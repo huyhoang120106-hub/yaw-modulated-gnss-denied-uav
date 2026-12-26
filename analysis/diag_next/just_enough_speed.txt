@@ -1,0 +1,50 @@
++-10 m, missions of (100, 150, 200, 250, 300) m
+  e0cm5_pool    own choice  c 0.8 | entered  74 % | lost  4.4 % of entered | completed per D 100  91  91  71   3 | mean  71 % | mean speed  9.9 m/s
+                always  5 m/s c 0.7 | entered  17 % | lost  2.5 % | completed mean  17 %
+                always 14 m/s c 0.7 | entered  80 % | lost  3.8 % | completed mean  77 %
+  e0p_def_cm    own choice  c 0.4 | entered  77 % | lost  4.3 % of entered | completed per D  99  96  90  81   0 | mean  73 % | mean speed 10.9 m/s
+                always  5 m/s c 4.0 | entered   0 % | lost  0.0 % | completed mean   0 %
+                always 14 m/s c 0.3 | entered  89 % | lost  4.5 % | completed mean  85 %
+  e0p_def_hd    own choice  c 0.5 | entered  58 % | lost  1.2 % of entered | completed per D  98  97  91   0   0 | mean  57 % | mean speed 11.2 m/s
+                always  5 m/s c 4.0 | entered   0 % | lost  0.0 % | completed mean   0 %
+                always 14 m/s c 0.4 | entered  75 % | lost  2.9 % | completed mean  73 %
+  e2cm5         own choice  c 0.9 | entered  73 % | lost  3.6 % of entered | completed per D  99  93  86  60  14 | mean  70 % | mean speed  9.8 m/s
+                always  5 m/s c 0.7 | entered  21 % | lost  3.4 % | completed mean  20 %
+                always 14 m/s c 0.6 | entered  91 % | lost  3.8 % | completed mean  87 %
+  iaer1005      own choice  c 0.9 | entered  63 % | lost  2.7 % of entered | completed per D  97  94  87  30   0 | mean  62 % | mean speed 10.9 m/s
+                always  5 m/s c 4.0 | entered   0 % | lost  0.0 % | completed mean   0 %
+                always 14 m/s c 0.7 | entered  75 % | lost  3.5 % | completed mean  72 %
+  iaer1005_q10  own choice  c 0.8 | entered  68 % | lost  4.0 % of entered | completed per D  96  92  91  48   0 | mean  66 % | mean speed 10.6 m/s
+                always  5 m/s c 0.9 | entered   1 % | lost  0.0 % | completed mean   1 %
+                always 14 m/s c 0.6 | entered  82 % | lost  3.9 % | completed mean  78 %
+  vb5           own choice  c 0.9 | entered  64 % | lost  2.5 % of entered | completed per D  97  94  87  32   0 | mean  62 % | mean speed 10.9 m/s
+                always  5 m/s c 4.0 | entered   0 % | lost  0.0 % | completed mean   0 %
+                always 14 m/s c 0.7 | entered  75 % | lost  3.1 % | completed mean  73 %
+  vb5_q05       own choice  c 0.8 | entered  69 % | lost  4.2 % of entered | completed per D  96  94  91  50   0 | mean  66 % | mean speed 10.5 m/s
+                always  5 m/s c 4.0 | entered   0 % | lost  0.0 % | completed mean   0 %
+                always 14 m/s c 0.7 | entered  75 % | lost  1.9 % | completed mean  74 %
++-25 m, missions of (200, 300, 400, 500) m
+  e0cm5_pool    own choice  c 1.0 | entered  68 % | lost  2.7 % of entered | completed per D  96  94  75   0 | mean  66 % | mean speed 10.8 m/s
+                always  5 m/s c 4.0 | entered   0 % | lost  0.0 % | completed mean   0 %
+                always 14 m/s c 0.8 | entered  83 % | lost  4.3 % | completed mean  79 %
+  e0p_def_cm    own choice  c 0.5 | entered  48 % | lost  0.4 % of entered | completed per D  99  92   0   0 | mean  48 % | mean speed 11.7 m/s
+                always  5 m/s c 4.0 | entered   0 % | lost  0.0 % | completed mean   0 %
+                always 14 m/s c 0.4 | entered  59 % | lost  3.7 % | completed mean  57 %
+  e0p_def_hd    own choice  c 0.5 | entered  48 % | lost  0.8 % of entered | completed per D  99  91   0   0 | mean  47 % | mean speed 12.2 m/s
+                always  5 m/s c 4.0 | entered   0 % | lost  0.0 % | completed mean   0 %
+                always 14 m/s c 0.4 | entered  53 % | lost  4.8 % | completed mean  50 %
+  e2cm5         own choice  c 1.0 | entered  76 % | lost  4.8 % of entered | completed per D  97  88  63  40 | mean  72 % | mean speed  9.8 m/s
+                always  5 m/s c 0.9 | entered  15 % | lost  2.5 % | completed mean  14 %
+                always 14 m/s c 0.7 | entered  89 % | lost  4.0 % | completed mean  86 %
+  iaer1005      own choice  c 1.2 | entered  44 % | lost  3.6 % of entered | completed per D  93  78   0   0 | mean  43 % | mean speed 12.0 m/s
+                always  5 m/s c 4.0 | entered   0 % | lost  0.0 % | completed mean   0 %
+                always 14 m/s c 1.0 | entered  49 % | lost  1.8 % | completed mean  48 %
+  iaer1005_q10  own choice  c 0.9 | entered  51 % | lost  2.5 % of entered | completed per D  97  92   8   0 | mean  49 % | mean speed 10.9 m/s
+                always  5 m/s c 4.0 | entered   0 % | lost  0.0 % | completed mean   0 %
+                always 14 m/s c 0.7 | entered  67 % | lost  4.3 % | completed mean  65 %
+  vb5           own choice  c 1.2 | entered  44 % | lost  3.2 % of entered | completed per D  94  78   0   0 | mean  43 % | mean speed 12.0 m/s
+                always  5 m/s c 4.0 | entered   0 % | lost  0.0 % | completed mean   0 %
+                always 14 m/s c 1.0 | entered  49 % | lost  1.5 % | completed mean  48 %
+  vb5_q05       own choice  c 1.0 | entered  48 % | lost  2.3 % of entered | completed per D  97  90   0   0 | mean  47 % | mean speed 11.2 m/s
+                always  5 m/s c 4.0 | entered   0 % | lost  0.0 % | completed mean   0 %
+                always 14 m/s c 0.8 | entered  62 % | lost  4.4 % | completed mean  59 %

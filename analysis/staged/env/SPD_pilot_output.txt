@@ -1,0 +1,12 @@
+92651 e2o  v 5 | W20: L*   38 m (  8 s), stop   47 m, danger 1 | W50: L*   82 m ( 16 s), stop  143 m, danger 1
+92651 e2o  v10 | W20: L*  113 m ( 11 s), stop  102 m, danger 0 | W50: L*  201 m ( 19 s), stop  277 m, danger 1
+92651 vbt  v 5 | W20: L*   53 m ( 11 s), stop   43 m, danger 0 | W50: L*  109 m ( 22 s), stop   93 m, danger 0
+92651 vbt  v10 | W20: L*   83 m (  8 s), stop   94 m, danger 1 | W50: L*  168 m ( 16 s), stop  211 m, danger 1
+92701 e2o  v 5 | W20: L*   76 m ( 16 s), stop   50 m, danger 0 | W50: L*  128 m ( 26 s), stop  107 m, danger 0
+92701 e2o  v10 | W20: L*  157 m ( 15 s), stop  104 m, danger 0 | W50: L*  222 m ( 21 s), stop  249 m, danger 1
+92701 vbt  v 5 | W20: L*   61 m ( 14 s), stop   40 m, danger 0 | W50: L*  174 m ( 36 s), stop   85 m, danger 0
+92701 vbt  v10 | W20: L*  143 m ( 14 s), stop   93 m, danger 0 | W50: L*  308 m ( 30 s), stop  182 m, danger 0
+92751 e2o  v 5 | W20: L*   68 m ( 12 s), stop   51 m, danger 0 | W50: L*  142 m ( 28 s), stop  108 m, danger 0
+92751 e2o  v10 | W20: L*  169 m ( 16 s), stop   93 m, danger 0 | W50: L*  238 m ( 22 s), stop  195 m, danger 0
+92751 vbt  v 5 | W20: L*   90 m ( 16 s), stop   45 m, danger 0 | W50: L*  142 m ( 25 s), stop   96 m, danger 0
+92751 vbt  v10 | W20: L*  220 m ( 21 s), stop   91 m, danger 0 | W50: L*  252 m ( 24 s), stop  188 m, danger 0

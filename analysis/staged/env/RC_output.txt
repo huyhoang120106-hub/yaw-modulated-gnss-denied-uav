@@ -1,0 +1,28 @@
+RC: room check, E1h process noise (wind / velocity) on the NM final pass; seeds 92601-92650
+missing files per flyer (E1h, E1hd, e1hqw3, e1hqw10, e1hqv3, e1hqv10, e1hqwv3, IAE-R, IAE-R(s), VB, VB(s), E0 (PX4)): [0 0 0 0 0 0 0 0 0 0 0 0]
+
+HL setting / E1h per (cell, W) [half A | half B | all 50]; median over the 12 points
+  e1hqw3   A median 1.21 | B median 1.24 | all median 1.22
+  e1hqw10  A median 1.25 | B median 1.21 | all median 1.22
+  e1hqv3   A median 1.00 | B median 1.00 | all median 1.00
+  e1hqv10  A median 0.92 | B median 0.91 | all median 0.92
+  e1hqwv3  A median 1.17 | B median 1.23 | all median 1.20
+
+Chosen on half A: e1hqw10 (median HL 1.25)
+  light_tdb2a+vrlo: W 20 A 1.45 B 1.50 all 1.46 | W 50 A 1.29 B 1.40 all 1.36
+  moderate_tdb2a+vrlo: W 20 A 1.14 B 1.35 all 1.27 | W 50 A 1.13 B 1.21 all 1.16
+  light_tdb2a+vrmid: W 20 A 1.16 B 1.05 all 1.09 | W 50 A 1.24 B 1.00 all 1.12
+  moderate_tdb2a+vrmid: W 20 A 1.27 B 1.35 all 1.32 | W 50 A 1.26 B 1.21 all 1.23
+  light_tdb2a+vrhi: W 20 A 1.48 B 1.18 all 1.31 | W 50 A 1.33 B 1.10 all 1.19
+  moderate_tdb2a+vrhi: W 20 A 1.22 B 1.22 all 1.22 | W 50 A 1.07 B 1.15 all 1.11
+
+Rule (RC_criteria.md): on half B, HL > 1 in >= 8 of 12 points and median HL >= 1.10
+RC ROOM: e1hqw10, half B: HL > 1 in 11 of 12, median 1.21
+
+Logged (all 50 seeds), chosen setting e1hqw10:
+  light_tdb2a+vrlo: median L* E1h 72 / 158, chosen 95 / 197 m (W 20 / 50); rho(60) E1h 8.35, chosen 0.86; W 20: / best (IAE-R) 1.17 [1.03, 1.39], / E1hd 1.18 [1.05, 1.34]; W 50: / best (VB(s)) 1.49 [1.29, 1.83], / E1hd 1.28 [1.06, 1.52]
+  moderate_tdb2a+vrlo: median L* E1h 58 / 104, chosen 81 / 122 m (W 20 / 50); rho(60) E1h 13.30, chosen 5.08; W 20: / best (IAE-R(s)) 1.02 [0.92, 1.11], / E1hd 0.99 [0.91, 1.12]; W 50: / best (IAE-R(s)) 0.96 [0.88, 1.07], / E1hd 0.96 [0.86, 1.03]
+  light_tdb2a+vrmid: median L* E1h 100 / 201, chosen 115 / 206 m (W 20 / 50); rho(60) E1h 3.72, chosen 0.72; W 20: / best (IAE-R) 1.20 [1.06, 1.35], / E1hd 1.03 [0.90, 1.21]; W 50: / best (VB(s)) 1.44 [1.18, 1.98], / E1hd 1.15 [0.95, 1.41]
+  moderate_tdb2a+vrmid: median L* E1h 61 / 130, chosen 86 / 154 m (W 20 / 50); rho(60) E1h 14.66, chosen 1.97; W 20: / best (IAE-R(s)) 1.03 [0.93, 1.15], / E1hd 1.05 [0.98, 1.12]; W 50: / best (IAE-R(s)) 1.18 [1.08, 1.30], / E1hd 1.06 [1.00, 1.14]
+  light_tdb2a+vrhi: median L* E1h 88 / 192, chosen 139 / 227 m (W 20 / 50); rho(60) E1h 3.06, chosen 0.36; W 20: / best (VB) 1.28 [1.10, 1.53], / E1hd 1.08 [0.97, 1.25]; W 50: / best (VB) 1.55 [1.26, 1.92], / E1hd 1.08 [0.92, 1.30]
+  moderate_tdb2a+vrhi: median L* E1h 64 / 129, chosen 82 / 142 m (W 20 / 50); rho(60) E1h 6.41, chosen 2.56; W 20: / best (IAE-R(s)) 1.09 [1.00, 1.22], / E1hd 0.99 [0.93, 1.06]; W 50: / best (VB) 1.27 [1.16, 1.39], / E1hd 0.96 [0.89, 1.01]

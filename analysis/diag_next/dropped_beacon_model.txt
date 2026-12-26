@@ -1,0 +1,19 @@
++-10 m | beacons, reach, law | mean safe distance at equal safety (<= 5 % lost), scale | median distance to the limit [m] (240 s = 1200 m at most)
+  0 beacons, 100 m, learned  |  106.0  1.0 |   160
+  0 beacons, 100 m, constant |   93.6  1.0 |   145
+  4 beacons, 100 m, learned  |  129.3  1.1 |   278
+  4 beacons, 100 m, constant |  131.9  1.0 |   255
+  8 beacons, 100 m, learned  |  129.4  1.1 |   305
+  8 beacons, 100 m, constant |  119.7  1.1 |   280
+  8 beacons,  50 m, learned  |  126.7  0.9 |   255
+  8 beacons,  50 m, constant |  105.9  1.0 |   230
++-25 m | beacons, reach, law | mean safe distance at equal safety (<= 5 % lost), scale | median distance to the limit [m] (240 s = 1200 m at most)
+  0 beacons, 100 m, learned  |  198.4  1.0 |   298
+  0 beacons, 100 m, constant |  150.5  1.1 |   270
+  4 beacons, 100 m, learned  |  248.9  1.2 |   425
+  4 beacons, 100 m, constant |  214.0  1.4 |   385
+  8 beacons, 100 m, learned  |  259.4  1.5 |   542
+  8 beacons, 100 m, constant |  232.7  1.6 |   518
+  8 beacons,  50 m, learned  |  238.5  1.2 |   505
+  8 beacons,  50 m, constant |  196.4  1.3 |   440
+real	0m20.570s

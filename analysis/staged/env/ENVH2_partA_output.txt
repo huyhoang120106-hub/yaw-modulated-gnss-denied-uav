@@ -1,0 +1,37 @@
+
+== X2
+  steady5_v5_base_Y0_clstd 92101: identical, max |e difference| 0 m
+  steady5_v5_base_Y0_clstd 92102: identical, max |e difference| 0 m
+  steady5_v5_base_Y0_clstd 92103: identical, max |e difference| 0 m
+  steady5_v5_base_Y0_clstd 92104: identical, max |e difference| 0 m
+  steady5_v5_base_Y0_clstd 92105: identical, max |e difference| 0 m
+  steady5_v5_base_Y0_clstd 92106: identical, max |e difference| 0 m
+  steady5_v5_base_Y0_clstd 92107: identical, max |e difference| 0 m
+  steady5_v5_base_Y0_clstd 92108: identical, max |e difference| 0 m
+  vk05_v5_base_Y0_clstd 92101: identical, max |e difference| 0 m
+  vk05_v5_base_Y0_clstd 92102: identical, max |e difference| 0 m
+  vk05_v5_base_Y0_clstd 92103: identical, max |e difference| 0 m
+  vk05_v5_base_Y0_clstd 92104: identical, max |e difference| 0 m
+  vk05_v5_base_Y0_clstd 92105: identical, max |e difference| 0 m
+  vk05_v5_base_Y0_clstd 92106: identical, max |e difference| 0 m
+  vk05_v5_base_Y0_clstd 92107: identical, max |e difference| 0 m
+  vk05_v5_base_Y0_clstd 92108: identical, max |e difference| 0 m
+envh2a vs envh2b: identical 16 of 16, max |e difference| 0 m
+== X1
+  steady5_v5_base_Y0_clstd 92101: identical, max |e difference| 0 m
+  steady5_v5_base_Y0_clstd 92102: identical, max |e difference| 0 m
+  steady5_v5_base_Y0_clstd 92103: identical, max |e difference| 0 m
+  steady5_v5_base_Y0_clstd 92104: identical, max |e difference| 0 m
+  steady5_v5_base_Y0_clstd 92105: identical, max |e difference| 0 m
+  steady5_v5_base_Y0_clstd 92106: identical, max |e difference| 0 m
+  steady5_v5_base_Y0_clstd 92107: identical, max |e difference| 0 m
+  steady5_v5_base_Y0_clstd 92108: identical, max |e difference| 0 m
+  vk05_v5_base_Y0_clstd 92101: identical, max |e difference| 0 m
+  vk05_v5_base_Y0_clstd 92102: identical, max |e difference| 0 m
+  vk05_v5_base_Y0_clstd 92103: identical, max |e difference| 0 m
+  vk05_v5_base_Y0_clstd 92104: identical, max |e difference| 0 m
+  vk05_v5_base_Y0_clstd 92105: identical, max |e difference| 0 m
+  vk05_v5_base_Y0_clstd 92106: identical, max |e difference| 0 m
+  vk05_v5_base_Y0_clstd 92107: identical, max |e difference| 0 m
+  vk05_v5_base_Y0_clstd 92108: identical, max |e difference| 0 m
+envh2a vs envh: identical 16 of 16, max |e difference| 0 m

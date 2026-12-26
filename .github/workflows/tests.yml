@@ -1,0 +1,69 @@
+# Unit tests of the S5 3D port on MATLAB R2022b, run by GitHub on every push that touches code or tests
+# (user 2026-12-13: hand the routine checking to GitHub to save session tokens). No flights, no results.
+name: tests
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['estimator/**', 'model/**', 'sensors/**', 'wind/**', 'config/**', 'tests/**',
+            'experiments/p3d/**', 'experiments/rp/**', '.github/workflows/rf.yml', 'experiments/p2/ci_summary.m', 'checks/s5_check.m', 'experiments/ml/s5_eval.py',
+            'experiments/ml/test_s5_eval.py', 'experiments/ml/dg_eval.py', 'experiments/ml/test_dg_eval.py', 'experiments/ml/s78_eval.py', 'experiments/ml/test_s78_eval.py', 'experiments/ml/s7b_merge.py', 'experiments/ml/test_s7b.py', 'experiments/ml/s7c_merge.py', 'experiments/ml/test_s7c.py', 'experiments/ml/test_s7d.py', 'experiments/ml/test_s7e.py', 'experiments/ml/hd_gate.py', 'experiments/ml/test_s8_judge.py',
+            'experiments/ml/dg2_eval.py', 'experiments/ml/dg2_segments.py', 'experiments/ml/test_dg2_eval.py', 'analysis/staged/env/DG2_dev_segments.csv', 'experiments/p2/dg2_seeds.m',
+            'experiments/ml/v5_eval.py', 'experiments/ml/spd_eval.py', 'experiments/ml/test_spd_eval.py', 'experiments/ml/crc_eval.py', 'experiments/ml/test_crc_eval.py', 'experiments/ml/crc_s7.py', 'experiments/ml/test_crc_s7.py', 'experiments/ml/learn_eval.py', 'experiments/ml/test_learn_eval.py', 'experiments/ml/rf_eval.py', 'experiments/ml/test_rf_eval.py', 'experiments/ml/crc_s8.py', 'experiments/ml/test_crc_s8.py', 'analysis/staged/env/CRC_calib.json', 'experiments/ml/xsite_eval.py', 'experiments/ml/test_xsite_eval.py', 'experiments/ml/v5_segments.py', 'experiments/ml/test_v5_eval.py', 'experiments/ml/c0_eval.py', 'experiments/ml/test_c0_eval.py', 'experiments/ml/s8_rivals.py', 'experiments/ml/test_s8_rivals.py', 'experiments/ml/c0e_eval.py', 'experiments/ml/cond_eval.py', 'experiments/ml/test_c0e_cond_eval.py', 'experiments/ml/fc_eval.py', 'experiments/ml/s7_const_law.py', 'experiments/ml/test_fc_eval.py', 'analysis/staged/env/S7_e2_laws.csv', 'analysis/staged/env/V5_dev_segments.csv', 'experiments/p2/v5_seeds.m',
+            'experiments/ml/v5_eval.py', 'experiments/ml/spd_eval.py', 'experiments/ml/test_xsite_eval.py', 'experiments/ml/v5_segments.py', 'experiments/ml/test_v5_eval.py', 'experiments/ml/c0_eval.py', 'experiments/ml/test_c0_eval.py', 'experiments/ml/s8_rivals.py', 'experiments/ml/test_s8_rivals.py', 'experiments/ml/c0e_eval.py', 'experiments/ml/cond_eval.py', 'experiments/ml/test_c0e_cond_eval.py', 'experiments/ml/fc_eval.py', 'experiments/ml/s7_const_law.py', 'experiments/ml/test_fc_eval.py', 'analysis/staged/env/S7_e2_laws.csv', 'analysis/staged/env/V5_dev_segments.csv', 'experiments/p2/v5_seeds.m',
+            'analysis/staged/env/DG_dev_segments.csv', 'experiments/p2/s6_seeds.m', '.github/workflows/tests.yml', 'ci/run_s5_tests.m',
+            'experiments/ml/s8_tables.py', 'experiments/ml/test_s8_tables.py', 'experiments/ml/cond_eval.py', 'ci/s8_guard.sh', 'ci/s8_fetch.sh', 'ci/test_s8_guard.sh', 'ci/s8_manifest.sha256', '.github/workflows/sim.yml',
+            'analysis/**/*.m']   # the repo-wide static scans (test_e3o_oracle 1) read analysis/ too
+  workflow_dispatch:
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  s5-tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: matlab-actions/setup-matlab@v2
+        with:
+          release: R2022b
+          cache: true
+      - name: Run the S5 unit tests (runtests on each file, see ci/run_s5_tests.m)
+        uses: matlab-actions/run-command@v2
+        with:
+          command: addpath('ci'); addpath('checks'); add_project_paths; run_s5_tests
+  s5-eval:
+    # the planted-table test of the S5 evaluator (no MATLAB): every check of S5_criteria.md fails on its planted violation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -q pandas numpy scipy
+      - run: python -I experiments/ml/test_s5_eval.py
+      - run: python -I experiments/ml/test_dg_eval.py   # gate DG: planted PASS / FAIL / VOID cases (DG_dev_criteria.md), no MATLAB
+      - run: python -I experiments/ml/test_dg2_eval.py  # gate DG2: planted PASS / FAIL / VOID, one-c fails but regime passes, label-leak cases (DG2_criteria.md), no MATLAB
+      - run: python -I experiments/ml/test_s78_eval.py  # S7 / S8 evaluator (S78_criteria.md): margin rule, families, P1 / P2 verdicts, frozen calibration file, regime secondary; planted faults, no MATLAB
+      - run: python -I experiments/ml/test_s7b.py       # S7b (S78_criteria.md Section 13): --version v5 (M10, M8s), s7b_merge.py shortfall / duplicate cases, v3 default unchanged; no MATLAB
+      - run: python -I experiments/ml/test_s7c.py       # S7c (S78_criteria.md Section 15): --version v5b (16 flyers, opponent over both bases, frozen DEFF), s7c_merge.py; no MATLAB
+      - run: python -I experiments/ml/test_s7d.py       # S7d (S78_criteria.md Section 18): --version v5c (22 flyers, the stronger rivals of fc, law twin), s7c_merge.py --to v5c; no MATLAB
+      - run: python -I experiments/ml/hd_gate.py --selftest      # dev gate of the repaired e0p_def_hd (S78_criteria.md 19b)
+      - run: python -I experiments/ml/test_s7e.py       # S7e (S78_criteria.md Section 19): --version v5d (23 flyers, the PX4 port with E2's heading sample), s7c_merge.py --to v5d; no MATLAB
+      - run: python -I experiments/ml/test_s8_judge.py   # S8 judge of v5d: completeness gate (L33), P3 after P1 and P2, lost flights at equal distance (S9); no MATLAB
+      - run: python -I experiments/ml/test_v5_eval.py   # lap V5 (V5_criteria.md): planted PASS / FAIL / VOID, G3 boundary, the 139-segment list re-derived from the data files, no MATLAB
+      - run: python -I experiments/ml/test_c0_eval.py   # stage C0 on the v5 base (C0_criteria.md Section 7): planted ratios, labels, mechanics violations; no MATLAB
+      - run: python -I experiments/ml/test_s8_rivals.py   # simple stop rules as rivals (S78_criteria.md Section 16): planted runs, guards; no MATLAB
+      - run: python -I experiments/ml/test_c0e_cond_eval.py   # repaired oracle bound (C0_criteria.md Section 9) and sensitivity conditions (S78_criteria.md Section 17): planted tables; no MATLAB
+      - run: python -I experiments/ml/test_s8_tables.py   # secondary tables T1-T6 of S8 (S78_criteria.md Section 20 item 6): planted leads, cross-fit, flyer order; no MATLAB
+      - run: bash ci/test_s8_guard.sh   # release guard and sealed-wind fetch of S8 (Section 20 item 4) on a throw-away repository; no real wind
+      - run: python -I experiments/ml/test_fc_eval.py   # fair comparison (FC_criteria.md): planted ratios, readings, mechanics violations, the constant laws re-derived; no MATLAB
+      - run: python -I experiments/ml/test_rf_eval.py   # whole filters on recorded real flights (RF_criteria.md): planted readings and check violations; no MATLAB
+      - run: for f in rf_count rf_convert rf_settings; do python -I experiments/rp/$f.py --selftest || exit 1; done   # counting, conversion and start settings of the recorded flights (RF_criteria.md Sections 3, 9, 10); planted streams, no log
+      - run: python -I experiments/ml/test_learn_eval.py   # how long E2 must observe the wind (LEARN_criteria.md): planted windows, readings, mechanics violations; no MATLAB
+      - run: python -I experiments/ml/test_crc_s7.py   # scales of the rival Crocoll on S7 (CRC_criteria.md Section 6); no MATLAB
+      - run: python -I experiments/ml/test_crc_s8.py   # the rival Crocoll on the S8 segments (CRC_criteria.md Section 7): planted leads, readings, violations; no test wind; no MATLAB
+      - run: python -I experiments/ml/test_crc_eval.py   # the rival Crocoll (CRC_criteria.md): planted ratios, readings, weak builds, mechanics violations; no MATLAB
+      - run: python -I experiments/ml/test_spd_eval.py   # stage SPEED (SPEED_criteria.md): planted gains, choices, unsafe strategies, mechanics violations; no MATLAB
+      - run: python -I experiments/ml/test_xsite_eval.py   # site transfer of the safety scale (XSITE_criteria.md): planted shift, no shift, picks; no MATLAB
+      - run: python -I experiments/ml/test_predict_eval.py   # predict first, then fly (PREDICT_criteria.md): each verdict, each rule broken alone, the stops T0-T2; no MATLAB

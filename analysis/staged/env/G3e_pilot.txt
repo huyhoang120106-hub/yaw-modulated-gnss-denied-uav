@@ -1,0 +1,21 @@
+G3e checks before the pilot (Octave 8.4; pilot seed 92101; light, 5 m/s, tdb2a + vp085; development, not results)
+
+Bit identity (G3e_criteria.md "Reuse of the G3d flights"): e0p, e1g, kdv flown with a 20 s branch at 65703f1 code
+(bitidA, before any G3e change) and again with the G3e + O2 code (bitidC, 59c2459): the whole result struct is identical
+(isequaln, apart from wall time, platform and the new log fields akf / akf60 / e1w):
+  e0p: identical 1 (env.e max |diff| 0)
+  e1g: identical 1 (env.e max |diff| 0)
+  kdv: identical 1 (env.e max |diff| 0)
+
+Smoke of the new competitors (70 s branch; adapted noise of the flying member at the loss / 60 s after; std devs for R):
+  crc:   lost control 11.7 s after the loss; drag scale at the loss 0.002 (from 1: collapses in the GNSS phase as kdall in
+         G3d; form Q forced, c = [0.0787 0.0697])
+  iaer:  R_am [0.919 0.716 0.0158] / [0.878 1.06 0.0165]; R_g [0.512 0.587]; max err 43.7 m over 329 m
+  iaert: R_am [0.856 0.85 0.0175] / [0.905 0.876 0.0182]; R_g [0.672 0.637]; max err 53.4 m over 317 m
+  iaeq:  max diag Q 2.04 / 1.96 (per step); max err 61.8 m over 407 m
+  iaeqt: max diag Q 1.47 / 2.22; max err 149.4 m over 402 m
+  vb:    R_am [0.92 0.782 0.0184] / [1.31 1.32 0.0261]; R_g [0.634 0.627]; max err 134.0 m over 468 m
+  vbt:   R_am [0.87 0.839 0.0173] / [0.898 0.882 0.0179]; R_g [0.613 0.63]; max err 41.8 m over 335 m
+Reading: IAE-R and VB-AKF recover the true accelerometer white noise (0.85 m/s^2) from their innovations; the two IAE-Q
+variants and VB fly; Crocoll's free quadratic drag states collapse in the long straight GNSS phase (no manoeuvre after
+the figure-eight), as kdall's did. The G3e pilot (80 flights) waits: G3e is postponed until E1g is optimised (user).

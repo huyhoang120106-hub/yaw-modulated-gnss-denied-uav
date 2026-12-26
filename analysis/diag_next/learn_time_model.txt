@@ -1,0 +1,17 @@
+port check at 900 s against the law of the flight: rank correlation sigma 0.98, median sigma 0.66 / 0.61, q 0.029 / 0.031
++-10 m | median true run | at the frozen scale 1.2: lost %, mean safe distance | at equal safety (own smallest scale with <= 5 % lost): scale, lost %, mean safe distance, per class
+  last 60 s            |  155 |  8.6   97.7 | 1.5  4.9   90.4 | 115.3  79.9  74.3
+  last 120 s           |  165 |  5.0   99.7 | 1.3  4.1   95.3 | 114.6  87.5  82.1
+  last 300 s           |  160 |  3.5  100.4 | 1.2  3.5  100.4 | 119.9  93.5  86.2
+  last 600 s           |  165 |  2.9   98.1 | 1.1  4.3  102.3 | 119.3  95.8  90.3
+  last 900 s           |  165 |  2.9   96.5 | 1.1  4.4  100.4 | 114.4  95.0  90.5
+  law of the flight    |  165 |  2.5   94.7 | 1.0  4.9  103.7 | 116.8  98.4  94.8
+  constant law (pool)  |  145 |  1.2   84.0 | 1.1  2.9   87.4 |  89.7  86.1  86.3
++-25 m | median true run | at the frozen scale 1.3: lost %, mean safe distance | at equal safety (own smallest scale with <= 5 % lost): scale, lost %, mean safe distance, per class
+  last 60 s            |  295 | 10.6  172.0 | 1.7  4.8  153.9 | 200.9 134.8 122.4
+  last 120 s           |  310 |  5.3  178.7 | 1.4  3.8  171.9 | 215.9 155.0 141.2
+  last 300 s           |  315 |  2.4  180.9 | 1.2  3.4  190.5 | 238.4 173.9 154.5
+  last 600 s           |  312 |  2.6  175.1 | 1.1  4.9  193.4 | 241.6 181.0 151.8
+  last 900 s           |  310 |  3.1  168.2 | 1.2  3.8  177.4 | 209.7 167.1 152.2
+  law of the flight    |  315 |  1.7  169.2 | 1.1  4.3  186.2 | 223.6 174.0 157.2
+  constant law (pool)  |  275 |  2.3  136.8 | 1.1  4.3  148.3 | 153.9 145.7 144.9

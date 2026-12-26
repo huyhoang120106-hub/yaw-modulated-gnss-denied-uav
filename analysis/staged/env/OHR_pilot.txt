@@ -1,0 +1,25 @@
+OHR pilot (Octave 8.4; pilot seeds 92101-92102; mid vibration (vehicle 10 drawn); development, not results).
+Distance at the first error > 10 m / 25 m, |v0| (O1 fit, 1-10 s), position error at t = 1..5 s after the loss.
+
+First version of the wind oracle (e1ho_dw: wind and its covariance, bias untouched):
+light    92101 e1ho_dw  L10   50 L25  173
+light    92102 e1ho_dw  L10  122 L25  230
+moderate 92101 e1ho_dw  L10   47 L25  103
+moderate 92102 e1ho_dw  L10   21 L25   45      <- hurt: E1h's wind error 6.6 m/s at the loss was compensated by its bias
+E1h's wind error at the loss (truth for logging): median 1.1 m/s light, 3.7 m/s moderate; up to 6.6 m/s also with the truth drag.
+
+Revised (e1ho_dwb: drag + wind + accelerometer bias + tilt at the loss, with their covariance):
+light    92101 e1h       L10   70 L25   98 |v0| 0.37 err1-5 [2.4 2.7 2.9 3.5 3.7]
+light    92101 e1ho_d    L10   58 L25  221 |v0| 0.38 err1-5 [2.2 2.5 2.7 3.2 3.4]
+light    92101 e1ho_dwb  L10   74 L25  187 |v0| 0.27 err1-5 [2.1 2.3 2.4 2.7 2.8]
+light    92102 e1h       L10  137 L25  251 |v0| 0.37 err1-5 [2 2.1 2.2 2.3 2.2]
+light    92102 e1ho_d    L10  133 L25  256 |v0| 0.39 err1-5 [2.1 2.1 2.3 2.3 2.2]
+light    92102 e1ho_dwb  L10  326 L25  511 |v0| 0.23 err1-5 [1.9 1.9 1.9 1.9 1.7]
+moderate 92101 e1h       L10  135 L25  190 |v0| 0.17 err1-5 [2.2 2.3 2.4 2.5 2.6]
+moderate 92101 e1ho_d    L10  106 L25  326 |v0| 0.15 err1-5 [2.3 2.6 2.7 3 3.2]
+moderate 92101 e1ho_dwb  L10   95 L25  182 |v0| 0.32 err1-5 [1.6 1.5 1.6 1.7 1.9]
+moderate 92102 e1h       L10  326 L25  969 |v0| 0.33 err1-5 [1.7 1.9 2.1 2.1 2.1]
+moderate 92102 e1ho_d    L10  308 L25 1100 |v0| 0.35 err1-5 [1.7 1.9 2.1 2.1 2.2]
+moderate 92102 e1ho_dwb  L10  264 L25  338 |v0| 0.27 err1-5 [1.8 1.9 2.1 2.1 2.2]
+Reading: the revised oracle no longer collapses (moderate 92102: 264 against 308 m); its |v0| is mostly lower; the per-seed
+scatter is large (2 seeds: no headroom reading). ohr_summary runs on the real files. No loss of control.

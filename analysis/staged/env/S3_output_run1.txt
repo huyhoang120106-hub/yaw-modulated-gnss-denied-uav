@@ -1,0 +1,26 @@
+(as printed on the user's MATLAB, 2026-11-30, before the per-horizon fix of s3_summary's table; the table's rho columns
+ are the median pooled over 30/60/120 s, one value per flyer; the rule lines G1 / G2 used the correct rho(60) and L*)
+S3: E2 on measured wind segments (NM mission, final pass), seeds 92651-92800
+missing files per flyer (E2, E1h, E1hd, E0 (PX4), IAE-R, IAE-R(s), VB, VB(s), E1h q x10, E2 + drift corr.): [0 0 0 0 0 0 0 0 0 150]
+
+light (50 segments)
+  E2 1.00 | 93 166 | 1.34 ; E1h 0.96 | 70 164 | 9.79 ; E1hd 0.96 | 84 155 | 1.09 ; E0 (PX4) 0.72 | 37 67 | 9.35 ; IAE-R 1.00 | 97 152 | 2.47 ; IAE-R(s) 0.94 | 92 158 | 1.22 ; VB 0.98 | 96 151 | 2.34 ; VB(s) 0.98 | 90 152 | 2.29 ; E1h q x10 1.00 | 93 211 | 0.99
+  W 20: E2 / best (IAE-R) 1.12 [0.96, 1.30] (50); / E1h 1.32; / E1hd 1.18; / E1h q x10 0.97 [0.87, 1.09]
+  W 50: E2 / best (IAE-R(s)) 1.17 [1.00, 1.39] (47); / E1h 1.08; / E1hd 1.10; / E1h q x10 0.92 [0.78, 1.03]
+  E2 law at the entry (median): sigma 0.59 m/s, T 16 s, q 0.091 m/s/sqrt(s)
+
+moderate (50 segments)
+  E2 1.00 | 90 148 | 1.78 ; E1h 1.00 | 66 142 | 14.46 ; E1hd 1.00 | 84 139 | 1.30 ; E0 (PX4) 0.76 | 40 68 | 8.40 ; IAE-R 0.98 | 73 123 | 3.83 ; IAE-R(s) 1.00 | 74 124 | 2.36 ; VB 1.00 | 77 123 | 4.04 ; VB(s) 1.00 | 77 122 | 4.53 ; E1h q x10 1.00 | 98 158 | 1.10
+  W 20: E2 / best (VB(s)) 1.15 [1.05, 1.28] (50); / E1h 1.35; / E1hd 1.06; / E1h q x10 0.99 [0.88, 1.03]
+  W 50: E2 / best (IAE-R(s)) 1.26 [1.17, 1.39] (50); / E1h 1.19; / E1hd 1.02; / E1h q x10 0.98 [0.89, 1.06]
+  E2 law at the entry (median): sigma 0.74 m/s, T 4 s, q 0.079 m/s/sqrt(s)
+
+strong (50 segments)
+  E2 1.00 | 68 116 | 2.30 ; E1h 1.00 | 45 89 | 27.63 ; E1hd 1.00 | 77 132 | 2.13 ; E0 (PX4) 0.90 | 40 69 | 15.62 ; IAE-R 1.00 | 67 109 | 10.65 ; IAE-R(s) 0.98 | 69 113 | 4.34 ; VB 1.00 | 66 108 | 9.20 ; VB(s) 1.00 | 67 108 | 9.79 ; E1h q x10 1.00 | 81 140 | 2.15
+  W 20: E2 / best (IAE-R(s)) 1.03 [0.91, 1.14] (49); / E1h 1.31; / E1hd 0.89; / E1h q x10 0.91 [0.81, 1.00]
+  W 50: E2 / best (IAE-R(s)) 1.10 [0.98, 1.25] (49); / E1h 1.19; / E1hd 0.90; / E1h q x10 0.87 [0.75, 0.98]
+  E2 law at the entry (median): sigma 0.76 m/s, T 7 s, q 0.097 m/s/sqrt(s)
+
+Rules (S3_criteria.md): G1 rho(60) of E2 in [0.67, 1.5] in 1 of 3 classes (>= 2): FAIL
+G2 E2 / best competitor >= 0.90 in 6 of 6 points (>= 5): PASS
+S3 FAIL

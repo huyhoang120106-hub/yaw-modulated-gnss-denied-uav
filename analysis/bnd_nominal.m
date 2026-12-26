@@ -14,9 +14,14 @@ function nom = bnd_nominal(p, b, cs, m)
 %     nom.cost   energy (mean (T - mg)^2/(mg)^2 + mean |omega|^2), excursion
 %                (largest horizontal distance from the position at t_loss) [m]
 %     nom.trim_res  largest trim residual [m/s^2]
+%   Stage OBS-K: cs.tr_fun (function handle (p, b, cs, tg) -> tr, e.g. OBSK_TRAJ) replaces BND_TRAJ.
 I = m.I;
 tg = 0:b.dt:b.t_loss + b.T_end + 1e-9;
-tr = bnd_traj(p, b, cs, tg);
+if isfield(cs, 'tr_fun')
+    tr = cs.tr_fun(p, b, cs, tg);
+else
+    tr = bnd_traj(p, b, cs, tg);
+end
 N = numel(tg);
 x = zeros(I.nx, N);
 T = zeros(1, N);

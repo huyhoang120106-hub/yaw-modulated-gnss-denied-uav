@@ -1,0 +1,26 @@
+Paired HL of L* (95 % CI); same calibrated drag, only the claimed uncertainty differs
+  W  20 light   : e2k4/e2k8 1.25 [1.14, 1.36]; e2cf/e2k4 1.18 [1.10, 1.28]; e2k1/e2cf 1.00 [1.00, 1.02]; e2k8/e2c 0.68 [0.56, 0.80]; e2cf/e2c 1.00 [1.00, 1.00]; e2k1/e2c 1.02 [0.99, 1.07]
+  W  20 moderate: e2k4/e2k8 1.18 [1.09, 1.28]; e2cf/e2k4 1.06 [1.00, 1.17]; e2k1/e2cf 1.00 [1.00, 1.04]; e2k8/e2c 0.92 [0.79, 1.02]; e2cf/e2c 1.07 [1.03, 1.18]; e2k1/e2c 1.06 [1.00, 1.20]
+  W  20 strong  : e2k4/e2k8 1.15 [1.06, 1.23]; e2cf/e2k4 1.03 [1.00, 1.10]; e2k1/e2cf 1.00 [1.00, 1.04]; e2k8/e2c 0.96 [0.89, 1.00]; e2cf/e2c 1.08 [1.00, 1.21]; e2k1/e2c 1.10 [1.04, 1.22]
+  W  50 light   : e2k4/e2k8 1.42 [1.31, 1.55]; e2cf/e2k4 1.24 [1.16, 1.35]; e2k1/e2cf 1.06 [1.01, 1.11]; e2k8/e2c 0.59 [0.50, 0.69]; e2cf/e2c 1.00 [1.00, 1.02]; e2k1/e2c 1.10 [1.03, 1.18]
+  W  50 moderate: e2k4/e2k8 1.41 [1.27, 1.60]; e2cf/e2k4 1.19 [1.10, 1.29]; e2k1/e2cf 1.02 [1.00, 1.08]; e2k8/e2c 0.79 [0.68, 0.91]; e2cf/e2c 1.27 [1.05, 1.43]; e2k1/e2c 1.37 [1.15, 1.56]
+  W  50 strong  : e2k4/e2k8 1.28 [1.18, 1.39]; e2cf/e2k4 1.16 [1.09, 1.27]; e2k1/e2cf 1.06 [1.02, 1.11]; e2k8/e2c 0.92 [0.85, 0.98]; e2cf/e2c 1.28 [1.14, 1.50]; e2k1/e2c 1.44 [1.26, 1.67]
+  W 100 light   : e2k4/e2k8 1.41 [1.31, 1.54]; e2cf/e2k4 1.27 [1.17, 1.36]; e2k1/e2cf 1.08 [1.03, 1.17]; e2k8/e2c 0.59 [0.51, 0.67]; e2cf/e2c 1.00 [1.00, 1.04]; e2k1/e2c 1.14 [1.06, 1.25]
+  W 100 moderate: e2k4/e2k8 1.35 [1.22, 1.48]; e2cf/e2k4 1.21 [1.13, 1.31]; e2k1/e2cf 1.04 [1.02, 1.11]; e2k8/e2c 0.79 [0.69, 0.91]; e2cf/e2c 1.20 [1.02, 1.43]; e2k1/e2c 1.35 [1.13, 1.62]
+  W 100 strong  : e2k4/e2k8 1.35 [1.25, 1.47]; e2cf/e2k4 1.21 [1.11, 1.32]; e2k1/e2cf 1.10 [1.05, 1.16]; e2k8/e2c 0.92 [0.80, 1.00]; e2cf/e2c 1.35 [1.19, 1.58]; e2k1/e2c 1.62 [1.39, 1.91]
+  W 200 light   : e2k4/e2k8 1.37 [1.30, 1.46]; e2cf/e2k4 1.27 [1.20, 1.35]; e2k1/e2cf 1.07 [1.03, 1.11]; e2k8/e2c 0.61 [0.55, 0.69]; e2cf/e2c 1.01 [1.00, 1.07]; e2k1/e2c 1.12 [1.07, 1.19]
+  W 200 moderate: e2k4/e2k8 1.35 [1.27, 1.51]; e2cf/e2k4 1.20 [1.12, 1.30]; e2k1/e2cf 1.08 [1.04, 1.15]; e2k8/e2c 0.78 [0.69, 0.92]; e2cf/e2c 1.20 [1.06, 1.31]; e2k1/e2c 1.36 [1.16, 1.61]
+  W 200 strong  : e2k4/e2k8 1.37 [1.26, 1.50]; e2cf/e2k4 1.23 [1.15, 1.33]; e2k1/e2cf 1.11 [1.05, 1.19]; e2k8/e2c 0.90 [0.74, 0.99]; e2cf/e2c 1.34 [1.16, 1.56]; e2k1/e2c 1.54 [1.33, 1.80]
+
+H-con (strong, W 100 and 200: e2k4/e2k8 and e2cf/e2k4 CI lower > 1): True
+TURN (strong, e2k1/e2cf at W 100, 200: 1.10 [1.05, 1.16], 1.11 [1.05, 1.19]): still rising at 1 %
+
+Per claim: rho(60) light / moderate / strong | own-bound danger % W 20/50/100/200 | fair danger % | fair ratio vs the weakest-ratio competitor at W 100, 200 | labels
+  1 %  (e2k1, n 115): rho 0.46 / 0.59 / 0.78 | 7.0 / 6.1 / 10.4 / 8.7 | 4.1 / 4.2 / 4.3 / 4.8 | 1.53 [1.44, 1.63] (VB), 1.82 [1.68, 1.97] (VB) | SAFE True, SHIPPED False, HONEST False, ALL True
+  2 %  (e2cf, n 115): rho 0.56 / 0.80 / 1.16 | 8.7 / 13.0 / 13.9 / 13.9 | 4.2 / 4.9 / 4.6 / 4.2 | 1.16 [1.11, 1.22] (VB), 1.43 [1.34, 1.51] (VB) | SAFE True, SHIPPED False, HONEST True, ALL True
+  4 %  (e2k4, n 115): rho 1.00 / 1.15 / 1.84 | 13.0 / 16.5 / 22.6 / 28.7 | 4.3 / 4.2 / 4.3 / 4.4 | 0.79 [0.76, 0.82] (VB), 0.98 [0.92, 1.04] (VB) | SAFE True, SHIPPED False, HONEST True, ALL False
+  8 %  (e2k8, n 115): rho 2.81 / 2.67 / 5.55 | 27.8 / 41.7 / 45.2 / 50.4 | 4.2 / 4.1 / 4.3 / 4.3 | 0.66 [0.63, 0.69] (VB), 0.79 [0.75, 0.84] (VB) | SAFE True, SHIPPED False, HONEST False, ALL False
+  own  (e2c, n 115): rho 0.65 / 1.29 / 2.72 | 13.9 / 23.5 / 27.8 / 30.4 | 4.3 / 5.0 / 4.9 / 4.2 | 0.78 [0.73, 0.84] (VB), 0.99 [0.93, 1.05] (VB) | SAFE True, SHIPPED False, HONEST False, ALL False
+
+Admissible claims (SAFE and ALL): ['1 %', '2 %']
+KS decision (KS_criteria.md): H-con CONFIRMED; RANGE over ['1 %', '2 %']; value picked on calibration seeds at S7

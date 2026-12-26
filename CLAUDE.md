@@ -1,7 +1,42 @@
 # yaw-modulated-gnss-denied-uav — ERR (Excite – Retrodict – Return)
 
-Quadrotor mất GNSS và camera trong gió giật. Đọc `PLAN.md` trước mọi việc:
-đó là kế hoạch gốc (pha, cổng go/no-go, baseline, chỉ số, rủi ro).
+Quadrotor mất GNSS và camera trong gió giật.
+
+**Phiên chính là giám đốc của công ty agent (skill `giam-doc`, `.claude/agents/`, bảng việc
+`analysis/COMPANY_BOARD.md`, nội quy `analysis/NOI_QUY.md`, sổ lỗi `analysis/SO_LOI.md`; user 2026-12-05).** **Bắt đầu mọi phiên bằng `analysis/PROJECT_MAP.md`** (bản đồ một trang: trạng thái các bước, số liệu chính, file
+ở đâu, việc tiếp theo; skill `project-map`), rồi chỉ đọc những gì việc đang làm cần.
+
+**Research kit** (`research-kit/`, cài vào repo này; skill `rk-*`):
+- vòng mỗi bước theo `rk-research-workflow`;
+- kiểm mọi con số và trích dẫn bằng `rk-verify` trước khi báo;
+- tranh luận `rk-debate` trước khi chốt hướng và sau khi có kết quả;
+- chỉ hỏi người dùng ở điểm quyết định (`rk-gates`);
+- bài học ở `analysis/LESSONS.jsonl` (`rk-lessons`): đọc đầu mỗi bước, ghi mỗi lỗi.
+
+File này thắng mọi skill khi mâu thuẫn.
+
+**Kế hoạch hiện hành: `analysis/PLAN_v5.md` (2026-11-28, user: "bỏ hết plan đi, viết lại plan mới").**
+Đọc nó trước mọi việc. Mọi kế hoạch cũ (`PLAN.md`, `PLAN_ERR.md`, `PLAN_v3.md`, `PLAN_ENV.md`,
+`PLAN_v4.md`) chỉ còn là lịch sử, không điều khiển gì; các quy tắc bên dưới vẫn giữ. Quyết định đã
+đóng: `analysis/decisions.md`.
+
+- Hướng (PLAN_v5): drone biết bay được bao xa an toàn sau khi mất GNSS (bản đồ loại gió → bản đồ
+  an toàn → điểm dừng / quay đầu), dựa trên một cơ chế — EKF tự nhận dạng quy luật đổi của gió
+  ngay trong chuyến bay từ chính ước lượng gió của nó (E2; không dùng mất tín hiệu giả, đó là cách của
+  Goodall 2009) — trên nhiệm vụ của thầy; gió đo thật cắt thành nhiều đoạn; kết quả chính
+  thức từ 3D 6-DoF; mục 8 của PLAN_v5 ghi trước cần kết luận gì nếu không thắng.
+- E0-std đóng băng ở 87b4e69 (tag `e0-std`), trừ khi giai đoạn nói khác. Bộ ước lượng
+  mới để ở file riêng.
+- Nền tảng: SK8 (Chen & Bai) + bộ cảm biến Pixhawk 4 (`config/sk8_px4_params.m`).
+- Seed và dữ liệu (PLAN_v5 mục 6): dev = các khối 92xxx (mỗi khối ghi mục đích trước khi
+  dùng); calibration 94001–94600 (dựng bản đồ); test 93201–93800 chỉ ở lần chạy chốt S8; đoạn gió test =
+  các ngày "test" của `data/motus_days.csv`, `data/wfip2_days.csv`, `data/asit_days.csv`, chỉ
+  ở S8. Mỗi nguồn gió/log chia calibration/dev và test (quy tắc R4) trước khi dùng.
+- Mỗi phiên chỉ làm giai đoạn được nêu. Commit tiêu chí + script trước mọi chuyến bay
+  hoặc đánh giá; không nới ngưỡng sau khi xem kết quả; báo PASS/FAIL kèm số trong
+  `analysis/staged/<stage>.md` rồi DỪNG; check FAIL thì chỉ nêu giả thuyết nguyên nhân,
+  không sửa, không làm tiếp. Dữ liệu không tải được (chính sách mạng): viết hướng dẫn
+  chính xác cho user, không đoán.
 
 ## Cấu trúc repo
 
@@ -90,6 +125,11 @@ yaw-modulated-gnss-denied-uav/
   `results/phase2_proto2d.mat`; `check_phase2(file)` chỉ đánh giá file có sẵn),
   `matlab -batch "addpath('checks'); add_project_paths; results = runtests('tests')"`.
   `-batch` thoát với mã lỗi khác 0 khi có lỗi; check FAIL cũng báo lỗi.
+- **Nơi chạy (user, 2026-12-05):** mọi chuyến bay / Monte Carlo chạy trên GitHub Actions
+  (`.github/workflows/sim.yml`, MATLAB R2022b; skill `gh-sim`), không chạy bằng Octave hay MATLAB trên máy.
+  Lệnh `matlab -batch` ở trên vẫn đúng nhưng chạy qua workflow. 40 job cùng lúc (GitHub Pro, user 2026-12-09). Việc hằng ngày trước làm trên máy user thì làm trên Codespaces
+  (`.devcontainer/`). Lượt chạy dừng thì tự chạy tiếp, phiên theo dõi
+  đến hết; chạy xong luôn báo kết quả cho user (skill `gh-sim-report`).
 - Tests viết dạng script-based (matlab.unittest qua `runtests`), không dùng hàm
   cục bộ, để cũng chạy được bằng `run` trong GNU Octave khi kiểm tra trên máy
   không có MATLAB. `analysis/` và `checks/` giữ tương thích Octave (gói symbolic).

@@ -13,11 +13,15 @@ if isempty(pl.tab)
     return;
 end
 tb = pl.tab;
-w = min(max(Om, tb.w(1)), tb.w(end));
-sc = (Om./w).^2;
-T = sc.*interp1(tb.w, tb.T, w);
-Q = sc.*interp1(tb.w, tb.Q, w);
-c = sc.*interp1(tb.w, tb.I, w)/tb.I(end);
+w = min(max(Om(:), tb.w(1)), tb.w(end));
+sc = (Om(:)./w).^2;
+% piecewise linear in the table rows (same values as interp1, written out for speed)
+nw = numel(tb.w);
+i = min(max(sum(w >= tb.w(:).', 2), 1), nw - 1);
+a = (w - tb.w(i).')./(tb.w(i + 1).' - tb.w(i).');
+T = sc.*(tb.T(i).' + a.*(tb.T(i + 1).' - tb.T(i).'));
+Q = sc.*(tb.Q(i).' + a.*(tb.Q(i + 1).' - tb.Q(i).'));
+c = sc.*(tb.I(i).' + a.*(tb.I(i + 1).' - tb.I(i).'))/tb.I(end);
 T = T(:);
 Q = Q(:);
 c = c(:);

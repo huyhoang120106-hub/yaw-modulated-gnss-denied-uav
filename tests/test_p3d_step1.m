@@ -98,7 +98,8 @@ for V = [2 7]
         assert(abs(trapz(f, dryden3_psd(f, V, sg(a), Ls(a), names{a}))/sg(a)^2 - 1) < 2e-3);
     end
 end
-assert(abs(wd.sigma_w/wd.sigma_u - (0.177 + 0.000823*wd.altitude)^0.4) < 1e-12 && wd.L_w == wd.altitude);
+[Lm, rm] = mil_low_altitude(wd.altitude, p.wind.mil);   % MIL-F-8785C, h in ft (erratum 2026-10-29)
+assert(abs(wd.sigma_w/wd.sigma_u - rm) < 1e-12 && abs(wd.L_u - Lm) < 1e-12 && wd.L_w == wd.altitude);
 q = p3_wind_case(p3, [3 3 1 3 1]);
 assert(abs(norm(q.wind.mean) - 8.49) < 1e-12 && q.wind.sigma_u == 0.5 && q.wind.altitude == 50 && q.wind.V_min == 1);
 

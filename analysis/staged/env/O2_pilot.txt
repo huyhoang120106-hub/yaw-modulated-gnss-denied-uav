@@ -1,0 +1,54 @@
+O2 pilot (Octave 8.4; pilot seeds 92101-92104, NOT block A; light, moderate; 5 m/s, tdb2a; E1h, E1g, E0+noise at 0.15 m/s^2 and E1h at 0.85; 32 flights; development, not results)
+Code 59c2459 (criteria O2_criteria.md); nothing was changed after the pilot.
+
+O2 [o2pilot]: E1h (gust sigma and tau measured) against E1g, closed loop, seeds 92101-92104, 300 s branch
+  E1h       lost control before / after the loss: 0 / 0
+  E1g       lost control before / after the loss: 0 / 0
+  E0+noise  lost control before / after the loss: 0 / 0
+light_v5_tdb2a+vp015  (core); E1h gust model at the loss: sigma median 0.50 [IQR 0.32-0.78] m/s, tau median 8.1 [IQR 6.7-12.5] s (4)
+  W 20 m: median L* [m] E1h 102, E1g 74, E0+noise 75
+  W 50 m: median L* [m] E1h 203, E1g 145, E0+noise 162
+moderate_v5_tdb2a+vp015  (core); E1h gust model at the loss: sigma median 0.93 [IQR 0.48-1.57] m/s, tau median 21.8 [IQR 10.2-76.4] s (4)
+  W 20 m: median L* [m] E1h 123, E1g 110, E0+noise 121
+  W 50 m: median L* [m] E1h 214, E1g 169, E0+noise 200
+light_v5_tdb2a+vp085  (core); E1h gust model at the loss: sigma median 0.49 [IQR 0.33-0.77] m/s, tau median 8.6 [IQR 6.7-12.0] s (4)
+  W 20 m: median L* [m] E1h 103, E1g NaN, E0+noise NaN
+  W 50 m: median L* [m] E1h 227, E1g NaN, E0+noise NaN
+moderate_v5_tdb2a+vp085  (core); E1h gust model at the loss: sigma median 0.51 [IQR 0.45-0.73] m/s, tau median 9.4 [IQR 6.2-17.7] s (4)
+  W 20 m: median L* [m] E1h 101, E1g NaN, E0+noise NaN
+  W 50 m: median L* [m] E1h 187, E1g NaN, E0+noise NaN
+light    vp015 92101 e1h: L(10m)   59 L(25m)  161 m | gust sigma 0.63 tau 7.4 | lost NaN | cal Q | 812 s
+light    vp015 92102 e1h: L(10m)  142 L(25m)  260 m | gust sigma 0.38 tau 8.7 | lost NaN | cal L | 364 s
+light    vp015 92103 e1h: L(10m)   67 L(25m)   86 m | gust sigma 1.24 tau 4.3 | lost NaN | cal L | 801 s
+light    vp015 92104 e1h: L(10m)  347 L(25m) 1244 m | gust sigma 0.16 tau 23.7 | lost NaN | cal L | 781 s
+light    vp015 92101 e1g: L(10m)   45 L(25m)   96 m | gust sigma 0.63 tau 15.9 | lost NaN | cal Q | 943 s
+light    vp015 92102 e1g: L(10m)  106 L(25m)  204 m | gust sigma 0.33 tau 19.3 | lost NaN | cal L | 524 s
+light    vp015 92103 e1g: L(10m)   42 L(25m)   56 m | gust sigma 1.17 tau 17.2 | lost NaN | cal L | 592 s
+light    vp015 92104 e1g: L(10m) 1184 L(25m) 1413 m | gust sigma 0.18 tau 16.6 | lost NaN | cal L | 684 s
+light    vp015 92101 e0c: L(10m)   62 L(25m)  140 m | gust sigma NaN tau 15.9 | lost NaN | cal Q | 405 s
+light    vp015 92102 e0c: L(10m)  156 L(25m)  351 m | gust sigma NaN tau 19.3 | lost NaN | cal L | 405 s
+light    vp015 92103 e0c: L(10m)   49 L(25m)   70 m | gust sigma NaN tau 17.2 | lost NaN | cal L | 462 s
+light    vp015 92104 e0c: L(10m)   92 L(25m)  188 m | gust sigma NaN tau 16.6 | lost NaN | cal L | 474 s
+light    vp085 92101 e1h: L(10m)   73 L(25m)  161 m | gust sigma 0.60 tau 7.2 | lost NaN | cal Q | 687 s
+light    vp085 92102 e1h: L(10m)  135 L(25m)  297 m | gust sigma 0.38 tau 9.9 | lost NaN | cal L | 510 s
+light    vp085 92103 e1h: L(10m)   74 L(25m)   93 m | gust sigma 1.27 tau 5.2 | lost NaN | cal Q | 553 s
+light    vp085 92104 e1h: L(10m)  277 L(25m)  620 m | gust sigma 0.17 tau 18.3 | lost NaN | cal L | 407 s
+moderate vp015 92101 e1h: L(10m)   72 L(25m)  245 m | gust sigma 2.26 tau 210.6 | lost NaN | cal L | 751 s
+moderate vp015 92102 e1h: L(10m)  191 L(25m)  490 m | gust sigma 0.36 tau 4.6 | lost NaN | cal L | 448 s
+moderate vp015 92103 e1h: L(10m)  108 L(25m)  188 m | gust sigma 0.52 tau 31.6 | lost NaN | cal L | 566 s
+moderate vp015 92104 e1h: L(10m)  139 L(25m)  156 m | gust sigma 1.34 tau 12.1 | lost NaN | cal Q | 580 s
+moderate vp015 92101 e1g: L(10m)   70 L(25m)  136 m | gust sigma 0.33 tau 15.9 | lost NaN | cal L | 617 s
+moderate vp015 92102 e1g: L(10m)  125 L(25m)  190 m | gust sigma 0.34 tau 19.3 | lost NaN | cal L | 397 s
+moderate vp015 92103 e1g: L(10m)  121 L(25m)  208 m | gust sigma 0.45 tau 17.2 | lost NaN | cal L | 538 s
+moderate vp015 92104 e1g: L(10m)  103 L(25m)  151 m | gust sigma 1.13 tau 16.6 | lost NaN | cal Q | 615 s
+moderate vp015 92101 e0c: L(10m)  191 L(25m)  244 m | gust sigma NaN tau 15.9 | lost NaN | cal L | 464 s
+moderate vp015 92102 e0c: L(10m)  128 L(25m)  233 m | gust sigma NaN tau 19.3 | lost NaN | cal L | 431 s
+moderate vp015 92103 e0c: L(10m)  118 L(25m)  173 m | gust sigma NaN tau 17.2 | lost NaN | cal L | 546 s
+moderate vp015 92104 e0c: L(10m)  106 L(25m)  155 m | gust sigma NaN tau 16.6 | lost NaN | cal Q | 404 s
+moderate vp085 92101 e1h: L(10m)  102 L(25m)  199 m | gust sigma 0.49 tau 7.2 | lost NaN | cal L | 517 s
+moderate vp085 92102 e1h: L(10m)  336 L(25m)  NaN m | gust sigma 0.34 tau 3.2 | lost NaN | cal L | 410 s
+moderate vp085 92103 e1h: L(10m)  103 L(25m)  182 m | gust sigma 0.54 tau 36.0 | lost NaN | cal L | 315 s
+moderate vp085 92104 e1h: L(10m)  104 L(25m)  145 m | gust sigma 1.30 tau 11.7 | lost NaN | cal Q | 396 s
+(The summary's decision line is not printed: the pilot holds only 4 seeds and 4 of 6 cells; HL ratios need >= 5 pairs.)
+
+Readings: every flyer flies (no loss of control); E1h's measured gust model at the loss: light sigma 0.16-1.27 m/s, tau 4-24 s; moderate sigma 0.34-2.26 m/s, tau 3-211 s (one flight put the slow drift into a long tau), against the offline truth-wind fit 0.68 / 6.3 and 0.99 / 7.4; at 0.15 the median L* of E1h is above E1g and E0+noise in both winds (4 seeds, no CI: the summary needs 5 pairs); one seed (light 92104) E1h is far below E1g at 10 m (347 vs 1184 m). o2_summary runs on the real files (missing = the cells not in the pilot). Octave run time 315-943 s per flight (4 processes on 4 cores).

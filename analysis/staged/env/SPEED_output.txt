@@ -1,0 +1,91 @@
+K0 PASS: 4587 rows for 4587 expected flights, tag spd
+K1 PASS: complete, readable, finite log, flown on the own estimate: 4587 of 4587; non-entries (lost) {'e2cm5_v05': 0, 'e2cm5_v08': 0, 'e2cm5_v11': 0, 'e2cm5_v14': 0, 'e0cm5_pool_v05': 0, 'e0cm5_pool_v08': 0, 'e0cm5_pool_v11': 0, 'e0cm5_pool_v14': 0, 'iaer1005_v05': 0, 'iaer1005_v08': 0, 'iaer1005_v11': 0, 'iaer1005_v14': 0, 'iaer1005_q10_v05': 0, 'iaer1005_q10_v08': 0, 'iaer1005_q10_v11': 0, 'iaer1005_q10_v14': 0, 'vb5_v05': 0, 'vb5_v08': 0, 'vb5_v11': 0, 'vb5_v14': 0, 'vb5_q05_v05': 0, 'vb5_q05_v08': 0, 'vb5_q05_v11': 0, 'vb5_q05_v14': 0, 'e0p_def_cm_v05': 41, 'e0p_def_cm_v08': 0, 'e0p_def_cm_v11': 0, 'e0p_def_cm_v14': 0, 'e0p_def_hd_v05': 41, 'e0p_def_hd_v08': 0, 'e0p_def_hd_v11': 0, 'e0p_def_hd_v14': 0, 'e2cm5_va': 0}
+K2 PASS: exactly 0 setup override (the condition runs have 1) on 4587 of 4587
+K3 PASS: export rows 4505 for 4505 entered flights
+K4 PASS: workflow tests green on the run commit (--tests-green)
+SP0 PASS: one plan row per flight; the judged table has the same flights as the standard one
+SP1 PASS: every entered flight took its decision and flew the speed in its name (e2cm5_va: the speed it chose)
+SP2 PASS: the choice on board gives the same flight as the offline selection (L20, L50, stop at c = 1)
+SP3 PASS: the plan of a flyer is the same in all its flights of a segment
+SP4 PASS: only e2cm5 applied an identified wind law
+spd mechanics: PASS
+W 20 (+-10 m), judged table (leaving the corridor counts as lost), 139 segments: mean safe distance at equal safety (lost), one scale per strategy cross-fitted by day; then own bound as it is (c = 1); ! = no scale keeps the loss at 5 %, not at equal safety, never the best
+  e2cm5        v05    98 m ( 6) c1   98 ( 2) | v08   137 m ( 6) c1  142 (10) | v11   180 m ( 9) c1  185 ( 9) | v14   218 m ( 9) c1  229 ( 9) | own   200 m ( 5) c1  216 (11)
+  e0cm5_pool   v05    91 m ( 5) c1   89 ( 1) | v08   123 m ( 7) c1  126 (13) | v11   173 m ( 9) c1  174 ( 8) | v14   194 m ( 4) c1  210 (13) | own   190 m ( 6) c1  203 (13)
+  iaer1005     v05    79 m ( 6) c1   78 (12) | v08   108 m ( 7) c1  120 (14) | v11   154 m ( 6) c1  162 (12) | v14   200 m ( 5) c1  205 (12) | own   121 m ( 6) c1  132 (15)
+  iaer1005_q10 v05    83 m ( 7) c1   83 ( 4) | v08   106 m ( 7) c1  119 (13) | v11   168 m ( 6) c1  168 ( 6) | v14   206 m ( 8) c1  209 ( 9) | own   135 m ( 6) c1  144 ( 9)
+  vb5          v05    80 m ( 4) c1   80 (10) | v08   109 m ( 6) c1  121 (13) | v11   158 m ( 6) c1  163 (11) | v14   199 m ( 4) c1  207 (11) | own   132 m ( 5) c1  136 (12)
+  vb5_q05      v05    83 m ( 4) c1   83 ( 4) | v08   110 m ( 7) c1  121 (12) | v11   165 m ( 6) c1  168 ( 7) | v14   200 m ( 6) c1  209 ( 9) | own   142 m ( 4) c1  144 ( 8)
+  e0p_def_cm   v05    31 m (49!) c1   38 (49) | v08    73 m ( 8!) c1   84 ( 9) | v11    83 m ( 8!) c1  120 (10) | v14    95 m (13!) c1  148 (17) | own    83 m ( 8!) c1  120 (10)
+  e0p_def_hd   v05    22 m (48!) c1   36 (53) | v08    70 m ( 8!) c1   82 ( 9) | v11   109 m ( 7!) c1  118 ( 9) | v14   110 m (13!) c1  145 (16) | own   109 m ( 7!) c1  118 ( 9)
+  e2cm5@own / e2cm5@v05 (E2 at 5 m/s): 2.047 [1.870, 2.300] AHEAD | light / moderate / strong 1.95 / 1.95 / 2.32
+  e2cm5@own / e2cm5@v14 (best fixed speed of E2): 0.921 [0.867, 1.023] LEVEL | light / moderate / strong 0.91 / 0.92 / 0.94
+  e2cm5@own / iaer1005_q10@v14 (best of IAE): 0.975 [0.905, 1.116] LEVEL | light / moderate / strong 1.01 / 0.93 / 0.98
+  e2cm5@own / vb5_q05@v14 (best of VB): 1.004 [0.903, 1.129] LEVEL | light / moderate / strong 1.03 / 1.00 / 0.98
+  e2cm5@own / e0p_def_hd@v14 (best of PX4): 1.826 [1.306, 2.042] AHEAD | light / moderate / strong 1.74 / 1.61 / 2.30
+  e2cm5@own / e0cm5_pool@v14 (best of LAW): 1.031 [0.945, 1.150] LEVEL | light / moderate / strong 1.07 / 1.00 / 1.02
+
+W 50 (+-25 m), judged table (leaving the corridor counts as lost), 139 segments: mean safe distance at equal safety (lost), one scale per strategy cross-fitted by day; then own bound as it is (c = 1); ! = no scale keeps the loss at 5 %, not at equal safety, never the best
+  e2cm5        v05   171 m ( 7) c1  179 ( 9) | v08   239 m ( 8) c1  271 (13) | v11   311 m ( 7) c1  349 (15) | v14   407 m ( 5) c1  424 (16) | own   407 m ( 4) c1  419 (12)
+  e0cm5_pool   v05   138 m ( 7) c1  145 ( 9) | v08   202 m ( 6) c1  221 (14) | v11   283 m (10) c1  301 (12) | v14   339 m ( 8) c1  363 (17) | own   340 m ( 8) c1  366 (12)
+  iaer1005     v05   109 m ( 7) c1  109 (25) | v08   161 m ( 5) c1  159 (33) | v11   225 m ( 5) c1  204 (38) | v14   281 m ( 4) c1  232 (47) | own   187 m ( 5) c1  190 (27)
+  iaer1005_q10 v05   122 m ( 5) c1  122 ( 7) | v08   179 m ( 5) c1  185 (12) | v11   242 m ( 6) c1  249 (12) | v14   311 m ( 7) c1  321 ( 9) | own   211 m ( 6) c1  217 (10)
+  vb5          v05   112 m ( 6) c1  111 (23) | v08   164 m ( 7) c1  161 (32) | v11   224 m ( 6) c1  210 (35) | v14   289 m ( 5) c1  238 (45) | own   195 m ( 5) c1  194 (26)
+  vb5_q05      v05   120 m ( 5) c1  120 (11) | v08   184 m ( 6) c1  187 (13) | v11   237 m ( 5) c1  242 (18) | v14   308 m (10) c1  317 (12) | own   219 m ( 4) c1  218 (11)
+  e0p_def_cm   v05    71 m (43!) c1   64 (41) | v08   169 m ( 3) c1  138 ( 0) | v11   241 m (10) c1  198 ( 0) | v14   301 m ( 5) c1  258 ( 0) | own   241 m (10) c1  198 ( 0)
+  e0p_def_hd   v05    70 m (41!) c1   63 (41) | v08   156 m ( 5) c1  134 ( 0) | v11   222 m ( 6) c1  192 ( 0) | v14   286 m ( 9) c1  252 ( 0) | own   222 m ( 6) c1  192 ( 0)
+  e2cm5@own / e2cm5@v05 (E2 at 5 m/s): 2.373 [1.977, 2.562] AHEAD | light / moderate / strong 2.09 / 2.32 / 2.96
+  e2cm5@own / e2cm5@v14 (best fixed speed of E2): 0.998 [0.930, 1.053] LEVEL | light / moderate / strong 1.02 / 0.97 / 1.01
+  e2cm5@own / iaer1005_q10@v14 (best of IAE): 1.307 [1.104, 1.381] AHEAD | light / moderate / strong 1.40 / 1.24 / 1.27
+  e2cm5@own / vb5_q05@v14 (best of VB): 1.322 [1.108, 1.404] AHEAD | light / moderate / strong 1.42 / 1.26 / 1.27
+  e2cm5@own / e0p_def_cm@v14 (best of PX4): 1.352 [1.120, 1.444] AHEAD | light / moderate / strong 1.46 / 1.29 / 1.30
+  e2cm5@own / e0cm5_pool@own (best of LAW): 1.194 [1.001, 1.300] AHEAD | light / moderate / strong 1.23 / 1.21 / 1.13
+
+W 20 (+-10 m), S8 definition (estimation error only), no rule, 139 segments: mean safe distance at equal safety (lost), one scale per strategy cross-fitted by day; then own bound as it is (c = 1); ! = no scale keeps the loss at 5 %, not at equal safety, never the best
+  e2cm5        v05    99 m ( 5) c1   98 ( 1) | v08   137 m ( 6) c1  142 (10) | v11   180 m ( 9) c1  185 ( 9) | v14   223 m (11) c1  229 ( 9) | own   200 m ( 5) c1  216 (11)
+  e0cm5_pool   v05    91 m ( 5) c1   89 ( 1) | v08   123 m ( 7) c1  126 (13) | v11   173 m ( 9) c1  174 ( 8) | v14   199 m ( 7) c1  212 (11) | own   191 m ( 5) c1  205 (12)
+  iaer1005     v05    79 m ( 6) c1   79 (11) | v08   114 m ( 7) c1  121 (13) | v11   157 m ( 6) c1  164 (10) | v14   200 m ( 5) c1  205 (12) | own   129 m ( 5) c1  133 (14)
+  iaer1005_q10 v05    81 m (13) c1   84 ( 2) | v08   114 m ( 6) c1  120 (12) | v11   169 m ( 5) c1  169 ( 5) | v14   207 m ( 7) c1  211 ( 7) | own   142 m ( 7) c1  145 ( 7)
+  vb5          v05    79 m ( 8) c1   80 ( 9) | v08   115 m ( 6) c1  122 (12) | v11   158 m ( 6) c1  164 (10) | v14   207 m ( 4) c1  207 (11) | own   132 m ( 5) c1  136 (12)
+  vb5_q05      v05    82 m ( 9) c1   84 ( 3) | v08   119 m ( 6) c1  123 (10) | v11   169 m ( 6) c1  169 ( 6) | v14   208 m ( 7) c1  210 ( 8) | own   143 m ( 6) c1  145 ( 7)
+  e0p_def_cm   v05    50 m (42!) c1   42 (41) | v08   121 m ( 5) c1   90 ( 0) | v11   165 m ( 6) c1  130 ( 0) | v14   215 m ( 6) c1  169 ( 0) | own   165 m ( 6) c1  130 ( 0)
+  e0p_def_hd   v05    46 m (41!) c1   41 (41) | v08   102 m (13) c1   88 ( 0) | v11   150 m ( 5) c1  125 ( 1) | v14   203 m ( 5) c1  163 ( 1) | own   150 m ( 5) c1  125 ( 1)
+  e2cm5@own / e2cm5@v05 (E2 at 5 m/s): 2.030 [1.845, 2.274] AHEAD | light / moderate / strong 1.91 / 1.95 / 2.32
+  e2cm5@own / e2cm5@v14 (best fixed speed of E2): 0.899 [0.863, 0.985] BEHIND | light / moderate / strong 0.87 / 0.92 / 0.93
+  e2cm5@own / iaer1005_q10@v14 (best of IAE): 0.970 [0.887, 1.074] LEVEL | light / moderate / strong 1.01 / 0.93 / 0.97
+  e2cm5@own / vb5_q05@v14 (best of VB): 0.966 [0.889, 1.073] LEVEL | light / moderate / strong 1.00 / 0.95 / 0.94
+  e2cm5@own / e0p_def_cm@v14 (best of PX4): 0.934 [0.843, 1.066] LEVEL | light / moderate / strong 1.03 / 0.87 / 0.90
+  e2cm5@own / e0cm5_pool@v14 (best of LAW): 1.006 [0.933, 1.128] LEVEL | light / moderate / strong 1.03 / 0.99 / 0.99
+
+RULES (SPEED_criteria.md Section 5, W 20, judged table):
+  G0 E2 own choice has a scale that keeps the loss at 5 % on both halves: MET
+  G1 gain: lower bound 1.870 >= 1.5: MET
+  G2 lead: lower bounds IAE 0.905 (iaer1005_q10@v14), VB 0.903 (vb5_q05@v14), PX4 1.306 (e0p_def_hd@v14) > 1: NOT MET
+  G3 no calibration: lost at c = 1 11 of 139, at most 11: MET
+  STAGE SPEED: STOP
+  G4 choice against the best fixed speed: LEVEL -> self-chosen speed is not a contribution
+  G5 law: LEVEL -> no claim that learning the law pays at speed
+
+DESCRIPTIVE (no rule):
+  e2cm5 own choice at W 20: light v05 0, v08 1, v11 10, v14 37; moderate v05 0, v08 10, v11 7, v14 33; strong v05 0, v08 0, v11 4, v14 37
+  e0cm5_pool own choice at W 20: light v05 0, v08 0, v11 6, v14 42; moderate v05 0, v08 3, v11 14, v14 33; strong v05 0, v08 0, v11 3, v14 38
+  iaer1005 own choice at W 20: light v05 15, v08 20, v11 6, v14 7; moderate v05 19, v08 8, v11 13, v14 10; strong v05 17, v08 2, v11 6, v14 16
+  iaer1005_q10 own choice at W 20: light v05 9, v08 16, v11 15, v14 8; moderate v05 20, v08 5, v11 12, v14 13; strong v05 16, v08 7, v11 2, v14 16
+  vb5 own choice at W 20: light v05 13, v08 22, v11 6, v14 7; moderate v05 19, v08 7, v11 14, v14 10; strong v05 17, v08 1, v11 7, v14 16
+  vb5_q05 own choice at W 20: light v05 9, v08 17, v11 14, v14 8; moderate v05 20, v08 6, v11 12, v14 12; strong v05 17, v08 5, v11 4, v14 15
+  e0p_def_cm own choice at W 20: light v05 0, v08 0, v11 48, v14 0; moderate v05 0, v08 0, v11 50, v14 0; strong v05 0, v08 0, v11 41, v14 0
+  e0p_def_hd own choice at W 20: light v05 0, v08 0, v11 48, v14 0; moderate v05 0, v08 0, v11 50, v14 0; strong v05 0, v08 0, v11 41, v14 0
+  v05: over ground 4.7 m/s median, 3.9 5th percentile (e2cm5); more than 10 m off the line within 60 s: e2cm5 93, e0cm5_pool 104, iaer1005 130, iaer1005_q10 125, vb5 131, vb5_q05 132, e0p_def_cm 98, e0p_def_hd 97
+  v08: over ground 7.7 m/s median, 6.6 5th percentile (e2cm5); more than 10 m off the line within 60 s: e2cm5 92, e0cm5_pool 108, iaer1005 137, iaer1005_q10 132, vb5 136, vb5_q05 135, e0p_def_cm 139, e0p_def_hd 137
+  v11: over ground 10.7 m/s median, 9.4 5th percentile (e2cm5); more than 10 m off the line within 60 s: e2cm5 103, e0cm5_pool 114, iaer1005 132, iaer1005_q10 135, vb5 134, vb5_q05 134, e0p_def_cm 139, e0p_def_hd 137
+  v14: over ground 13.7 m/s median, 11.3 5th percentile (e2cm5); more than 10 m off the line within 60 s: e2cm5 95, e0cm5_pool 114, iaer1005 137, iaer1005_q10 137, vb5 138, vb5_q05 133, e0p_def_cm 139, e0p_def_hd 137
+  flown own stop / predicted (e2cm5_va, W 20, 139 flights): median 1.25, 5-95 % 0.99-1.49
+  flown own stop / predicted (e2cm5_va, W 50, 139 flights): median 1.25, 5-95 % 0.99-1.88
+  NEES 60 s after the entry, median (1.39 for a consistent filter): e2cm5 v05 1.08, v08 1.72, v11 1.35, v14 1.72
+  NEES 60 s after the entry, median (1.39 for a consistent filter): e0cm5_pool v05 0.82, v08 0.95, v11 0.93, v14 1.11
+  NEES 60 s after the entry, median (1.39 for a consistent filter): iaer1005 v05 5.24, v08 6.92, v11 6.60, v14 8.98
+  NEES 60 s after the entry, median (1.39 for a consistent filter): iaer1005_q10 v05 2.07, v08 2.11, v11 1.43, v14 2.13
+  NEES 60 s after the entry, median (1.39 for a consistent filter): vb5 v05 4.51, v08 5.99, v11 6.21, v14 8.82
+  NEES 60 s after the entry, median (1.39 for a consistent filter): vb5_q05 v05 2.26, v08 2.54, v11 2.21, v14 3.39
+  NEES 60 s after the entry, median (1.39 for a consistent filter): e0p_def_cm v05 0.61, v08 0.84, v11 0.85, v14 1.28
+  NEES 60 s after the entry, median (1.39 for a consistent filter): e0p_def_hd v05 4.86, v08 4.44, v11 4.47, v14 5.35

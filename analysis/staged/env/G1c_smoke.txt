@@ -1,0 +1,3 @@
+G1c smoke (Octave 8.4, pilot seed 92101, dry05, 5 m/s, sh08+vp085, E1g flying, lag-1; plumbing check only, not a result)
+smoke: bank {e1g}; rows 33; model sh08+vp085; e1est lag1; E1g s 0.479 abst 0; sqrt dn 0.89 0.87; diverged NaN
+(the combined model string sets both the truth drag law and the vibration: E1g's own noise estimate reads 0.87 / 0.89 m/s^2 for the injected 0.85)

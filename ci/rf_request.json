@@ -1,0 +1,28 @@
+{
+ "purpose": "RF stage A1 (RF_criteria.md Section 10): nine start settings, first outage of the first 40 dev vehicles, nine filters; dev half only; second request, the first (51989061918) died before MATLAB: pandas not found under python -I",
+ "half": "dev",
+ "nparts": 40,
+ "first": 40,
+ "sets": [
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9
+ ],
+ "flyers": [
+  "e2cm5",
+  "iaer1005",
+  "iaer1005_q10",
+  "vb5",
+  "vb5_q05",
+  "e0p_def",
+  "e0p_def_hd",
+  "crc5x_pool",
+  "e0cm5_pool"
+ ]
+}

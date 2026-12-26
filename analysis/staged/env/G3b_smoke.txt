@@ -1,0 +1,9 @@
+G3b smoke (Octave 8.4, pilot seed 92101, light, 5 m/s, tdb2a+vp085; one flight per flying estimator; plumbing check only, not results)
+Elapsed time is 468.59 seconds.
+e0c flying: diverged NaN; cal Q 1; >10 m at 16 s (76.9 m); >25 m at 28 s (139.6 m); e(60) 5.2 e(120) 263.5 e(300) 294.7
+Elapsed time is 467.759 seconds.
+e1g flying: diverged NaN; cal Q 1; >10 m at 16 s (77.96 m); >25 m at 18 s (103.8 m); e(60) 109.6 e(120) 190.8 e(300) 205.7
+Elapsed time is 468.096 seconds.
+kdc flying: diverged NaN; cal L 1; >10 m at 15 s (67.84 m); >25 m at 38 s (176.4 m); e(60) 43.3 e(120) 52.5 e(300) 231.0
+Elapsed time is 1033.82 seconds.
+khgc flying: diverged NaN; cal L 1; >10 m at 16 s (77.4 m); >25 m at 36 s (173.6 m); e(60) 53.6 e(120) 73.4 e(300) 110.4

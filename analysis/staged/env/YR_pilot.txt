@@ -1,0 +1,12 @@
+YR pilot (Octave 8.4, seed 92101, light wind, mid vibration). Trials [W, manoeuvre, tau, ok, censored, |heading change| rad]
+
+E1hd: nose held (0):   W20 tau 0 ok, 2 fail;              W50 ok up to 6 s, 8 fail
+      nose turned (1): W20 tau 0 ok, 2 fail;              W50 ok up to 4 s, 5 fail
+IAE-R(s): held (0):    W20 tau 0 ok, 2 fail;              W50 ok up to 6 s, 8 fail
+          turned (1):  W20 tau 0 FAILS (lost);            W50 tau 0 ok, 2 fail
+Heading check: held 0.0001-0.005 rad; turned 2.96-3.14 rad (the nose turns by 180 deg as intended).
+Run time 864 s (E1hd) / 602 s (IAE-R(s)) per flight with both manoeuvres.
+One flight: turning the nose returned no farther, and worse for IAE-R(s) (as the wind-bias compensation predicts).
+
+The large YR run is NOT started: the user (2026-11-21) changed the mission to "lose GNSS, turn back at once, estimate
+in the GNSS zone, re-enter and see how far it gets" (P2's S1 mission), so the latest-turn grid is not needed.

@@ -19,9 +19,11 @@ f = ([0; 0; -sum(Ti)] + fd)/pl.m;
 tau = [-pl.r(2, :)*Ti; pl.r(1, :)*Ti; pl.s*Qi];
 tm = pl.tau_up*ones(4, 1);
 tm(w_cmd < Om) = pl.tau_down;
+qv = q(2:4);
+Jo = pl.J*om;
 xd = [x(4:6);
       [0; 0; g] + R*f;
-      0.5*[-q(2:4).'*om; q(1)*om + cross(q(2:4), om)];
-      pl.J\(tau - cross(om, pl.J*om));
-      (w_cmd - Om)./tm];
+      0.5*[-qv.'*om; q(1)*om + [qv(2)*om(3) - qv(3)*om(2); qv(3)*om(1) - qv(1)*om(3); qv(1)*om(2) - qv(2)*om(1)]];
+      pl.J\(tau - [om(2)*Jo(3) - om(3)*Jo(2); om(3)*Jo(1) - om(1)*Jo(3); om(1)*Jo(2) - om(2)*Jo(1)]);
+      (w_cmd - Om)./tm];   % cross products written out (speed)
 end
