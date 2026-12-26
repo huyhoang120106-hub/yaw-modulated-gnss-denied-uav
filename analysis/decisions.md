@@ -1118,3 +1118,4 @@ Scripts and output: `analysis/diag_next/wind_preview_model.py`, `wind_forecast_s
 - 1866 logs opened, 33 dev and 20 test vehicles; the rule asks for 30 test vehicles (`RF_count.md`). Not loosened. Stages A and B do not start; the handover of the same day covered them only "if the stage before them allows it".
 - Stage A tools were written and tried on five dev logs before the count was complete; stated in the report. Open question to the user: a larger pool (other autopilot boards), as an amendment made before any filter sees a test log.
 - User, same day: "Mở rộng kho log". RF gets a larger pool (`RF_criteria.md` Section 9: other boards, vehicles with one log), all opened, thresholds unchanged, last extension. Dev seed 92105 registered for drawing these logs.
+- LEARN judged: 60 / 120 / 300 s all ENOUGH at +-10 m (28 / 24 / 14 of 600 lost); at +-25 m only 300 s. Side table with the advice 300 s; E2 unchanged (`LEARN.md`).
