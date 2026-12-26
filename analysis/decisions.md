@@ -1111,3 +1111,5 @@ Scripts and output: `analysis/diag_next/wind_preview_model.py`, `wind_forecast_s
 - `analysis/staged/env/RF_criteria.md`, evaluator `experiments/ml/rf_eval.py`, tests. Whole E2 v5 and the S8 rivals replayed on public PX4 logs (CC-BY) with GNSS hidden for 60 s; judged at 40 s; secondary evidence, reported whatever comes out.
 - The NOT ENOUGH verdicts of RP and RP2 stand (80 vehicles per board family). This is a smaller question, asked after the counts and before any filter output on these logs. The 37 vehicles found so far (15 in the test half) are too few; the rest of both pools has to be opened first (stage 0).
 - It cannot show that learning the wind lowers the drift (power 0.24 at 30 vehicles). Stages 0, A, B each wait for the user.
+- User, same day: "Đếm log bay thật" (stage 0), then on the risks of RF: "t ko quan tâm, m phải xử lý hết cho t, nhiệm vụ của m". Read as: the whole test RF is mine to carry out, stages 0, A and B, by the committed rules and without asking between them.
+  It covers RF only: no change to E2 v5, the scales, S8 or the thresholds, and the limits of RF_criteria.md Section 7 are still written into the paper.

@@ -1,5 +1,6 @@
 # RF: the whole filters on recorded real flights, GNSS hidden (rules; written before any filter has seen any of these logs)
 User 2026-12-26: "Viết luật bay thật", after the question whether the paper as it is reaches a Q1 journal. **Rules, evaluator and tests only. Each stage below starts only when the user names it.**
+Amended the same day, before any log was opened: the user named stage 0 and then handed over the whole test ("m phải xử lý hết cho t"), so stages A and B follow without a new question if the stage before them allows it. Counting tool: `experiments/rp/rf_count.py`.
 
 ## 1. Question and place in the paper
 E2 has beaten its rivals in simulation with measured wind (S8). Real flights have tested its wind law only (`RL.md`). Does the **whole filter** still drift less than the published filters, and is its own error bound still honest, on the
