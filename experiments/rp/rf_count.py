@@ -1,6 +1,7 @@
 """RF stage 0 (analysis/staged/env/RF_criteria.md Sections 3 and 5): count the valid outages in public PX4 logs. Runs no filter.
   python3 -I rf_count.py --db dbinfo.json --old DIR_V5 DIR_V6 --out DIR [--workers 4]      download, assess, delete; a second run skips finished logs and tries the failed downloads again
   python3 -I rf_count.py --db dbinfo.json --old DIR_V5 DIR_V6 --out DIR --report CSV       the verdict and the table per log
+  ... --ext                                                                               the larger pool of RF_criteria.md Section 9 as well: other autopilot boards, and vehicles with one log
   python3 -I rf_count.py --selftest
 Vehicles opened by the surveys RP / RP2 keep their logs (only those that were usable, or lacked a topic other than GNSS, are opened again, to read the velocity). All other vehicles with at least two logs: two different logs, random.Random(92104)."""
 import argparse
@@ -21,7 +22,7 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import rp_survey as RP  # noqa: E402
 
-T_PRE, T_MOVE, V_STD, T_OUT, SEP, SEED = 300.0, 60.0, 1.5, 60.0, 60.0, 92104      # CHECK: RF_criteria.md Section 3 (R7, cuts)
+T_PRE, T_MOVE, V_STD, T_OUT, SEP, SEED, SEED_EXT = 300.0, 60.0, 1.5, 60.0, 60.0, 92104, 92105      # CHECK: RF_criteria.md Section 3 (R7, cuts)
 NEED = dict(test=30, dev=20)                                                      # CHECK: Section 5, stage 0
 
 
@@ -104,6 +105,20 @@ def jobs(db, old):
     return out
 
 
+def jobs_ext(db, old):
+    """The larger pool (Section 9), fixed before any of its logs is opened: every vehicle not drawn above that has a log of at least 360 s (300 s before the cut and 60 s after it), on
+    any board that is not a simulator; two different logs, one if there is no second."""
+    used = RP.BOARDS['v5']['hw'] + RP.BOARDS['v6']['hw']; seen = {j[1] for j in old}
+    sim = lambda h: not h or any(w in h.upper() for w in ('SIM', 'SITL', 'HIL', 'X86'))
+    hw = tuple(sorted({h for e in db if not sim(h := str(e.get('sys_hw') or ''))})); rng = random.Random(SEED_EXT); out = []
+    v, _ = RP.candidates(db, dict(hw=hw, dedupe=True))
+    for u in sorted(v):
+        L = sorted((e for e in v[u] if e['duration_s'] >= T_PRE + T_OUT), key=lambda e: e['log_id'])
+        if u not in seen and L and set(u) - set('0-'):
+            out += [(RP.half(u), u, e, 'same' if e['sys_hw'] in used else 'other', True) for e in rng.sample(L, min(2, len(L)))]
+    return out
+
+
 def one(job, out):
     h, u, e, b, _ = job; dst = os.path.join(out, e['log_id'] + '.json'); tmp = dst[:-5] + '.tmp'
     if os.path.exists(dst) and 'note' not in json.load(open(dst)):
@@ -154,17 +169,23 @@ def selftest():
     row = lambda i, h, c=1, dur=400: dict(log_id=f'{h}{i}{dur}{c}', half=h, vehicle=f'{h}{i}', dur=dur, cuts=[0]*c, hw='x')
     A = [row(i, 'test') for i in range(30)] + [row(i, 'dev') for i in range(20)]
     res += [verdict(A)[0], not verdict(A[1:])[0], not verdict(A[:-1])[0], '30 flights' in verdict(A + [dict(row(0, 'test'), log_id='zz')])[1][0], '31 flights' in verdict(A + [row(0, 'test', dur=500)])[1][0], not verdict(A[1:] + [row(99, 'test', c=0)])[0]]
+    e0 = dict(mav_type='Quadrotor', flight_modes=[2], estimator='EKF2', airframe_name='S500', sys_autostart_id=4014, log_date='2026-12-01')
+    db = [dict(e0, log_id=f'{i:03d}', duration_s=400, log_date='2026-01-01', sys_hw='PX4_FMU_V5', vehicle_uuid=f'p{i}') for i in range(160)]
+    db += [dict(e0, log_id=f'{u}{i}', duration_s=d, sys_hw=h, vehicle_uuid=u) for u, h, D in (('a', 'CUAV_NORA', (400, 500, 600)), ('b', 'PX4_FMU_V6C', (400,)), ('c', 'CUAV_NORA', (359, 300)), ('d', 'PX4_SITL', (400,)), ('0-0', 'CUAV_NORA', (400,)), ('f', 'CUAV_NORA', (400, 350)), ('g', 'CUAV_NORA', (400,)))
+           for i, d in enumerate(D)]
+    x = jobs_ext(db, [(None, 'g')] + [(None, f'p{i}') for i in range(160)]); y = collections.Counter(j[1] for j in x)
+    res += [dict(y) == {'a': 2, 'b': 1, 'f': 1}, {j[1]: j[3] for j in x} == {'a': 'other', 'b': 'same', 'f': 'other'}, all(j[2]['duration_s'] >= 360 for j in x), x == jobs_ext(db, [(None, 'g')] + [(None, f'p{i}') for i in range(160)])]
     print('rf_count selftest: ' + (f'ALL PASS ({len(res)})' if all(res) else f'FAIL {[i for i, r in enumerate(res) if not r]}'))
     return 0 if all(res) else 1
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('--db'); ap.add_argument('--old', nargs=2); ap.add_argument('--out'); ap.add_argument('--workers', type=int, default=4); ap.add_argument('--report'); ap.add_argument('--dry', action='store_true'); ap.add_argument('--selftest', action='store_true')
+    ap.add_argument('--db'); ap.add_argument('--old', nargs=2); ap.add_argument('--out'); ap.add_argument('--workers', type=int, default=4); ap.add_argument('--report'); ap.add_argument('--dry', action='store_true'); ap.add_argument('--ext', action='store_true'); ap.add_argument('--selftest', action='store_true')
     a = ap.parse_args()
     if a.selftest:
         return selftest()
-    J = jobs(RP.load(a.db), a.old); todo = [j for j in J if j[4]]
+    db = RP.load(a.db); J = jobs(db, a.old); J += jobs_ext(db, J) if a.ext else []; todo = [j for j in J if j[4]]
     print(f'{len({j[1] for j in J})} vehicles, {len(J)} logs, {len(todo)} to open; by half {dict(collections.Counter(j[0] for j in todo))}, by pool {dict(collections.Counter(j[3] for j in todo))}', flush=True)
     if a.dry:
         return 0

@@ -63,3 +63,13 @@ In each family the variant with the smaller error **on the judged half** is the 
 
 ## 8. Expected (HYPOTHESIS)
 E2 ahead of IAE and VB, by less than at S8; ahead of or level with PX4; level with Crocoll and the constant laws. **F2 is the open one:** real vibration, unknown mounting and a drag learned in flight can make the bound too small. PARTLY or NOT CONFIRMED is a real possibility.
+
+## 9. Amendment: a larger pool (user 2026-12-26, "Mở rộng kho log"; written before any log of it is opened)
+- **Why:** stage 0 ended with 20 test vehicles of the 30 needed (`RF_count.md`). That verdict stands and is reported. The need of 30, the rules U0-U6 and R7, the cuts, the split and the reading of Section 6 **do not change**.
+- **What:** every vehicle not drawn before that has a public log of at least 360 s (shorter ones cannot hold 300 s before and 60 s after a cut), same index, same filter of the index fields, on **any** autopilot board that is not a simulator (board name empty or with SIM, SITL, HIL, X86), and
+  on the three first boards the vehicles with a single log. Two different logs drawn with `random.Random(92105)`, one if there is no second; an all-zero vehicle id is left out. Count from the index: 7934 logs of 6061 vehicles.
+- **All of them are opened, however the count stands on the way**; the first pool stays in. Code: `rf_count.py --ext`, planted tests first. If the test half still has fewer than 30 vehicles: STOP for good, no third pool.
+- **Known when this was written:** the counts of the first pool, and two debugging outages of stage A on dev logs (`RF_count.md`). No filter has seen a test log.
+- One maker's fleet could fill the table: the report gives the vehicles per board, and F1 again without the board that has the most vehicles (descriptive).
+- Sensors not in the table of `rf_params.m` get the noisiest values, as before; the table may be extended from datasheets on dev, before stage B.
+- If the count allows it, stages A and B follow without a new question (user, 2026-12-26: "m phải xử lý hết cho t").
