@@ -48,10 +48,13 @@ jobs:
         part: ${{ fromJson(needs.plan.outputs.parts) }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - name: Logs of this job (downloaded, converted, deleted)
         run: |
           pip install -q numpy scipy pandas pyulog==1.4.0 pygeomag==1.1.0
-          python3 -I experiments/rp/rf_fetch.py --half ${{ needs.plan.outputs.half }} --first ${{ needs.plan.outputs.first }} --part ${{ matrix.part }} --nparts ${{ needs.plan.outputs.nparts }} --out rfmat
+          python -I experiments/rp/rf_fetch.py --half ${{ needs.plan.outputs.half }} --first ${{ needs.plan.outputs.first }} --part ${{ matrix.part }} --nparts ${{ needs.plan.outputs.nparts }} --out rfmat
       - uses: matlab-actions/setup-matlab@v2
         with:
           release: R2022b
@@ -75,9 +78,12 @@ jobs:
           pattern: rows-*
           merge-multiple: true
           path: rows
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - run: |
           pip install -q pandas
-          python3 -I experiments/rp/rf_fetch.py --half ${{ needs.plan.outputs.half }} --first ${{ needs.plan.outputs.first }} --join 'rows/*.csv' --table rf_outages.csv
+          python -I experiments/rp/rf_fetch.py --half ${{ needs.plan.outputs.half }} --first ${{ needs.plan.outputs.first }} --join 'rows/*.csv' --table rf_outages.csv
       - if: always()
         uses: actions/upload-artifact@v4
         with:
