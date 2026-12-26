@@ -1113,3 +1113,7 @@ Scripts and output: `analysis/diag_next/wind_preview_model.py`, `wind_forecast_s
 - It cannot show that learning the wind lowers the drift (power 0.24 at 30 vehicles). Stages 0, A, B each wait for the user.
 - User, same day: "Đếm log bay thật" (stage 0), then on the risks of RF: "t ko quan tâm, m phải xử lý hết cho t, nhiệm vụ của m". Read as: the whole test RF is mine to carry out, stages 0, A and B, by the committed rules and without asking between them.
   It covers RF only: no change to E2 v5, the scales, S8 or the thresholds, and the limits of RF_criteria.md Section 7 are still written into the paper.
+
+## 2026-12-26 - RF stage 0: STOP
+- 1866 logs opened, 33 dev and 20 test vehicles; the rule asks for 30 test vehicles (`RF_count.md`). Not loosened. Stages A and B do not start; the handover of the same day covered them only "if the stage before them allows it".
+- Stage A tools were written and tried on five dev logs before the count was complete; stated in the report. Open question to the user: a larger pool (other autopilot boards), as an amendment made before any filter sees a test log.
