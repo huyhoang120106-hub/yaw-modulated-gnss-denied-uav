@@ -1090,3 +1090,4 @@ Scripts and output: `analysis/diag_next/wind_preview_model.py`, `wind_forecast_s
 ## 2026-12-26 - "Viết luật học gió": the test LEARN is written, not flown
 - `analysis/staged/env/LEARN_criteria.md`; flyers `e2cm5_l060`, `_l120`, `_l300` (E2 v5 whose law sees only the last 60, 120, 300 s; one setting, no estimator file touched); evaluator `learn_eval.py`; tests.
 - A sensitivity table for the paper on the S7 segments. E2 v5 stays closed with its 900 s window, whatever the result. The run waits for the user to name it.
+- 2026-12-26: user "Bay đi" in answer to the request to fly it. Run 51962959828, 1800 flights, tests green on ce17a8c before the request.
