@@ -93,3 +93,12 @@ The simulated flights gave every filter the start uncertainty of S8 (compass 1 d
 - **Repair:** 3.5 m, the published default of PX4 (`EKF2_BARO_NOISE`), **for every filter**; the PX4 port has had this value all along. Not fitted to anything.
 - Allowed by Section 5 (a fault of the layer between log and filters, the same for all); the reason is not E2's rank: every strapdown filter was hit.
 - **A1 is flown again from the start** with it; the nine settings and the rule of choice (Section 10) stay. The unfinished first table is not used for any choice; its state after 10 logs is kept in `RF_stageA.md`.
+
+## 12. Amendment to the sensor layer: one compass sample, one use (2026-12-26, stage A, dev logs only; no test log has been opened by any filter)
+- **Fault:** the replay gave the filters a heading at every 200 Hz step, as S8 does. In S8 every step has a new noisy heading. A recorded compass gives about 2 samples a second (median of the 141 dev logs), so the replay repeated each one about 100 times, carried by the gyro, with its variance
+  multiplied by the number of repeats. A filter with a fixed variance does not mind. **IAE and VB adapt the variance from their residuals**: repeats leave small residuals, so they took the compass for nearly perfect (0.6 to 6.5 deg per step instead of 172) and turned their attitude to it.
+- **Seen in** the first complete A1 table: IAE 230 and VB 176 m at 40 s, far worse than the bare IMU (59 m, median of 141 logs) and than the same filter without adaptation (24 m). **Tested** on three dev logs with only the heading variance held: IAE 646 (accelerometer variance held; above 500 with all adapted) -> 34, 323 -> 7, 212 -> 20 m.
+- **Repair, for every filter that takes a heading:** a compass sample is used once, in the step in which it arrives, with the variance of the setting (`rf_step.m`). In IAE and VB the compass becomes a group of its own with its own epochs, as the barometer and the GNSS already are (`rf_akf_step.m`; the frozen
+  `akf5_step.m` is not edited, S7 and S8 are not touched). No filter's own settings change. The initial heading variance follows the setting too (it had the same multiplier).
+- **This helps the competitors, not E2.** It is made because a comparison against a competitor we broke is worth nothing (Section 5: a fault of the layer between log and filters).
+- **A1 is flown again from the start**, same nine settings, same rule. The table of run 51996578173 is not used for the choice; it stays in `RF_stageA.md`.

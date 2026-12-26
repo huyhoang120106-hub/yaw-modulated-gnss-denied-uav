@@ -1,7 +1,7 @@
 function [F, o] = rf_fly(F, d, cut, k_end, keep)
 %RF_FLY The recorded sensor stream through one filter, one 200 Hz step at a time; no GNSS sample measured after CUT [s] reaches it.
 %   [F, o] = RF_FLY(F, d, cut, k_end, keep): k_end = last step; keep true = also store what the vehicle layer needs at the GNSS epochs.
-%   The compass heading is made here from the magnetometer sample and the filter's OWN roll and pitch, turned to true north, and carried by the gyro to the next sample (S8 gave a heading at every step).
+%   The compass heading is made here from the magnetometer sample and the filter's OWN roll and pitch, turned to true north, and used once, in the step of that sample (RF_STEP; S8 gave a new heading at every step).
 %   o, at the GNSS epochs (every 40 steps): k, e (2 x n, filter minus logged GNSS position, north and east; NaN without a fix), p (the filter's own), Ppp (3 x n: NN, NE, EE), n_after (GNSS samples passed after the cut: must be 0).
 nk = double(d.n);
 ig = zeros(1, nk); ig(d.kg(d.kg >= 1 & d.kg <= nk)) = find(d.kg >= 1 & d.kg <= nk);
@@ -52,7 +52,11 @@ for k = 1:k_end
     if ~isempty(s.zg) && k*dt > cut
         o.n_after = o.n_after + 1;
     end
-    F = p3n_flyer_step(F, s);
+    if gm
+        F = p3n_flyer_step(F, s);
+    else
+        F = rf_step(F, s, im(k) > 0, dt);
+    end
     if gm && mod(k - d.kx, 200) == 0
         o.px(:, end + 1) = [k; F.x(ix.np(1:2))];            % check V1: the filter's position at the flight's own 1 Hz log steps
     end

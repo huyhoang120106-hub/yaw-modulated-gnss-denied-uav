@@ -1,6 +1,7 @@
 % TEST_P3N_RF The replay of recorded real flights (RF_criteria.md stage A): experiments/rp/rf_*.m, config/rf_params.m. Synthetic streams only, no log, no flight.
 %   1  sensor table: known part, unknown part = the noisiest; class tags
 %   2  compass: heading from a tilted magnetometer sample with declination; carried by the gyro between samples
+%   2b the compass is used once per sample by every filter that takes a heading; the adaptive competitors adapt it on samples, not on steps; between samples their step is AKF5_STEP's
 %   3  vehicle layer: a planted drag, offset and accelerometer bias are recovered; nothing after the cut is read
 %   4  V2: no GNSS after the cut reaches any filter; the vehicle layer reaches every filter that uses drag; Crocoll keeps his wide prior
 %   5  score: errors, own ellipse, stop rule
@@ -24,7 +25,7 @@ assert(isempty(bad), 'untagged: %s', strjoin(bad, ' | '));
 b = rf_build(D);
 F = rf_make('iaer1005', b, D, []);
 assert(abs(F.em.R_baro - 3.5^2) < 1e-9 && b.n3.e3p.baro_noise == 3.5, 'one barometer noise for all');
-assert(b.p.g == D.g && isequal(b.n3.e3p.mag_B_ned, D.B(:)) && abs(b.p3.mag.heading_noise - r.head_sig*sqrt(D.n/numel(D.km))) < 1e-12);
+assert(b.p.g == D.g && isequal(b.n3.e3p.mag_B_ned, D.B(:)) && b.p3.mag.heading_noise == r.head_sig);
 
 %% 1b start settings (RF_criteria.md Section 10): 1 = as at S8, the others reach every strapdown filter, the PX4 port keeps its own
 veh = struct('cal', struct('ok', true, 'form', 'L', 'c', D.k, 'sig_rel', [0.05; 0.07]), 'off', D.off);
@@ -50,6 +51,41 @@ R = quat2rot_hamilton(F.x(F.em.ix.nq));
 e = atan2(R(2, 1), R(1, 1)) - D.psi(4000);
 assert(abs(mod(e + pi, 2*pi) - pi) < 0.01, 'heading error %g rad', e);
 assert(o.n_after == 0 && sqrt(max(sum(o.e(:, 50:end).^2, 1))) < 0.5);
+
+%% 2b one compass sample, one use (RF_criteria.md Section 12)
+b = rf_build(D);
+ks = 800;
+nm = sum(D.km >= 1 & D.km <= ks);
+assert(nm > 3 && nm < ks/4);
+s = struct('t', 0.005, 'k', 1, 'gyro', D.gyro(:, 1), 'acc', D.acc(:, 1), 'head', 0.5, 'zb', [], 'zg', [], 'zv', [], 'zm', []);     % a heading 0.5 rad off
+for f = {'iaer1005', 'vb5'}
+    F = rf_make(f{1}, b, D, []);
+    G = rf_fly(F, D, 60, ks, false);
+    assert(G.A.h.n == nm && G.A.am.n == ks, '%s: %d headings of %d', f{1}, G.A.h.n, nm);
+    H = rf_step(F, s, false, D.dt);                 % between samples: AKF5_STEP with a heading that has no weight
+    em = F.em;
+    em.R_head = 1e12;
+    A = akf3_init(F.akf_set, diag([em.R_acc(:); em.R_head]), em.R_baro, em.R_gnss, em.ix.n);
+    x = akf5_step(F.x, F.P, s.gyro, s.acc, s.head, [], [], [], em, A);
+    assert(max(abs(x - H.x)) < 1e-9, '%s: %g', f{1}, max(abs(x - H.x)));
+    H1 = rf_step(F, s, true, D.dt);
+    assert(max(abs(H1.x - H.x)) > 1e-3, '%s: the sample was not used', f{1});
+end
+F = rf_make('e2cm5', b, D, []);
+H = rf_step(F, s, false, D.dt);
+s2 = s;
+s2.head = -1;
+H1 = rf_step(F, s2, false, D.dt);
+H2 = rf_step(F, s, true, D.dt);
+assert(max(abs(H1.x - H.x)) < 1e-6 && max(abs(H2.x - H.x)) > 1e-3);
+F = rf_make('e0p_def_hd', b, D, []);
+G = rf_fly(F, D, 60, ks, false);
+n = G.s.hd.n_fused + G.s.hd.n_rej;
+assert(n >= nm - 1 && n <= nm && G.s.hd.t < 1, 'PX4 heading: %d of %d', n, nm);
+F = rf_make('e0p_def', b, D, []);
+H = rf_step(F, s, false, D.dt);
+H1 = p3n_flyer_step(F, s);
+assert(isequal(H.x, H1.x));
 
 %% 3 vehicle layer
 b = rf_build(D);

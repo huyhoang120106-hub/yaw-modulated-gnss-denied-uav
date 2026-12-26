@@ -39,3 +39,29 @@ Rules: `RF_criteria.md` Sections 4, 5, 10. Every repair is listed here with its 
 
   The jumps are gone, the error now grows smoothly. On three of these four E2's own 95 % radius is still too small. Four picked logs give no rate; A1 and A3 will.
 - The superseded run 51989329313 was cancelled after 14 finished parts; its second failure (part 1) was the scoring fault of repair 3, already fixed.
+
+## A1, third request (run 51996578173, barometer repaired, complete: 40 logs, 9 settings, 9 filters) - superseded by repair 5
+Error 40 s after the cut, geometric mean over 40 vehicles, m (`rf_settings.py --choose`):
+
+| set | dropped (V3) | E2 | IAE | IAE q10 | VB | VB q05 | PX4 as shipped | PX4 heading | Crocoll | constant law |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 (S8) | 27.5 % | 126.3 | 262.8 | 273.3 | 201.9 | 195.9 | 68.4 | 179.9 | 151.6 | 112.6 |
+| 3 | 7.5 % | 26.4 | 246.4 | 259.2 | 171.8 | 178.1 | 68.4 | 57.3 | 31.5 | 24.3 |
+| 6 (chosen by the rule) | 7.5 % | 26.4 | 229.8 | 238.5 | 175.9 | 182.4 | 68.4 | 57.3 | 31.5 | 24.4 |
+| 9 | 7.5 % | 25.1 | 199.8 | 236.0 | 183.3 | 189.1 | 68.4 | 57.3 | 36.1 | 23.7 |
+
+- The compass is the setting that matters: trusted to 1 or 3 deg it spoils every strapdown filter on real logs; at 0.3 rad (PX4's default) the vehicle layer gives sensible values on all 40 logs (accelerometer bias and offset below 1 m/s^2; at 1 deg up to 67).
+- E2 against the constant law: 26.4 and 24.4 m, no gain from learning the wind on these logs. E2's own 95 % ellipse holds the error on 75 % of the logs (limit of F2: 80 %).
+- Dropped by V3 at sets 3, 6, 9: `0ee221e4` (3.5 m), `17f488b1` (3.1 m), `246ed330` (29.9 m; PX4 as shipped 7.4 m: a jump of the GNSS itself).
+- **IAE and VB are worse than the bare IMU: not believed, looked at, and a fault of the replay.**
+
+## Repair 5: one compass sample, one use (Section 12 of the criteria)
+Local replays of three dev logs, IAE at setting 6, error at 40 s with parts of the adaptation held at the default (diagnosis only):
+
+| log | all adapted | heading variance held | accelerometer variance held | both held |
+|---|---|---|---|---|
+| `c796fcce` | 212 m | 20 m | 215 m | 20 m |
+| `0da9d0d7` | above 500 m (A1) | 34 m | 646 m | - |
+| `7d89126e` | 323 m (A1) | 7 m | - | - |
+
+After the repair (setting 6, local, error at 40 s, table of run 51996578173 -> repaired): `0da9d0d7` IAE above 500 -> 39 m, VB above 500 -> 41, PX4 heading 79 -> 79; `c796fcce` IAE 323 -> 17, VB 20 -> 17, PX4 heading 2 -> 2. A filter with a fixed variance does not notice, as expected. Picked logs, no rate.

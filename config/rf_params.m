@@ -36,7 +36,7 @@ head = [1*d2r, 3*d2r, 0.3];         % [rad] RANGE: std of one compass heading: 1
 start = [NaN NaN; 0.2 0.1; 0.05 0.02];      % [m/s^2, rad] RANGE: std of the accelerometer bias and of roll and pitch at the start: NaN = as at S8 (an uncalibrated sensor, datasheet tolerance); PX4 defaults EKF2_ABIAS_INIT, EKF2_ANGERR_INIT; a calibrated sensor
 [i, j] = ind2sub([3 3], set);       % [-] NUMERIC: set = heading (1-3) + 3 (start - 1)
 r.set = set;                        % [-] NUMERIC: the setting used
-r.head_sig = head(i);               % [rad] RANGE: as above; the replay spreads it over the 200 Hz steps between two magnetometer samples
+r.head_sig = head(i);               % [rad] RANGE: as above; used once per magnetometer sample (RF_STEP)
 r.sig_ba = start(j, 1);             % [m/s^2] RANGE: as above
 r.sig_tilt = start(j, 2);           % [rad] RANGE: as above
 r.baro_sig = 3.5;                   % [m] SOURCE: PX4 EKF2_BARO_NOISE default, module.yaml v1.15.4; S8's 0.1 m is the sensor's resolution, not the pressure error of a flying drone (RF_criteria.md Section 11)
