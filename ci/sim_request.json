@@ -1,16 +1,17 @@
 {
+  "purpose": "LEARN (user 2026-12-26: 'Bay đi', in answer to the request to fly the wind-learning run; LEARN_criteria.md): E2 v5 whose wind law is learned from the last 60, 120, 300 s only, on the 600 S7 calibration segments, 1800 flights; the e2cm5 and e0cm5_pool flights behind S7_calib_v5d.json reused",
   "mode": "p3n",
-  "engine": "matlab",
-  "tag": "s8",
-  "set": "s8",
-  "seeds": "s8",
-  "split": "pair",
-  "nparts": 79,
-  "max_parallel": 40,
+  "tag": "s7",
+  "set": "s7",
   "flyers": [
-    "crc5n",
-    "crc5x_pool"
+    "e2cm5_l060",
+    "e2cm5_l120",
+    "e2cm5_l300"
   ],
-  "post": "s5_check('s8', fullfile('results','env'), '', '', struct('flyers', {{'crc5n','crc5x_pool'}}))",
-  "purpose": "CRC_criteria.md Section 7: the two builds of the rival Crocoll on the 600 S8 segments, scales frozen in CRC_calib.json; E2 is not flown (user: \"Bay Crocoll S8\")"
+  "seeds": "s7",
+  "split": "pair",
+  "post": "s5_check('s7', fullfile('results', 'env'), '', '', struct('flyers', {{'e2cm5_l060', 'e2cm5_l120', 'e2cm5_l300'}}))",
+  "engine": "matlab",
+  "nparts": 119,
+  "max_parallel": 40
 }
