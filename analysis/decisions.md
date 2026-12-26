@@ -1079,3 +1079,10 @@ Scripts and output: `analysis/diag_next/wind_preview_model.py`, `wind_forecast_s
 - It helps only when the drag calibration is wrong: residual scale error 5 % (sd) 138 -> 146 m, 10 % 122 -> 134 m.
 - 3D evidence in the same direction: the oracle that knows the state at the loss is not farther (148 against 156 m), the one that also knows the future wind reaches 791 m (`C0e.md`).
 - A pitot tube reads only along its axis, 15 Pa at 5 m/s, and sits in the rotor flow. The novelty sentence says "without an airspeed sensor". Recommendation: do not add; mention it as an alternative in the paper.
+
+## 2026-12-26 - Question of the user: what can be added without changing the content or the direction of the paper?
+- User: "kiểu mà vẫn ko ảnh hưởng đến ndung bài hay chuyển hướng bài của t". So no new sensor, no change of E2, no change of S8.
+- Exploratory error model (no flight; `analysis/diag_next/what_to_add_model.py/.txt`), median distance to a 10 m error: E2 154 m; IMU five times better 254 m; downward Doppler radar 202-840 m (bias 5-1 %).
+  Radar is excluded: it measures the ground velocity, so learning the wind is no longer needed, and radar-inertial odometry is published (Doer and Trommer 2020, 10.1109/MFI49285.2020.9235254).
+- Proposed side tables, each waits for the user's word: (1) how long E2 must learn the wind before the loss (no data yet); (2) run `cdrag` (another true drag law, ready, 973 dev flights);
+  (3) computing cost of the filter. Already available for the paper: advantage against tolerance (S8), unfamiliar sites (`XSITE.md`), 99 real flights (`RL.md`).
