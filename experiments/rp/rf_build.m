@@ -12,6 +12,7 @@ p.g = d.g;
 p.imu.gyro.noise_density = r.gyro_nd;
 p.imu.acc.noise_density = r.acc_nd;
 p3 = p3_sk8px4(p3_params(p), c);
+p3.baro.noise_pa = r.baro_sig*p3.baro.rho*p.g;                  % one barometer noise for every filter; the PX4 port has this value already
 n3 = p3n_params(p, p3);
 p3.mag.heading_noise = r.head_sig*sqrt(max(double(d.n)/max(numel(d.km), 1), 1));    % per 200 Hz step: one compass sample's information, not one per step
 n3.e3p.mag_B_ned = d.B(:);

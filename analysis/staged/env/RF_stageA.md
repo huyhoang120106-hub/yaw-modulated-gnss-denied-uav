@@ -22,3 +22,10 @@ Rules: `RF_criteria.md` Sections 4, 5, 10. Every repair is listed here with its 
 
 - Not a limit and not a rival: the start comes from the vehicle's own filter. It is a yardstick: a filter much worse than this on a log needs a look at that log.
 - First two finished logs of A1 (setting 1): `40d06109` plain 87 m, E2 230, PX4 as shipped 102, VB 504; `a6efa539` plain 29 m, E2 47, PX4 as shipped 107, VB 343. Two logs say nothing about a ranking. They do say that E2's own error bound can be far too small on real sensors (NEES 244 and 5, expected 2).
+
+## Repair 4: barometer noise (Section 11 of the criteria)
+- Known-answer check first: a synthetic flight (planted drag, offset, bias, constant wind, no noise) through the whole chain: E2's error 0.07 m 40 s after the cut. The chain itself is right.
+- Drag is there on real drones: body x specific force against airspeed (`phys` fit, vehicle's own attitude, wind constant per minute), 141 dev logs: coefficient 0.16 1/s (median; 10-90 %: 0.11 to 0.24), residual 0.17 m/s^2 of a signal of 0.70.
+- A1 before the repair, first 10 of 40 logs, geometric mean error at 40 s over nine filters, settings 1 to 9: 187, 166, 143, 196, 166, 136, 191, 146, 134 m; E2 204 to 97 m, PX4 as shipped 82 m, bare IMU on the same logs 76 m. **Superseded, not used for any choice.**
+- Measured on 141 dev logs before the cut (`analysis/diag_rf/sensor_noise.py`), medians: barometer minus GNSS height 1.5 m; barometer against its own 10 s median 0.48 m, largest deviation 2.7 m; GNSS velocity 0.02 m/s per axis (0.06 assumed: fine).
+- Effect of the repair on four bad logs: being tested.

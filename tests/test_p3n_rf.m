@@ -22,6 +22,8 @@ assert(~u.known && abs(u.gyro_nd*180/pi - 0.0175) < 1e-12 && abs(u.acc_nd - 400e
 bad = p3_param_classes(fullfile(root, 'config', 'rf_params.m'));
 assert(isempty(bad), 'untagged: %s', strjoin(bad, ' | '));
 b = rf_build(D);
+F = rf_make('iaer1005', b, D, []);
+assert(abs(F.em.R_baro - 3.5^2) < 1e-9 && b.n3.e3p.baro_noise == 3.5, 'one barometer noise for all');
 assert(b.p.g == D.g && isequal(b.n3.e3p.mag_B_ned, D.B(:)) && abs(b.p3.mag.heading_noise - r.head_sig*sqrt(D.n/numel(D.km))) < 1e-12);
 
 %% 1b start settings (RF_criteria.md Section 10): 1 = as at S8, the others reach every strapdown filter, the PX4 port keeps its own

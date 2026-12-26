@@ -39,6 +39,7 @@ r.set = set;                        % [-] NUMERIC: the setting used
 r.head_sig = head(i);               % [rad] RANGE: as above; the replay spreads it over the 200 Hz steps between two magnetometer samples
 r.sig_ba = start(j, 1);             % [m/s^2] RANGE: as above
 r.sig_tilt = start(j, 2);           % [rad] RANGE: as above
+r.baro_sig = 3.5;                   % [m] SOURCE: PX4 EKF2_BARO_NOISE default, module.yaml v1.15.4; S8's 0.1 m is the sensor's resolution, not the pressure error of a flying drone (RF_criteria.md Section 11)
 r.law = p3n_wlaw('pool');           % [-] SOURCE: P3N_WLAW, the constant law of the S7 calibration flights: holds the wind together in the drag fit, the same for all filters
 r.law_dev = [];                     % [-] STATE: the constant law of flyer e0cm5_dev, fitted on the dev vehicles (RF_criteria.md Section 4); empty until then
 r.T_fit = 600;                      % [s] NUMERIC: the drag fit uses at most the last 600 s before the cut

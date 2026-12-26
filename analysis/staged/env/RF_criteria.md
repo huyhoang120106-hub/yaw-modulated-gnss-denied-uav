@@ -86,3 +86,10 @@ The simulated flights gave every filter the start uncertainty of S8 (compass 1 d
 | **A2** | all dev outages, `e2cm5` alone, that setting | the constant law of `e0cm5_dev`: recipe of the S7 constant law, every vehicle once (`rf_settings.py --law`) |
 | **A3** | all dev outages, all ten filters | V1-V3 and the dev table (`rf_eval.py --half dev`), reported to the user, good or bad; then the freeze |
 - If A3 breaks V3 or shows a fault of the converter, the fault is repaired and A3 flown again; every repair is listed in the report. E2's own rank is never a reason.
+
+## 11. Amendment to the sensor layer: barometer noise (2026-12-26, stage A, dev logs only; no test log has been opened by any filter)
+- **Fault:** the replay took S8's barometer noise, 0.1 m (the resolution of the sensor), over to real flights. Real barometers on a flying drone also feel its own and the wind's pressure: on the 141 dev logs, before the cut, barometer minus GNSS height has a standard
+  deviation of 1.5 m (median log; 10-90 %: 0.8 to 3.9 m). On dev log `188ec1ea` a step of 7.7 m in level flight made E2's horizontal velocity jump by about 40 m/s, 10.6 s after the cut (error 1.9 m before it, 102 m 4.4 s later).
+- **Repair:** 3.5 m, the published default of PX4 (`EKF2_BARO_NOISE`), **for every filter**; the PX4 port has had this value all along. Not fitted to anything.
+- Allowed by Section 5 (a fault of the layer between log and filters, the same for all); the reason is not E2's rank: every strapdown filter was hit.
+- **A1 is flown again from the start** with it; the nine settings and the rule of choice (Section 10) stay. The unfinished first table is not used for any choice; its state after 10 logs is kept in `RF_stageA.md`.
