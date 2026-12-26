@@ -26,6 +26,16 @@ Rules: `RF_criteria.md` Sections 4, 5, 10. Every repair is listed here with its 
 ## Repair 4: barometer noise (Section 11 of the criteria)
 - Known-answer check first: a synthetic flight (planted drag, offset, bias, constant wind, no noise) through the whole chain: E2's error 0.07 m 40 s after the cut. The chain itself is right.
 - Drag is there on real drones: body x specific force against airspeed (`phys` fit, vehicle's own attitude, wind constant per minute), 141 dev logs: coefficient 0.16 1/s (median; 10-90 %: 0.11 to 0.24), residual 0.17 m/s^2 of a signal of 0.70.
-- A1 before the repair, first 10 of 40 logs, geometric mean error at 40 s over nine filters, settings 1 to 9: 187, 166, 143, 196, 166, 136, 191, 146, 134 m; E2 204 to 97 m, PX4 as shipped 82 m, bare IMU on the same logs 76 m. **Superseded, not used for any choice.**
+- A1 before the repair, first 10 of 40 logs, geometric mean error at 40 s over nine filters, settings 1 to 9: 187, 166, 143, 196, 166, 136, 191, 146, 134 m; E2 205 to 97 m, PX4 as shipped 82 m, bare IMU on the same logs 76 m. **Superseded, not used for any choice.**
 - Measured on 141 dev logs before the cut (`analysis/diag_rf/sensor_noise.py`), medians: barometer minus GNSS height 1.5 m; barometer against its own 10 s median 0.48 m, largest deviation 2.7 m; GNSS velocity 0.02 m/s per axis (0.06 assumed: fine).
-- Effect of the repair on four bad logs: being tested.
+- Effect on four logs picked because they were bad (replayed locally for diagnosis, E2 only, error at 40 s, before -> after, bare IMU, E2's own 95 % radius after the repair):
+
+| log, setting | before | after | bare IMU | own 95 % |
+|---|---|---|---|---|
+| `188ec1ea`, 3 | 418 m | 16 m | 46 m | 37 m |
+| `40d06109`, 1 | 230 m | 127 m | 87 m | 62 m |
+| `124abdd6`, 3 | 91 m | 78 m | 34 m | 36 m |
+| `24d76f77`, 3 | 1707 m | 86 m | 196 m | 64 m |
+
+  The jumps are gone, the error now grows smoothly. On three of these four E2's own 95 % radius is still too small. Four picked logs give no rate; A1 and A3 will.
+- The superseded run 51989329313 was cancelled after 14 finished parts; its second failure (part 1) was the scoring fault of repair 3, already fixed.
