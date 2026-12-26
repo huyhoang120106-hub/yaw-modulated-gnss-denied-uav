@@ -5,7 +5,11 @@ function x = rf_score(o, kc, dt, r, name)
 h = sqrt(sum(o.e.^2, 1));
 pre = o.k <= kc & isfinite(h);
 s = sort(h(pre));
-x.pre95 = s(ceil(0.95*numel(s)));
+if isempty(s) || ~all(all(isfinite(o.Ppp(:, o.k <= kc))))
+    x.pre95 = NaN;                          % the filter broke down before the cut: V3 is not met (rf_eval.py drops the outage for every filter)
+else
+    x.pre95 = s(ceil(0.95*numel(s)));
+end
 x.gnss_after = o.n_after;
 x.err = NaN(1, numel(r.t_err));
 x.nees40 = NaN;

@@ -18,6 +18,7 @@ sa = sqrt(max(o.dn(:, find(ok, 1, 'last')), b.r.acc_nd^2/dt)/40);
 v = U(:, ok);
 veh.cal = e3_dragfit_sm(v, reshape(o.R(:, ok), 3, 3, []), A(:, ok) - ba*ones(1, sum(ok)), g, b.r.law, t(ok), [0; 0], sa);
 veh.off = veh.cal.b;
+veh.cal.ok = veh.cal.ok && all(isfinite([veh.cal.c(:); veh.cal.sig_rel(:); veh.cal.b(:)]));     % an axis the flight cannot tell (infinite uncertainty) is no calibration
 if ~veh.cal.ok
     veh.off = [0; 0];
 end

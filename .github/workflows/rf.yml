@@ -1,5 +1,5 @@
 # Replay of recorded public PX4 logs through the filters with GNSS hidden (analysis/staged/env/RF_criteria.md, stages A and B). No flight is simulated.
-# Request: ci/rf_request.json {purpose, half: dev | test, nparts, flyers: [] = all, sets: [] = the start setting in force, first: 0 = all outages (Section 10)}. Every job downloads its logs, converts and deletes them; only tables leave the job:
+# Request: ci/rf_request.json {purpose, half: dev | test, nparts, flyers: [] = all, sets: [] = the start setting in force, first: 0 = all outages (Section 10), only: [] = all parts, else just these (after a repair; no joined table then)}. Every job downloads its logs, converts and deletes them; only tables leave the job:
 # no coordinates, names or dates. The test half is refused unless the freeze file of stage A matches the code (experiments/rp/rf_fetch.py).
 name: rf
 
@@ -20,6 +20,7 @@ jobs:
     runs-on: ubuntu-24.04
     outputs:
       parts: ${{ steps.r.outputs.parts }}
+      whole: ${{ steps.r.outputs.whole }}
       nparts: ${{ steps.r.outputs.nparts }}
       half: ${{ steps.r.outputs.half }}
       flyers: ${{ steps.r.outputs.flyers }}
@@ -32,7 +33,7 @@ jobs:
           f=ci/rf_request.json
           h=$(jq -r .half $f); case "$h" in dev|test) ;; *) echo "half must be dev or test"; exit 1;; esac
           n=$(jq -r .nparts $f)
-          { echo "half=$h"; echo "nparts=$n"; echo "parts=$(jq -cn --argjson n "$n" '[range(1; $n + 1)]')"
+          { echo "half=$h"; echo "nparts=$n"; echo "parts=$(jq -c --argjson n "$n" 'if (.only // []) == [] then [range(1; $n + 1)] else .only end' $f)"; echo "whole=$(jq -r '(.only // []) == []' $f)"
             echo "flyers=$(jq -r '"{" + ([(.flyers // [])[] | "'"'"'" + . + "'"'"'"] | join(",")) + "}"' $f)"
             echo "sets=$(jq -c '.sets // []' $f)"; echo "first=$(jq -r '.first // 0' $f)"; } >> "$GITHUB_OUTPUT"
           { echo "### Request"; echo '```'; cat $f; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
@@ -70,6 +71,7 @@ jobs:
 
   table:
     needs: [plan, replay]
+    if: needs.plan.outputs.whole == 'true'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
