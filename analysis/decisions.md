@@ -1091,3 +1091,8 @@ Scripts and output: `analysis/diag_next/wind_preview_model.py`, `wind_forecast_s
 - `analysis/staged/env/LEARN_criteria.md`; flyers `e2cm5_l060`, `_l120`, `_l300` (E2 v5 whose law sees only the last 60, 120, 300 s; one setting, no estimator file touched); evaluator `learn_eval.py`; tests.
 - A sensitivity table for the paper on the S7 segments. E2 v5 stays closed with its 900 s window, whatever the result. The run waits for the user to name it.
 - 2026-12-26: user "Bay đi" in answer to the request to fly it. Run 51962959828, 1800 flights, tests green on ce17a8c before the request.
+
+## 2026-12-26 - "thêm cái gì bên ngoài vào mà vẫn giữ hướng bài": the direction of the paper, not a device (user corrected my first reading)
+- Exploratory one-axis model, no flight (`analysis/diag_next/external_addon_model.py`, `.txt`): learned law / constant law at equal safety, +-10 m: 1.19 as it is, 1.06 with an IMU x5 better, 1.19 with an airspeed sensor, 1.00 with any ground-speed sensor. A ground-speed sensor makes the paper's idea useless.
+- Extensions that keep the direction, offered, none chosen: (1) a flown turn-back (C1 of PLAN_v5 names it; never flown, Q10); (2) intermittent GNSS, the drone learns again at each return (model: one position fix needed every 70 m against 62 m with the constant law at +-10 m, 132 against 114 m at +-25 m, late requests 3-5 %); (3) the distance formula as an explanation only (S7: flown / predicted 1.02 and 1.04), the test PREDICT stays parked.
+- S8 is used up: a main result on (1) or (2) would need the unopened wind days and new rules.
