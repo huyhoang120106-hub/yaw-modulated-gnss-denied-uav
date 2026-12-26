@@ -65,3 +65,23 @@ Local replays of three dev logs, IAE at setting 6, error at 40 s with parts of t
 | `7d89126e` | 323 m (A1) | 7 m | - | - |
 
 After the repair (setting 6, local, error at 40 s, table of run 51996578173 -> repaired): `0da9d0d7` IAE above 500 -> 39 m, VB above 500 -> 41, PX4 heading 79 -> 79; `c796fcce` IAE 323 -> 17, VB 20 -> 17, PX4 heading 2 -> 2. A filter with a fixed variance does not notice, as expected. Picked logs, no rate.
+
+## A1, final (run 52014147019, barometer and compass repaired, complete: 40 logs, 9 settings, 9 filters)
+Error 40 s after the cut, geometric mean over 40 vehicles, m (`rf_settings.py --choose`). The rule of Section 10 takes the smallest mean log error over all nine filters among the settings that drop at most 10 %; within 0.01 the lower number.
+
+| set | mean log | dropped (V3) | E2 | IAE | IAE q10 | VB | VB q05 | PX4 as shipped | PX4 heading | Crocoll | constant law |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 (S8) | 4.498 | 35 % | 133.4 | 77.7 | 64.4 | 70.0 | 62.0 | 68.4 | 109.7 | 151.4 | 115.8 |
+| 2 | 4.106 | 22.5 % | 64.6 | 53.9 | 50.1 | 48.0 | 46.7 | 68.4 | 99.3 | 76.7 | 54.8 |
+| **3 (chosen)** | 3.759 | 7.5 % | 26.1 | 52.3 | 51.8 | 49.1 | 47.3 | 68.4 | 57.2 | 31.6 | 24.2 |
+| 4 | 4.465 | 35 % | 132.7 | 70.2 | 58.8 | 67.2 | 58.4 | 68.4 | 109.7 | 151.2 | 115.7 |
+| 5 | 4.092 | 20 % | 61.2 | 54.3 | 51.4 | 47.9 | 46.8 | 68.4 | 99.3 | 72.9 | 51.9 |
+| 6 | 3.759 | 7.5 % | 26.1 | 52.2 | 51.5 | 49.4 | 47.4 | 68.4 | 57.2 | 31.6 | 24.3 |
+| 7 | 4.439 | 30 % | 122.1 | 66.5 | 65.9 | 59.8 | 60.6 | 68.4 | 109.7 | 146.9 | 104.6 |
+| 8 | 4.096 | 20 % | 53.4 | 58.7 | 55.5 | 51.6 | 48.5 | 68.4 | 99.3 | 73.7 | 47.1 |
+| 9 | 3.778 | 7.5 % | 25.1 | 54.3 | 55.1 | 48.4 | 47.0 | 68.4 | 57.2 | 37.1 | 23.7 |
+
+- **Setting 3 in force** (`rf_params.m`, `r.set0`): heading 0.3 rad (PX4's default), accelerometer bias and tilt at the start as at S8.
+- 40 dev vehicles, chosen on this table: a setting, not a result. Nothing here goes into the paper as a comparison.
+- E2 against the constant law: 26.1 and 24.2 m: no gain from learning the wind on these logs (Section 7 said this test cannot show one).
+- E2's own 95 % ellipse holds the error on 78 % of the logs (F2 asks for 80 % on the test half).
