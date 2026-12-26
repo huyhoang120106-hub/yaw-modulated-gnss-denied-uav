@@ -1106,3 +1106,8 @@ Scripts and output: `analysis/diag_next/wind_preview_model.py`, `wind_forecast_s
   - Thread or fibre paid out behind the drone (ground speed along the track only, `along_track_model.py`, `.txt`): 104 -> 110-112 m at +-10 m, 186 -> 217-227 m at +-25 m; the cross-track drift stays. Not found published for navigation; too little gain.
   - Two laser rangefinders fore and aft: published for aircraft (dual airborne laser scanners, Ohio University). Radar: published.
 - Nothing chosen. S8, E2 v5 and the present paper unchanged.
+
+## 2026-12-26 - "Viết luật bay thật": the test RF is written, nothing run
+- `analysis/staged/env/RF_criteria.md`, evaluator `experiments/ml/rf_eval.py`, tests. Whole E2 v5 and the S8 rivals replayed on public PX4 logs (CC-BY) with GNSS hidden for 60 s; judged at 40 s; secondary evidence, reported whatever comes out.
+- The NOT ENOUGH verdicts of RP and RP2 stand (80 vehicles per board family). This is a smaller question, asked after the counts and before any filter output on these logs. The 37 vehicles found so far (15 in the test half) are too few; the rest of both pools has to be opened first (stage 0).
+- It cannot show that learning the wind lowers the drift (power 0.24 at 30 vehicles). Stages 0, A, B each wait for the user.
