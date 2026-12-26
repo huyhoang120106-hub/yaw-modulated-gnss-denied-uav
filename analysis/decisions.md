@@ -1071,3 +1071,11 @@ Scripts and output: `analysis/diag_next/wind_preview_model.py`, `wind_forecast_s
   Waits for the user: repair of R only (L42). Not to be flown again.
 - **CRC on the S8 segments judged after the repair of check R (user: "Sửa đi"): AHEAD (`CRC_S8.md`).** E2 / strongest Crocoll build 1.085 [1.068, 1.102] at +-10 m, 1.256 [1.214, 1.297] at +-25 m; strong wind level at +-10 m (1.005). Lost at the same 87 m: 2.5 % against 4.4 %.
   A paper number, with two notes: rival added after S8 was opened; one reference check corrected after the flights. No further rival run is planned; next is the paper.
+
+## 2026-12-26 - Question of the user: add a pitot tube (air-speed sensor)? Examined, nothing changed
+- One-axis error model on the measured dev wind (exploratory, no flight; `analysis/diag_next/airspeed_sensor_*.py`, output `airspeed_sensor_model.txt`). Median distance to a 10 m / 25 m error:
+  drag only 154 / 302 m (3D E2 on S8: 156 / 305); with an unbiased 0.1 m/s sensor on both axes 154 / 300 m. No gain: drag already gives the air speed, the unknown is the wind after the loss.
+- Without drag 125 / 188 m (3D PX4 port on S8: 130 / 169); without drag but with the sensor 151 / 292 m. So the sensor would mainly help the rivals that do not use drag.
+- It helps only when the drag calibration is wrong: residual scale error 5 % (sd) 138 -> 146 m, 10 % 122 -> 134 m.
+- 3D evidence in the same direction: the oracle that knows the state at the loss is not farther (148 against 156 m), the one that also knows the future wind reaches 791 m (`C0e.md`).
+- A pitot tube reads only along its axis, 15 Pa at 5 m/s, and sits in the rotor flow. The novelty sentence says "without an airspeed sensor". Recommendation: do not add; mention it as an alternative in the paper.
