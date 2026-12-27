@@ -185,3 +185,23 @@ Error 40 s after the cut, geometric mean over 40 vehicles, m (`rf_settings.py --
 - **If the test half is like the dev half, the chance that it drops more than 10 % and gives no result at all is 46 %** (130 vehicles drawn from the dev vehicles, 4000 times).
 - With flights whose compass is more than 20 deg (standard deviation) off the logged yaw taken out: 5.7 % dropped on dev, 105 vehicles. Rival / E2 would then be 1.55, 1.48, 1.98, 1.31, constant law 0.99, coverage 77 %: a little better for E2, F2 still not met.
 - Such a rule is a change of the criteria after a look at dev. It is not made here; it goes to the user before the test half is opened.
+
+## A3 once more (run 52062862713): compass rule R8 and the scales of real flights
+Flown only to write two new columns (Section 14 of the criteria, committed before it: e3e6144). `RF_dev_outages.csv.gz` is now this table. Still the development half.
+
+- **Same errors:** 3360 rows; largest difference to run 52043419178: 0.37 m of 55 at 40 s (0.7 %, IAE on `9a23b2b17f`), stop times identical. The lost flags differ on 3 outages only (`48e113f8`: no logged GNSS position for a while, repair 9).
+- **R8:** 32 of 336 outages out, 13 vehicles with them. V3 drops 17 of 304 = 5.6 %. 103 vehicles, 287 outages. Rival / E2: IAE 1.49 [1.35, 1.64], VB 1.42 [1.29, 1.56], PX4 1.89 [1.67, 2.16], Crocoll 1.27 [1.16, 1.41], constant law 0.97 [0.93, 1.02]. F2 76 % [70, 81], NOT MET; F3 learning WORSE.
+  Dev reading unchanged: NOT CONFIRMED, own bound too small.
+- **Scales** (`rf_scale.py --calibrate`; at most 4 of 287 lost at +-10 m, 3 at +-25 m). Mean safe time on the same flights the scales were chosen on, so a look, not a result:
+
+| filter | scale +-10 m | safe time, s | scale +-25 m | safe time, s |
+|---|---|---|---|---|
+| **E2** | 2.6 | 10.1 | 2.5 | 16.3 |
+| IAE (`iaer1005`) | 2.9 | 9.8 | 3.4 | 13.9 |
+| VB (`vb5_q05` / `vb5`) | 2.9 | 9.7 | 3.2 | 14.3 |
+| PX4 (`e0p_def`) | 2.0 | 8.0 | 2.4 | 12.0 |
+| Crocoll | 2.8 | 9.7 | 3.2 | 14.2 |
+| constant law (`e0cm5_dev` / `e0cm5_pool`) | 2.5 | 10.3 | 2.6 | 15.9 |
+
+- In simulation E2 needed 1.2 to 1.3; real sensors ask for about twice that. At +-10 m the gain over IAE and VB is small (3 to 4 % on dev).
+- Next: freeze, stage B once.
