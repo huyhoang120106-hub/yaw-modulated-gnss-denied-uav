@@ -1,6 +1,6 @@
 {
- "purpose": "RF stage A3 once more (RF_criteria.md Section 14): all dev outages, all ten filters, same settings; writes the compass spread (R8) and the stop time of every scale (F4); the errors of run 52043419178 must repeat; dev half only",
- "half": "dev",
+ "purpose": "RF stage B (RF_criteria.md Sections 4-6, 14): the test half once, all ten filters, frozen code and scales (RF_freeze.json)",
+ "half": "test",
  "nparts": 40,
  "first": 0,
  "sets": [],
