@@ -2,7 +2,7 @@
 
   python3 -I rf_eval.py --table rf_outages.csv --half test
 
-One row per (outage, flyer): half, vehicle, log_id, cut, flyer, t_pre [s], t_move [s], v_std [m/s], gnss_after, pre95 [m], e20, e40, e60 [m], nees40, logdet40, stop20, lost20, stop50, lost50.
+One row per (outage, flyer): half, vehicle, log_id, cut, flyer, t_pre [s], t_move [s], v_std [m/s], gnss_after, pre95 [m], e20, e40, e60 [m], nees40, logdet40, stop20, lost20, stop50, lost50, mag_sd [deg].
 Exit code: 0 evaluated, 1 a check failed (no comparison printed).
 """
 import argparse
@@ -20,6 +20,7 @@ PRE95, DROP_MAX = 3.0, 0.10                           # CHECK: [m] a filter that
 N_VEH = 30                                            # CHECK: vehicles in the half (power, RF_criteria.md Section 5)
 T_PRE, T_MOVE, V_STD = 300.0, 60.0, 1.5               # CHECK: rule R7
 INSIDE_MIN, CHI2 = 0.80, 5.991                        # CHECK: as RL-1 P2; 95 % of a 2D error
+MAG_SD = 20.0                                        # CHECK: [deg] rule R8 (RF_criteria.md Section 14): spread of the compass heading against the vehicle's own yaw, before the cut
 REPS, SEED, PCT = 2000, 20261226, (5, 95)
 KEY = ['vehicle', 'log_id', 'cut']
 
@@ -33,6 +34,15 @@ def boot(x, veh):
 
 def label(lo, hi, zero=0.):
     return 'BETTER' if lo > zero else 'WORSE' if hi < zero else 'LEVEL'
+
+
+def compass(d):
+    """Rule R8, before anything else and from the log alone: an outage whose compass was unusable before the cut does not count. -> table without them, (outages out, outages of all, vehicles out)."""
+    ok = d.mag_sd <= MAG_SD                           # no sample at all = NaN = out
+    if (ok.groupby([d[k] for k in KEY]).nunique() > 1).any():
+        raise SystemExit('refused: one outage, two compass values')
+    n = lambda x: len(x.drop_duplicates(KEY))
+    return d[ok], (n(d[~ok]), n(d), d.vehicle.nunique() - d[ok].vehicle.nunique())
 
 
 def checks(d, half):
@@ -90,13 +100,21 @@ def main(argv=None):
     ap.add_argument('--table', required=True)
     ap.add_argument('--half', choices=('dev', 'test'), required=True)
     a = ap.parse_args(argv)
-    ck, keep = checks(pd.read_csv(a.table, dtype={'vehicle': str, 'log_id': str}), a.half)
+    full = pd.read_csv(a.table, dtype={'vehicle': str, 'log_id': str})
+    d, (out, n, nv) = compass(full)
+    print(f'R8 compass: {out} of {n} outages out (spread before the cut above {MAG_SD:.0f} deg, or no sample), {nv} vehicles with them')
+    ck, keep = checks(d, a.half)
     for n, ok, t in ck:
         print(f'{n} {"PASS" if ok else "FAIL"}: {t}')
     if not all(ok for _, ok, _ in ck):
         print('CHECK FAIL: no comparison printed')
         return 1
     print('\n'.join(evaluate(keep)[1]))
+    ck, keep = checks(full, a.half)                   # the same without rule R8: always printed, never the reading
+    r, _ = evaluate(keep)
+    e = keep[keep.flyer == OURS]
+    print(f'WITHOUT R8 (as written before 2026-12-27): {ck[3][2].split(" dropped")[0]} dropped -> {"complete" if all(ok for _, ok, _ in ck) else "the old rules would have given NO RESULT"}; error / E2 '
+          + ', '.join(f'{f} {r[f]["ratio"]:.2f} [{r[f]["lo"]:.2f}, {r[f]["hi"]:.2f}]' for f in FAM) + f'; E2 inside its own ellipse {100 * boot(np.nan_to_num(e.nees40.to_numpy(float), nan=np.inf) <= CHI2, e.vehicle)[0]:.0f} %; {r["reading"]}')
     return 0
 
 

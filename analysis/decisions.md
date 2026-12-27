@@ -1119,3 +1119,8 @@ Scripts and output: `analysis/diag_next/wind_preview_model.py`, `wind_forecast_s
 - Stage A tools were written and tried on five dev logs before the count was complete; stated in the report. Open question to the user: a larger pool (other autopilot boards), as an amendment made before any filter sees a test log.
 - User, same day: "Mở rộng kho log". RF gets a larger pool (`RF_criteria.md` Section 9: other boards, vehicles with one log), all opened, thresholds unchanged, last extension. Dev seed 92105 registered for drawing these logs.
 - LEARN judged: 60 / 120 / 300 s all ENOUGH at +-10 m (28 / 24 / 14 of 600 lost); at +-25 m only 300 s. Side table with the advice 300 s; E2 unchanged (`LEARN.md`).
+
+## 2026-12-27 - "Thêm hai luật rồi mở": RF gets rule R8 and the side result F4, then the test half is opened
+- After the dev table A3 the user was told: E2 better than IAE, VB, PX4, Crocoll, level with the constant law, own bound too small; 46 % risk of no result on the test half. Asked for two amendments before the one-shot test; answer: "Thêm hai luật rồi mở".
+- `RF_criteria.md` Section 14: compass rule R8 (20 deg, from the log alone, before the cut; numbers without it always printed), safety scales chosen on dev as at S7 and judged once on test (side result). F1-F3, thresholds and the reading do not change.
+- Read as: approval to write both, fly A3 once more, freeze and open the test half once, then report and STOP. E2 v5, S8 and its scales stay closed.

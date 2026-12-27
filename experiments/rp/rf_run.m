@@ -11,7 +11,7 @@ end
 f = dir(fullfile(dirmat, '*.mat'));
 fid = fopen(out, 'w');
 fprintf(fid, ['log_id,cut,set,flyer,gnss_after,pre95,e20,e40,e60,nees40,logdet40,stop20,lost20,stop50,lost50,' ...
-    'delay,known_imu,form,k5x,k5y,sigx,sigy,offx,offy,bax,bay,law_sig,law_T,law_q,wall\n']);
+    'delay,known_imu,form,k5x,k5y,sigx,sigy,offx,offy,bax,bay,law_sig,law_T,law_q,wall,mag_sd,tout20,tout50,g20,g50\n']);
 for i = 1:numel(f)
     d = rf_load(fullfile(dirmat, f(i).name));
     [~, id] = fileparts(f(i).name);
@@ -36,7 +36,9 @@ for i = 1:numel(f)
             fm = '-';
         end
         fprintf(fid, '%s,%d,%d,%s,%d,%.3f,%.3f,%.3f,%.3f,%.4f,%.4f,%.1f,%d,%.1f,%d,', id, x.cut, x.set, x.flyer, x.gnss_after, x.pre95, x.err, x.nees40, x.logdet40, x.stop(1), x.lost(1), x.stop(2), x.lost(2));
-        fprintf(fid, '%.3f,%d,%s,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.3f,%.5f,%.0f\n', d.delay, r.known, fm, k5, c.sig_rel, x.veh.off, x.veh.ba, x.law, x.wall);
+        fprintf(fid, '%.3f,%d,%s,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.3f,%.5f,%.0f,', d.delay, r.known, fm, k5, c.sig_rel, x.veh.off, x.veh.ba, x.law, x.wall);
+        g = round(x.stop_c/(40*d.dt));                      % stop times in GNSS epochs (0.2 s), one per scale of r.cgrid
+        fprintf(fid, '%.2f,%.1f,%.1f,%s,%s\n', d.mag_sd(x.cut), x.t_out, strtrim(sprintf('%d ', g(1, :))), strtrim(sprintf('%d ', g(2, :))));
     end
     fprintf('%s: %d rows, %.0f s of flight\n', id, numel(T), d.n*d.dt);
 end

@@ -1,5 +1,5 @@
 {
- "purpose": "RF stage A3 (RF_criteria.md Section 10): all dev outages, all ten filters, start setting 3 (A1, run 52032939847), dev law of A2 (run 52040990608): checks V1-V3 and the dev table; dev half only",
+ "purpose": "RF stage A3 once more (RF_criteria.md Section 14): all dev outages, all ten filters, same settings; writes the compass spread (R8) and the stop time of every scale (F4); the errors of run 52043419178 must repeat; dev half only",
  "half": "dev",
  "nparts": 40,
  "first": 0,

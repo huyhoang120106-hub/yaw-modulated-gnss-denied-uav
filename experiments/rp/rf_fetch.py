@@ -16,11 +16,13 @@ import pandas as pd
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 ENV = os.path.join(ROOT, 'analysis', 'staged', 'env')
 CODE = ['config/rf_params.m', 'experiments/ml/rf_eval.py', 'experiments/rp/rf_build.m', 'experiments/rp/rf_convert.py', 'experiments/rp/rf_count.py', 'experiments/rp/rf_fetch.py', 'experiments/rp/rf_fly.m', 'experiments/rp/rf_load.m',
-        'experiments/rp/rf_make.m', 'experiments/rp/rf_replay.m', 'experiments/rp/rf_run.m', 'experiments/rp/rf_score.m', 'experiments/rp/rf_vehicle.m', 'analysis/staged/env/RF_count.csv']
+        'experiments/rp/rf_make.m', 'experiments/rp/rf_replay.m', 'experiments/rp/rf_run.m', 'experiments/rp/rf_score.m', 'experiments/rp/rf_step.m', 'experiments/rp/rf_akf_step.m', 'experiments/rp/rf_vehicle.m', 'experiments/ml/rf_scale.py',
+        'config/p3n_flyers.m', 'config/p3n_params.m', 'config/p3n_wlaw.m', 'analysis/staged/env/RF_count.csv', 'analysis/staged/env/RF_criteria.md', 'analysis/staged/env/RF_scales.json']
 
 
 def digest():
-    return {f: hashlib.sha256(open(os.path.join(ROOT, f), 'rb').read()).hexdigest() for f in CODE}
+    fs = CODE + sorted(os.path.relpath(f, ROOT).replace(os.sep, '/') for f in glob.glob(os.path.join(ROOT, 'estimator', '*.m')))      # the filters themselves too
+    return {f: hashlib.sha256(open(os.path.join(ROOT, f), 'rb').read()).hexdigest() for f in fs}
 
 
 def table(half, first=0, count=os.path.join(ENV, 'RF_count.csv')):

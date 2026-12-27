@@ -154,6 +154,22 @@ assert(x.stop(2) == 60 && x.lost(2) == 0);
 o.e(1, 210:end) = 11;
 x = rf_score(o, 8000, 0.005, r, 'e2cm5');
 assert(x.lost(1) == 1 && x.lost(2) == 0);
+for c = [7 12 13 40 100]                                       % the grid of scales: the same rule as the frozen scale
+    q = r;
+    q.scale.e2cm5 = r.cgrid(c)*[1 1];
+    y = rf_score(o, 8000, 0.005, q, 'e2cm5');
+    assert(isequal(y.stop, x.stop_c(:, c).') && isequal(y.lost, double(x.t_out <= x.stop_c(:, c).')));
+end
+assert(abs(x.t_out(1) - 2) < 1e-9 && isinf(x.t_out(2)) && all(all(diff(x.stop_c, 1, 2) <= 0)));
+g = o;                                                         % epochs without a logged GNSS position: no loss; the error time takes the next epoch that has one
+g.e(1, 210:end) = 4;
+g.p = zeros(2, 600);
+g.e(:, [230 400]) = NaN;
+y = rf_score(g, 8000, 0.005, r, 'e2cm5');
+assert(y.err(2) == 4 && isequal(y.lost, [0 0]) && all(isinf(y.t_out)));
+g.p(:, 230) = NaN;
+y = rf_score(g, 8000, 0.005, r, 'e2cm5');
+assert(y.t_out(1) == 6, 'a filter without a position is lost');
 o.e(1, 400) = NaN;
 x = rf_score(o, 8000, 0.005, r, 'e2cm5');
 assert(isnan(x.err(2)) && x.lost(2) == 1, 'a diverged filter is lost, not dropped');

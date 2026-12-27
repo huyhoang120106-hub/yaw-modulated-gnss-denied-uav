@@ -49,6 +49,8 @@ r.t_settle = 30;                    % [s] NUMERIC: the alignment pass settles be
 r.no_weight = 1e8;                  % [(m/s^2)^2] NUMERIC: accelerometer variance that takes the drag measurement out (alignment pass)
 r.t_err = [20 40 60];               % [s] CHECK: RF_criteria.md Section 6
 r.W = [20 50];                      % [m] CHECK: corridor widths, +-10 m and +-25 m
+r.cgrid = 0.1:0.1:10;               % [-] NUMERIC: safety scales whose stop time is written for every outage (RF_criteria.md Section 14)
+r.t_ref = 2;                        % [s] NUMERIC: an error time without a logged GNSS position takes the next one, at most this much later (RF_criteria.md Section 14)
 r.chi2 = 5.991;                     % [-] SOURCE: chi-square, 2 dof, 95 %
 r.scale = struct('e2cm5', [1.2 1.3], 'e0cm5_pool', [1.2 1.4], 'e0cm5_dev', [1.2 1.4], 'iaer1005', [1.4 1.5], 'iaer1005_q10', [1.4 1.4], ...  % [-] SOURCE: S7_calib_v5d.json, CRC_calib.json (frozen on S7); e0cm5_dev takes e0cm5_pool's
     'vb5', [1.4 1.5], 'vb5_q05', [1.4 1.3], 'e0p_def', [0.8 0.8], 'e0p_def_hd', [0.7 0.8], 'crc5x_pool', [1.2 1.4]);

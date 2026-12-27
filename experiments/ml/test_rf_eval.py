@@ -19,7 +19,7 @@ def world(rel, nees=1.0, nv=40, seed=3, half='test'):
                 e = base * rel.get(f, 1.) * np.exp(.3 * rng.standard_normal())
                 k = 2 * rng.chisquare(2) / 2 * (nees if f == Z.OURS else 1.)
                 rows.append(dict(half=half, vehicle=f'v{v}', log_id=f'l{v}', cut=c, flyer=f, t_pre=320., t_move=90., v_std=2., gnss_after=0, pre95=1.5, e20=e / 2, e40=e, e60=1.6 * e, nees40=k, logdet40=6.,
-                                 stop20=18., lost20=int(rng.random() < .03), stop50=40., lost50=0))
+                                 stop20=18., lost20=int(rng.random() < .03), stop50=40., lost50=0, mag_sd=5. + v % 7))
     return pd.DataFrame(rows)
 
 
@@ -55,4 +55,20 @@ x = d.copy(); x.loc[(x.vehicle == 'v5') & (x.flyer == 'vb5'), 'pre95'] = 9.; ck,
 assert all(o for _, o, _ in ck) and 'v5' not in set(k.vehicle) and set(k.groupby(Z.KEY).size()) == {len(Z.FLYERS)}      # dropped for every flyer
 x.loc[(x.vehicle < 'v2') & (x.flyer == 'vb5'), 'pre95'] = np.nan; assert 'C3' in failed(x)
 print('3 checks: planted violations caught')
+
+x = d.copy(); x.loc[x.vehicle == 'v7', 'mag_sd'] = 20.01; x.loc[x.vehicle == 'v9', 'mag_sd'] = np.nan; x.loc[x.vehicle == 'v11', 'mag_sd'] = 20.
+k, (o, n, nv) = Z.compass(x); assert not {'v7', 'v9'} & set(k.vehicle) and 'v11' in set(k.vehicle) and nv == 2 and o == 2 + 1 and n == len(d) // len(Z.FLYERS), (o, n, nv)
+x.loc[x.index[3], 'mag_sd'] = 50.
+try:
+    Z.compass(x); raise AssertionError('two compass values in one outage')
+except SystemExit:
+    pass
+import contextlib, io, tempfile  # noqa: E401, E402
+x = d.copy(); v = x.vehicle.isin([f'v{i}' for i in range(6)]); x.loc[v, 'mag_sd'] = 60.; x.loc[v & (x.flyer == 'e0p_def_hd'), 'pre95'] = 200.      # bad compasses break one filter: the old rules give no result, R8 does
+with tempfile.TemporaryDirectory() as t:
+    x.to_csv(t + '/a.csv', index=False); b = io.StringIO()
+    with contextlib.redirect_stdout(b):
+        assert Z.main(['--table', t + '/a.csv', '--half', 'test']) == 0
+b = b.getvalue(); assert 'READING (RF_criteria.md Section 6): CONFIRMED' in b and 'NO RESULT' in b.split('WITHOUT R8')[1], b
+print('4 compass rule R8 ok')
 print('test_rf_eval: ALL PASS')

@@ -56,6 +56,17 @@ def gnss_delay(d, a, c):
     return float(T[i]) if E[i] < D_GAIN*rms(DELAY) else DELAY
 
 
+def mag_sd(d, t0, cut):
+    """Spread [deg, standard deviation around the circular mean] of the compass heading (magnetometer sample turned by the vehicle's own logged attitude, declination taken off) against that attitude's yaw,
+    from the start of the window to the cut: nothing measured later enters, no filter and no GNSS position either. NaN without a sample."""
+    m = (d['tm'] >= t0) & (d['tm'] <= t0 + cut) & np.isfinite(d['zm']).all(1); t = d['tm'][m]; z = d['zm'][m].T
+    if not t.size:
+        return float('nan')
+    j = np.clip(np.searchsorted(d['tq'], t), 1, d['tq'].size - 1); j = j - (t - d['tq'][j - 1] < d['tq'][j] - t); w, x, y, s = (d['q'][j]/np.linalg.norm(d['q'][j], axis=1)[:, None]).T
+    a = np.arctan2(2*(x*y + w*s)*z[0] + (1 - 2*(x*x + s*s))*z[1] + 2*(y*s - w*x)*z[2], (1 - 2*(y*y + s*s))*z[0] + 2*(x*y - w*s)*z[1] + 2*(x*s + w*y)*z[2]) - math.atan2(d['B'][1], d['B'][0])
+    return float(np.degrees(np.std(np.angle(np.exp(1j*(a - np.angle(np.mean(np.exp(1j*a)))))))))
+
+
 def streams(d, cuts):
     """d: dict of raw arrays (raw()). -> dict of the replay's streams."""
     a, b = d['window']; s = (d['tg'] >= a - 1e-9) & (d['tg'] <= b + 1e-9)
@@ -74,6 +85,7 @@ def streams(d, cuts):
     out['cut'] = np.asarray(cuts, float) - d['delay'] - t0                  # measurement time of the last fix a filter may use, s after step 0
     j = np.clip(np.searchsorted(d['tq'], t0 + k*DT), 1, d['tq'].size - 1); j = j - (t0 + k*DT - d['tq'][j - 1] < d['tq'][j] - t0 - k*DT)
     out['q'] = d['q'][j].T                                                 # the vehicle's own attitude at the GNSS epochs (start values; diagnosis)
+    out['mag_sd'] = np.array([mag_sd(d, t0, c) for c in out['cut']])       # RF_criteria.md Section 14
     out.update(g=d['g'], B=d['B'], acc_id=d['acc_id'], delay=d['delay'], tail=np.vstack([tg - t0, p, v]))
     return out
 
@@ -147,6 +159,9 @@ def selftest():
     h = .3*np.sin(.4*t) + .1*np.sin(1.7*t); vel = lambda x: np.vstack([5*np.sin(.3*x), 3*np.cos(.5*x), 0*x]); c, y = np.cos(h), np.sin(h); ax, ay = (np.diff(vel(t)[j], prepend=0)/dt for j in (0, 1)); ax[0] = ay[0] = 0
     D = dict(d, acc=np.column_stack([c*ax + y*ay, -y*ax + c*ay, 0*t - 9.8]) + np.random.default_rng(2).normal(0, .1, (t.size, 3)), q=np.column_stack([np.cos(h/2), 0*t, 0*t, np.sin(h/2)]), tq=t, v=vel(tg - .23), tg=tg)
     res += [abs(gnss_delay(D, tg[0], 80.) - .23) < .011, gnss_delay(dict(D, v=0*D['v'] + np.random.default_rng(3).normal(0, .1, D['v'].shape), acc=0*D['acc'] + [0, 0, -9.8]), tg[0], 80.) == DELAY]
+    e = np.radians(8)*np.sqrt(2)*np.sin(2.1*t); f = h - e + .7; Bm = np.array([20., 5., 40.]); f0 = math.atan2(5, 20); H = math.hypot(20, 5)      # field seen in the body frame of a level vehicle with yaw h, turned by a constant 0.7 rad and a swing of 8 deg
+    M = dict(D, B=Bm, tm=t, zm=np.column_stack([H*np.cos(f0 - f), H*np.sin(f0 - f), 0*t + 40])); bad = t > 60; Y = dict(M, zm=np.where(bad[:, None], 1e3, M['zm']))
+    res += [abs(mag_sd(M, 1., 50.) - 8) < .3, mag_sd(M, 1., 50.) == mag_sd(Y, 1., 50.), mag_sd(Y, 1., 90.) > 20, math.isnan(mag_sd(dict(M, tm=t + 1e4), 1., 50.)), streams(M, [50., 60.])['mag_sd'].shape == (2,)]
     res += [part(0x340000 | 21, 2018.) == (0x360000 | 21), part(0x340000 | 21, 2025.) == (0x340000 | 21), part(0x370001, 2019.9) == 0x380001, part(0x410102, 2018.) == 0x410102]
     print('rf_convert selftest: ' + (f'ALL PASS ({len(res)})' if all(res) else f'FAIL {[i for i, r in enumerate(res) if not r]}'))
     return 0 if all(res) else 1
