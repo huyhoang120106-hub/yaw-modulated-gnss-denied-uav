@@ -1124,3 +1124,8 @@ Scripts and output: `analysis/diag_next/wind_preview_model.py`, `wind_forecast_s
 - After the dev table A3 the user was told: E2 better than IAE, VB, PX4, Crocoll, level with the constant law, own bound too small; 46 % risk of no result on the test half. Asked for two amendments before the one-shot test; answer: "Thêm hai luật rồi mở".
 - `RF_criteria.md` Section 14: compass rule R8 (20 deg, from the log alone, before the cut; numbers without it always printed), safety scales chosen on dev as at S7 and judged once on test (side result). F1-F3, thresholds and the reading do not change.
 - Read as: approval to write both, fly A3 once more, freeze and open the test half once, then report and STOP. E2 v5, S8 and its scales stay closed.
+
+## 2026-12-27 - Place of the real-flight test in the paper (written while run 52071436754 is still flying the test half; no test number has been seen by anyone)
+- User: "Nếu chạy trên log bay thật thì phải lấy đây là cái chính là thì nó mới uy tín hơn" (the real logs should be the main result, that is more credible).
+- Director's proposal, not yet answered: **two main results, each for its own claim.** RF (recorded real flights, GNSS hidden, `RF_criteria.md`): drift and own error bound on real sensors. S8 (closed loop, measured wind): how far the drone flies safely, which a replay cannot show, since the recorded drone does not obey the filter.
+- Holds whichever way the user decides and whatever comes out: the RF reading of Section 6 stands in the abstract and in the results, not in an appendix. No criterion, threshold or scale changes.
