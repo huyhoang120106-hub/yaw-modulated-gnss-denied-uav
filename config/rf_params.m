@@ -28,7 +28,7 @@ else
     r.acc_nd = tab(i, 3)*1e-3*mg;           % [m/s^2/sqrt(Hz)] SOURCE: computed from the table
 end
 r.known = ~isempty(i);              % [-] NUMERIC: the part is in the table
-r.set0 = 3;                         % [-] NUMERIC: the start setting in force, from a superseded A1 table (RF_stageA.md): heading 0.3 rad, the rest as at S8; the A1 run after RF_criteria.md Section 13 decides
+r.set0 = 3;                         % [-] NUMERIC: the start setting in force, chosen by stage A1 on 40 dev vehicles (run 52032939847, RF_stageA.md): heading 0.3 rad, the rest as at S8
 if nargin < 2 || isempty(set)
     set = r.set0;                   % [-] NUMERIC: the default
 end

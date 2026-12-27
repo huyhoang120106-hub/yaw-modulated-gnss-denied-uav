@@ -125,3 +125,25 @@ Both repairs together, first outage of three logs that V3 had dropped and of `dc
 | drag, mounting offset | known to 15 % | unknown vehicle | fitted before the cut, the same for all |
 | gravity, earth field | constants | by place and date | by place and date |
 | gyro and accelerometer noise | datasheet | datasheet of the part in the log (Section 4); vibration is larger than that | **left as committed.** A larger noise would mostly widen the filters' own ellipses, and E2's is at 77 % with a limit of 80 % (F2): not touched, because it would be a change in E2's favour |
+
+## A1, fifth request (run 52032939847, all repairs in, complete: 40 logs, 9 settings, 9 filters): the setting in force
+Error 40 s after the cut, geometric mean over 40 vehicles, m (`rf_settings.py --choose`, rule of Section 10).
+
+| set | mean log | dropped (V3) | E2 | IAE | IAE q10 | VB | VB q05 | PX4 as shipped | PX4 heading | Crocoll | constant law |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 (S8) | 4.899 | 27.5 % | 139.5 | 164.0 | 165.9 | 159.6 | 146.2 | 70.0 | 115.4 | 162.5 | 120.7 |
+| 2 | 4.361 | 12.5 % | 68.1 | 87.7 | 92.5 | 82.2 | 79.2 | 70.0 | 101.3 | 77.5 | 56.2 |
+| **3 (chosen)** | 3.688 | 2.5 % | 27.2 | 40.5 | 44.7 | 39.2 | 38.9 | 70.0 | 58.1 | 33.9 | 25.0 |
+| 4 | 4.893 | 30.0 % | 137.6 | 164.3 | 165.5 | 160.2 | 144.6 | 70.0 | 115.4 | 154.2 | 123.0 |
+| 5 | 4.328 | 12.5 % | 65.0 | 83.7 | 88.6 | 80.0 | 77.5 | 70.0 | 101.3 | 74.0 | 52.5 |
+| 6 | 3.685 | 2.5 % | 27.5 | 40.0 | 44.0 | 38.8 | 38.3 | 70.0 | 58.1 | 34.4 | 25.2 |
+| 7 | 4.863 | 30.0 % | 129.2 | 160.4 | 163.3 | 151.6 | 144.7 | 70.0 | 115.4 | 158.4 | 107.3 |
+| 8 | 4.271 | 12.5 % | 55.0 | 78.8 | 81.1 | 77.0 | 71.5 | 70.0 | 101.3 | 74.7 | 48.3 |
+| 9 | 3.696 | 2.5 % | 25.8 | 40.5 | 44.6 | 39.9 | 39.0 | 70.0 | 58.1 | 38.7 | 24.5 |
+
+- **Setting 3**: heading 0.3 rad (PX4's default), accelerometer bias and tilt at the start as at S8. Setting 6 is lower by 0.003; within 0.01 the lower number is taken. The same setting as before the repairs, so `r.set0` does not change.
+- 40 dev vehicles, chosen on this table: a setting, not a result. Nothing here goes into the paper as a comparison.
+- One log of 40 dropped (`246ed330`: the logged GNSS position itself jumps).
+- The repairs did what they were for: IAE 52.3 -> 40.5 m, VB 49.1 -> 39.2 m, largest IAE error 792 -> 223 m, dropped 7.5 -> 2.5 %. E2 26.1 -> 27.2 m.
+- E2's own 95 % ellipse holds the error on 70 % of the logs (78 % before the repairs; F2 asks for 80 % on the test half): the loose GNSS noise had also widened it. Every filter is too sure of itself here (57 to 75 %). Not touched, as written in the table above.
+- E2 against the constant law: 27.2 and 25.0 m: still no gain from learning the wind on these logs.
