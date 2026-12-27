@@ -147,3 +147,9 @@ Error 40 s after the cut, geometric mean over 40 vehicles, m (`rf_settings.py --
 - The repairs did what they were for: IAE 52.3 -> 40.5 m, VB 49.1 -> 39.2 m, largest IAE error 792 -> 223 m, dropped 7.5 -> 2.5 %. E2 26.1 -> 27.2 m.
 - E2's own 95 % ellipse holds the error on 70 % of the logs (78 % before the repairs; F2 asks for 80 % on the test half): the loose GNSS noise had also widened it. Every filter is too sure of itself here (57 to 75 %). Not touched, as written in the table above.
 - E2 against the constant law: 27.2 and 25.0 m: still no gain from learning the wind on these logs.
+
+## A2, second request (run 52040990608, E2 on all dev outages, setting 3, complete)
+- 336 outages, 141 logs, 122 vehicles; the 40 common outages are those of A1 to 2 mm (the table's last digit). GNSS after the cut: none.
+- Off GNSS before the cut (V3): 15 outages, 4.5 % (14.6 % before the repairs; limit 10 %), from 7 logs: `246ed330`, `6ca79cb1` (the logged GNSS position jumps or drifts), `1e3731d8`, `ea3bd672`, `feae08b1` (alignment broken, reasons above), `57321576` (compass 34 deg off the yaw), `98b789d3` (3.04 m against a limit of 3).
+- **Constant law of `e0cm5_dev`** (`rf_settings.py --law`): sigma 0.912 m/s, T 9.96 s, q 0.0673 (117 vehicles, 321 outages, largest log residual 0.048). In `config/rf_params.m`.
+- E2 on the 321 outages kept: geometric mean 27.6 m over vehicles, median 24.5 m at 40 s; inside its own 95 % ellipse on 77.6 % of the outages, 72.4 % with every vehicle once (F2 asks for 80 % on the test half).

@@ -117,8 +117,13 @@ assert(isequal(w.cal.c, v.cal.c) && isequal(w.off, v.off), 'data after the cut w
 b = rf_build(D);
 veh = struct('cal', struct('ok', true, 'form', 'L', 'c', D.k, 'sig_rel', [0.05; 0.07]), 'off', D.off);
 r = b.r;
-for f = setdiff(r.flyers, {'e0cm5_dev'}, 'stable')
+assert(numel(r.flyers) == 10 && any(strcmp(r.flyers, 'e0cm5_dev')));
+for f = r.flyers
     F = rf_make(f{1}, b, D, veh);
+    if strcmp(f{1}, 'e0cm5_dev')                    % the dev law and nothing else differs from e0cm5_pool
+        A = rf_make('e0cm5_pool', b, D, veh);
+        assert(isequal([F.em.sig_h F.em.tau_h F.em.q_wbar], [r.law_dev.sig r.law_dev.T r.law_dev.q]) && ~isequal(A.em.sig_h, F.em.sig_h) && isequal(A.em.R_acc0, F.em.R_acc0));
+    end
     [G, o] = rf_fly(F, D, 5, 1200, false);          % cut at 5 s, stop at 6 s
     assert(o.n_after == 0 && all(isfinite(G.x)), '%s', f{1});
     E = D;

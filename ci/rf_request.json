@@ -1,10 +1,19 @@
 {
- "purpose": "RF stage A2 (RF_criteria.md Sections 10 and 13): all dev outages, e2cm5 alone, start setting 3 (chosen by A1, run 52032939847): gives the constant law of e0cm5_dev; dev half only; flown again after the repairs of Section 13 (table of run 52026866474 superseded)",
+ "purpose": "RF stage A3 (RF_criteria.md Section 10): all dev outages, all ten filters, start setting 3 (A1, run 52032939847), dev law of A2 (run 52040990608): checks V1-V3 and the dev table; dev half only",
  "half": "dev",
  "nparts": 40,
  "first": 0,
  "sets": [],
  "flyers": [
-  "e2cm5"
+  "e2cm5",
+  "iaer1005",
+  "iaer1005_q10",
+  "vb5",
+  "vb5_q05",
+  "e0p_def",
+  "e0p_def_hd",
+  "crc5x_pool",
+  "e0cm5_pool",
+  "e0cm5_dev"
  ]
 }
