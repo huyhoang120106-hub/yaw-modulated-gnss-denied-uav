@@ -1129,3 +1129,7 @@ Scripts and output: `analysis/diag_next/wind_preview_model.py`, `wind_forecast_s
 - User: "Nếu chạy trên log bay thật thì phải lấy đây là cái chính là thì nó mới uy tín hơn" (the real logs should be the main result, that is more credible).
 - Director's proposal, not yet answered: **two main results, each for its own claim.** RF (recorded real flights, GNSS hidden, `RF_criteria.md`): drift and own error bound on real sensors. S8 (closed loop, measured wind): how far the drone flies safely, which a replay cannot show, since the recorded drone does not obey the filter.
 - Holds whichever way the user decides and whatever comes out: the RF reading of Section 6 stands in the abstract and in the results, not in an appendix. No criterion, threshold or scale changes.
+
+## 2026-12-27 - RF closed: NOT CONFIRMED (own bound too small)
+- Test half flown and judged once (run 52071436754, `RF.md`). E2 drifts less than IAE, VB, PX4 and Crocoll on 115 real drones; own bound 78 % where 80 % was needed; learning the wind gave no gain (constant law 0.94, WORSE). Goes into the abstract and the results as it is.
+- E2 v5, S8, scales and the RF test half stay closed. A better bound or another use of the learned law would be a new version with new data.
