@@ -153,3 +153,35 @@ Error 40 s after the cut, geometric mean over 40 vehicles, m (`rf_settings.py --
 - Off GNSS before the cut (V3): 15 outages, 4.5 % (14.6 % before the repairs; limit 10 %), from 7 logs: `246ed330`, `6ca79cb1` (the logged GNSS position jumps or drifts), `1e3731d8`, `ea3bd672`, `feae08b1` (alignment broken, reasons above), `57321576` (compass 34 deg off the yaw), `98b789d3` (3.04 m against a limit of 3).
 - **Constant law of `e0cm5_dev`** (`rf_settings.py --law`): sigma 0.912 m/s, T 9.96 s, q 0.0673 (117 vehicles, 321 outages, largest log residual 0.048). In `config/rf_params.m`.
 - E2 on the 321 outages kept: geometric mean 27.6 m over vehicles, median 24.5 m at 40 s; inside its own 95 % ellipse on 77.6 % of the outages, 72.4 % with every vehicle once (F2 asks for 80 % on the test half).
+
+## A3 (run 52043419178, ten filters on all dev outages, setting 3, complete): the dev table
+`python3 -I experiments/ml/rf_eval.py --table RF_dev_outages.csv.gz --half dev` (the table is committed, log ids and numbers only). **Development half: seen before the freeze, not the result of the test.**
+
+- Checks: C0 336 of 336 outages complete; C1 no GNSS after the cut; C2 rule R7; C3 33 of 336 dropped = **9.8 %, limit 10 %**; C4 109 vehicles, 303 outages kept.
+
+| 40 s after the cut, every vehicle once | geo. mean error, m | rival / E2 (90 % interval) | verdict on dev | inside own 95 % ellipse |
+|---|---|---|---|---|
+| **E2** | 25.2 | - | - | **75 %** |
+| IAE | 37.4 | 1.48 [1.35, 1.63] | BETTER | 61 % |
+| VB (q 0.05) | 35.4 | 1.40 [1.29, 1.54] | BETTER | 66 % |
+| PX4, with heading | 48.6 | 1.93 [1.69, 2.20] | BETTER | 83 % |
+| Crocoll | 31.9 | 1.26 [1.15, 1.39] | BETTER | 65 % |
+| constant law from S7 | 24.5 | 0.97 [0.93, 1.02] | LEVEL | 72 % |
+
+- **F1:** E2 drifts less than IAE, VB, PX4 and Crocoll. **Learning the wind is not the reason here:** the same filter with a constant law is level (0.97), and its log score with the law fitted on dev is better than E2's (F3 WORSE, -1.57 [-3.52, -0.07]). HYPOTHESIS, not tested:
+  what helps is what E2 and the constant-law filter share, the wind model with a slow and a fast part.
+- **F2 NOT MET:** 75 % [69, 80] of the outages, every vehicle once, inside E2's own 95 % ellipse, 80 % needed. Every filter is too sure of itself (60 to 83 % where 95 % is meant). If the test half is the same, the reading is NOT CONFIRMED.
+- The S8 stop rule with the frozen S7 scales: E2 lost 19.5 % at +-10 m and 15.1 % at +-25 m (limit in simulation 5 %), the others 18.9-21.2 % and 12.1-23.4 %. **A scale calibrated in simulation does not carry over to these real sensors, for any filter.**
+- Read on dev, as written: "NOT CONFIRMED: its own bound is too small on real flights".
+
+### Why 9.8 % were dropped
+| filters off GNSS before the cut | outages | cause |
+|---|---|---|
+| every strapdown filter, PX4 mostly not (`1e3731d8`, `246ed330`, `6ca79cb1`, `ea3bd672`, `feae08b1`, `57321576`, `98b789d3`) | 15 | named under A2 |
+| IAE and VB only (`57321576`, `98b789d3`) | 2 | same logs |
+| PX4 with heading only (`02cf5c72`, `0c0a6833`, `341ae3df`, `96c1452d`, `c78c33d2`, `f3e4b311`; IAE and VB break down too on one outage of the last) | 13 | bad compass: 14-82 deg (standard deviation) off the vehicle's own yaw. The filter takes the heading as exact to 0.6 deg after some thousand samples, tilts, and its 5-sigma gate then refuses GNSS (`analysis/diag_rf/px4_hd_trace.m`) |
+| PX4 as shipped only (`939b1bae`) | 3 | numerical breakdown of our port at 45-60 s: the yaw variance sits at its upper limit, then collapses. Not repaired: the port is closed since S8 |
+
+- **If the test half is like the dev half, the chance that it drops more than 10 % and gives no result at all is 46 %** (130 vehicles drawn from the dev vehicles, 4000 times).
+- With flights whose compass is more than 20 deg (standard deviation) off the logged yaw taken out: 5.7 % dropped on dev, 105 vehicles. Rival / E2 would then be 1.55, 1.48, 1.98, 1.31, constant law 0.99, coverage 77 %: a little better for E2, F2 still not met.
+- Such a rule is a change of the criteria after a look at dev. It is not made here; it goes to the user before the test half is opened.
