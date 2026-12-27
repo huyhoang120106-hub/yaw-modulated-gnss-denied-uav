@@ -1,6 +1,6 @@
 """RF stage A, dev half only (analysis/staged/env/RF_criteria.md Section 10): the start setting in force, and the constant law of flyer e0cm5_dev.
   python3 -I rf_settings.py --choose rf_outages.csv      nine settings, first outage of the first 40 dev vehicles
-  python3 -I rf_settings.py --law rf_outages.csv         the one law whose structure function fits the mean of those of E2's laws (recipe of s7_const_law.py, 'pool'), every vehicle counts once
+  python3 -I rf_settings.py --law rf_outages.csv         the one law whose structure function fits the median over the vehicles of those of E2's laws (recipe of s7_const_law.py, 'pool', with the median: Section 13)
   python3 -I rf_settings.py --selftest"""
 import argparse
 import os
@@ -34,9 +34,9 @@ def choose(d):
 
 
 def law(d):
-    x = d[(d.flyer == E.OURS) & (d.half == 'dev')][['vehicle', 'law_sig', 'law_T', 'law_q']].dropna()
+    x = d[(d.flyer == E.OURS) & (d.half == 'dev') & (d.pre95 <= E.PRE95)][['vehicle', 'law_sig', 'law_T', 'law_q']].dropna()      # Section 13: a filter off GNSS before the cut has learnt no wind
     D = np.array([K.sf(*r) for r in x[['law_sig', 'law_T', 'law_q']].to_numpy(float)])
-    D = pd.DataFrame(D).groupby(x.vehicle.to_numpy()).mean().mean().to_numpy()
+    D = pd.DataFrame(D).groupby(x.vehicle.to_numpy()).mean().median().to_numpy()                                                # Section 13: the median over the vehicles, not the mean
     x0 = np.log(np.maximum(x[['law_sig', 'law_T', 'law_q']].median().to_numpy(float), 1e-3))
     r = least_squares(lambda u: np.log(K.sf(*np.exp(u))) - np.log(D), x0, xtol=1e-14, ftol=1e-14, gtol=1e-14)
     return np.exp(r.x), float(np.abs(r.fun).max()), x.vehicle.nunique(), len(x)
@@ -55,7 +55,8 @@ def selftest():
             choose(y); res.append(False)
         except SystemExit:
             res.append(True)
-    c, r, nv, n = law(x[x.set == 1]); res += [np.allclose(c, [.8, 9., .05], rtol=1e-3), nv == 40]
+    y = x[x.set == 1].copy(); c, r, nv, n = law(y); res += [np.allclose(c, [.8, 9., .05], rtol=1e-3), nv == 40]
+    y.loc[y.vehicle < 3, 'law_sig'] = 2e5; y.loc[y.vehicle == 5, 'pre95'] = 4.; c, r, nv, n = law(y); res += [np.allclose(c, [.8, 9., .05], rtol=1e-3), nv == 39]         # three broken vehicles do not move it, one off GNSS is left out
     print('rf_settings selftest: ' + (f'ALL PASS ({len(res)})' if all(res) else f'FAIL {[i for i, r in enumerate(res) if not r]}'))
     return 0 if all(res) else 1
 

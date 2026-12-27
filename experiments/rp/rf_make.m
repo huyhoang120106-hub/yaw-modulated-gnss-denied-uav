@@ -29,11 +29,10 @@ F.rf = struct('R', b.p3.mag.heading_noise^2, 'big', b.r.no_weight, 'hd', isfield
 if strcmp(F.kind, 'e3p')
     return;                                         % the PX4 port as shipped uses no drag
 end
-if strcmp(F.kind, 'akf3')                           % the compass gets an adaptive block of its own, like the barometer (RF_AKF_STEP)
+if strcmp(F.kind, 'akf3')                           % the compass is not adapted (RF_AKF_STEP): the block of the accelerometer has its two rows only
     s = F.akf_set;
-    A = akf3_init(s, diag(F.em.R_acc(:)), F.em.R_head, F.em.R_gnss, F.em.ix.n);
+    A = akf3_init(s, diag(F.em.R_acc(:)), F.em.R_baro, F.em.R_gnss, F.em.ix.n);
     F.A.am = A.am;
-    F.A.h = A.b;
 end
 sh = numel(ix.nq) - numel(ix.th);
 if isfinite(b.r.sig_ba)                             % the start setting of RF_criteria.md Section 10

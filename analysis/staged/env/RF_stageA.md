@@ -66,7 +66,7 @@ Local replays of three dev logs, IAE at setting 6, error at 40 s with parts of t
 
 After the repair (setting 6, local, error at 40 s, table of run 51996578173 -> repaired): `0da9d0d7` IAE above 500 -> 39 m, VB above 500 -> 41, PX4 heading 79 -> 79; `c796fcce` IAE 323 -> 17, VB 20 -> 17, PX4 heading 2 -> 2. A filter with a fixed variance does not notice, as expected. Picked logs, no rate.
 
-## A1, final (run 52014147019, barometer and compass repaired, complete: 40 logs, 9 settings, 9 filters)
+## A1, fourth request (run 52014147019, barometer and compass repaired, complete: 40 logs, 9 settings, 9 filters) - superseded by repairs 6-8
 Error 40 s after the cut, geometric mean over 40 vehicles, m (`rf_settings.py --choose`). The rule of Section 10 takes the smallest mean log error over all nine filters among the settings that drop at most 10 %; within 0.01 the lower number.
 
 | set | mean log | dropped (V3) | E2 | IAE | IAE q10 | VB | VB q05 | PX4 as shipped | PX4 heading | Crocoll | constant law |
@@ -81,7 +81,47 @@ Error 40 s after the cut, geometric mean over 40 vehicles, m (`rf_settings.py --
 | 8 | 4.096 | 20 % | 53.4 | 58.7 | 55.5 | 51.6 | 48.5 | 68.4 | 99.3 | 73.7 | 47.1 |
 | 9 | 3.778 | 7.5 % | 25.1 | 54.3 | 55.1 | 48.4 | 47.0 | 68.4 | 57.2 | 37.1 | 23.7 |
 
-- **Setting 3 in force** (`rf_params.m`, `r.set0`): heading 0.3 rad (PX4's default), accelerometer bias and tilt at the start as at S8.
+- Setting 3 was in force for A2 below: heading 0.3 rad (PX4's default), accelerometer bias and tilt at the start as at S8.
 - 40 dev vehicles, chosen on this table: a setting, not a result. Nothing here goes into the paper as a comparison.
 - E2 against the constant law: 26.1 and 24.2 m: no gain from learning the wind on these logs (Section 7 said this test cannot show one).
 - E2's own 95 % ellipse holds the error on 78 % of the logs (F2 asks for 80 % on the test half).
+
+## A2, first request (run 52026866474, E2 on all dev outages, setting 3, complete) - superseded by repairs 6-8
+- 336 outages, 141 logs, 122 vehicles. The same as A1 on the 40 common outages (largest difference 1 mm).
+- Off GNSS before the cut (V3): 49 outages, 14.6 %; the limit is 10 %.
+
+| cause | outages |
+|---|---|
+| the logged GNSS position wanders against its own velocity (rank correlation with `pre95` over the logs: 0.92) | 35 |
+| jumps or a large drift of the GNSS position itself (`246ed330`, `6ca79cb1`) | 6 |
+| alignment broken: no compass sample (`ea3bd672`), no usable delay (`1e3731d8`), compass field spread 45 % (`f3e4b311`), aerobatics up to 810 deg/s (`feae08b1`) | 8 |
+
+  (three outages of `57321576`, whose compass is off the vehicle's yaw by 34 deg (standard deviation), are counted in the first row)
+- E2 at 40 s: geometric mean 28.6 m, median 24.5 m; inside its own 95 % ellipse on 77 % of the outages (73 % with every vehicle once).
+
+## Repairs 6-8 (Section 13 of the criteria)
+6. **GNSS position noise** 0.5 m white for every filter, no slow error.
+7. **Compass not adapted** in IAE and VB. One part of the adaptation held at a time, setting 3, IAE, error at 40 s (local replays; four of the six logs picked for being the worst):
+
+| log | all adapted (A1) | accelerometer held | barometer held | compass held |
+|---|---|---|---|---|
+| `dcd58e82` | 174 m | 166 | 182 | **15** |
+| `d1dbb754` | 222 m | 217 | 198 | **105** |
+| `9069b687` | 379 m | 296 | - | **102** |
+| `6d213be1` | 154 m | 247 | 187 | - |
+
+8. **Law of `e0cm5_dev`**: outages that meet V3, median over the vehicles. On the superseded A2 table: sigma 0.91 m/s, T 9.9 s, q 0.064 (107 vehicles, 287 outages) instead of sigma 15 693.
+
+Both repairs together, first outage of three logs that V3 had dropped and of `dcd58e82` (local, setting 3): `pre95` of E2 3.8 -> 1.2, 3.1 -> 1.9, 3.5 -> 0.9 m, `dcd58e82` 2.7 -> 0.7 m. Error at 40 s, E2 / IAE, repaired: 41 / 6, 37 / 21, 22 / 25, 26 / 8 m. Four picked logs, no rate; IAE is a much stronger rival than in any table above.
+
+## Every sensor model carried over from S8, gone through once (2026-12-27)
+| model | S8 | on real logs | in force |
+|---|---|---|---|
+| barometer noise | 0.1 m | 1.5 m against GNSS height (median log) | 3.5 m, PX4's default (repair 4) |
+| compass noise | 1 deg, a new white error at every step | about 2 samples a second, slow errors of 1-80 deg | setting of A1, once per sample, not adapted (repairs 5, 7) |
+| GNSS position | white and slow error, 2.5 m CEP | the logged position is the reference | 0.5 m white, PX4's default (repair 6) |
+| GNSS velocity | 0.06 m/s | 0.02 m/s | as S8 |
+| GNSS delay | none | fitted per flight by the converter | fitted |
+| drag, mounting offset | known to 15 % | unknown vehicle | fitted before the cut, the same for all |
+| gravity, earth field | constants | by place and date | by place and date |
+| gyro and accelerometer noise | datasheet | datasheet of the part in the log (Section 4); vibration is larger than that | **left as committed.** A larger noise would mostly widen the filters' own ellipses, and E2's is at 77 % with a limit of 80 % (F2): not touched, because it would be a change in E2's favour |

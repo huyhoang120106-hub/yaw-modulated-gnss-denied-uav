@@ -1,8 +1,9 @@
 function [x, P, A] = rf_akf_step(x, P, gyro, acc, head, zb, zg, zv, em, A)
-%RF_AKF_STEP AKF5_STEP (frozen, not edited) for recorded flights: the compass is a group of its own, as the barometer and the GNSS are, updated and adapted only when a compass sample arrives (RF_criteria.md Section 12).
+%RF_AKF_STEP AKF5_STEP (frozen, not edited) for recorded flights: the compass is used once per compass sample (RF_criteria.md Section 12), with the one variance every filter has, not adapted (Section 13).
 %   AKF5_STEP takes a heading with every 200 Hz step, which is right for the simulation (a new noisy heading at every step). A recorded compass gives about 2 samples a second. Repeating the last one 100 times makes the
-%   residuals of IAE and VB look like those of a perfect compass, and their adapted noise shrinks to nothing. Neither paper adapts on repeated samples.
-%   [x, P, A] = RF_AKF_STEP(..., head, ...): head = [] without a new compass sample. A: AKF3_INIT's blocks with am = accelerometer x, y only and h = the heading (RF_MAKE). Everything else as AKF5_STEP.
+%   residuals of IAE and VB look like those of a perfect compass, and their adapted noise shrinks to nothing. Used once per sample it still shrinks to a few degrees: a real compass is wrong slowly (a disturbance,
+%   an offset), which residuals do not show. Neither paper adapts a compass.
+%   [x, P, A] = RF_AKF_STEP(..., head, ...): head = [] without a new compass sample. A: AKF3_INIT's blocks with am = accelerometer x, y only (RF_MAKE). Everything else as AKF5_STEP.
 ix = em.ix;
 n = ix.n;
 dt = em.dt;
@@ -47,9 +48,9 @@ if numel(Racc) == 1
     Racc = [Racc; Racc];
 end
 [dx, P, A.am] = akf3_group_update('group', A.mode, P, acc(1:2) - h(1:2), H(1:2, :), diag(Racc), keep, A.am, A.n_iter);
-% --- compass heading (1 row, its own group and its own epochs) --------------------------------------
+% --- compass heading (1 row, at its own samples, fixed R as the GNSS velocity) ------------------------
 if ~isempty(head)
-    [d, P, A.h] = akf3_group_update('group', A.mode, P, wrap(head - h(3)) - H(3, :)*dx, H(3, :), em.R_head, keep, A.h, A.n_iter);
+    [d, P] = akf3_group_update('kf', P, wrap(head - h(3)) - H(3, :)*dx, H(3, :), em.R_head, keep);
     dx = dx + d;
 end
 % --- baro (1 row, its own group) ------------------------------------------------------------------

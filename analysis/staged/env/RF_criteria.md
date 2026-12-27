@@ -102,3 +102,17 @@ The simulated flights gave every filter the start uncertainty of S8 (compass 1 d
   `akf5_step.m` is not edited, S7 and S8 are not touched). No filter's own settings change. The initial heading variance follows the setting too (it had the same multiplier).
 - **This helps the competitors, not E2.** It is made because a comparison against a competitor we broke is worth nothing (Section 5: a fault of the layer between log and filters).
 - **A1 is flown again from the start**, same nine settings, same rule. The table of run 51996578173 is not used for the choice; it stays in `RF_stageA.md`.
+
+## 13. Amendment: GNSS position noise, compass variance, constant law (2026-12-27, stage A, dev logs only; no test log has been opened by any filter)
+Found in the final A1 table and in A2 (run 52026866474, E2 on all 336 dev outages). None is made because of E2's rank; who gains is written with each.
+- **GNSS position, every filter.** *Fault:* the filters still carried S8's receiver model: a white error and a slow one (time constant 60 s, together 2.5 m CEP) that a filter estimates and takes off. In S8 the error is taken against the true position. Here it is taken against the **logged GNSS position
+  itself**, which by definition has no error of its own. On 48 of 141 dev logs the logged position wanders more than 3 m from its own velocity over the flight; the strapdown filters called that wander a receiver error and stayed away from the reference: 49 of 336 outages (14.6 %) failed V3,
+  most of them at 3 to 5 m, with **the same number for E2, IAE, VB, Crocoll and the constant law** (A1), while the PX4 port, which has no such state, stayed below 1 m.
+  *Repair:* one white GNSS position noise of 0.5 m for every filter, the PX4 port included (`EKF2_GPS_P_NOISE` default; vertical 1.5 times, as PX4), and no slow error. *Gains:* the strapdown filters alike, against PX4. The V3 limits (3 m, 10 %) stay.
+- **Compass variance of IAE and VB.** *Fault:* Section 12 gave their adaptation the compass as a group. Used once per sample its variance still shrinks to 1-8 deg, because a real compass is wrong slowly (disturbance, offset) and residuals do not show that. This undoes the one setting "for all filters" of Section 10: A1 had
+  rejected 1 and 3 deg for every filter. Neither paper adapts a compass. *Tested* on dev logs with IAE, error at 40 s: compass held 174 -> 15, 222 -> 105, 379 -> 102 m; accelerometer or barometer held instead: no change. *Repair:* the compass has the variance of the setting in every filter and is not adapted.
+  *Gains:* IAE and VB, against E2.
+- **Law of `e0cm5_dev`.** *Fault:* the recipe averages the structure functions over the vehicles; on 5 of 122 vehicles the alignment breaks down (no compass sample at all, a compass disturbed by 45 % of the field, aerobatics) and E2 "learns" winds of up to 245 000 m/s: the mean gives sigma 15 693 m/s.
+  *Repair:* only outages on which E2 meets V3, and the **median** over the vehicles instead of the mean. *Gains:* the constant law, against E2.
+- Vehicles with a broken alignment are **not** taken out by hand: V3 decides, and a filter that diverges counts as 500 m (Section 5).
+- **A1 and A2 are flown again from the start** with all three, same nine settings, same rule of choice. The tables of runs 52014147019 and 52026866474 are not used for any choice; they stay in `RF_stageA.md`.

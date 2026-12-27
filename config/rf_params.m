@@ -28,7 +28,7 @@ else
     r.acc_nd = tab(i, 3)*1e-3*mg;           % [m/s^2/sqrt(Hz)] SOURCE: computed from the table
 end
 r.known = ~isempty(i);              % [-] NUMERIC: the part is in the table
-r.set0 = 3;                         % [-] NUMERIC: the start setting in force: chosen by step A1 on 40 dev vehicles (RF_criteria.md Section 10, RF_stageA.md): heading 0.3 rad, the rest as at S8
+r.set0 = 3;                         % [-] NUMERIC: the start setting in force, from a superseded A1 table (RF_stageA.md): heading 0.3 rad, the rest as at S8; the A1 run after RF_criteria.md Section 13 decides
 if nargin < 2 || isempty(set)
     set = r.set0;                   % [-] NUMERIC: the default
 end
@@ -40,6 +40,8 @@ r.head_sig = head(i);               % [rad] RANGE: as above; used once per magne
 r.sig_ba = start(j, 1);             % [m/s^2] RANGE: as above
 r.sig_tilt = start(j, 2);           % [rad] RANGE: as above
 r.baro_sig = 3.5;                   % [m] SOURCE: PX4 EKF2_BARO_NOISE default, module.yaml v1.15.4; S8's 0.1 m is the sensor's resolution, not the pressure error of a flying drone (RF_criteria.md Section 11)
+r.gnss_sig = 0.5;                   % [m] SOURCE: PX4 EKF2_GPS_P_NOISE default, module.yaml v1.15.4; one GNSS position noise for every filter (RF_criteria.md Section 13)
+r.gnss_slow = 1e-3;                 % [m] NUMERIC: takes the slow GNSS position error of the simulation out: the logged GNSS position IS the reference here (RF_criteria.md Section 13)
 r.law = p3n_wlaw('pool');           % [-] SOURCE: P3N_WLAW, the constant law of the S7 calibration flights: holds the wind together in the drag fit, the same for all filters
 r.law_dev = [];                     % [-] STATE: the constant law of flyer e0cm5_dev, fitted on the dev vehicles (RF_criteria.md Section 4); empty until then
 r.T_fit = 600;                      % [s] NUMERIC: the drag fit uses at most the last 600 s before the cut

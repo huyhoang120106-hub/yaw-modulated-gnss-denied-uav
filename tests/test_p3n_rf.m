@@ -25,6 +25,9 @@ assert(isempty(bad), 'untagged: %s', strjoin(bad, ' | '));
 b = rf_build(D);
 F = rf_make('iaer1005', b, D, []);
 assert(abs(F.em.R_baro - 3.5^2) < 1e-9 && b.n3.e3p.baro_noise == 3.5, 'one barometer noise for all');
+P = rf_make('e0p_def', b, D, []);
+g = [0.5; 0.5; 0.75];                               % RF_criteria.md Section 13: one GNSS position noise for all, no slow error
+assert(max(abs(diag(F.em.R_gnss) - g.^2)) < 1e-12 && all(F.em.beta_sig < 2e-3) && abs(P.em.R_pos - 0.25) < 1e-12 && abs(P.em.R_hgt - 0.75^2) < 1e-12, 'one GNSS position noise for all');
 assert(b.p.g == D.g && isequal(b.n3.e3p.mag_B_ned, D.B(:)) && b.p3.mag.heading_noise == r.head_sig);
 
 %% 1b start settings (RF_criteria.md Section 10): 1 = as at S8, the others reach every strapdown filter, the PX4 port keeps its own
@@ -52,7 +55,7 @@ e = atan2(R(2, 1), R(1, 1)) - D.psi(4000);
 assert(abs(mod(e + pi, 2*pi) - pi) < 0.01, 'heading error %g rad', e);
 assert(o.n_after == 0 && sqrt(max(sum(o.e(:, 50:end).^2, 1))) < 0.5);
 
-%% 2b one compass sample, one use (RF_criteria.md Section 12)
+%% 2b one compass sample, one use, one variance for all (RF_criteria.md Sections 12 and 13)
 b = rf_build(D);
 ks = 800;
 nm = sum(D.km >= 1 & D.km <= ks);
@@ -61,7 +64,7 @@ s = struct('t', 0.005, 'k', 1, 'gyro', D.gyro(:, 1), 'acc', D.acc(:, 1), 'head',
 for f = {'iaer1005', 'vb5'}
     F = rf_make(f{1}, b, D, []);
     G = rf_fly(F, D, 60, ks, false);
-    assert(G.A.h.n == nm && G.A.am.n == ks, '%s: %d headings of %d', f{1}, G.A.h.n, nm);
+    assert(~isfield(G.A, 'h') && G.A.am.n == ks);
     H = rf_step(F, s, false, D.dt);                 % between samples: AKF5_STEP with a heading that has no weight
     em = F.em;
     em.R_head = 1e12;
@@ -70,6 +73,10 @@ for f = {'iaer1005', 'vb5'}
     assert(max(abs(x - H.x)) < 1e-9, '%s: %g', f{1}, max(abs(x - H.x)));
     H1 = rf_step(F, s, true, D.dt);
     assert(max(abs(H1.x - H.x)) > 1e-3, '%s: the sample was not used', f{1});
+    G.A.am = F.A.am; G.A.b = F.A.b; G.A.g = F.A.g;  % 4 s of compass samples leave no trace in the variance of the next one
+    G.x = F.x; G.P = F.P; G.em = F.em; G.post = F.post; G.k = F.k; G.kl = F.kl;
+    H2 = rf_step(G, s, true, D.dt);
+    assert(isequal(H2.x, H1.x), '%s: the compass variance moved', f{1});
 end
 F = rf_make('e2cm5', b, D, []);
 H = rf_step(F, s, false, D.dt);
