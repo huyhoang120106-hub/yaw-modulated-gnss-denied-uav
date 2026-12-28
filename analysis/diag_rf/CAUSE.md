@@ -1,0 +1,21 @@
+# Why is E2 about twice as far off on real recordings as in simulation? (2026-12-28, exploratory, development half only, nothing flown)
+User: "Tìm nguyên nhân lệch". 287 outages, 103 vehicles of the RF development half; for comparison 40 recorded simulated flights (dev, strong wind, block of `rec5`). The RF test half and S8 were not touched, E2 v5 is unchanged. Scripts and output: `gap/`.
+
+**Method.** The replay was ported to compiled Python (`gap/port.py`). Check: the constant-law twin gives the official 40 s errors with a median ratio of 0.999 (10-90 %: 0.97-1.02); E2 0.996 (0.84-1.21; its law is held at the last identified one). The drag fit equals the Octave function on 18 fits. Then one thing at a time is made known after the cut, taken from the same filter with GNSS left on (hindsight, diagnosis only).
+
+| Known after the cut | Real: error at 40 s, ratio to E2 [90 %] | Simulation |
+|---|---|---|
+| nothing (E2) | 24.8 m | 11.4 m |
+| heading | 0.96 [0.93, 0.98] | 0.93 |
+| **roll and pitch** | **0.54 [0.50, 0.59]** (13.5 m) | 0.94 (10.7 m) |
+| attitude and sensor biases | 0.33 [0.29, 0.36] (**8.1 m**) | 0.83 (**9.5 m**) |
+| horizontal wind | 0.38 [0.35, 0.42] (9.5 m) | 0.33 (3.8 m) |
+| no drag measurement at all | 1.93 [1.72, 2.17] | 2.50 |
+
+1. **The extra error is in roll and pitch.** With attitude and biases known, real and simulated errors are alike. Gyro-only tilt error after 40 s: median 1.08 deg real, 0.55 simulated; at 10 s the worst tenth reaches 1.4 deg against 0.4. It grows after the cut (a one-time hindsight correction of tilt and gyro bias at the cut gives only 25.6 -> 22.5 m) and follows motion (rank correlation with largest tilt 0.67, rotation 0.60), not vibration (0.10). Caveat: the reference tilt can also absorb accelerometer errors, so this is "tilt or lateral accelerometer", not proof against the gyro alone.
+2. **Real gusts are about 2.1 times stronger at the same mean wind** than in the S7 segments (learned sigma 0.73 against 0.34 m/s below 2 m/s, 1.11 against 0.54 at 6-9 m/s). Observed wind anomalies mostly stay fixed to the ground when the drone turns (real wind): about 3/4 in hover, 2/3 in motion; the rest turns with the airframe (false wind of the drag model).
+3. **Simple cures do not lower the error** (one outage per vehicle, 103): gyro noise x 3 / 10 / 30: 1.01 / 1.04 / 1.14; GNSS velocity noise 0.3 m/s (PX4 default; E2 uses 0.058) 1.01 [0.94, 1.08]; accelerometer noise x 30 1.00 [0.94, 1.06]; also estimating gyro and accelerometer scale and cross-axis 0.96 [0.89, 1.04].
+4. **The noise settings do repair the self-report:** 0.3 m/s GNSS velocity noise takes the share inside the own 95 % ellipse from 76 to 81 %, accelerometer noise x 30 to 82 %. A lead for a later version; it was looked for on these data and needs new ones.
+5. **Learning the wind does not pay even when the tilt is right.** Constant / learned error: 0.99 [0.91, 1.07] as flown, 0.95 [0.89, 1.03] with roll and pitch known, 0.92 [0.87, 0.96] with attitude and biases known. **This refutes the hypothesis of `WHY_LEARNING.md` item 3** that the sensor error hides a benefit of the learned law.
+
+**For the paper:** the real-recording part supports the whole filter against the published rivals and names roll and pitch drift as the main gap between simulation and reality; it gives no support to the learned law. The S8 gain of the learned law stays a simulation result. All of the above is exploratory: many looks, no correction, development data.

@@ -1,0 +1,5 @@
+import glob,sys,pandas as pd,numpy as np
+d=pd.concat([pd.read_csv(f,dtype={'m':str}) for f in glob.glob('/tmp/claude-0/-home-user-yaw-modulated-gnss-denied-uav/eee23d57-c007-50cf-bca1-b5965e64a598/scratchpad/gap/s3/*_[av]*.csv')]); d=d.drop_duplicates(['vehicle','m']); d['LE']=np.log(d.e40.clip(2,500).fillna(500)); d['L2']=np.log(d.e20.clip(1,500).fillna(500)); b=d[d.m.isin(['1','1.0'])].set_index('vehicle'); rng=np.random.default_rng(2)
+for m,z in d.groupby('m'):
+    z=z.set_index('vehicle').reindex(b.index); r=(z.LE-b.LE).to_numpy(); r2=(z.L2-b.L2).mean(); bt=[r[rng.integers(0,len(r),len(r))].mean() for _ in range(2000)]; sc=(-.5*(z.n40+z.l40)+.5*(b.n40+b.l40)).clip(-20,20).fillna(-20)
+    print(f"{m:10s} geo error {np.exp(z.LE.mean()):.1f} m, ratio 40 s {np.exp(r.mean()):.2f} [{np.exp(np.percentile(bt,5)):.2f},{np.exp(np.percentile(bt,95)):.2f}], 20 s {np.exp(r2):.2f} | inside own 95 % {100*(z.n40<=5.991).mean():.0f} % | own radius {np.exp(z.l40/4).median():.1f} m | score {sc.mean():+.2f}")

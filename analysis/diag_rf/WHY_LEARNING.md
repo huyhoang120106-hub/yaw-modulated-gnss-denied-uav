@@ -7,3 +7,5 @@ Question of the user after `RF.md`. The test half was not touched; E2 v5 is unch
 4. In S8 the learned law pays in light wind (1.16) and moderate wind (1.09) and nothing in strong wind (1.00) at +-10 m: it pays by daring to go farther on calm days, which is what fails first when the sensors are worse than modelled.
 
 **Consequence:** a better law or a prior on it cannot make the difference on these recordings. The next question is what the other half of the error is; it can be asked on the development half only, and any new version needs new test data.
+
+**Later the same day (`CAUSE.md`):** the hypothesis in item 3, that sensor errors cover a benefit of the learned law, is refuted: with attitude and sensor biases known the learned law is still not better than the constant one.
