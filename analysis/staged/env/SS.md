@@ -18,7 +18,7 @@ E2 is the better one on exactly 18 of 36 vehicles at 40 s (constant law from dev
 ## What it says
 - **Shown:** the 1.12 [1.03, 1.23] seen on 2026-12-29 was picked as the best of 33 cells and did not come back on other stretches of mostly the same drones. That is what a lucky cell looks like.
 - **Shown before and again here:** E2 as a whole filter drifts less than the four published rivals, also in straight and steady flight.
-- **Not shown:** that learning is useless. The interval still allows up to 9 % either way; and these logs have no calibration leg (no figure eights) before the cut, unlike the mission of the simulation.
+- **Not shown:** that learning is useless. The interval still allows anything from 13 % worse to 9 % better; and these logs have no calibration leg (no figure eights) before the cut, unlike the mission of the simulation.
 - **For the paper:** learning the wind is reported as a gain in simulation with measured wind (S8: 1.084 at +-10 m, 1.26 at +-25 m) that did not appear on recorded real flights (RF 0.94, SS 0.98). No further search for a kind of flight in which it wins.
 - **For the idea of an intermittent velocity sensor:** a gap of that sensor is the same situation as this one, so it should not be started with learning the wind as its new part.
 
