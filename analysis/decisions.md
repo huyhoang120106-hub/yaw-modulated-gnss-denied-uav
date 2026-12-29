@@ -1141,3 +1141,8 @@ Scripts and output: `analysis/diag_next/wind_preview_model.py`, `wind_forecast_s
 
 ## 2026-12-29 — User: "Kiểm bay thẳng đều"
 - One test decides whether learning the wind stays a contribution on real flights: straight and steady flight after the loss (`analysis/staged/env/SS_criteria.md`). Stage D on unseen stretches of the dev logs can end it; stage T on vehicles no filter has seen judges it once. E2 is not changed.
+
+## 2026-12-29 - SS stage D: STOP. Learning the wind is no longer a main contribution
+- Constant law / E2 at 40 s 0.983 [0.872, 1.090], 86 outages, 36 vehicles, 1.05 needed (`analysis/staged/env/SS.md`). By the rule written before the run: no stage T, no new log to a filter, no further search for a kind of flight in which it wins. It stays in the paper as a gain in simulation that real recordings did not show.
+- Same question from the user that day, "co nen doi huong sang theo kieu them cam bien do van toc hay bi ngat quang ko": advised no; a gap of such a sensor is the same situation, and SS says learning does not pay in it on real recordings.
+- Open for the user: the new main claim (how far, what limits it, can the self-report be trusted).

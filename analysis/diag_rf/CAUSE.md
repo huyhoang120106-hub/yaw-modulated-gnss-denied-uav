@@ -22,6 +22,8 @@ User: "Tìm nguyên nhân lệch". 287 outages, 103 vehicles of the RF developme
 
 **For the paper:** the real-recording part supports the whole filter against the published rivals and names roll and pitch drift as the main gap between simulation and reality; it gives no support to the learned law. The S8 gain of the learned law stays a simulation result. All of the above is exploratory: many looks, no correction, development data.
 
+**The case below was tested on unseen stretches and did not hold (0.983 [0.872, 1.090]): `analysis/staged/env/SS.md`.**
+
 ## A specific case (user 2026-12-29: "neu xet 1 truong hop cu the thi sao"; exploratory, development half only)
 Eleven kinds of flight at three times were looked at (`gap/case.py`, `gap/case_output.txt`). One stands out and has a reason: **flights that stay straight and steady after the cut** (heading change < 15 deg, velocity change < 1.5 m/s in 40 s; 60 outages, 42 vehicles). Error of the others over E2 at 40 s: no learning (S7 law) 1.12 [1.03, 1.23], IAE 1.40, Crocoll 1.60. When the drone turns and manoeuvres it is 0.93 [0.89, 0.98]: learning is harmful there.
 - Why it could be real: it is the mission of the simulation (S8 flies straight after the loss), and the sensor errors that swamp the wind grow with motion (items 1 and 3).
