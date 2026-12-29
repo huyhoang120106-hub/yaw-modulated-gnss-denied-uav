@@ -1,0 +1,19 @@
+{
+ "purpose": "SS stage D (SS_criteria.md Section 3): unseen straight and steady stretches of the dev logs, all ten filters; can end the idea, proves nothing",
+ "half": "dev",
+ "nparts": 20,
+ "first": 0,
+ "sets": [],
+ "flyers": [
+  "e2cm5",
+  "iaer1005",
+  "iaer1005_q10",
+  "vb5",
+  "vb5_q05",
+  "e0p_def",
+  "e0p_def_hd",
+  "crc5x_pool",
+  "e0cm5_pool",
+  "e0cm5_dev"
+ ]
+}
