@@ -1138,3 +1138,6 @@ Scripts and output: `analysis/diag_next/wind_preview_model.py`, `wind_forecast_s
 - Words: "quan trong la phan moi cua t lai ko thang thi no cha giai quyet dc van de gi ... hoan toan ko on". Agreed: learning the wind is not to be the headline.
 - Tried at once on the development half: learning the drone's own gyro errors before the loss; about 13 % less tilt error, no new headline (`analysis/diag_rf/CAUSE.md` item 6).
 - Proposed, not decided: same problem, other contribution: how far a drone can go without GNSS and camera, what limits it and whether self-reported errors can be trusted, on recorded flights of real drones and measured wind; E2 is the strongest method in it. First step: check whether somebody has published this.
+
+## 2026-12-29 — User: "Kiểm bay thẳng đều"
+- One test decides whether learning the wind stays a contribution on real flights: straight and steady flight after the loss (`analysis/staged/env/SS_criteria.md`). Stage D on unseen stretches of the dev logs can end it; stage T on vehicles no filter has seen judges it once. E2 is not changed.

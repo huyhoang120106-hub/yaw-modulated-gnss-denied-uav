@@ -1,0 +1,93 @@
+# Replay of recorded public PX4 logs, straight and steady after the cut (analysis/staged/env/SS_criteria.md, stages D and T). Same replay code and filters as rf.yml, another table of cuts. No flight is simulated.
+# Request: ci/ss_request.json {purpose, half: dev (stage D) | test (stage T), nparts, flyers: [] = all}. The table and the logs carry no coordinates, names or dates. Stage T is refused unless SS_freeze.json matches the code (experiments/rp/ss_fetch.py).
+name: ss
+
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['ci/ss_request.json']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ss-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      parts: ${{ steps.r.outputs.parts }}
+      whole: ${{ steps.r.outputs.whole }}
+      nparts: ${{ steps.r.outputs.nparts }}
+      half: ${{ steps.r.outputs.half }}
+      flyers: ${{ steps.r.outputs.flyers }}
+      sets: ${{ steps.r.outputs.sets }}
+      first: ${{ steps.r.outputs.first }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: r
+        run: |
+          f=ci/ss_request.json
+          h=$(jq -r .half $f); case "$h" in dev|test) ;; *) echo "half must be dev or test"; exit 1;; esac
+          n=$(jq -r .nparts $f)
+          { echo "half=$h"; echo "nparts=$n"; echo "parts=$(jq -c --argjson n "$n" 'if (.only // []) == [] then [range(1; $n + 1)] else .only end' $f)"; echo "whole=$(jq -r '(.only // []) == []' $f)"
+            echo "flyers=$(jq -r '"{" + ([(.flyers // [])[] | "'"'"'" + . + "'"'"'"] | join(",")) + "}"' $f)"
+            echo "sets=$(jq -c '.sets // []' $f)"; echo "first=$(jq -r '.first // 0' $f)"; } >> "$GITHUB_OUTPUT"
+          { echo "### Request"; echo '```'; cat $f; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+  replay:
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      max-parallel: 40
+      matrix:
+        part: ${{ fromJson(needs.plan.outputs.parts) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Logs of this job (downloaded, converted, deleted)
+        run: |
+          pip install -q numpy scipy pandas pyulog==1.4.0 pygeomag==1.1.0
+          python -I experiments/rp/ss_fetch.py --stage ${{ needs.plan.outputs.half }} --part ${{ matrix.part }} --nparts ${{ needs.plan.outputs.nparts }} --out rfmat
+      - uses: matlab-actions/setup-matlab@v2
+        with:
+          release: R2022b
+          cache: true
+      - uses: matlab-actions/run-command@v2
+        with:
+          command: addpath('checks'); add_project_paths; for q = {'wpr', 'wpn', 'p3d', 'p2', 'rp'}, addpath(fullfile('experiments', q{1})); end; rf_run('rfmat', 'rows_${{ matrix.part }}.csv', ${{ needs.plan.outputs.flyers }}, ${{ needs.plan.outputs.sets }})
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rows-${{ matrix.part }}
+          path: rows_*.csv
+          retention-days: 90
+
+  table:
+    needs: [plan, replay]
+    if: needs.plan.outputs.whole == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: rows-*
+          merge-multiple: true
+          path: rows
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          pip install -q pandas
+          python -I experiments/rp/ss_fetch.py --stage ${{ needs.plan.outputs.half }} --join 'rows/*.csv' --table ss_outages.csv
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ss-table
+          path: ss_outages.csv
+          retention-days: 90
