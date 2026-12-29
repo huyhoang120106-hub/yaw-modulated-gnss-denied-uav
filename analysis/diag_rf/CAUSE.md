@@ -21,3 +21,9 @@ User: "Tìm nguyên nhân lệch". 287 outages, 103 vehicles of the RF developme
 6. **A drone cannot learn much of this from its own flight** (2026-12-29, `gap/learnimu.py`, 332 outages, 140 logs). Gyro bias, scale, cross-axis and acceleration sensitivity fitted on the minutes before the cut: gyro-only tilt error after 40 s 0.98 deg against 1.13 with the bias alone (median), better in 56 % of outages. Too little for a new main contribution.
 
 **For the paper:** the real-recording part supports the whole filter against the published rivals and names roll and pitch drift as the main gap between simulation and reality; it gives no support to the learned law. The S8 gain of the learned law stays a simulation result. All of the above is exploratory: many looks, no correction, development data.
+
+## A specific case (user 2026-12-29: "neu xet 1 truong hop cu the thi sao"; exploratory, development half only)
+Eleven kinds of flight at three times were looked at (`gap/case.py`, `gap/case_output.txt`). One stands out and has a reason: **flights that stay straight and steady after the cut** (heading change < 15 deg, velocity change < 1.5 m/s in 40 s; 60 outages, 42 vehicles). Error of the others over E2 at 40 s: no learning (S7 law) 1.12 [1.03, 1.23], IAE 1.40, Crocoll 1.60. When the drone turns and manoeuvres it is 0.93 [0.89, 0.98]: learning is harmful there.
+- Why it could be real: it is the mission of the simulation (S8 flies straight after the loss), and the sensor errors that swamp the wind grow with motion (items 1 and 3).
+- Why it is not yet a result: found after looking at 11 kinds x 3 times; at 20 s and 60 s it is 1.05 [0.94, 1.18] and 1.04 [0.96, 1.16], no clear gain.
+- A test would need new vehicles, a rule for "steady" that does not look at any filter, and the rule written first. The RF test half was not looked at for this.
