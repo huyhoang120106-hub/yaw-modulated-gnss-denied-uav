@@ -1133,3 +1133,8 @@ Scripts and output: `analysis/diag_next/wind_preview_model.py`, `wind_forecast_s
 ## 2026-12-27 - RF closed: NOT CONFIRMED (own bound too small)
 - Test half flown and judged once (run 52071436754, `RF.md`). E2 drifts less than IAE, VB, PX4 and Crocoll on 115 real drones; own bound 78 % where 80 % was needed; learning the wind gave no gain (constant law 0.94, WORSE). Goes into the abstract and the results as it is.
 - E2 v5, S8, scales and the RF test half stay closed. A better bound or another use of the learned law would be a new version with new data.
+
+## 2026-12-29 — User: the new part does not win on real recordings, so the paper does not stand as it is
+- Words: "quan trong la phan moi cua t lai ko thang thi no cha giai quyet dc van de gi ... hoan toan ko on". Agreed: learning the wind is not to be the headline.
+- Tried at once on the development half: learning the drone's own gyro errors before the loss; about 13 % less tilt error, no new headline (`analysis/diag_rf/CAUSE.md` item 6).
+- Proposed, not decided: same problem, other contribution: how far a drone can go without GNSS and camera, what limits it and whether self-reported errors can be trusted, on recorded flights of real drones and measured wind; E2 is the strongest method in it. First step: check whether somebody has published this.
