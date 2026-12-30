@@ -1,0 +1,21 @@
+cut mismatch max 1637.4149380000001
+all: 287 outages, 103 vehicles
+   20 s: median hold 28.6 m, E2 6.5 m | hold / E2 2.92 [2.42, 3.51] | hold / best PX4 2.47 [2.04, 3.00]
+   40 s: median hold 109.2 m, E2 23.3 m | hold / E2 2.34 [1.89, 2.89] | hold / best PX4 1.24 [1.02, 1.50]
+   60 s: median hold 215.7 m, E2 44.4 m | hold / E2 2.31 [1.89, 2.80] | hold / best PX4 0.91 [0.76, 1.08]
+steady: 60 outages, 42 vehicles
+   20 s: median hold 1.2 m, E2 3.8 m | hold / E2 0.55 [0.46, 0.66] | hold / best PX4 0.50 [0.39, 0.64]
+   40 s: median hold 2.5 m, E2 17.3 m | hold / E2 0.19 [0.15, 0.24] | hold / best PX4 0.17 [0.12, 0.25]
+   60 s: median hold 5.0 m, E2 34.3 m | hold / E2 0.22 [0.14, 0.34] | hold / best PX4 0.13 [0.09, 0.20]
+steady, moving > 1 m/s: 34 outages, 24 vehicles
+   20 s: median hold 1.2 m, E2 4.8 m | hold / E2 0.54 [0.42, 0.68] | hold / best PX4 0.45 [0.32, 0.63]
+   40 s: median hold 2.5 m, E2 14.5 m | hold / E2 0.26 [0.18, 0.37] | hold / best PX4 0.15 [0.10, 0.23]
+   60 s: median hold 11.4 m, E2 29.6 m | hold / E2 0.58 [0.31, 1.13] | hold / best PX4 0.18 [0.10, 0.33]
+steady, hover: 26 outages, 24 vehicles
+   20 s: median hold 1.2 m, E2 3.3 m | hold / E2 0.63 [0.49, 0.80] | hold / best PX4 0.61 [0.46, 0.81]
+   40 s: median hold 2.6 m, E2 20.9 m | hold / E2 0.15 [0.11, 0.21] | hold / best PX4 0.22 [0.14, 0.34]
+   60 s: median hold 3.1 m, E2 45.8 m | hold / E2 0.09 [0.06, 0.14] | hold / best PX4 0.10 [0.06, 0.15]
+turning or changing speed: 227 outages, 97 vehicles
+   20 s: median hold 57.2 m, E2 7.3 m | hold / E2 4.21 [3.48, 5.05] | hold / best PX4 3.49 [2.88, 4.26]
+   40 s: median hold 186.8 m, E2 24.8 m | hold / E2 4.19 [3.48, 5.01] | hold / best PX4 1.98 [1.65, 2.35]
+   60 s: median hold 294.6 m, E2 46.7 m | hold / E2 3.96 [3.35, 4.68] | hold / best PX4 1.44 [1.24, 1.66]

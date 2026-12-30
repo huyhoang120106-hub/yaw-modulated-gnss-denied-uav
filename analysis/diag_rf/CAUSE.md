@@ -29,3 +29,9 @@ Eleven kinds of flight at three times were looked at (`gap/case.py`, `gap/case_o
 - Why it could be real: it is the mission of the simulation (S8 flies straight after the loss), and the sensor errors that swamp the wind grow with motion (items 1 and 3).
 - Why it is not yet a result: found after looking at 11 kinds x 3 times; at 20 s and 60 s it is 1.05 [0.94, 1.18] and 1.04 [0.96, 1.16], no clear gain.
 - A test would need new vehicles, a rule for "steady" that does not look at any filter, and the rule written first. The RF test half was not looked at for this.
+
+## Holding the last velocity (user 2026-12-30, from GateIO's residual idea; exploratory, development half only)
+`gap/hold.py`, `gap/hold_output.txt`: position = last GNSS position + last GNSS velocity x time, on the outages where E2 was scored (287 outages, 103 vehicles). Pairing of the cut times, missing samples and the frame were checked.
+- **All outages, 40 s:** median 109 m against 23.3 m of E2; hold / E2 2.34 [1.89, 2.89]. Turning or changing speed (227): 187 m against 24.8 m, 4.19.
+- **Straight and steady (60):** 2.5 m against 17.3 m of E2; hold / E2 0.19 [0.15, 0.24]. This is so by construction: the group is defined by a velocity that stays the same, and it stays the same because the recorded autopilot still had GNSS and corrected every gust. After a real loss nothing holds the ground velocity (`../staged/env/ENVD.md`, cause hypothesis), so this rule cannot be flown and is not to be put into E2.
+- **For the paper:** give it as the simplest baseline, and say that replays of logs flown with GNSS flatter every method that assumes an unchanged ground velocity. The SS test compared two laws inside the same filter, so its reading stands; but no claim about how well a drone could do in steady flight may be drawn from those cuts.
