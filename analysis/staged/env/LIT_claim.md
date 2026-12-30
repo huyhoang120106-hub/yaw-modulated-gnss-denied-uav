@@ -48,3 +48,12 @@ At equal safety E2 is only 3 to 4.5 % ahead of IAE, VB and Crocoll: "our filter 
 ## What published work uses when a drone has no GNSS (user's question, 2026-12-30; OpenAlex, words in title or abstract, 2010 on; the groups overlap)
 All 2579: camera 1487 (58 %), lidar or laser 375, UWB or beacons 207, radar 99, vehicle or aerodynamic model 78 (3 %, ours), signals of opportunity 38, magnetic map 23; "wind" in 84.
 Review: Satellite Navigation 2025, 10.1186/s43020-025-00162-z (abstract): vision is named the most effective, no single sensor is enough.
+
+## Three papers for the user to read before deciding on the main claim (2026-12-30)
+User: "t nghĩ t cần đọc thêm mấy bài theo hướng này trước khi đưa ra qdinh, tầm 2-3 bài". The decision waits for the user. Yoon et al. 2019 is already in their hands.
+1. **Luo et al., Sample-efficient safety assurances using conformal prediction, IJRR 43(9) 1409-1424, 10.1177/02783649231221580, arXiv 2109.14082** (key passages of the full text read). An alarm threshold set on few recorded cases, with a promised rate of missed alarms; car warnings and a robot gripper.
+   For us: **the calibration method is known**, and they already write that data pairs from the real system are needed when the simulator is not trusted. Open there: a drone without GNSS, dead reckoning, vehicles never seen. Their promise needs exchangeable data.
+2. **Cucci, Voirol, Khaghani, Guerrier, On Performance Evaluation of Inertial Navigation Systems: The Case of Stochastic Calibration, IEEE TIM 72, 2023, 10.1109/TIM.2023.3267360** (**abstract only**, no free copy could be fetched). Monte Carlo framework for comparing navigation set-ups.
+   For us: the abstract says real experiments are costly and typically too few to estimate "the correctness of the estimated uncertainty", so it simulates. We have more than 200 real vehicles for that check, and a scale from simulation did not hold on them.
+3. **Qiu et al., AirIO, IEEE RA-L 2025, 10.1109/LRA.2025.3581130, arXiv 2501.15659** (key passages of the full text read). Learned velocity from the IMU, with an EKF. Blackbird: mean ATE 0.40 m on paths seen in training, 1.31 m on paths not seen (Table I, EKF). Indoor motion-capture room for Blackbird; the words wind and outdoor do not occur.
+   For us: the rival to answer if the claim stays "E2 drifts least". It has a learned uncertainty; in the passages read there is no check that it holds, and "unseen" means new paths, not new drones.
