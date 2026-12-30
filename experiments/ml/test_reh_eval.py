@@ -39,6 +39,7 @@ def main():
     ok.append(abs(R.curves(pd.DataFrame([row(None, 'v', 'l', 600., 'e2cm5', 1e-6)]), 20)[2][0] - 60) < 1e-9)
     D = R.prepare(t, h, 20, 'e2cm5'); ok += [all(len(r) == 5 for r in D['R']), len(D['y']) == 60, all(len(r) == 2 for r in R.prepare(t, h, 20, 'e2cm5', last=2)['R'])]
     far = h.copy(); far.loc[far.cut == 540., 'cut'] = 555.; ok.append(all(len(r) == 4 for r in R.prepare(t, far, 20, 'e2cm5')['R']))       # a cut that is not one of the target's own is not used: it would not have ended
+    two = pd.concat([h, h.assign(cut=h.cut + .001)]); ok.append(all(len(r) == 5 for r in R.prepare(t, two, 20, 'e2cm5')['R']))       # two targets of a flight whose cuts nearly coincide: each cut once
     bad = h.copy(); bad.loc[bad.cut == 510., 'pre95'] = 9.; bad.loc[bad.cut == 480., 'mag_sd'] = np.nan; ok.append(all(len(r) == 3 for r in R.prepare(t, bad, 20, 'e2cm5')['R']))
     z = R.shift([np.array([1., 3.]), np.zeros(0)], 1.); ok += [abs(z[0] - 2/3.4) < 1e-12, z[1] == 0]
     r, L = R.evaluate(t, h); ok += [r['go'], r['G'][0] > 1.3, r['G'][1] > 1.1, R.permuted(D) < 1]                                                  # strong flight effect: GO, and the control loses

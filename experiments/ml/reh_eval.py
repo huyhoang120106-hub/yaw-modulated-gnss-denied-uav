@@ -38,7 +38,7 @@ def prepare(tg, rh, W, flyer, last=N_REH, other=False):
         if other:
             o = [x for x in q.log_id[q.vehicle == v].unique() if x != i and x in by]; a = (by[o[0]][1], by[o[0]][2]) if o else (np.zeros(0), np.zeros(0))
         else:
-            u, yy, tt = by.get(i, (np.zeros(0),)*3); s = np.argsort(u); u, yy, tt = u[s], yy[s], tt[s]; m = (np.abs(u[:, None] - (c - T_OUT - STEP*np.arange(last))) < .01).any(1); a = (yy[m], tt[m])
+            u, yy, tt = by.get(i, (np.zeros(0),)*3); s = np.argsort(u); u, yy, tt = u[s], yy[s], tt[s]; d = np.abs(u[:, None] - (c - T_OUT - STEP*np.arange(last))) if len(u) else np.ones((1, last)); m = [k for k, w in zip(d.argmin(0), d.min(0)) if w < .01]; a = (yy[m], tt[m])      # each of the target's own cuts once
         R.append(a[0]); T.append(a[1])
     return dict(veh=q.vehicle.to_numpy(), G=G, ok=ok, t=ti, y=y, R=R, T=T)
 
