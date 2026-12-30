@@ -30,3 +30,11 @@ Calibrating a bound on data (conformal prediction, integrity overbounding) is kn
 - **What it takes for granted and we tested:** that the filter's covariance is right. In its simulation the filter's model is the simulated one, so it must be. On 115 real drones E2's own 95 % bound held 78 %, and no filter reached 95 % (`RF.md`).
 - Later works of the same group that use escape time: 10.1109/cdc42340.2020.9304304, 10.1007/978-3-031-39767-7_7, 10.2514/6.2021-2463 (abstracts of the first and the third: control and path planning, no real flight mentioned; no abstract found for the second). 20 works cite it in OpenAlex; by title none checks the time on recorded flights.
 - **Must be cited** as the origin of the question; use its word ("escape time") beside "safe time".
+
+## Learned inertial odometry for quadrotors, found 2026-12-30 (abstracts only)
+- AirIO, IEEE RA-L 2025, doi 10.1109/LRA.2025.3581130, arXiv 2501.15659: IMU only, network + EKF with its own uncertainty, says it generalises to unseen data. AI-IO, ICRA 2026, doi 10.1109/ICRA57385.2026.11697557: IMU + rotor speed, transformer + EKF.
+- Not compared with ours. A reviewer will ask. To read in full before writing: length of the sequences, wind, whether their uncertainty was checked on other vehicles, whether code and weights are public.
+
+## Own bound used as it is (development half, exploratory, `../../diag_rf/gap/own_bound_asis.py`)
+At +-10 m the filters that trust their own 95 % bound pass the tolerance before stopping in 9.8 % (PX4, heading) to 28.9 % (IAE) of the outages, E2 18.5 %, Crocoll 21.3 %, VB 25.4 %. Scaled on real drones: 4.0 to 4.6 % on 115 other vehicles for E2, IAE, VB and Crocoll, PX4 6.5 % (`RF.md` F4), at the price of stopping earlier.
+At equal safety E2 is only 3 to 4.5 % ahead of IAE, VB and Crocoll: "our filter is better" is a weak claim, "no filter's own bound can be trusted on real drones, and this repairs any of them" is the stronger one.

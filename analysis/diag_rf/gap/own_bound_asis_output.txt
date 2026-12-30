@@ -1,0 +1,22 @@
++-10 m, 287 outages, 103 vehicles
+  crc5x_pool   own bound as it is: lost 21.3 %, mean stop 16.2 s; smallest scale with at most 5 % lost 2.2
+  e0cm5_dev    own bound as it is: lost 18.1 %, mean stop 16.1 s; smallest scale with at most 5 % lost 1.9
+  e0cm5_pool   own bound as it is: lost 18.5 %, mean stop 16.3 s; smallest scale with at most 5 % lost 1.7
+  e0p_def      own bound as it is: lost 11.8 %, mean stop 11.9 s; smallest scale with at most 5 % lost 1.4
+  e0p_def_hd   own bound as it is: lost 9.8 %, mean stop 11.4 s; smallest scale with at most 5 % lost 1.4
+  e2cm5        own bound as it is: lost 18.5 %, mean stop 16.4 s; smallest scale with at most 5 % lost 1.7
+  iaer1005     own bound as it is: lost 27.9 %, mean stop 16.2 s; smallest scale with at most 5 % lost 2.4
+  iaer1005_q10 own bound as it is: lost 28.9 %, mean stop 16.1 s; smallest scale with at most 5 % lost 2.4
+  vb5          own bound as it is: lost 25.4 %, mean stop 16.1 s; smallest scale with at most 5 % lost 2.3
+  vb5_q05      own bound as it is: lost 25.4 %, mean stop 16.1 s; smallest scale with at most 5 % lost 2.3
++-25 m, 287 outages, 103 vehicles
+  crc5x_pool   own bound as it is: lost 27.5 %, mean stop 26.9 s; smallest scale with at most 5 % lost 2.2
+  e0cm5_dev    own bound as it is: lost 17.4 %, mean stop 26.3 s; smallest scale with at most 5 % lost 1.9
+  e0cm5_pool   own bound as it is: lost 19.9 %, mean stop 27.9 s; smallest scale with at most 5 % lost 1.8
+  e0p_def      own bound as it is: lost 9.8 %, mean stop 18.7 s; smallest scale with at most 5 % lost 1.6
+  e0p_def_hd   own bound as it is: lost 8.7 %, mean stop 17.9 s; smallest scale with at most 5 % lost 1.4
+  e2cm5        own bound as it is: lost 17.4 %, mean stop 28.4 s; smallest scale with at most 5 % lost 1.8
+  iaer1005     own bound as it is: lost 28.9 %, mean stop 25.3 s; smallest scale with at most 5 % lost 2.4
+  iaer1005_q10 own bound as it is: lost 26.5 %, mean stop 24.9 s; smallest scale with at most 5 % lost 2.4
+  vb5          own bound as it is: lost 24.7 %, mean stop 25.3 s; smallest scale with at most 5 % lost 2.3
+  vb5_q05      own bound as it is: lost 24.0 %, mean stop 25.1 s; smallest scale with at most 5 % lost 2.3
