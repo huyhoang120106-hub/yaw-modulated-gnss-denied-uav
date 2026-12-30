@@ -1150,3 +1150,4 @@ Scripts and output: `analysis/diag_next/wind_preview_model.py`, `wind_forecast_s
 ## 2026-12-30 - REH: rehearsed outages set the stop (user: "Chạy tập mất GPS")
 - The user judged the paper not strong enough; the proposal: while GNSS is there, a copy of the filter practises outages, and the drone sets its stop from them. Stage 1 on the development half only, rules `staged/env/REH_criteria.md` written first. GO needs +15 % safe time for E2 at +-10 m at equal safety; otherwise it is dropped as a main contribution.
 - Filters, frozen RF code and the RF test half stay untouched.
+- Run 52752362097 ended (42/42). Check C1 FAIL: millimetre differences between processor types, stop and exit times identical; nothing judged, G not seen (`staged/env/REH.md`). Open for the user: C1 with exact equality for what is judged and 0.05 m for the position error, then judge the same table once.
