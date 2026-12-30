@@ -39,7 +39,7 @@ One page. Read it before anything else, then only what the task needs.
 | changed conditions | `cimu` KEPT (1.204 / 1.195 / 1.284 at W 20, dev), `cmas` KEPT (1.189 / 1.198 / 1.291); both weak tests | `COND.md` |
 | S8 preparation | READY: sealed wind on `data-s8` (600 segments, 104 days, checks PASS), release guard, judges rehearsed | `S8_prep.md` |
 | **S8, official test** | **PASS** (P1, P2, P3) | `S8.md` |
-| REH stage 1: the drone practises outages while GNSS is there and sets its own stop scale (dev half of the real logs) | run done, check C1 FAIL (millimetres between processor types), **nothing judged yet**, waits for the user | `REH_criteria.md`, `REH.md` |
+| REH stage 1: the drone practises outages while GNSS is there and sets its own stop scale (dev half of the real logs) | **STOP**: safe time x 1.076 [1.019, 1.152], 1.15 needed; no stage 2 | `REH_criteria.md`, `REH.md` |
 
 ## 3. Key numbers (S8, 600 unseen segments, 104 days, official; `S8.md`)
 
