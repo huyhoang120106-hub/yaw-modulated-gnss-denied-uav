@@ -1,0 +1,12 @@
+69c69
+<     want = ['sensor_combined', 'vehicle_gps_position', 'sensor_gps', 'vehicle_attitude', 'vehicle_local_position', 'vehicle_land_detected', 'vehicle_air_data', 'vehicle_magnetometer', 'vehicle_imu_status', 'estimator_status']
+---
+>     want = ['sensor_combined', 'vehicle_gps_position', 'sensor_gps', 'vehicle_attitude', 'vehicle_local_position', 'vehicle_land_detected', 'vehicle_air_data', 'vehicle_magnetometer', 'vehicle_imu_status', 'estimator_status', 'sensor_mag', 'sensor_baro']
+73c73
+<     get = lambda *n: next((d[(k, 0)] for k in n if (k, 0) in d), None)
+---
+>     get = lambda *n: next((d[(k, i)] for k in n for i in range(8) if (k, i) in d), None)
+75c75
+<     miss = [n for n, x in (('imu', s), ('gnss', g), ('att', q), ('lpos', lp), ('land', ld), ('baro', get('vehicle_air_data')), ('mag', get('vehicle_magnetometer'))) if x is None]
+---
+>     miss = [n for n, x in (('imu', s), ('gnss', g), ('att', q), ('lpos', lp), ('land', ld), ('baro', get('vehicle_air_data', 'sensor_baro')), ('mag', get('vehicle_magnetometer', 'sensor_mag'))) if x is None]

@@ -1,0 +1,50 @@
+WSC (main: tau_e 3 s, sigma_n 0.5 m/s): 8797 dev segments
+light    n 4625 | rho S2 1.26 1.16 1.17 1.22 | rho S2c 1.05 1.10 1.13 1.18 | |dp120| S2 44.8 S2c 45.2 | S2c/S2 HL 1.003 [1.002, 1.004]
+         law (median) S2: sig2 0.177 T 14.4 q 0.016 | S2c: sig2 0.205 T 10.4 q 0.018
+moderate n 3216 | rho S2 1.14 1.13 1.15 1.18 | rho S2c 0.96 1.06 1.11 1.14 | |dp120| S2 59.6 S2c 59.4 | S2c/S2 HL 1.002 [1.001, 1.004]
+         law (median) S2: sig2 0.347 T 12.9 q 0.023 | S2c: sig2 0.441 T 9.3 q 0.026
+strong   n  956 | rho S2 1.17 1.06 1.08 1.03 | rho S2c 1.05 1.03 1.08 1.01 | |dp120| S2 101.7 S2c 102.0 | S2c/S2 HL 1.015 [1.009, 1.021]
+         law (median) S2: sig2 1.157 T 14.4 q 0.032 | S2c: sig2 1.310 T 9.3 q 0.042
+all      n 8797 | rho S2 1.21 1.14 1.15 1.18 | rho S2c 1.02 1.07 1.12 1.14 | |dp120| S2 53.6 S2c 53.8 | S2c/S2 HL 1.004 [1.003, 1.005]
+         law (median) S2: sig2 0.279 T 14.4 q 0.019 | S2c: sig2 0.354 T 10.4 q 0.022
+
+WSC (te1: tau_e 1 s, sigma_n 0.5 m/s): 8797 dev segments
+light    n 4625 | rho S2 1.11 1.12 1.16 1.18 | rho S2c 1.05 1.09 1.13 1.16 | |dp120| S2 44.5 S2c 44.5 | S2c/S2 HL 1.001 [1.000, 1.001]
+         law (median) S2: sig2 0.195 T 10.4 q 0.019 | S2c: sig2 0.199 T 9.3 q 0.019
+moderate n 3216 | rho S2 1.01 1.13 1.15 1.11 | rho S2c 0.94 1.09 1.13 1.09 | |dp120| S2 59.3 S2c 59.4 | S2c/S2 HL 1.001 [1.001, 1.002]
+         law (median) S2: sig2 0.412 T 8.4 q 0.027 | S2c: sig2 0.430 T 7.5 q 0.028
+strong   n  956 | rho S2 1.12 1.10 1.12 0.99 | rho S2c 1.05 1.07 1.11 0.97 | |dp120| S2 105.1 S2c 105.7 | S2c/S2 HL 1.003 [1.001, 1.005]
+         law (median) S2: sig2 1.269 T 9.3 q 0.045 | S2c: sig2 1.303 T 8.4 q 0.047
+all      n 8797 | rho S2 1.07 1.12 1.15 1.13 | rho S2c 1.01 1.09 1.13 1.11 | |dp120| S2 53.4 S2c 53.3 | S2c/S2 HL 1.001 [1.001, 1.002]
+         law (median) S2: sig2 0.330 T 9.3 q 0.023 | S2c: sig2 0.347 T 8.4 q 0.024
+
+WSC (te10: tau_e 10 s, sigma_n 0.5 m/s): 8797 dev segments
+light    n 4625 | rho S2 1.79 1.47 1.32 1.30 | rho S2c 1.07 1.12 1.15 1.23 | |dp120| S2 46.3 S2c 46.7 | S2c/S2 HL 1.008 [1.005, 1.011]
+         law (median) S2: sig2 0.132 T 24.8 q 0.012 | S2c: sig2 0.236 T 11.6 q 0.015
+moderate n 3216 | rho S2 1.78 1.43 1.28 1.28 | rho S2c 0.98 1.04 1.11 1.20 | |dp120| S2 61.3 S2c 61.5 | S2c/S2 HL 1.004 [1.000, 1.009]
+         law (median) S2: sig2 0.243 T 27.6 q 0.015 | S2c: sig2 0.487 T 12.9 q 0.022
+strong   n  956 | rho S2 1.86 1.37 1.14 1.08 | rho S2c 0.97 1.02 1.00 1.04 | |dp120| S2 100.3 S2c 100.7 | S2c/S2 HL 1.015 [1.004, 1.027]
+         law (median) S2: sig2 0.873 T 30.8 q 0.007 | S2c: sig2 1.392 T 12.9 q 0.033
+all      n 8797 | rho S2 1.79 1.45 1.28 1.27 | rho S2c 1.03 1.07 1.13 1.20 | |dp120| S2 55.1 S2c 55.2 | S2c/S2 HL 1.007 [1.005, 1.010]
+         law (median) S2: sig2 0.199 T 27.6 q 0.012 | S2c: sig2 0.385 T 11.6 q 0.018
+
+WSC (sn0: tau_e 3 s, sigma_n 0.0 m/s): 8797 dev segments
+light    n 4625 | rho S2 1.47 1.16 1.10 1.23 | rho S2c 0.99 1.09 1.15 1.12 | |dp120| S2 42.9 S2c 42.3 | S2c/S2 HL 0.989 [0.980, 0.998]
+         law (median) S2: sig2 0.201 T 34.3 q 0.000 | S2c: sig2 0.181 T 7.5 q 0.023
+moderate n 3216 | rho S2 1.32 1.13 1.12 1.20 | rho S2c 0.97 1.07 1.16 1.08 | |dp120| S2 58.3 S2c 58.7 | S2c/S2 HL 0.994 [0.983, 1.005]
+         law (median) S2: sig2 0.383 T 24.8 q 0.005 | S2c: sig2 0.416 T 6.7 q 0.031
+strong   n  956 | rho S2 1.31 1.01 0.95 1.03 | rho S2c 1.00 1.11 1.13 0.95 | |dp120| S2 101.8 S2c 104.0 | S2c/S2 HL 1.029 [1.005, 1.053]
+         law (median) S2: sig2 1.297 T 27.6 q 0.000 | S2c: sig2 1.288 T 8.4 q 0.050
+all      n 8797 | rho S2 1.40 1.14 1.09 1.19 | rho S2c 0.99 1.09 1.15 1.09 | |dp120| S2 51.9 S2c 52.0 | S2c/S2 HL 0.995 [0.988, 1.002]
+         law (median) S2: sig2 0.308 T 30.8 q 0.000 | S2c: sig2 0.334 T 7.5 q 0.027
+
+WSC (sn1: tau_e 3 s, sigma_n 1.0 m/s): 8797 dev segments
+light    n 4625 | rho S2 1.23 1.21 1.21 1.25 | rho S2c 1.11 1.16 1.17 1.22 | |dp120| S2 48.2 S2c 48.3 | S2c/S2 HL 1.002 [1.001, 1.003]
+         law (median) S2: sig2 0.194 T 12.9 q 0.015 | S2c: sig2 0.245 T 10.4 q 0.017
+moderate n 3216 | rho S2 1.16 1.16 1.20 1.21 | rho S2c 1.02 1.09 1.17 1.18 | |dp120| S2 62.3 S2c 62.2 | S2c/S2 HL 1.001 [1.000, 1.003]
+         law (median) S2: sig2 0.363 T 12.9 q 0.023 | S2c: sig2 0.486 T 10.4 q 0.025
+strong   n  956 | rho S2 1.10 1.04 1.08 1.00 | rho S2c 0.99 0.98 1.08 0.95 | |dp120| S2 103.1 S2c 102.0 | S2c/S2 HL 1.008 [1.004, 1.012]
+         law (median) S2: sig2 1.178 T 14.4 q 0.030 | S2c: sig2 1.359 T 10.4 q 0.037
+all      n 8797 | rho S2 1.19 1.18 1.20 1.21 | rho S2c 1.07 1.11 1.16 1.18 | |dp120| S2 56.8 S2c 56.8 | S2c/S2 HL 1.002 [1.002, 1.003]
+         law (median) S2: sig2 0.299 T 12.9 q 0.019 | S2c: sig2 0.389 T 10.4 q 0.021
+

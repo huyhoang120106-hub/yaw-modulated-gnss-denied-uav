@@ -1,0 +1,70 @@
+NM pilot (Octave 8.4, dev seed 92401, light wind, low vibration; E1h, E1hd, E1hdc; t_loss 314.4 s)
+
+Run 1 (first design):
+- No figure-eight, calibration or rehearsal before the loss: checked (first pass e1cal empty; 0 rehearsals at the first loss).
+- The mission runs end to end: return 12.8 s, back leg, figure-eight (4 loops, the cap), calibration applied, forward leg,
+  final pass. E1hdc flies on its clone during rehearsals.
+- Three faults found (fixed before any run, NM_criteria.md "Revised after the first pilot"):
+  1. a rehearsal started at the regain (13 s after the loss), during the return;
+  2. E1hdc was still flying on a clone at the entry;
+  3. the drag fit after the return was degenerate (form Q, c 0.017 / 0.025, wind -10.3 m/s, bias 1.8 m/s^2); the
+     flyers' wind error at the entry was 4.3 m/s (MR: 0.9). First guess: too many slow loops in the window.
+
+Run 2 (window = last loop + speed-up + 10 s; rehearsal holds fixed):
+- Rehearsals now start only after the calibration window and end before the planned crossing (starts 370-460 s after
+  the first loss; 4 at the second loss): faults 1 and 2 fixed.
+- The fit is STILL degenerate on the last loop alone: form Q, c 0.010 / 0.016, wind -16.9 m/s (outside the fit's own
+  +/-15 m/s grid), bias 2.9 m/s^2; wind error at the entry 7.5 m/s; E1h L* (final pass) 13 / 42 m.
+- Same seed, the earlier design's pre-loss fit (set oldcal): form L, c 0.42 / 0.29, wind -0.6 m/s, bias 0.35 m/s^2.
+
+Diagnosis on the logged post-return data (299 fixes; the figure-eight, speed-up and 10 s at 5 m/s look as intended):
+- form L alone: c 0.39 / 0.31 (close to the pre-loss 0.42 / 0.29); its wind and bias are not separable with the heading
+  held (w -35, b 13.7: only c is used by the filter, so this is harmless);
+- form Q: holdout RMSE 0.106 against L's 0.121, but only with an unphysical wind (-16.9 m/s): a quadratic law seen at a
+  large constant wind offset mimics a linear (+ slightly quadratic) law, which is the truth class here (tdb2a: linear
+  share 0.68-0.98). The form choice therefore takes Q, and the filter, which applies c alone with its own wind estimate,
+  gets a drag about 8 x too small at 5 m/s;
+- forms LQM: the same Q (the mixed fit is rejected).
+- The fault is in E1G_DRAGFIT's form choice (the fit's free wind is unbounded in FMINSEARCH, and the choice ignores that
+  the filter uses c without that wind). Every flyer uses this fit; in the earlier design it may also have occurred
+  before the loss. The fix is a method change: it goes to the user.
+
+The user's choice (2026-11-24): fit and choose the form as the filter uses the law, with the filter's OWN wind per fix
+(E1G_DRAGFIT with W; cal_wind 'filter'; every flyer). Test: tests/test_e1g_dragfit.m, new section (heading held: the free
+wind gives form Q, a wind of 61.9 m/s and 6 % of the drag; the filter's wind gives form L, 98 / 96 % of the drag).
+
+Run 3 (the fit with the filter's own wind):
+                 L* final pass (W 20 / 50)   errors at the entry (wind, b_a, tilt, velocity)   rehearsals at 2nd loss
+  E1h            59 / 130 m                  0.92 m/s, 0.076 m/s^2, 8.1 mrad, 0.30 m/s         -
+  E1hd           104 / 193 m                 (as E1h)                                           4 (+1 real), f 0.67
+  E1hdc          154 / 280 m                 1.08 m/s, 0.080 m/s^2, 8.2 mrad, 0.17 m/s         4 (+1 real), f 0.16
+- The fit: form Q, c 0.049 / 0.050 per unit mass (nominal 0.044 / 0.036), wind (the filter's mean) -2.2 / 0.8 m/s,
+  bias 0.33 / 0.07 m/s^2. The wind error at the entry is back to MR's level (0.9 m/s).
+- Rehearsals start only after the calibration window and end before the planned crossing; E1hdc is not on a clone at
+  the entry (its entry error differs from E1hd's only through its own flight).
+- The figure-eight reached the cap (4 loops) in all three: the loop-end wind estimate did not settle below 0.3 m/s.
+- One flight: no reading.
+- Run time 909-1005 s per flight on this platform (about 0.7-0.8 x M8's pilot).
+
+First MATLAB start (2026-11-24): stopped by "Index ... must not exceed 270000" in the final pass. The noise draws covered
+t_loss_max + 750 s (MR's T_extra); the NM mission needs up to about 815 s after the loss. Fix: T_extra 1000 s for NM
+(nm_cells) and an explicit check before the final pass. Checked on the block's latest loss (seed 92623, t_loss 590.8 s,
+4 loops, E1hdc): the final pass ends 815 s after the loss. The 4 files written before the fix used shorter draws (other
+noise for the same seed) and must be deleted.
+
+After step 1 (NM_criteria.md "Revised after step 1"): the return goes on back until GNSS returns.
+- Step 1's flights without a final pass (light wind 8-11 per cell, the same seeds for all three flyers) had all stopped
+  at the planned stop point without GNSS, the flyer's error 33-52 m (one 151 m) about 20 s after the loss.
+- Notes for the checks below: MATLAB and Octave draw different numbers (RAND_STREAM), so an Octave flight is not the
+  MATLAB flight of the same seed; and T_extra 1000 lengthened the noise arrays, so the pilot seed now draws other noise
+  than in run 3 (the MATLAB step-1 files were all flown after that change).
+- Forced test (TEST ONLY: the true edge moved back 60 m, seed 92401, E1hd): no GNSS at the stop point, the fallback ran,
+  GNSS back 30.9 s after the loss, re-anchored, figure-eight (4 loops), 4 rehearsals after the calibration window, entered,
+  final pass flown. The mechanics work.
+- Flights that regained before the stop point do not reach the new code; the edge and run-up times are computed as before
+  (the same expressions in another order).
+
+Step 2 pilot (seed 92401, light wind, low vibration; IAE-R(s) and E0 (PX4); Octave): both run the NM mission: regained without
+the fallback, figure-eight 3 loops (the settling rule stopped it; the E1 flyers always reached the cap), the drag fit after the
+return applied (form Q), entered, final pass flown (L* 47 / 177 and 48 / 123 m; wind error at the entry 1.31 / 1.59 m/s).
+Run time 760-890 s per flight on this platform. One flight: no reading.

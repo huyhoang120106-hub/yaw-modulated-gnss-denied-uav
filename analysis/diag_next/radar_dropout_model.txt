@@ -1,0 +1,14 @@
++-10 m, radar bias 0.03 m/s (0.6 % of 5 m/s): mean safe distance [m] learned law | constant law | ratio | light / moderate / strong | scales | median distance to the limit, learned / constant
+  no radar             |  103.7 |   87.4 | 1.19 | 1.30 / 1.14 / 1.10 | 1.0 1.1 |  165 /  145
+  radar all the time   |  699.2 |  694.1 | 1.01 | 1.00 / 1.02 / 1.00 | 1.0 1.0 | 1200 / 1200
+  off 10 s, on 50 s    |  616.8 |  611.6 | 1.01 | 1.02 / 1.00 / 1.00 | 1.0 1.0 | 1200 / 1200
+  off 30 s, on 30 s    |  120.0 |   87.4 | 1.37 | 1.72 / 1.19 / 1.17 | 1.0 1.1 |  385 /  145
+  off 50 s, on 10 s    |  103.7 |   87.4 | 1.19 | 1.30 / 1.14 / 1.10 | 1.0 1.1 |  165 /  145
+  off 110 s, on 10 s   |  103.7 |   87.4 | 1.19 | 1.30 / 1.14 / 1.10 | 1.0 1.1 |  165 /  145
++-25 m, radar bias 0.03 m/s (0.6 % of 5 m/s): mean safe distance [m] learned law | constant law | ratio | light / moderate / strong | scales | median distance to the limit, learned / constant
+  no radar             |  186.2 |  148.3 | 1.26 | 1.45 / 1.19 / 1.08 | 1.1 1.1 |  315 /  275
+  radar all the time   | 1198.6 | 1198.6 | 1.00 | 1.00 / 1.00 / 1.00 | 0.4 0.4 | 1200 / 1200
+  off 10 s, on 50 s    | 1195.7 | 1195.7 | 1.00 | 1.00 / 1.00 / 1.00 | 0.4 0.4 | 1200 / 1200
+  off 30 s, on 30 s    | 1178.4 | 1174.1 | 1.00 | 1.01 / 1.00 / 1.00 | 0.4 0.4 | 1200 / 1200
+  off 50 s, on 10 s    |  260.7 |  148.3 | 1.76 | 2.24 / 1.53 / 1.44 | 1.0 1.1 |  520 /  465
+  off 110 s, on 10 s   |  186.2 |  148.3 | 1.26 | 1.45 / 1.19 / 1.08 | 1.1 1.1 |  315 /  275

@@ -1,0 +1,19 @@
+commit <StringArray>
+['0f698b46447f3f0d1a3723b6587d52adc35901a2']
+Length: 1, dtype: str rows 1200 seeds 600
+W 20 e2cm5 lost 15 mean S 85.70
+W 20 e0cm5_pool lost 16 mean S 79.06
+W 20 crc5n lost 12 mean S 76.34
+W 20 crc5x_pool lost 16 mean S 78.97
+   e2/crc5n 1.123 [1.103, 1.142] | light 1.211 [1.182, 1.240] moderate 1.114 [1.089, 1.140] strong 1.032 [1.008, 1.056]
+   e2/crc5x_pool 1.085 [1.068, 1.102] | light 1.153 [1.125, 1.180] moderate 1.088 [1.059, 1.117] strong 1.005 [0.986, 1.026]
+   crc5x_pool/e0cm5_pool 0.999 [0.993, 1.005]
+W 50 e2cm5 lost 15 mean S 155.25
+W 50 e0cm5_pool lost 15 mean S 123.59
+W 50 crc5n lost 8 mean S 109.72
+W 50 crc5x_pool lost 14 mean S 123.68
+   e2/crc5n 1.415 [1.366, 1.464] | light 1.671 [1.609, 1.738] moderate 1.395 [1.335, 1.457] strong 1.166 [1.116, 1.218]
+   e2/crc5x_pool 1.255 [1.215, 1.297] | light 1.461 [1.408, 1.516] moderate 1.239 [1.185, 1.297] strong 1.049 [1.005, 1.096]
+   crc5x_pool/e0cm5_pool 1.001 [0.995, 1.007]
+crc5n kd<=0: 1 | non-entry [[93603, 'regained_not_entered', 't_cal_end'], [93721, 'regained_not_entered', 't_cal_end'], [93777, 'regained_not_entered', 't_cal_end']]
+crc5x_pool kd<=0: 0 | non-entry [[93603, 'regained_not_entered', 't_cal_end'], [93721, 'regained_not_entered', 't_cal_end'], [93777, 'regained_not_entered', 't_cal_end']]

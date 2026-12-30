@@ -1,0 +1,65 @@
+# S8 pre-debate (Research, 2026-12-21): why the W 20 lead shrank, and whether W 50 may be a confirmatory metric
+
+Status: **proposal, nothing changed** (no criterion, code or frozen file). The amendment in Section 5 needs the user. No S8 / test data was read or built.
+Question from the user (2026-12-21): "Phản biện S8 trước, có thể để nới ±25 m nếu sau này ổn, tại lấy số S8 có phải S7 đâu."
+Every number marked **IN-SAMPLE** is S7 calibration data (600 segments 94001-94600, 103 (source, day) groups); the scales c were chosen on the same flights, so it is optimistic for every flyer.
+Sources: `analysis/staged/env/S7_calib.json` (sha256 f7614391...), `S7_freeze.md`, run 50616642830 tables `s7_features.csv` / `s7_flights.csv` (artifact, not in the repo), `data/s7/s7_segments.csv`.
+Scripts (read-only use of `experiments/ml/s78_eval.py`; not committed): `.../scratchpad/predebate/a1.py ... a6.py` (the check `a1.py` reproduces every `mean_S` and `lost_n` of `S7_calib.json`).
+
+## 1. Why the W 20 lead over PX4-without-drag (e0p_def) went from 1.23 (DG2) to 1.009 (S7)
+
+Facts (IN-SAMPLE, frozen c; day-cluster bootstrap as `s78_eval.day_boot`, 2000 reps, seed 20261214):
+- W 20: e2cm3 / e0p_def R = 1.009, 90 % [0.976, 1.042], 95 % [0.971, 1.049] = **PAR**. vs vb2 1.073 [1.036, 1.112], vs iaer1002 1.073 [1.036, 1.110], vs e0p 1.513 [1.460, 1.572]: WIN.
+- W 50: e2cm3 / e0p_def 1.388 [1.321, 1.456], vs vb2 1.438, vs iaer1002 1.444, vs e0p 1.931: all WIN.
+- It is not the DEFF or the grid. Equal allowed lost count a (own smallest grid c, in-sample): W 20 R(e2cm3 / e0p_def) = 1.005 (a = 12), 1.060 (15), 1.009 (17, frozen), 1.010 (20, 25, 30, 40); W 50 = 1.32-1.42 for a = 12-40. Matched lost counts at the frozen c: 15 vs 16 lost (W 20). So 17 vs 20 and the 0.1 step change R by at most 0.05.
+- It is not one day: leave-one-day-out R(W 20) 1.003-1.014; 54 of 103 days favour E2 (52 %); the most extreme day moves the pooled S by 171 m of 40 255 m.
+- It is not the class mix: DG2 class mix (23 / 25 / 16) reweighting the S7 class means gives 1.027, not 1.23.
+- **The lead is gone inside the classes** (W 20, R e2cm3 / e0p_def; DG2 in brackets): light 1.190 (1.495), moderate 0.996 (1.057), strong **0.836** (1.010). By source: wfip2 0.940, asit 1.061, motus (light only, 48 segments) 1.126.
+  Lost at the frozen c by class (light / moderate / strong): e2cm3 6 / 3 / 6, e0p_def 3 / 2 / **11**. e0p_def stops at about the same distance in every class (mean ds 68.6 / 69.1 / 69.2 m: its bound does not follow the wind) and pays with its losses in strong wind; "equal safety" is pooled over classes, so it does not equalise them.
+- **E2 is more accurate but its bound is looser.** True distance to the first error > 10 m (`L20`): mean 177.5 vs 127.8 (ratio 1.39, day-boot 90 % [1.32, 1.50]) but the median is 137.7 vs 127.6 (1.08): E2 has a long tail (max 1034 m, e0p_def 215 m). Per class L20 ratio: light 1.74, moderate 1.41, strong 1.00. Stop distance over the true limit (median per segment ds / L20): e2cm3 0.461, e0p_def 0.545. At W 50 the same effect is far smaller than the accuracy gain: L50 mean 378 vs 170 (median 291 vs 168), ds / L50 about 0.36-0.43 vs 0.61-0.63, and the safe distance ratio is 1.39.
+- **What moved between DG2 and S7 is E2's calibration, not PX4's.** DG2 (64 segments) calibrated e2cm3 at c 0.8 with 1 lost of 64; on S7 c = 0.8 loses 68 of 600 (11.3 %). P(X <= 1 of 64 | p = 0.113) = 0.0042, so DG2 was an unusually easy draw for E2 (or E2, tuned on dev segments, is better on dev segments: cannot be separated with S7 alone). E2's S at c 0.8 is 94.99 m in DG2 judged vs 84.4 m on S7 (-11 %); e0p_def at c 0.6: 77.43 vs 75.0 (-3 %). Then the equal-safety rule moves E2 from c 0.8 to 1.2 (S 84.4 -> 67.7) and e0p_def from 0.6 to 0.8 (75.0 -> 67.1). At DG2's own allowed rate (5 %, a = 30) the S7 ratio is still 1.010.
+- Other numbers: 9 of e0p_def's 16 lost are non-entries (counted lost at every c; e2cm3 3 of 15). Excluding them (budget + non-entries) gives R 1.010 again (c 1.1 vs 0.7: 71.8 vs 71.1), so this is not the driver either.
+- Hypotheses, not tested: H-dev (E2 is optimistic on the dev segments it was tuned on, DG2 included; 27 of the 43 DG2 days are also S7 days, so the S7 days are not clean of dev either); H-class (E2's single c is too wide for strong wind: NEES60 median strong 1.66 vs light 1.30); H-tail (E2's L20 tail is real but invisible to a bound that must also cover strong wind). S8 can only see the sum.
+
+## 2. Debate: hypothesis "make W 50 (±25 m) the main metric before S8"
+
+**Proposer.** S7 is calibration data, S8 is fresh and unseen: a metric fixed before S8 is read gives a valid out-of-sample test whatever was seen on S7 (split-sample logic). The user's 2026-12-13 decision already said "no mission-specific value, use both"; W 50 is pre-registered, with its own c50 and its own calibrated safety on S7 (lost 15 of 600). The lead at W 50 is large and robust (IN-SAMPLE: 1.39-1.47 vs every member, 1.32-1.42 at every a, 1.69 / 1.39 / 1.07 in the three classes, 1.23 on wfip2, 1.51 asit, 1.59 motus), and a candidate mechanism (GIẢ THUYẾT, not tested: E2's median first-exit distance grows 138 -> 291 m from ±10 to ±25 m, PX4-def's only 128 -> 168 m).
+
+**Skeptic (IEEE TAES reviewer).** (i) The metric is chosen after reading S7, on the side where E2 wins: a forking path; the exact words "no metric, threshold, family or stratum changes after any S7 / S8 number" are in S78_criteria Section 1. (ii) The user rejected 50-100 m errors as "not usable" (decisions 2026-12-09); ±25 m is a 50 m-wide corridor, in the same direction. (iii) No source I could verify fixes ±25 m as an acceptance corridor for a GNSS-denied stop or return: the only item I confirmed is GPS.gov's "typically accurate to within a 4.9 m radius under open sky" for smartphones (from a search snippet; the GPS.gov page itself returned 404 on fetch, so **chưa kiểm** against the page); it is context, not a justification. ±10 m is not sourced either (user: no mission-specific value). (iv) A paper whose abstract says "farther at ±25 m" and is silent at ±10 m is selective reporting. (v) An in-sample lead is not the S8 lead (DG2 -> S7: W 20 R 1.23 -> 1.01 and the strong class reversed).
+
+**Statistician.** (i) The S8 test is valid for any single hypothesis fixed before reading S8; the danger is the choice among two, not the S8 data. Remedy: test both with a rule that controls the family-wise error, and keep the W 20 result in the headline. (ii) Out-of-sample proxy inside S7 (5 day-folds, c and the family member chosen on 4/5 of the days with a scaled from DEFF 1.63, judged on the held-out 1/5, pooled to 600 held-out segments, 40 random partitions; IN-SAMPLE for the population, out-of-fold for c): W 20 PX4 R median 1.016 [0.986, 1.055], WIN in **2 / 40** partitions; IAE 1.075 and VB 1.081, WIN 40 / 40; P1 (all three) 2 / 40 = 5 %. W 50: PX4 1.356 [1.320, 1.388], IAE 1.441, VB 1.420, WIN 40 / 40 each, P1 40 / 40. Held-out e2cm3 lost rate W 20: median 2.67 %, range 2.17-3.17 %, under the P2 band 5.69 % (21 / 369) in 40 / 40. (iii) Analytic power (GIẢ THUYẾT: sd(log R) from the S7 bootstrap interval, 0.0200 at W 20 vs e0p_def, 0.0296 at W 50): W 20 P(lower 90 % end > 1) = 5 % at true R 1.00, 20 % at 1.016, 79 % at 1.05, about 100 % at 1.10; W 50 = 90 % at true R 1.10 (95 % bound), about 100 % at 1.20. The bootstrap ignores the noise of c, so the cross-fit (5 %) is the better number. (iv) Both-must-hold has power about 5 % (the W 20 PX4 row) = the status quo; "either with alpha split" needs an ordering or a split that has to be chosen: Holm needs neither. (v) The S8 DEFF at W 50 is 1.93 (e0p_def; W 20 1.63): the frozen margin (a = 17, x_max 21 / 369) would be a = 15, x_max 17 / 312 at W 50; e2cm3's c50 (1.2, lost 15 <= 15) would not change; only the IAE competitor's c50 and member (iaer1002 -> iaer2, R vs IAE 1.444 -> 1.472) would, in E2's favour. Keeping the frozen a = 17 is the choice conservative for E2.
+
+**Synthesis.** Supported (IN-SAMPLE / cross-fit): E2 beats every competitor member at W 50 robustly; at W 20 it beats IAE and VB by 7-8 % and is not distinguishable from PX4-without-drag (R 1.01). Not supported: any statement that W 50 is the "realistic" tolerance (no verified source; user 2026-12-13: none exists). Main risk: changing the headline metric after S7 looks like selection. Decision input: Refine the pre-registration (do not move the goalposts; widen the confirmatory set with error control), because the status-quo rule will almost surely end as PARTIAL (P1 fails vs PX4 in about 95 % of S7-like draws) and that is already the honest W 20 answer.
+
+## 3. Options compared
+
+| option | rule | S7-based chance of the claim | verdict |
+|---|---|---|---|
+| (a) keep W 20 main, W 50 secondary | status quo (S78_criteria Section 1) | all three WIN at W 20: 5 % (cross-fit); PARTIAL most likely | honest, but the paper lacks a "farther" claim vs PX4-def; no change needed |
+| (b) W 50 main, W 20 secondary | replace | W 50 about 100 % | forking path; W 20 becomes optional; **not recommended** |
+| (c1) both-must-hold | H20 and H50 | 5 % | = (a) in practice |
+| (c2) **Holm over {H20, H50}**, W 20 stays reported in full | see Section 5 | H50 about 100 %, H20 about 5 % | **recommended**: order-free, error controlled, W 20 not hidden |
+| (d) wording only ("matches at ±10, beats at ±25") | labels only | n/a | needs (c2) behind it, else no error control |
+
+Holm cost for H50 is small: its 95 % lower end vs 90 % (in-sample W 50 vs e0p_def 1.311 vs 1.321). It does not make the W 20 test easier.
+
+## 4. Other points before S8 (only those that matter)
+
+1. `s78_eval.judge` is hard-wired to W 20 (P1, P2, chosen members from `cal['chosen']`); any W 50 confirmatory test needs a code change and planted tests, i.e. a change after `s7-freeze` that needs the user (S7_freeze). `S7_calib.json` already holds the W 50 blocks (`idx`, `c`, `mean_S`), so it need not be re-frozen.
+2. The paragraph S78_criteria Section 7 (power: "true R 1.2 clears with 98 %") rests on DG2 and is superseded by Section 1 above; keep it as history, do not quote it in the paper.
+3. S8 storage / release guard still open (S78_criteria Section 8); not touched here.
+4. Not a defect: PX4 lost budget is 56 % non-entries; this is by the pre-registered rule and is neutral (Section 1).
+
+## 5. Proposed amendment A1 to S78_criteria.md (for the user; to be committed BEFORE the S8 build; nothing is written to the criteria file by this note)
+
+> **A1 (2026-12-21, user approval needed). Made after the S7 calibration numbers were read (S7_freeze.md, W 20 and W 50 tables) and before any S8 segment is built or read.** Reason: the user's decision of 2026-12-13 ("no mission-specific tolerance; use both") makes ±10 m and ±25 m equally arbitrary; the amendment promotes W 50 from secondary (S3) to **confirmatory** and removes nothing from W 20.
+> 1. Two confirmatory hypotheses on S8. H20: P1_20 and P2_20 (as Section 1, unchanged). H50: P1_50 and P2_50, same rule at W 50: scale c50 and members frozen in `S7_calib.json` (W 50 blocks, members = stronger by `mean_S` at c50: iaer1002, vb2, e0p_def, derived by `pick_versions`); lost = true error > 25 m at or before the stop; P2_50 uses the frozen x_max (21 of 369); DEFF at W 50 (1.93; a = 15, x_max 17 of 312) is disclosed, not applied.
+> 2. For each W and family the one-sided day-cluster bootstrap p-value is p = (1 + #{R* <= 1}) / (2000 + 1) (same resampling, seed 20261214); p_W = the largest over the three families (intersection rule).
+> 3. **Holm:** order the two p_W; the smaller is claimed if <= 0.025 and its P2 holds; then the other is claimed if <= 0.05 and its P2 holds. If the first fails, no claim for the second. (Equivalent to: lower end of the 95 % interval > 1 for the first, of the 90 % interval for the second.)
+> 4. Labels WIN / PAR / LOSE per family and W as in Section 1 (90 % interval); LOSE is reported by name. Verdicts C1-EQ(W) as in Section 1 table, per W.
+> 5. Reporting rule: the paper states the W 20 and the W 50 verdict, for every family, with the 90 % and 95 % intervals, in the abstract and the main table; wording "E2 beats the stronger PX4 member at ±25 m" only if H50 is claimed; at W 20 a PAR is written "not distinguished", never as parity proved. The amendment is disclosed as made after S7.
+> 6. Not changed: seeds, flyers, c, DEFF, margin, S7_calib.json, thresholds, bootstrap settings, secondary results. Needs: a W-generic `judge` + Holm + planted tests (ticket T-A1, nv-lap-trinh, user approval for an evaluator change after `s7-freeze`).
+
+## 6. Debate summary
+
+Supported: S7 W 50 lead vs every member (IN-SAMPLE and cross-fit); W 20 lead over IAE / VB 7-8 %; W 20 parity with e0p_def. Not supported / open: any realistic-tolerance argument for ±25 m; why E2 was so favourable on the DG2 segments (H-dev vs luck, 0.4 % event). Main risk: S8 days differ from S7 (R4) and E2 was tuned on dev segments of the same sources. Decision input: **Refine** (Holm A1), keep W 20 untouched; the user decides.

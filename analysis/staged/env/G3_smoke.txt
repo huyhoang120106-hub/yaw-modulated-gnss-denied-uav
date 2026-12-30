@@ -1,0 +1,6 @@
+G3 smoke (Octave 8.4, pilot seed 92101, light wind, vp085, 5 m/s; plumbing check only, not results)
+std flying:   219 s wall; t_loss 455; not diverged; error > 10 m at 8 s (46 m flown), > 25 m at 13 s (77 m); error 89 m at 60 s, 329 m at 120 s
+kdall flying: 142 s wall; t_loss 455; DIVERGED 6.1 s after the loss (error 2.5, 2.3, 0.6, 10.1, 40.4, 119 m at 1-6 s; 38 m flown)
+khgm flying:  744 s wall; t_loss 455; not diverged; error > 10 m at 9 s (53 m), > 25 m at 15 s (95 m); 78 m at 60 s, 271 m at 120 s
+E1g flying:   356 s wall; t_loss 455; not diverged; error > 10 m at 15 s (66 m), > 25 m at 43 s (210 m); 35 m at 60 s, 24 m at 120 s (E0 passive on that flight: 117 m at 60 s)
+(the smoke script itself stopped on the kdall flight while printing e(60) of a 6-sample branch; the flight file was read separately)

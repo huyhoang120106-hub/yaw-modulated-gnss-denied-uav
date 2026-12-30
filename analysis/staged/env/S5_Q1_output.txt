@@ -1,0 +1,229 @@
+warning: matrix singular to machine precision, rcond = 1.3351e-18
+warning: called from
+    s5_q1_gramian at line 123 column 24
+
+
+== cruise, wind head6, base, max tilt 29.3 deg
+  state       prior std | post std 60 s, 150 s | g 60 s, 150 s | CRB std 60 s, 150 s | class 60 s / 150 s
+  wbar N           0.7 |    0.5907    0.5558 |  0.288  0.370 |    0.4409    0.4404 | WEAK / WEAK
+  wbar E           0.7 |    0.5835    0.5412 |  0.305  0.402 |    0.4069    0.4057 | WEAK / WEAK
+  wbar D           0.7 |     0.696    0.6997 |  0.011  0.001 |    0.6831    0.6831 | NOT / NOT
+  gust N           1.5 |    0.7458    0.6607 |  0.753  0.806 |   0.03005  0.009138 | IDENT / IDENT
+  gust E           1.5 |    0.7544    0.6772 |  0.747  0.796 |   0.07863   0.02478 | IDENT / IDENT
+  gust D        0.8347 |    0.8193    0.8191 |  0.037  0.037 |    0.1405    0.1141 | NOT / NOT
+  vertical law identifiable (both D states g >= 0.5), windows 60 / 150 s: 0 / 0
+warning: matrix singular to machine precision, rcond = 1.67311e-17
+warning: called from
+    s5_q1_gramian at line 123 column 24
+
+
+== cruise, wind head6, velH, max tilt 29.3 deg
+  state       prior std | post std 60 s, 150 s | g 60 s, 150 s | CRB std 60 s, 150 s | class 60 s / 150 s
+  wbar N           0.7 |    0.5905    0.5557 |  0.288  0.370 |    0.4408    0.4404 | WEAK / WEAK
+  wbar E           0.7 |    0.5829    0.5404 |  0.306  0.404 |    0.4059    0.4057 | WEAK / WEAK
+  wbar D           0.7 |     0.696    0.6997 |  0.011  0.001 |    0.6831    0.6831 | NOT / NOT
+  gust N           1.5 |    0.7126    0.6211 |  0.774  0.829 |    0.0147  0.007241 | IDENT / IDENT
+  gust E           1.5 |    0.6926    0.6033 |  0.787  0.838 |     0.036   0.01179 | IDENT / IDENT
+  gust D        0.8347 |    0.8182     0.818 |  0.039  0.040 |    0.1035   0.08456 | NOT / NOT
+  vertical law identifiable (both D states g >= 0.5), windows 60 / 150 s: 0 / 0
+warning: matrix singular to machine precision, rcond = 1.6728e-17
+warning: called from
+    s5_q1_gramian at line 123 column 24
+
+
+== cruise, wind head6, vel3, max tilt 29.3 deg
+  state       prior std | post std 60 s, 150 s | g 60 s, 150 s | CRB std 60 s, 150 s | class 60 s / 150 s
+  wbar N           0.7 |    0.5905    0.5557 |  0.288  0.370 |    0.4408    0.4404 | WEAK / WEAK
+  wbar E           0.7 |    0.5829    0.5404 |  0.306  0.404 |    0.4059    0.4057 | WEAK / WEAK
+  wbar D           0.7 |     0.696    0.6997 |  0.011  0.001 |    0.6831    0.6831 | NOT / NOT
+  gust N           1.5 |    0.7117    0.6201 |  0.775  0.829 |   0.01462  0.007201 | IDENT / IDENT
+  gust E           1.5 |    0.6926    0.6033 |  0.787  0.838 |     0.036   0.01179 | IDENT / IDENT
+  gust D        0.8347 |    0.8181    0.8179 |  0.039  0.040 |    0.1015   0.08314 | NOT / NOT
+  vertical law identifiable (both D states g >= 0.5), windows 60 / 150 s: 0 / 0
+warning: matrix singular to machine precision, rcond = 4.80805e-18
+warning: called from
+    s5_q1_gramian at line 123 column 24
+
+
+== cruise, wind cross6, base, max tilt 14.0 deg
+  state       prior std | post std 60 s, 150 s | g 60 s, 150 s | CRB std 60 s, 150 s | class 60 s / 150 s
+  wbar N           0.7 |    0.5889    0.5504 |  0.292  0.382 |    0.4269    0.4265 | WEAK / WEAK
+  wbar E           0.7 |    0.5924    0.5571 |  0.284  0.367 |    0.4454    0.4449 | WEAK / WEAK
+  wbar D           0.7 |    0.7024     0.708 | -0.007 -0.023 |    0.6957    0.6957 | NOT / NOT
+  gust N           1.5 |    0.7601    0.6772 |  0.743  0.796 |   0.06378   0.02131 | IDENT / IDENT
+  gust E           1.5 |    0.7731    0.6879 |  0.734  0.790 |   0.06672   0.02159 | IDENT / IDENT
+  gust D        0.8347 |    0.8314    0.8313 |  0.008  0.008 |    0.4774    0.4217 | NOT / NOT
+  vertical law identifiable (both D states g >= 0.5), windows 60 / 150 s: 0 / 0
+warning: matrix singular to machine precision, rcond = 6.41663e-17
+warning: called from
+    s5_q1_gramian at line 123 column 24
+
+
+== cruise, wind cross6, velH, max tilt 14.0 deg
+  state       prior std | post std 60 s, 150 s | g 60 s, 150 s | CRB std 60 s, 150 s | class 60 s / 150 s
+  wbar N           0.7 |    0.5885      0.55 |  0.293  0.383 |    0.4266    0.4264 | WEAK / WEAK
+  wbar E           0.7 |     0.592    0.5567 |  0.285  0.368 |    0.4451    0.4449 | WEAK / WEAK
+  wbar D           0.7 |    0.7024     0.708 | -0.007 -0.023 |    0.6957    0.6957 | NOT / NOT
+  gust N           1.5 |     0.702    0.6072 |  0.781  0.836 |     0.029   0.01109 | IDENT / IDENT
+  gust E           1.5 |    0.7129     0.615 |  0.774  0.832 |   0.02982   0.01088 | IDENT / IDENT
+  gust D        0.8347 |     0.831     0.831 |  0.009  0.009 |    0.3113    0.2663 | NOT / NOT
+  vertical law identifiable (both D states g >= 0.5), windows 60 / 150 s: 0 / 0
+warning: matrix singular to machine precision, rcond = 6.41552e-17
+warning: called from
+    s5_q1_gramian at line 123 column 24
+
+
+== cruise, wind cross6, vel3, max tilt 14.0 deg
+  state       prior std | post std 60 s, 150 s | g 60 s, 150 s | CRB std 60 s, 150 s | class 60 s / 150 s
+  wbar N           0.7 |    0.5885      0.55 |  0.293  0.383 |    0.4266    0.4264 | WEAK / WEAK
+  wbar E           0.7 |     0.592    0.5567 |  0.285  0.368 |    0.4451    0.4449 | WEAK / WEAK
+  wbar D           0.7 |    0.7024     0.708 | -0.007 -0.023 |    0.6957    0.6957 | NOT / NOT
+  gust N           1.5 |    0.7019     0.607 |  0.781  0.836 |   0.02898   0.01107 | IDENT / IDENT
+  gust E           1.5 |    0.7127    0.6148 |  0.774  0.832 |    0.0298   0.01087 | IDENT / IDENT
+  gust D        0.8347 |     0.831     0.831 |  0.009  0.009 |    0.3094    0.2648 | NOT / NOT
+  vertical law identifiable (both D states g >= 0.5), windows 60 / 150 s: 0 / 0
+warning: matrix singular to machine precision, rcond = 1.07334e-17
+warning: called from
+    s5_q1_gramian at line 123 column 24
+
+
+== f8_10, wind head6, base, max tilt 22.9 deg
+  state       prior std | post std 60 s, 150 s | g 60 s, 150 s | CRB std 60 s, 150 s | class 60 s / 150 s
+  wbar N           0.7 |    0.5659    0.5002 |  0.346  0.489 |   0.05599   0.03264 | WEAK / WEAK
+  wbar E           0.7 |    0.5617    0.4852 |  0.356  0.520 |   0.04774   0.02402 | WEAK / IDENT
+  wbar D           0.7 |    0.6766    0.6392 |  0.066  0.166 |    0.3195    0.1807 | NOT / WEAK
+  gust N           1.5 |    0.7087    0.6472 |  0.777  0.814 |   0.03269   0.01569 | IDENT / IDENT
+  gust E           1.5 |    0.7937    0.7426 |  0.720  0.755 |    0.1261   0.03019 | IDENT / IDENT
+  gust D        0.8347 |     0.832     0.832 |  0.006  0.006 |    0.7351    0.6904 | NOT / NOT
+  vertical law identifiable (both D states g >= 0.5), windows 60 / 150 s: 0 / 0
+
+== f8_10, wind head6, velH, max tilt 22.9 deg
+  state       prior std | post std 60 s, 150 s | g 60 s, 150 s | CRB std 60 s, 150 s | class 60 s / 150 s
+  wbar N           0.7 |    0.5647     0.499 |  0.349  0.492 |    0.0248   0.01299 | WEAK / WEAK
+  wbar E           0.7 |    0.5605    0.4843 |  0.359  0.521 |   0.02214   0.01267 | WEAK / IDENT
+  wbar D           0.7 |    0.6721    0.6288 |  0.078  0.193 |    0.1159   0.06555 | NOT / WEAK
+  gust N           1.5 |    0.6443     0.574 |  0.815  0.854 |   0.01813  0.009654 | IDENT / IDENT
+  gust E           1.5 |    0.7028    0.6405 |  0.780  0.818 |   0.05259   0.01331 | IDENT / IDENT
+  gust D        0.8347 |    0.8314    0.8314 |  0.008  0.008 |    0.5181    0.4715 | NOT / NOT
+  vertical law identifiable (both D states g >= 0.5), windows 60 / 150 s: 0 / 0
+
+== f8_10, wind head6, vel3, max tilt 22.9 deg
+  state       prior std | post std 60 s, 150 s | g 60 s, 150 s | CRB std 60 s, 150 s | class 60 s / 150 s
+  wbar N           0.7 |    0.5647     0.499 |  0.349  0.492 |   0.02471   0.01297 | WEAK / WEAK
+  wbar E           0.7 |    0.5605    0.4843 |  0.359  0.521 |   0.02205   0.01262 | WEAK / IDENT
+  wbar D           0.7 |    0.6721    0.6288 |  0.078  0.193 |    0.1157   0.06546 | NOT / WEAK
+  gust N           1.5 |    0.6441    0.5738 |  0.816  0.854 |   0.01805  0.009645 | IDENT / IDENT
+  gust E           1.5 |    0.7027    0.6403 |  0.781  0.818 |   0.05249   0.01331 | IDENT / IDENT
+  gust D        0.8347 |    0.8314    0.8314 |  0.008  0.008 |     0.517    0.4705 | NOT / NOT
+  vertical law identifiable (both D states g >= 0.5), windows 60 / 150 s: 0 / 0
+warning: matrix singular to machine precision, rcond = 1.90251e-17
+warning: called from
+    s5_q1_gramian at line 123 column 24
+
+
+== f8_10, wind cross6, base, max tilt 17.2 deg
+  state       prior std | post std 60 s, 150 s | g 60 s, 150 s | CRB std 60 s, 150 s | class 60 s / 150 s
+  wbar N           0.7 |    0.5703     0.496 |  0.336  0.498 |   0.04612   0.02281 | WEAK / WEAK
+  wbar E           0.7 |    0.5673    0.5021 |  0.343  0.485 |   0.09074   0.04433 | WEAK / WEAK
+  wbar D           0.7 |    0.6851    0.6616 |  0.042  0.107 |    0.2689    0.1495 | NOT / WEAK
+  gust N           1.5 |    0.7373    0.6743 |  0.758  0.798 |    0.1029   0.02744 | IDENT / IDENT
+  gust E           1.5 |    0.7194    0.6565 |  0.770  0.808 |   0.03656   0.01828 | IDENT / IDENT
+  gust D        0.8347 |    0.8299    0.8298 |  0.012  0.012 |    0.7982    0.7636 | NOT / NOT
+  vertical law identifiable (both D states g >= 0.5), windows 60 / 150 s: 0 / 0
+
+== f8_10, wind cross6, velH, max tilt 17.2 deg
+  state       prior std | post std 60 s, 150 s | g 60 s, 150 s | CRB std 60 s, 150 s | class 60 s / 150 s
+  wbar N           0.7 |    0.5671    0.4923 |  0.344  0.505 |   0.02312   0.01236 | WEAK / IDENT
+  wbar E           0.7 |    0.5665    0.5011 |  0.345  0.487 |    0.0495   0.02488 | WEAK / WEAK
+  wbar D           0.7 |    0.6827    0.6557 |  0.049  0.122 |    0.1087   0.06189 | NOT / WEAK
+  gust N           1.5 |     0.655     0.583 |  0.809  0.849 |    0.0462    0.0125 | IDENT / IDENT
+  gust E           1.5 |    0.6677    0.5963 |  0.802  0.842 |   0.02014   0.01007 | IDENT / IDENT
+  gust D        0.8347 |     0.829     0.829 |  0.014  0.014 |    0.6494    0.5881 | NOT / NOT
+  vertical law identifiable (both D states g >= 0.5), windows 60 / 150 s: 0 / 0
+
+== f8_10, wind cross6, vel3, max tilt 17.2 deg
+  state       prior std | post std 60 s, 150 s | g 60 s, 150 s | CRB std 60 s, 150 s | class 60 s / 150 s
+  wbar N           0.7 |    0.5671    0.4923 |  0.344  0.505 |   0.02304    0.0123 | WEAK / IDENT
+  wbar E           0.7 |    0.5665    0.5011 |  0.345  0.488 |   0.04922   0.02484 | WEAK / WEAK
+  wbar D           0.7 |    0.6827    0.6557 |  0.049  0.123 |    0.1085   0.06177 | NOT / WEAK
+  gust N           1.5 |    0.6549     0.583 |  0.809  0.849 |   0.04615    0.0125 | IDENT / IDENT
+  gust E           1.5 |    0.6671    0.5957 |  0.802  0.842 |   0.02003   0.01006 | IDENT / IDENT
+  gust D        0.8347 |     0.829     0.829 |  0.014  0.014 |    0.6489    0.5875 | NOT / NOT
+  vertical law identifiable (both D states g >= 0.5), windows 60 / 150 s: 0 / 0
+warning: matrix singular to machine precision, rcond = 2.83853e-17
+warning: called from
+    s5_q1_gramian at line 123 column 24
+
+
+== f8_60, wind head6, base, max tilt 45.0 deg
+  state       prior std | post std 60 s, 150 s | g 60 s, 150 s | CRB std 60 s, 150 s | class 60 s / 150 s
+  wbar N           0.7 |    0.5599    0.4856 |  0.360  0.519 |   0.01729  0.006785 | WEAK / IDENT
+  wbar E           0.7 |     0.558    0.4823 |  0.364  0.525 |   0.02259  0.006393 | WEAK / IDENT
+  wbar D           0.7 |    0.5209    0.4042 |  0.446  0.667 |   0.03716   0.01922 | WEAK / IDENT
+  gust N           1.5 |     0.727    0.6759 |  0.765  0.797 |   0.04733   0.01143 | IDENT / IDENT
+  gust E           1.5 |    0.7558    0.7043 |  0.746  0.780 |   0.06338    0.0259 | IDENT / IDENT
+  gust D        0.8347 |    0.7984    0.7979 |  0.085  0.086 |    0.7764    0.6987 | NOT / NOT
+  vertical law identifiable (both D states g >= 0.5), windows 60 / 150 s: 0 / 0
+warning: matrix singular to machine precision, rcond = 7.29829e-17
+warning: called from
+    s5_q1_gramian at line 123 column 24
+
+
+== f8_60, wind head6, velH, max tilt 45.0 deg
+  state       prior std | post std 60 s, 150 s | g 60 s, 150 s | CRB std 60 s, 150 s | class 60 s / 150 s
+  wbar N           0.7 |    0.5585    0.4842 |  0.363  0.522 |  0.008863  0.003748 | WEAK / IDENT
+  wbar E           0.7 |    0.5573    0.4818 |  0.366  0.526 |   0.01137  0.003603 | WEAK / IDENT
+  wbar D           0.7 |    0.5107    0.3924 |  0.468  0.686 |   0.01985   0.01121 | WEAK / IDENT
+  gust N           1.5 |    0.6522     0.592 |  0.811  0.844 |   0.02267  0.006186 | IDENT / IDENT
+  gust E           1.5 |     0.727    0.6736 |  0.765  0.798 |   0.03603   0.01222 | IDENT / IDENT
+  gust D        0.8347 |    0.7932    0.7927 |  0.097  0.098 |    0.5696    0.4673 | NOT / NOT
+  vertical law identifiable (both D states g >= 0.5), windows 60 / 150 s: 0 / 0
+warning: matrix singular to machine precision, rcond = 7.35494e-17
+warning: called from
+    s5_q1_gramian at line 123 column 24
+
+
+== f8_60, wind head6, vel3, max tilt 45.0 deg
+  state       prior std | post std 60 s, 150 s | g 60 s, 150 s | CRB std 60 s, 150 s | class 60 s / 150 s
+  wbar N           0.7 |    0.5585    0.4842 |  0.363  0.522 |  0.008786  0.003717 | WEAK / IDENT
+  wbar E           0.7 |    0.5573    0.4818 |  0.366  0.526 |   0.01131  0.003574 | WEAK / IDENT
+  wbar D           0.7 |    0.5107    0.3923 |  0.468  0.686 |    0.0196   0.01106 | WEAK / IDENT
+  gust N           1.5 |     0.652    0.5917 |  0.811  0.844 |   0.02258  0.006178 | IDENT / IDENT
+  gust E           1.5 |    0.7259    0.6723 |  0.766  0.799 |   0.03577    0.0122 | IDENT / IDENT
+  gust D        0.8347 |    0.7927    0.7922 |  0.098  0.099 |    0.5689    0.4658 | NOT / NOT
+  vertical law identifiable (both D states g >= 0.5), windows 60 / 150 s: 0 / 0
+warning: matrix singular to machine precision, rcond = 8.51949e-17
+warning: called from
+    s5_q1_gramian at line 123 column 24
+
+
+== f8_60, wind cross6, base, max tilt 45.0 deg
+  state       prior std | post std 60 s, 150 s | g 60 s, 150 s | CRB std 60 s, 150 s | class 60 s / 150 s
+  wbar N           0.7 |    0.5593    0.4834 |  0.362  0.523 |   0.01763  0.004746 | WEAK / IDENT
+  wbar E           0.7 |    0.5623    0.4864 |  0.355  0.517 |   0.02055  0.006711 | WEAK / IDENT
+  wbar D           0.7 |    0.4709    0.3468 |  0.548  0.755 |   0.02655  0.009483 | IDENT / IDENT
+  gust N           1.5 |    0.7569     0.713 |  0.745  0.774 |   0.05104    0.0228 | IDENT / IDENT
+  gust E           1.5 |    0.8659    0.8291 |  0.667  0.695 |   0.05314   0.01698 | IDENT / IDENT
+  gust D        0.8347 |     0.791    0.7907 |  0.102  0.103 |    0.7959    0.7793 | WEAK / WEAK
+  vertical law identifiable (both D states g >= 0.5), windows 60 / 150 s: 0 / 0
+
+== f8_60, wind cross6, velH, max tilt 45.0 deg
+  state       prior std | post std 60 s, 150 s | g 60 s, 150 s | CRB std 60 s, 150 s | class 60 s / 150 s
+  wbar N           0.7 |    0.5583    0.4827 |  0.364  0.525 |  0.009336  0.002837 | WEAK / IDENT
+  wbar E           0.7 |    0.5618    0.4859 |  0.356  0.518 |      0.01  0.004201 | WEAK / IDENT
+  wbar D           0.7 |    0.4627    0.3382 |  0.563  0.767 |   0.01452  0.006686 | IDENT / IDENT
+  gust N           1.5 |    0.7032    0.6533 |  0.780  0.810 |   0.02898   0.01057 | IDENT / IDENT
+  gust E           1.5 |    0.8523     0.815 |  0.677  0.705 |   0.02341  0.008293 | IDENT / IDENT
+  gust D        0.8347 |    0.7892     0.789 |  0.106  0.106 |    0.6325    0.5851 | WEAK / WEAK
+  vertical law identifiable (both D states g >= 0.5), windows 60 / 150 s: 0 / 0
+
+== f8_60, wind cross6, vel3, max tilt 45.0 deg
+  state       prior std | post std 60 s, 150 s | g 60 s, 150 s | CRB std 60 s, 150 s | class 60 s / 150 s
+  wbar N           0.7 |    0.5583    0.4827 |  0.364  0.525 |  0.009249  0.002821 | WEAK / IDENT
+  wbar E           0.7 |    0.5618    0.4859 |  0.356  0.518 |  0.009924  0.004165 | WEAK / IDENT
+  wbar D           0.7 |    0.4626    0.3381 |  0.563  0.767 |   0.01437  0.006633 | IDENT / IDENT
+  gust N           1.5 |    0.7032    0.6533 |  0.780  0.810 |   0.02876   0.01056 | IDENT / IDENT
+  gust E           1.5 |     0.851    0.8137 |  0.678  0.706 |   0.02332  0.008287 | IDENT / IDENT
+  gust D        0.8347 |    0.7891    0.7888 |  0.106  0.107 |    0.6317    0.5846 | WEAK / WEAK
+  vertical law identifiable (both D states g >= 0.5), windows 60 / 150 s: 0 / 0
+Elapsed time is 230.637 seconds.

@@ -1,0 +1,10 @@
+root='/home/user/yaw-modulated-gnss-denied-uav'; addpath([root '/checks']); add_project_paths(); for d={'wpr','wpn','p3d','p2'} addpath(fullfile(root,'experiments',d{1})); end
+if strcmp(getenv('FIX'),'1') addpath([pwd '/fix']); end
+q=load([getenv('RD') '/m/rec5_e2cm5_' getenv('SEED') '.mat']); rec=q.rec; E=rec.F0;
+p=params_default(); c=sk8_px4_params(p); pw=wpn_sk8px4(p,wpr_params(p),c,'WORST'); p3=p3_sk8px4(p3_params(pw),c); mp=p3_mission_params(pw,p3); n3=p3n_params(pw,p3);
+cfg=struct('mode','flyer','c',c,'T_draw',60,'wind',struct('mean',[3;1;0],'sigma_u',1),'wind_nom',struct('mean',[3;1;0],'sigma',1),'truth_drag','mp','pre_fig8',true,'t_loss',30);
+S=p3n_setup(pw,p3,mp,n3,92847,getenv('FLY'),[],cfg); F=S.F; ix=F.em.ix; ie=E.em.ix;
+F.x(ix.nq)=E.x(ie.nq); F.x(ix.nv)=E.x(ie.nv); F.x(ix.np)=E.x(ie.np); dt=.005; some=@(v) v(~isnan(v)); fid=fopen(sprintf('%s_%s_%s.csv',getenv('SEED'),getenv('FLY'),getenv('FIX')),'w'); hd=isfield(F.s,'hd');
+for n=1:size(rec.M,2) z=rec.M(:,n); if z(1)>rec.k_entry+12000 break; end; s=struct('t',z(1)*dt,'k',z(1),'gyro',z(2:4),'acc',z(5:7),'head',z(8),'zb',[],'zg',[],'zv',[],'zm',[]); if ~isnan(z(9)) s.zb=z(9); end; if ~any(isnan(z(10:12))) s.zg=z(10:12); end; if ~any(isnan(z(13:15))) s.zv=z(13:15); end; if ~any(isnan(z(16:18))) s.zm=z(16:18); end
+ F=p3n_flyer_step(F,s);
+ if mod(n,2)==0 || true, m=find(rec.X(1,:)<=z(1),1,'last'); if ~isempty(m) && rec.X(1,m)==z(1) && mod(m,2)==0 Rt=quat2rot_hamilton(rec.X(8:11,m)); Re=quat2rot_hamilton(F.x(ix.nq)); D=Re*Rt.'; dth=0.5*[D(3,2)-D(2,3);D(1,3)-D(3,1);D(2,1)-D(1,2)]; h=[0 0 0]; if hd h=[F.s.hd.n_fused F.s.hd.n_rej F.s.hd.n_reset]; end; fprintf(fid,'%.2f,%.4f,%.4f,%.4f,%.3f,%.3f,%.3f,%d,%d,%d,%.1f\n',(z(1)-rec.k_entry)*dt,dth*180/pi,F.x(ix.np(1:2))-rec.X(2:3,m),norm(F.x(ix.nv(1:2))-rec.X(5:6,m)),h,acosd(Rt(3,3))); end; end; end; fclose(fid);

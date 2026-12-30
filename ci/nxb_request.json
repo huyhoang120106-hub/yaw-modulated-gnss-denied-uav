@@ -1,0 +1,1 @@
+{"purpose": "NXB-RUNUP (criteria in experiments/nxb/runup_eval.py): run-up speed test on the colleague's simulator, user 2026-12-10", "nxb_sha": "1115f16f61421b565bce03f22629988b26bffaef", "n_seeds": 200, "n_shards": 40}

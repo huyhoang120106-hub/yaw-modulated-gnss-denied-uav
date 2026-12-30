@@ -1,0 +1,29 @@
+flights with a drag scale <= 0 / outside 0.3-3 at the entry; by class (0 / out)
+crc5        neg   5  out   7 {'light': (3, 3, 48), 'moderate': (1, 2, 50), 'strong': (1, 2, 41)} | median L20 neg 97 sane 127 | e2 on the same flights 244 / 155
+      W 20 sane-drag flights only (n 132): e2 98.5 (lost 2) / it 84.1 (lost 5) = 1.171
+      W 50 sane-drag flights only (n 132): e2 183.1 (lost 6) / it 122.6 (lost 6) = 1.493
+crc5n       neg   3  out   4 {'light': (2, 2, 48), 'moderate': (1, 1, 50), 'strong': (0, 1, 41)} | median L20 neg 98 sane 128 | e2 on the same flights 282 / 154
+      W 20 sane-drag flights only (n 135): e2 98.4 (lost 2) / it 84.0 (lost 5) = 1.171
+      W 50 sane-drag flights only (n 135): e2 182.6 (lost 6) / it 126.7 (lost 6) = 1.441
+crc5n_pool  neg   2  out   2 {'light': (2, 2, 48), 'moderate': (0, 0, 50), 'strong': (0, 0, 41)} | median L20 neg 112 sane 144 | e2 on the same flights 429 / 154
+      W 20 sane-drag flights only (n 137): e2 98.1 (lost 2) / it 86.6 (lost 6) = 1.133
+      W 50 sane-drag flights only (n 137): e2 181.8 (lost 6) / it 139.9 (lost 8) = 1.300
+crc5x_pool  neg   0  out   0 {'light': (0, 0, 48), 'moderate': (0, 0, 50), 'strong': (0, 0, 41)} | median L20 neg nan sane 148 | e2 on the same flights nan / 156
+      W 20 sane-drag flights only (n 139): e2 98.6 (lost 2) / it 87.6 (lost 4) = 1.126
+      W 50 sane-drag flights only (n 139): e2 184.2 (lost 6) / it 144.4 (lost 11) = 1.276
+            cls   kd1   kd2     L20
+seed                               
+92668     light -1.10 -1.10   90.63
+92682     light -1.90 -1.79  103.70
+92700     light -5.76 -5.51   97.88
+92741  moderate  3.26 -3.04   85.08
+92777    strong -4.41  5.44   96.58
+       v_err  e_entry  tilt_max
+count    5.0     5.00      5.00
+mean     0.0     1.86      0.98
+std      0.0     0.41      0.14
+min      0.0     1.35      0.84
+25%      0.0     1.56      0.89
+50%      0.0     1.87      0.90
+75%      0.0     2.20      1.11
+max      0.0     2.33      1.14

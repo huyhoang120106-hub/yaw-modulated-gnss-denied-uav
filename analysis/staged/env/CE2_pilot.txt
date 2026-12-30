@@ -1,0 +1,11 @@
+CE2 pilot (Octave 8.4, dev seed 92401, light wind, low vibration)
+
+flyer        choice  f     v_d (first segment) [m/s]   error at 1 s [m]   L* W20 / W50 [m]
+E1hd          2      1.00  [0.46 -0.13]                4.65               136 / 222   (rdpilot)
+e1hdo_d       1      0.38  [0.07 -0.07]                4.56               136 / 301
+e1hdo_dwb     1      -     [0 0] (drift correction off) 4.69              138 / 501   (wind error after the oracle 0.25 m/s)
+
+- Both oracles fly with no error; e1hdo_dwb's drift correction is off and its state is reset at the loss.
+- With the true drag the rehearsals learn much less drift (f 0.38, v_d 0.07-0.1 m/s against 0.48): part of what
+  E1hd's drift correction removes is the drag-calibration error.
+- Run time 542 / 609 s per flight (as E1hd).

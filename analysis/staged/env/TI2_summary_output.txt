@@ -1,0 +1,53 @@
+TI-2: horizontal gust intensity, two-axis, ground-velocity fluctuation removed; all cases at once
+(E0 flying, dev seeds 92109-92116) missing 0; infeasible 38; diverged before the loss 0
+cell                   flown  abst | s_hat / s_true    | ratio med [IQR]       | |err| med     | verdict  (TI-1 one-axis ratio)
+calm_v3_base               8     0 |  0.046 /  0.000  |   NaN [  NaN,   NaN]   |  0.046        | PASS  (NaN)
+calm_v5_base               8     0 |  0.054 /  0.000  |   NaN [  NaN,   NaN]   |  0.054        | PASS  (NaN)
+calm_v8_base               8     0 |  0.111 /  0.000  |   NaN [  NaN,   NaN]   |  0.111        | FAIL  (NaN)
+steady2_v3_base            8     1 |  0.061 /  0.000  | 420948658302198.88 [337244584880316.06, 595119268455705.88]   |  0.061        | PASS  (1202644103041913.75)
+steady2_v5_base            8     0 |  0.083 /  0.000  | 567005799494972.38 [453565873737490.88, 1064291481848351.88]   |  0.083        | PASS  (1318637971921045.50)
+steady2_v8_base            8     0 |  0.131 /  0.000  | 1185350356172618.75 [923201711973264.88, 2651199329152005.50]   |  0.131        | FAIL  (1900256167887238.00)
+steady5_v3_base            8     1 |  0.121 /  0.000  | 297966399267814.62 [271559080973590.81, 324373717562038.44]   |  0.121        | FAIL  (558144637952520.50)
+steady5_v5_base            8     1 |  0.132 /  0.000  | 324221799216444.75 [305280937775796.44, 343162660657093.00]   |  0.132        | FAIL  (588638407711561.88)
+steady5_v8_base            8     0 |  0.152 /  0.000  | 339754558553126.75 [313801374474792.44, 401900956485786.56]   |  0.152        | FAIL  (593038468356589.00)
+dry02_v3_base              8     1 |  0.165 /  0.171  |  0.82 [ 0.81,  1.23]   |  0.036        | PASS  (1.56)
+dry02_v5_base              8     0 |  0.152 /  0.179  |  0.81 [ 0.74,  0.85]   |  0.046        | PASS  (1.54)
+dry02_v8_base              8     0 |  0.186 /  0.186  |  0.94 [ 0.82,  1.02]   |  0.037        | PASS  (1.56)
+dry05_v3_base              8     1 |  0.432 /  0.428  |  0.86 [ 0.85,  0.93]   |  0.067        | PASS  (1.05)
+dry05_v5_base              8     0 |  0.396 /  0.447  |  0.83 [ 0.82,  0.85]   |  0.081        | PASS  (1.10)
+dry05_v8_base              8     0 |  0.395 /  0.465  |  0.84 [ 0.82,  0.86]   |  0.081        | PASS  (1.11)
+dry10_v3_base              8     0 |  0.735 /  0.856  |  0.88 [ 0.86,  0.94]   |  0.113        | PASS  (0.88)
+dry10_v5_base              8     0 |  0.835 /  0.895  |  0.90 [ 0.88,  0.93]   |  0.107        | PASS  (0.96)
+dry10_v8_base              8     0 |  0.818 /  0.930  |  0.91 [ 0.88,  0.92]   |  0.090        | PASS  (1.00)
+vk05_v3_base               8     1 |  0.416 /  0.432  |  0.82 [ 0.80,  0.91]   |  0.089        | PASS  (1.01)
+vk05_v5_base               8     0 |  0.391 /  0.447  |  0.83 [ 0.81,  0.87]   |  0.087        | PASS  (1.09)
+vk05_v8_base               8     0 |  0.412 /  0.465  |  0.88 [ 0.88,  0.95]   |  0.058        | PASS  (1.17)
+light_v3_base              8     0 |  0.652 /  0.727  |  0.98 [ 0.97,  1.04]   |  0.035        | PASS  (1.04)
+light_v5_base              8     0 |  0.667 /  0.727  |  1.00 [ 0.99,  1.06]   |  0.041        | PASS  (1.07)
+light_v8_base              8     0 |  0.681 /  0.727  |  1.01 [ 1.00,  1.07]   |  0.040        | PASS  (1.07)
+moderate_v3_base           8     4 |  0.723 /  0.930  |  0.96 [ 0.92,  1.00]   |  0.082        | NOT MEASURABLE  (0.64)
+moderate_v5_base           8     0 |  0.930 /  0.936  |  1.03 [ 0.94,  1.07]   |  0.093        | PASS  (0.69)
+moderate_v8_base           7     0 |  1.037 /  0.921  |  1.04 [ 1.02,  1.15]   |  0.072        | PASS  (0.71)
+strong_v3_base             3     0 |  1.013 /  1.140  |  0.95 [ 0.95,  0.96]   |  0.073        | PASS  (0.54)
+strong_v5_base             0     0 |    NaN /    NaN  |   NaN [  NaN,   NaN]   |    NaN        | NOT FLOWN  (NaN)
+strong_v8_base             0     0 |    NaN /    NaN  |   NaN [  NaN,   NaN]   |    NaN        | NOT FLOWN  (NaN)
+dry05_v5_sh08              8     0 |  0.380 /  0.447  |  0.81 [ 0.78,  0.89]   |  0.088        | PASS  (0.76)
+dry10_v5_sh08              8     0 |  0.823 /  0.895  |  0.90 [ 0.84,  0.96]   |  0.109        | PASS  (0.68)
+vk05_v5_sh08               8     0 |  0.385 /  0.447  |  0.82 [ 0.81,  0.86]   |  0.076        | PASS  (0.77)
+light_v5_sh08              8     0 |  0.550 /  0.727  |  0.90 [ 0.80,  0.92]   |  0.070        | PASS  (0.65)
+moderate_v5_sh08           8     0 |  0.707 /  0.936  |  0.81 [ 0.77,  0.93]   |  0.148        | PASS  (0.54)
+strong_v5_sh08             0     0 |    NaN /    NaN  |   NaN [  NaN,   NaN]   |    NaN        | NOT FLOWN  (NaN)
+dry05_v5_vib1              8     0 |  0.396 /  0.447  |  0.83 [ 0.82,  0.85]   |  0.081        | PASS  (1.10)
+dry10_v5_vib1              8     0 |  0.835 /  0.895  |  0.90 [ 0.88,  0.93]   |  0.107        | PASS  (0.96)
+vk05_v5_vib1               8     0 |  0.391 /  0.447  |  0.83 [ 0.81,  0.87]   |  0.087        | PASS  (1.09)
+light_v5_vib1              8     0 |  0.667 /  0.727  |  1.00 [ 0.99,  1.06]   |  0.041        | PASS  (1.07)
+moderate_v5_vib1           8     0 |  0.930 /  0.936  |  1.03 [ 0.94,  1.07]   |  0.093        | PASS  (0.69)
+strong_v5_vib1             0     0 |    NaN /    NaN  |   NaN [  NaN,   NaN]   |    NaN        | NOT FLOWN  (NaN)
+core: 30 cells; PASS 22, FAIL 5, NOT MEASURABLE 1
+robust: 12 cells; PASS 10, FAIL 0, NOT MEASURABLE 0
+FAIL (core): calm_v8_base, steady2_v8_base, steady5_v3_base, steady5_v5_base, steady5_v8_base
+NOT MEASURABLE (core): moderate_v3_base
+FAIL (robust): 
+NOT MEASURABLE (robust): 
+NOT FLOWN (all flights infeasible): strong_v5_base, strong_v8_base, strong_v5_sh08, strong_v5_vib1
+DECISION: NOT FEASIBLE

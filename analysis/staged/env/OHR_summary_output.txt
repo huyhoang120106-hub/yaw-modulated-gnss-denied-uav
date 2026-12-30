@@ -1,0 +1,64 @@
+OHR [ohr]: headroom of E1h from oracles (truth given for the measurement only), seeds 92351-92400, 300 s branch
+missing files: 0; infeasible flights: 36
+  E1h           lost control before / after the loss: 0 / 0
+  drag oracle   lost control before / after the loss: 0 / 0
+  drag+state oracle lost control before / after the loss: 0 / 0
+
+light_v5_tdb2a+vrlo  (core)
+  W 20 m: median L* [m] E1h 66, drag oracle 83, drag+state oracle 134,
+    drag oracle      / E1h         HL 1.10 [1.00, 1.25] (50)
+    drag+state oracle / drag oracle HL 1.46 [1.20, 1.76] (50)
+  W 50 m: median L* [m] E1h 144, drag oracle 186, drag+state oracle 248,
+    drag oracle      / E1h         HL 1.11 [1.03, 1.21] (50)
+    drag+state oracle / drag oracle HL 1.44 [1.18, 1.76] (50)
+  |v0| at the loss median [m/s]: 0.399 0.369 0.308
+  E1h wind error at the loss |w_hat - w_true| median 1.17 m/s [IQR 0.70-1.69] (truth for logging only)
+moderate_v5_tdb2a+vrlo  (core)
+  W 20 m: median L* [m] E1h 65, drag oracle 88, drag+state oracle 119,
+    drag oracle      / E1h         HL 1.31 [1.18, 1.45] (46)
+    drag+state oracle / drag oracle HL 1.27 [1.13, 1.45] (46)
+  W 50 m: median L* [m] E1h 114, drag oracle 168, drag+state oracle 226,
+    drag oracle      / E1h         HL 1.32 [1.21, 1.47] (46)
+    drag+state oracle / drag oracle HL 1.40 [1.19, 1.68] (46)
+  |v0| at the loss median [m/s]: 0.366 0.375 0.307
+  E1h wind error at the loss |w_hat - w_true| median 1.11 m/s [IQR 0.64-1.99] (truth for logging only)
+light_v5_tdb2a+vrmid  (core)
+  W 20 m: median L* [m] E1h 107, drag oracle 120, drag+state oracle 145,
+    drag oracle      / E1h         HL 1.01 [0.99, 1.06] (50)
+    drag+state oracle / drag oracle HL 1.26 [1.08, 1.45] (50)
+  W 50 m: median L* [m] E1h 228, drag oracle 254, drag+state oracle 251,
+    drag oracle      / E1h         HL 1.03 [1.00, 1.16] (50)
+    drag+state oracle / drag oracle HL 1.03 [0.89, 1.23] (50)
+  |v0| at the loss median [m/s]: 0.364 0.397 0.282
+  E1h wind error at the loss |w_hat - w_true| median 0.75 m/s [IQR 0.52-1.48] (truth for logging only)
+moderate_v5_tdb2a+vrmid  (core)
+  W 20 m: median L* [m] E1h 92, drag oracle 101, drag+state oracle 108,
+    drag oracle      / E1h         HL 1.02 [0.99, 1.11] (46)
+    drag+state oracle / drag oracle HL 1.10 [1.01, 1.20] (46)
+  W 50 m: median L* [m] E1h 167, drag oracle 201, drag+state oracle 237,
+    drag oracle      / E1h         HL 1.07 [1.00, 1.24] (46)
+    drag+state oracle / drag oracle HL 1.16 [1.03, 1.32] (46)
+  |v0| at the loss median [m/s]: 0.399 0.412 0.351
+  E1h wind error at the loss |w_hat - w_true| median 1.50 m/s [IQR 0.70-2.32] (truth for logging only)
+light_v5_tdb2a+vrhi  (core)
+  W 20 m: median L* [m] E1h 112, drag oracle 118, drag+state oracle 130,
+    drag oracle      / E1h         HL 1.03 [1.00, 1.08] (50)
+    drag+state oracle / drag oracle HL 1.19 [1.05, 1.34] (50)
+  W 50 m: median L* [m] E1h 258, drag oracle 273, drag+state oracle 237,
+    drag oracle      / E1h         HL 1.04 [1.01, 1.12] (50)
+    drag+state oracle / drag oracle HL 1.04 [0.95, 1.18] (50)
+  |v0| at the loss median [m/s]: 0.381 0.410 0.298
+  E1h wind error at the loss |w_hat - w_true| median 0.89 m/s [IQR 0.35-1.48] (truth for logging only)
+moderate_v5_tdb2a+vrhi  (core)
+  W 20 m: median L* [m] E1h 83, drag oracle 107, drag+state oracle 109,
+    drag oracle      / E1h         HL 1.04 [1.00, 1.18] (46)
+    drag+state oracle / drag oracle HL 1.07 [0.98, 1.17] (46)
+  W 50 m: median L* [m] E1h 190, drag oracle 210, drag+state oracle 264,
+    drag oracle      / E1h         HL 1.03 [0.98, 1.09] (46)
+    drag+state oracle / drag oracle HL 1.14 [1.01, 1.32] (46)
+  |v0| at the loss median [m/s]: 0.469 0.458 0.368
+  E1h wind error at the loss |w_hat - w_true| median 1.52 m/s [IQR 0.79-2.30] (truth for logging only)
+
+reading (g_min 1.15, >= 2 core cells at both W):
+  drag oracle   cells with CI above 1.15 at both W: 1 of 6 -> SMALL / UNCERTAIN
+  drag+state oracle cells with CI above 1.15 at both W: 1 of 6 -> SMALL / UNCERTAIN

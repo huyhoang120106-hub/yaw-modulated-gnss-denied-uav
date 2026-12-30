@@ -1,0 +1,56 @@
+W 20
+e2cm5       true run mean 191 median 155
+   own       mean S 91.7 lost 16.2  l/m/s [106.   92.7  76.3]
+   fixed     mean S 77.5 lost 18.0  l/m/s [79.5 77.8 75.1]
+   wstd      mean S 90.3 lost 20.0  l/m/s [105.4  90.4  75.1]
+   own+wstd  mean S 92.4 lost 21.3  l/m/s [109.   93.1  75.1]
+   regress   mean S 90.4 lost 19.3  l/m/s [110.6  92.3  68.3]
+e0cm5_pool  true run mean 161 median 141
+   own       mean S 82.2 lost 17.5  l/m/s [86.7 82.9 77. ]
+   fixed     mean S 75.2 lost 17.7  l/m/s [77.2 75.5 73. ]
+iaer1005    true run mean 115 median 111
+   own       mean S 72.4 lost 17.0  l/m/s [75.7 73.8 67.8]
+   fixed     mean S 70.9 lost 17.8  l/m/s [72.4 71.8 68.5]
+   wstd      mean S 70.9 lost 19.3  l/m/s [73.1 72.  67.7]
+   own+wstd  mean S 72.9 lost 22.3  l/m/s [76.2 74.1 68.4]
+   regress   mean S 72.9 lost 17.3  l/m/s [76.7 74.2 67.8]
+vb5         true run mean 116 median 113
+   own       mean S 72.4 lost 17.0  l/m/s [75.7 73.9 67.7]
+   fixed     mean S 70.9 lost 18.3  l/m/s [72.4 71.8 68.3]
+   wstd      mean S 71.2 lost 18.0  l/m/s [74.  72.1 67.5]
+   own+wstd  mean S 72.8 lost 23.5  l/m/s [76.4 74.3 67.6]
+   regress   mean S 73.2 lost 17.7  l/m/s [77.  74.6 67.8]
+e0p_def_cm  true run mean 133 median 135
+   own       mean S 81.4 lost 17.7  l/m/s [80.  82.3 82. ]
+   fixed     mean S 80.4 lost 17.8  l/m/s [78.9 81.2 81.3]
+e0p_def_hd  true run mean 110 median 109
+   own       mean S 71.7 lost 16.7  l/m/s [71.9 72.3 70.9]
+   fixed     mean S 66.6 lost 17.0  l/m/s [67.  67.1 65.6]
+W 50
+e2cm5       true run mean 391 median 309
+   own       mean S 159.3 lost 16.7  l/m/s [192.3 162.5 123.2]
+   fixed     mean S 125.1 lost 17.3  l/m/s [127.5 127.5 120.3]
+   wstd      mean S 153.2 lost 18.3  l/m/s [196.7 152.8 110.2]
+   own+wstd  mean S 165.4 lost 19.7  l/m/s [209.5 167.2 119.6]
+   regress   mean S 164.6 lost 18.7  l/m/s [207.4 169.4 116.9]
+e0cm5_pool  true run mean 350 median 286
+   own       mean S 129.5 lost 18.0  l/m/s [133.9 132.8 122. ]
+   fixed     mean S 117.3 lost 18.7  l/m/s [119.4 118.7 113.7]
+iaer1005    true run mean 181 median 169
+   own       mean S 99.4 lost 17.7  l/m/s [100.7 101.2  96.4]
+   fixed     mean S 102.4 lost 18.2  l/m/s [105.7 104.3  97.2]
+   wstd      mean S 102.8 lost 20.5  l/m/s [110.5 103.9  93.9]
+   own+wstd  mean S 104.7 lost 22.7  l/m/s [110.2 105.9  98. ]
+   regress   mean S 105.1 lost 19.3  l/m/s [110.9 106.6  97.7]
+vb5         true run mean 184 median 170
+   own       mean S 100.8 lost 17.7  l/m/s [102.3 103.8  96.3]
+   fixed     mean S 104.2 lost 17.8  l/m/s [107.5 105.8  99.3]
+   wstd      mean S 104.7 lost 19.8  l/m/s [112.4 105.4  96.3]
+   own+wstd  mean S 106.9 lost 22.3  l/m/s [112.6 108.  100.2]
+   regress   mean S 106.7 lost 19.2  l/m/s [112.5 108.1  99.5]
+e0p_def_cm  true run mean 174 median 170
+   own       mean S 120.3 lost 17.2  l/m/s [118.1 122.4 120.6]
+   fixed     mean S 120.0 lost 17.0  l/m/s [118.1 120.8 121. ]
+e0p_def_hd  true run mean 146 median 147
+   own       mean S 103.5 lost 17.3  l/m/s [102.6 105.4 102.6]
+   fixed     mean S 89.5 lost 17.2  l/m/s [89.3 91.  88.1]

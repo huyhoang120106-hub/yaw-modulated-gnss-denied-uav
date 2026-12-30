@@ -1,0 +1,52 @@
+# Outside check NXB-RUNUP (criteria in experiments/nxb/runup_eval.py): the colleague's Python simulator, checked out at
+# the pinned commit at run time (never copied into this repository), flown by experiments/nxb/runup_speed.py.
+# The user (2026-12-10): GitHub only runs it; results are fetched and reported in the chat, not kept here
+# (artifacts expire after 1 day, no job summary). Pushing a change to ci/nxb_request.json on a claude/** branch starts a run.
+name: nxb
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['ci/nxb_request.json']
+permissions:
+  contents: read
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      shards: ${{ steps.r.outputs.shards }}
+      n: ${{ steps.r.outputs.n }}
+      seeds: ${{ steps.r.outputs.seeds }}
+      sha: ${{ steps.r.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: r
+        run: |
+          q() { jq -r "$1" ci/nxb_request.json; }
+          n=$(q .n_shards)
+          { echo "shards=$(jq -cn --argjson n "$n" '[range(0; $n)]')"; echo "n=$n"; echo "seeds=$(q .n_seeds)"; echo "sha=$(q .nxb_sha)"; } >> "$GITHUB_OUTPUT"
+  fly:
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 40
+      matrix:
+        shard: ${{ fromJson(needs.plan.outputs.shards) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: nxbnxb1/gnss-denied-uav-wind-relearn
+          ref: ${{ needs.plan.outputs.sha }}
+          path: nxb
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -q numpy
+      - run: python experiments/nxb/runup_speed.py nxb ${{ matrix.shard }} ${{ needs.plan.outputs.n }} ${{ needs.plan.outputs.seeds }} part-${{ matrix.shard }}.csv
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nxb-part-${{ matrix.shard }}
+          path: part-${{ matrix.shard }}.csv
+          retention-days: 1

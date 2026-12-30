@@ -1,0 +1,52 @@
+(user's MATLAB, 2026-12-01: env_matlab_run('yc') then env_matlab_run('summaryyc'); the summary labels E2 YC's ratios "E2 v3" by its template)
+E2 YC (e2c) on S3's segments, final pass, seeds 92651-92800
+missing files per flyer (E2 YC, E2 v2, E0 (PX4), IAE-R, IAE-R(s), VB, VB(s)): [0 0 0 0 0 0 0]
+
+light (50 segments)
+  flyer      | median L* W20 / W50 [m] | 5 % / 10 % quantile W20 | W50 [m]
+  E2 YC      |   116   240 |   58   60 |  124  133
+  E2 v2      |    98   192 |   49   57 |  108  118
+  E0 (PX4)   |    37    67 |    8   12 |   10   23
+  IAE-R      |    97   152 |   41   46 |   85   96
+  IAE-R(s)   |    92   158 |   46   47 |   99  102
+  VB         |    96   151 |   53   56 |   96   98
+  VB(s)      |    90   152 |   50   56 |   96   97
+  rho(60): E2 v3 0.65, E2 v2 1.06
+  W 20: E2 v3 / E2 v2 1.07 [0.97, 1.27]; [logged] E2 v3 / best (IAE-R) 1.29 [1.10, 1.63]
+  W 50: E2 v3 / E2 v2 1.17 [1.04, 1.32]; [logged] E2 v3 / best (IAE-R(s)) 1.69 [1.41, 2.09]
+
+moderate (50 segments)
+  flyer      | median L* W20 / W50 [m] | 5 % / 10 % quantile W20 | W50 [m]
+  E2 YC      |    84   168 |   38   51 |   62   81
+  E2 v2      |    93   169 |   41   57 |   91   98
+  E0 (PX4)   |    40    68 |   13   17 |   23   30
+  IAE-R      |    73   123 |   48   51 |   64   87
+  IAE-R(s)   |    74   124 |   48   52 |   73   92
+  VB         |    77   123 |   50   56 |   85   93
+  VB(s)      |    77   122 |   50   55 |   88   93
+  rho(60): E2 v3 1.29, E2 v2 1.24
+  W 20: E2 v3 / E2 v2 0.99 [0.89, 1.09]; [logged] E2 v3 / best (VB(s)) 1.16 [1.00, 1.42]
+  W 50: E2 v3 / E2 v2 1.01 [0.81, 1.12]; [logged] E2 v3 / best (IAE-R(s)) 1.52 [1.19, 1.95]
+
+strong (50 segments)
+  flyer      | median L* W20 / W50 [m] | 5 % / 10 % quantile W20 | W50 [m]
+  E2 YC      |    71   132 |   30   37 |   58   65
+  E2 v2      |    80   125 |   32   37 |   58   69
+  E0 (PX4)   |    40    69 |   16   19 |   36   39
+  IAE-R      |    67   109 |   36   42 |   68   79
+  IAE-R(s)   |    69   113 |   41   42 |   71   80
+  VB         |    66   108 |   42   44 |   75   81
+  VB(s)      |    67   108 |   42   44 |   75   81
+  rho(60): E2 v3 2.72, E2 v2 2.99
+  W 20: E2 v3 / E2 v2 0.94 [0.84, 1.00]; [logged] E2 v3 / best (IAE-R(s)) 0.98 [0.85, 1.12]
+        G-tail strong: 5 % quantile E2 v3 30 vs VB(s) 42 m: FAIL
+  W 50: E2 v3 / E2 v2 1.04 [0.90, 1.18]; [logged] E2 v3 / best (IAE-R(s)) 1.14 [0.98, 1.40]
+        G-tail strong: 5 % quantile E2 v3 58 vs VB(s) 75 m: FAIL
+
+all 150, W 20: 5 % quantile E2 v3 38, E2 v2 41, VB(s) 47 m: G-tail FAIL
+all 150, W 50: 5 % quantile E2 v3 65, E2 v2 72, VB(s) 81 m: G-tail FAIL
+[logged] TD's worst segments (19): median 10 s drift rate E2 v3 0.78, E2 v2 1.11, VB(s) 0.72 m/s; median L* W50 E2 v3 99, E2 v2 77 m
+
+Rules (V3_criteria.md / V4_criteria.md): G-tail FAIL; G-noloss 5 of 6 (>= 5) PASS; G-honest 1 of 3 (>= 2) FAIL
+E2 YC FAIL
+DC export: 150 segments to results\env\dc_drag_e2c.csv

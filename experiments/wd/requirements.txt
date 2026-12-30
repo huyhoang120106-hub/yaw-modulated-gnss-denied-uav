@@ -1,0 +1,7 @@
+# Python packages the wind build chain needs (S7_data_criteria.md T2). Run scripts with `python3 -I`.
+# Versions deliberately not pinned: the versions used for the dev bank (S3) were not recorded (chưa kiểm).
+# Names verified to exist on PyPI 2026-12-14 (`pip index versions`): py7zr 1.1.4, doe-dap-dl 0.6.0 (latest at that date).
+numpy
+scipy
+py7zr          # motus_fetch.py: the MoTUS daily archives are .7z
+doe-dap-dl     # wd_segments.py wfip2: the Wind Data Hub client (module doe_dap_dl); needs WDH_USER / WDH_PASS

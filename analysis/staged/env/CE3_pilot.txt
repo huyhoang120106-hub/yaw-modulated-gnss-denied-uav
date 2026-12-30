@@ -1,0 +1,9 @@
+CE3 pilot (Octave 8.4, dev seeds 92401-92402, moderate wind, low vibration; e1hdo_dg)
+
+seed    gust model at the loss: truth fit (sigma, tau) | E1h's measurement   choice  f     L* W20/W50 true gust model | E1hr (rhdiag)
+92401   0.58 m/s, 14.6 s | 0.71 m/s, 15.1 s                                  1       0.00  93 / 155 | 89 / 153
+92402   1.12 m/s, 28.7 s | 0.93 m/s, 20.2 s                                  1       0.00  182 / 218 | 144 / 166
+
+- The oracle flies; its gust model (fitted to the truth wind by E1h's own method) is applied and differs from E1h's
+  measurement by 15-40 %; the rehearsal choice stays on it (candidate 1).
+- Run time 516-564 s per flight (as E1hd).

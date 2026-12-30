@@ -1,0 +1,23 @@
+C0 PASS: 1800 rows for 1800 expected flights, tag s7
+C1 PASS: complete, readable, finite log, no setup override: 1800 of 1800
+C2 PASS: export rows 1792 for 1792 entered flights
+L PASS: a wind law was learned, applied and held at the entry, and the drag was calibrated: 1792 of 1792
+W PASS: same missions as the reference, and the shorter window changed the law
+R PASS: the frozen file and the S7 tables behind it are the right ones
+e2cm5_l060: not in the final pass or flipped 2 of 600
+e2cm5_l120: not in the final pass or flipped 3 of 600
+e2cm5_l300: not in the final pass or flipped 3 of 600
+W 20 (+-10 m): E2 at its frozen scale 1.2, no learning (e0cm5_pool) at its own 1.2, mean 79.2 m
+  e2cm5_l060  lost  28 =  4.7 % [3.1, 6.3], mean   88.5 m | / no learning 1.118 [1.090, 1.147], light / moderate / strong 1.22 / 1.13 / 1.00 | / full window 1.028 [1.009, 1.045] | at its own scale 1.4: 81.3 m -> ENOUGH
+  e2cm5_l120  lost  24 =  4.0 % [2.6, 5.5], mean   88.6 m | / no learning 1.120 [1.094, 1.144], light / moderate / strong 1.22 / 1.12 / 1.00 | / full window 1.029 [1.014, 1.043] | at its own scale 1.4: 81.1 m -> ENOUGH
+  e2cm5_l300  lost  14 =  2.3 % [1.3, 3.5], mean   87.5 m | / no learning 1.105 [1.085, 1.125], light / moderate / strong 1.19 / 1.11 / 1.01 | / full window 1.016 [1.010, 1.022] | at its own scale 1.2: 87.5 m -> ENOUGH
+  e2cm5       lost  14 =  2.3 % [1.3, 3.5], mean   86.1 m | / no learning 1.088 [1.069, 1.106], light / moderate / strong 1.17 / 1.09 / 1.00 | / full window 1.000 [1.000, 1.000] | at its own scale 1.2: 86.1 m
+W 50 (+-25 m): E2 at its frozen scale 1.3, no learning (e0cm5_pool) at its own 1.4, mean 124.0 m
+  e2cm5_l060  lost  54 =  9.0 % [7.2, 10.9], mean  157.7 m | / no learning 1.272 [1.211, 1.333], light / moderate / strong 1.50 / 1.28 / 1.02 | / full window 1.009 [0.978, 1.038] | at its own scale 1.8: 133.0 m -> NOT ENOUGH (not judged)
+  e2cm5_l120  lost  42 =  7.0 % [5.4, 8.8], mean  160.2 m | / no learning 1.292 [1.242, 1.345], light / moderate / strong 1.56 / 1.27 / 1.03 | / full window 1.025 [0.999, 1.047] | at its own scale 1.6: 144.1 m -> NOT ENOUGH (not judged)
+  e2cm5_l300  lost  28 =  4.7 % [3.3, 6.1], mean  160.0 m | / no learning 1.290 [1.241, 1.343], light / moderate / strong 1.52 / 1.28 / 1.05 | / full window 1.023 [1.010, 1.037] | at its own scale 1.5: 145.9 m -> ENOUGH (not judged)
+  e2cm5       lost  17 =  2.8 % [1.8, 4.0], mean  156.3 m | / no learning 1.261 [1.216, 1.306], light / moderate / strong 1.47 / 1.26 / 1.03 | / full window 1.000 [1.000, 1.000] | at its own scale 1.3: 156.3 m
+e2cm5_l060: median law sigma 0.50 m/s, T 2.1 s, q 0.028
+e2cm5_l120: median law sigma 0.57 m/s, T 4.2 s, q 0.025
+e2cm5_l300: median law sigma 0.63 m/s, T 5.1 s, q 0.025
+READING (LEARN_criteria.md Section 4, W 20): observing the wind for 60 s is enough; no window is shown to be too short

@@ -1,0 +1,29 @@
+(user's MATLAB, 2026-11-17; env_matlab_run('summaryce'))
+CE [g3f + ce]: the ceiling on G3f's flights, seeds 92401-92450 (diagnosis, no gate)
+missing files per flyer: [21 21 21 21 21 21 21 21 21 21 21 21]
+  E0          lost control before / after the loss (incl. speed faults): 121 / 0
+  A2          45 / 0 ; Crocoll 113 / 77 ; IAE-R 5 / 0 ; IAE-R(s) 3 / 0 ; IAE-Q 73 / 75 ; IAE-Q(s) 116 / 80
+  VB 5 / 0 ; VB(s) 6 / 0 ; E1h 13 / 0 ; drag oracle 5 / 0 ; ceiling 0 / 0
+
+cell / W: median L* [m] E1h | best competitor | drag oracle | ceiling;  HL [95 % CI]: E1h/best | ceiling/best | ceiling/E1h | drag/E1h | ceiling/drag
+light vrlo    W20: 65 | IAE-R 75   | 80  | 120;  0.84 [0.69,1.05] | 1.62 [1.30,1.92] | 1.82 [1.48,2.29] | 1.14 [1.06,1.27] | 1.48 [1.24,1.79]
+              W50: 116 | IAE-R 159 | 146 | 272;  0.79 [0.60,1.03] | 1.63 [1.35,1.97] | 2.14 [1.65,2.85] | 1.20 [1.12,1.32] | 1.67 [1.28,2.14]
+moderate vrlo W20: 57 | VB 72      | 74  | 111;  0.87 [0.73,0.99] | 1.54 [1.26,1.81] | 1.83 [1.50,2.16] | 1.20 [1.12,1.36] | 1.44 [1.28,1.64]
+              W50: 105 | IAE-R(s) 139 | 132 | 253; 0.80 [0.66,0.97] | 1.83 [1.49,2.26] | 2.37 [1.82,3.02] | 1.30 [1.16,1.43] | 1.83 [1.48,2.19]
+light vrmid   W20: 115 | IAE-R(s) 82 | 109 | 136; 1.26 [1.03,1.63] | 1.63 [1.35,1.93] | 1.19 [1.01,1.41] | 1.01 [0.97,1.06] | 1.18 [1.03,1.37]
+              W50: 270 | IAE-R 197 | 327 | 306;  1.28 [1.08,1.63] | 1.59 [1.34,1.93] | 1.11 [0.95,1.34] | 1.06 [1.00,1.13] | 1.07 [0.90,1.26]
+moderate vrmid W20: 80 | IAE-R(s) 81 | 90 | 107;  0.99 [0.89,1.11] | 1.28 [1.06,1.57] | 1.32 [1.14,1.54] | 1.08 [1.02,1.16] | 1.13 [1.00,1.33]
+              W50: 164 | IAE-R(s) 162 | 164 | 233; 1.11 [0.92,1.38] | 1.59 [1.31,1.96] | 1.38 [1.13,1.68] | 1.16 [1.07,1.27] | 1.13 [0.97,1.36]
+light vrhi    W20: 123 | IAE-R(s) 85 | 128 | 128; 1.38 [1.17,1.67] | 1.57 [1.32,1.88] | 1.15 [0.97,1.34] | 1.03 [1.01,1.06] | 1.06 [0.89,1.25]
+              W50: 336 | IAE-R(s) 196 | 336 | 322; 1.46 [1.22,1.74] | 1.52 [1.26,1.81] | 1.02 [0.86,1.22] | 1.02 [0.98,1.07] | 0.99 [0.86,1.16]
+moderate vrhi W20: 78 | IAE-R(s) 77 | 90 | 106;   1.06 [0.93,1.25] | 1.30 [1.07,1.57] | 1.16 [1.04,1.31] | 1.01 [0.99,1.05] | 1.13 [1.00,1.34]
+              W50: 188 | VB(s) 165 | 176 | 254;    1.23 [1.06,1.47] | 1.64 [1.35,2.05] | 1.36 [1.13,1.63] | 1.08 [1.01,1.16] | 1.25 [1.07,1.47]
+
+SUMMARY (cell: label; where E1h is behind at W 20 / 50, the blocking part)
+  light_v5_tdb2a+vrlo        ROOM                   - / -
+  moderate_v5_tdb2a+vrlo     ROOM                   STATE / DRAG STATE
+  light_v5_tdb2a+vrmid       ROOM                   - / -
+  moderate_v5_tdb2a+vrmid    UNCERTAIN              - / -
+  light_v5_tdb2a+vrhi        ROOM                   - / -
+  moderate_v5_tdb2a+vrhi     UNCERTAIN              - / -
+(full per-competitor medians as printed by ce_summary; condensed here)

@@ -1,0 +1,27 @@
+(user's MATLAB 2026-12-01; e2c rows' extra rmse column removed; python experiments/ml/dm_eval.py results/env/lh_features.csv results/env/dc_drag_e2c.csv e2c)
+W  20 light   : e2c / E2 v2 1.07 [0.97, 1.29]; [logged] O-drag / E2 v2 1.00
+W  20 moderate: e2c / E2 v2 0.99 [0.90, 1.09]; [logged] O-drag / E2 v2 1.02
+W  20 strong  : e2c / E2 v2 0.94 [0.84, 1.00]; [logged] O-drag / E2 v2 1.01
+W  50 light   : e2c / E2 v2 1.17 [1.04, 1.33]; [logged] O-drag / E2 v2 1.09
+W  50 moderate: e2c / E2 v2 1.01 [0.81, 1.11]; [logged] O-drag / E2 v2 1.21
+W  50 strong  : e2c / E2 v2 1.04 [0.90, 1.18]; [logged] O-drag / E2 v2 1.31
+W 100 light   : e2c / E2 v2 1.23 [1.08, 1.44]; [logged] O-drag / E2 v2 1.14
+W 100 moderate: e2c / E2 v2 1.01 [0.84, 1.13]; [logged] O-drag / E2 v2 1.21
+W 100 strong  : e2c / E2 v2 1.05 [0.91, 1.24]; [logged] O-drag / E2 v2 1.58
+W 200 light   : e2c / E2 v2 1.21 [1.10, 1.37]; [logged] O-drag / E2 v2 1.16
+W 200 moderate: e2c / E2 v2 0.95 [0.78, 1.11]; [logged] O-drag / E2 v2 1.18
+W 200 strong  : e2c / E2 v2 1.08 [0.94, 1.24]; [logged] O-drag / E2 v2 1.44
+
+e2c forms chosen: {'M': 126, 'L': 22, 'Q': 2} ; calibrated / true drag, median: {'rx5': np.float64(0.99), 'ry5': np.float64(0.99), 'rx8': np.float64(0.98), 'ry8': np.float64(0.98)}
+G-drag (medians at 5 and 8 m/s in [0.85, 1.15]): PASS
+G-gain (strong wind, W 100 and 200: e2c / E2 v2 >= 1.15, CI lower > 1): FAIL
+G-noloss-long (e2c / E2 v2 >= 0.97 in >= 10 of 12 points, W 20-200): 10 of 12, PASS
+
+[diagnosis] strong wind: does a right drag give a longer L*?
+ W 50: median gain e2c/E2 v2 on flights with drag within 15 % 1.12 (n 32), others 1.02 (n 18); O-drag/E2 v2 on the same flights 1.46; Spearman(gain, E2 v2 drag error) -0.24
+ W 100: median gain e2c/E2 v2 on flights with drag within 15 % 1.12 (n 32), others 0.91 (n 18); O-drag/E2 v2 on the same flights 2.06; Spearman(gain, E2 v2 drag error) -0.10
+ W 200: median gain e2c/E2 v2 on flights with drag within 15 % 1.22 (n 32), others 1.00 (n 18); O-drag/E2 v2 on the same flights 1.76; Spearman(gain, E2 v2 drag error) -0.15
+calibration uncertainty sig_rel (median) e2c vs E2 v2 by class:
+   light 0.02 0.02
+   moderate 0.036 0.021
+   strong 0.058 0.02

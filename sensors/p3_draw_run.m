@@ -31,6 +31,9 @@ D.b_hi = p3.mag.hard_true*u_hi;
 D.k_mc = p3.mag.mc_frac(p3.mag.mc_case)*p3.mag.B*z_mc/norm(z_mc);
 D.b_baro = p3.baro.bias_pa*u_baro;
 D.bgm0 = p3.imu.bg_gm_sigma*z_gm;
+if isfield(p3.imu, 'bg_gm_zero_start') && p3.imu.bg_gm_zero_start
+    D.bgm0 = zeros(3, 1);               % stage B3 (P3_SK8PX4): drift from take-off
+end
 D.beta0 = p3.gnss.sigma_h*[1; 1; p3.gnss.vert].*z_gnss;
 D.t_loss = p3.loss.range(1) + diff(p3.loss.range)*u_loss;
 if nargin < 4 || isempty(T)

@@ -1,0 +1,2 @@
+S2 law sig2 0.97 T 47.5 q 0.015 rho 1.43 | S2c law sig2 1.08 T 19.9 q 0.065 rho 1.25
+test_ws_corrected PASS

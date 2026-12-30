@@ -1,0 +1,22 @@
+W 20: e2cm5 own bound mean S 85.7 m, lost 15 of 600
+  vs e2cm5:fixed: mean S 78.6 m, lost 18 (asit 12/276; motus 0/48; wfip2 6/276); R 1.091 [1.067, 1.114] WIN (same estimator)
+  vs e2cm5:wstd: mean S 90.2 m, lost 16 (asit 11/276; motus 2/48; wfip2 3/276); R 0.951 [0.928, 0.974] LOSE (same estimator)
+  vs e0cm5:fixed: mean S 73.4 m, lost 14 (asit 10/276; motus 0/48; wfip2 4/276); R 1.168 [1.142, 1.193] WIN
+  vs e0cm5:wstd: mean S 75.8 m, lost 14 (asit 8/276; motus 1/48; wfip2 5/276); R 1.130 [1.113, 1.147] WIN <- strongest rule on S7
+  vs iaer1005:fixed: mean S 71.3 m, lost 19 (asit 13/276; motus 0/48; wfip2 6/276); R 1.202 [1.175, 1.229] WIN
+  vs iaer1005:wstd: mean S 71.6 m, lost 13 (asit 9/276; motus 0/48; wfip2 4/276); R 1.197 [1.173, 1.220] WIN
+  vs vb5:fixed: mean S 72.0 m, lost 20 (asit 12/276; motus 0/48; wfip2 8/276); R 1.191 [1.164, 1.216] WIN
+  vs vb5:wstd: mean S 71.9 m, lost 12 (asit 8/276; motus 0/48; wfip2 4/276); R 1.191 [1.167, 1.215] WIN
+  vs e0p_def:fixed: mean S 72.5 m, lost 16 (asit 12/276; motus 0/48; wfip2 4/276); R 1.182 [1.155, 1.209] WIN
+  e2cm5 own bound lost by wind source: asit 10/276; motus 0/48; wfip2 5/276
+W 50: e2cm5 own bound mean S 155.3 m, lost 15 of 600
+  vs e2cm5:fixed: mean S 125.3 m, lost 17 (asit 12/276; motus 0/48; wfip2 5/276); R 1.240 [1.195, 1.282] WIN (same estimator)
+  vs e2cm5:wstd: mean S 153.3 m, lost 15 (asit 10/276; motus 1/48; wfip2 4/276); R 1.013 [0.982, 1.043] PAR (same estimator)
+  vs e0cm5:fixed: mean S 116.3 m, lost 19 (asit 16/276; motus 0/48; wfip2 3/276); R 1.335 [1.289, 1.383] WIN
+  vs e0cm5:wstd: mean S 118.6 m, lost 19 (asit 15/276; motus 0/48; wfip2 4/276); R 1.309 [1.273, 1.345] WIN <- strongest rule on S7
+  vs iaer1005:fixed: mean S 103.9 m, lost 16 (asit 13/276; motus 1/48; wfip2 2/276); R 1.494 [1.437, 1.549] WIN
+  vs iaer1005:wstd: mean S 101.9 m, lost 15 (asit 12/276; motus 1/48; wfip2 2/276); R 1.524 [1.474, 1.573] WIN
+  vs vb5:fixed: mean S 105.1 m, lost 17 (asit 12/276; motus 1/48; wfip2 4/276); R 1.477 [1.422, 1.531] WIN
+  vs vb5:wstd: mean S 106.0 m, lost 18 (asit 12/276; motus 1/48; wfip2 5/276); R 1.464 [1.416, 1.512] WIN
+  vs e0p_def:fixed: mean S 110.3 m, lost 13 (asit 8/276; motus 0/48; wfip2 5/276); R 1.408 [1.358, 1.458] WIN
+  e2cm5 own bound lost by wind source: asit 7/276; motus 2/48; wfip2 6/276

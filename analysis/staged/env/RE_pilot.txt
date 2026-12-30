@@ -1,0 +1,10 @@
+RE pilot (Octave 8.4, dev seed 92401; E1he closed loop)
+
+cell                 t_loss  rehearsals (expected)  choice  f     D at 60 s [m]   L* W20 E1he / E1hd / E1hr   L* W50
+light, low vib       314     19 (19)                2       1.00  [38.2 -2.5]     131 / 136 / 48             237 / 222 / 123
+moderate, low vib    314     19 (19)                3       0.00  [0 0]            89 /  -  / 89             153 /  -  / 153
+moderate, mid vib    314     19 (19)                1       0.00  [0 0]           162 /  -  /  -             329 /  -  /  -
+
+- Counts as expected: floor((t_loss - 65 - 60)/10) + 1 = 19.
+- Run time 1452-1570 s per flight (E1hd 617-801 s, E1h about 395 s on this platform): about x2 E1hd.
+- E1hd and E1hr flights on the same seed exist here only where shown ('-': not flown locally).

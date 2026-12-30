@@ -1,0 +1,86 @@
+NM: normal mission, fixed return, calibration and rehearsals only after the return; final pass only; seeds 92601-92650
+missing files per flyer (E1h, E1hd, E1hdc, IAE-R, IAE-R(s), VB, VB(s), E0 (PX4)): [0 0 0 300 300 300 300 300]
+
+light_tdb2a+vrlo
+  flyer      entered | back on to GNSS | loops | drag fit ok | rehearsals at 2nd loss | |b_a err| at entry [m/s^2]
+  E1h        0.98 | 0.16 | 4.0 | 1.00 |  NaN | 0.634
+  E1hd       0.98 | 0.16 | 4.0 | 1.00 |  4.0 | 0.634
+  E1hdc      0.98 | 0.16 | 4.0 | 1.00 |  4.0 | 0.625
+  W 20 m: median L* (final pass) [m]: E1h 72; E1hd 90; E1hdc 92;
+    E1hd / E1h HL 1.23 [1.07, 1.41] (49)
+    E1hdc / E1h HL 1.19 [1.04, 1.33] (49)
+    E1hdc / E1hd HL 0.98 [0.88, 1.08] (49)
+  W 50 m: median L* (final pass) [m]: E1h 158; E1hd 150; E1hdc 162;
+    E1hd / E1h HL 1.06 [0.89, 1.25] (49)
+    E1hdc / E1h HL 1.07 [0.92, 1.24] (49)
+    E1hdc / E1hd HL 1.02 [0.93, 1.12] (49)
+
+moderate_tdb2a+vrlo
+  flyer      entered | back on to GNSS | loops | drag fit ok | rehearsals at 2nd loss | |b_a err| at entry [m/s^2]
+  E1h        1.00 | 0.00 | 4.0 | 1.00 |  NaN | 0.611
+  E1hd       1.00 | 0.00 | 4.0 | 1.00 |  4.0 | 0.611
+  E1hdc      1.00 | 0.00 | 4.0 | 1.00 |  4.0 | 0.670
+  W 20 m: median L* (final pass) [m]: E1h 58; E1hd 79; E1hdc 79;
+    E1hd / E1h HL 1.24 [1.09, 1.40] (46)
+    E1hdc / E1h HL 1.15 [1.00, 1.35] (46)
+    E1hdc / E1hd HL 0.95 [0.84, 1.08] (46)
+  W 50 m: median L* (final pass) [m]: E1h 104; E1hd 127; E1hdc 127;
+    E1hd / E1h HL 1.20 [1.10, 1.35] (46)
+    E1hdc / E1h HL 1.15 [1.04, 1.30] (46)
+    E1hdc / E1hd HL 0.94 [0.84, 1.04] (46)
+
+light_tdb2a+vrmid
+  flyer      entered | back on to GNSS | loops | drag fit ok | rehearsals at 2nd loss | |b_a err| at entry [m/s^2]
+  E1h        1.00 | 0.22 | 4.0 | 1.00 |  NaN | 0.259
+  E1hd       1.00 | 0.22 | 4.0 | 1.00 |  4.0 | 0.259
+  E1hdc      1.00 | 0.22 | 4.0 | 1.00 |  4.0 | 0.269
+  W 20 m: median L* (final pass) [m]: E1h 100; E1hd 109; E1hdc 110;
+    E1hd / E1h HL 1.09 [0.97, 1.22] (50)
+    E1hdc / E1h HL 1.01 [0.89, 1.15] (50)
+    E1hdc / E1hd HL 0.97 [0.87, 1.06] (50)
+  W 50 m: median L* (final pass) [m]: E1h 201; E1hd 178; E1hdc 200;
+    E1hd / E1h HL 0.99 [0.84, 1.13] (50)
+    E1hdc / E1h HL 0.99 [0.83, 1.14] (50)
+    E1hdc / E1hd HL 0.97 [0.90, 1.06] (50)
+
+moderate_tdb2a+vrmid
+  flyer      entered | back on to GNSS | loops | drag fit ok | rehearsals at 2nd loss | |b_a err| at entry [m/s^2]
+  E1h        0.93 | 0.09 | 4.0 | 1.00 |  NaN | 0.586
+  E1hd       0.93 | 0.09 | 4.0 | 1.00 |  4.0 | 0.586
+  E1hdc      0.93 | 0.09 | 4.0 | 1.00 |  4.0 | 0.592
+  W 20 m: median L* (final pass) [m]: E1h 61; E1hd 84; E1hdc 77;
+    E1hd / E1h HL 1.26 [1.09, 1.42] (43)
+    E1hdc / E1h HL 1.15 [1.01, 1.30] (43)
+    E1hdc / E1hd HL 0.96 [0.85, 1.05] (43)
+  W 50 m: median L* (final pass) [m]: E1h 130; E1hd 148; E1hdc 148;
+    E1hd / E1h HL 1.15 [1.01, 1.31] (43)
+    E1hdc / E1h HL 1.16 [1.00, 1.32] (43)
+    E1hdc / E1hd HL 1.01 [0.92, 1.10] (43)
+
+light_tdb2a+vrhi
+  flyer      entered | back on to GNSS | loops | drag fit ok | rehearsals at 2nd loss | |b_a err| at entry [m/s^2]
+  E1h        1.00 | 0.16 | 4.0 | 1.00 |  NaN | 0.255
+  E1hd       1.00 | 0.16 | 4.0 | 1.00 |  4.0 | 0.255
+  E1hdc      1.00 | 0.16 | 4.0 | 1.00 |  4.0 | 0.274
+  W 20 m: median L* (final pass) [m]: E1h 88; E1hd 103; E1hdc 92;
+    E1hd / E1h HL 1.15 [1.03, 1.29] (50)
+    E1hdc / E1h HL 1.06 [0.93, 1.21] (50)
+    E1hdc / E1hd HL 0.92 [0.83, 1.01] (50)
+  W 50 m: median L* (final pass) [m]: E1h 192; E1hd 212; E1hdc 182;
+    E1hd / E1h HL 1.05 [0.90, 1.23] (50)
+    E1hdc / E1h HL 1.00 [0.84, 1.16] (50)
+    E1hdc / E1hd HL 0.91 [0.78, 1.03] (50)
+
+moderate_tdb2a+vrhi
+  flyer      entered | back on to GNSS | loops | drag fit ok | rehearsals at 2nd loss | |b_a err| at entry [m/s^2]
+  E1h        1.00 | 0.00 | 4.0 | 1.00 |  NaN | 0.413
+  E1hd       1.00 | 0.00 | 4.0 | 1.00 |  4.0 | 0.413
+  E1hdc      1.00 | 0.00 | 4.0 | 1.00 |  4.0 | 0.500
+  W 20 m: median L* (final pass) [m]: E1h 64; E1hd 82; E1hdc 77;
+    E1hd / E1h HL 1.24 [1.08, 1.43] (46)
+    E1hdc / E1h HL 1.13 [1.01, 1.29] (46)
+    E1hdc / E1hd HL 0.98 [0.87, 1.04] (46)
+  W 50 m: median L* (final pass) [m]: E1h 129; E1hd 151; E1hdc 140;
+    E1hd / E1h HL 1.21 [1.07, 1.38] (46)
+    E1hdc / E1h HL 1.11 [0.98, 1.28] (46)
+    E1hdc / E1hd HL 0.96 [0.87, 1.01] (46)

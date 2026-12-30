@@ -1,0 +1,7 @@
+E2 (learned)                 geo err 24.6 m | inside 76 % | score vs dev law -0.49 [-1.01,-0.05] | +-10: safe 10.20 s lost 1.7 % | +-25: safe 15.55 s lost 1.0 %
+constant, S7                 geo err 24.0 m | inside 73 % | score vs dev law -0.26 [-0.64,+0.01] | +-10: safe 10.03 s lost 1.7 % | +-25: safe 15.56 s lost 1.4 %
+constant, dev                geo err 24.5 m | inside 79 % | score vs dev law +0.00 [+0.00,+0.00] | +-10: safe  9.99 s lost 1.4 % | +-25: safe 15.63 s lost 1.4 %
+E2 if sigma>=0.6, else S7    geo err 24.1 m | inside 77 % | score vs dev law -0.16 [-0.56,+0.14] | +-10: safe 10.16 s lost 1.7 % | +-25: safe 15.53 s lost 1.0 %
+E2 if sigma>=0.75, else S7   geo err 24.1 m | inside 77 % | score vs dev law -0.17 [-0.58,+0.13] | +-10: safe 10.16 s lost 1.7 % | +-25: safe 15.51 s lost 1.0 %
+E2 if sigma>=0.9, else S7    geo err 24.0 m | inside 77 % | score vs dev law -0.08 [-0.47,+0.21] | +-10: safe 10.16 s lost 1.7 % | +-25: safe 15.51 s lost 1.0 %
+share of outages with sigma >= .75: 0.65

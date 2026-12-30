@@ -1,0 +1,23 @@
+(lh_features.csv with the OS oracles, user's MATLAB 2026-12-01; python experiments/ml/os_eval.py)
+
+W 20: class | O-drag / E2 v2 | O-state / E2 v2 | O-init / E2 v2 | shares drag / state | label
+  light    | 1.00 [0.95, 1.05] | 0.63 [0.50, 0.76] | 1.16 [1.06, 1.28] | 0.02 / -3.09 | NEITHER
+  moderate | 1.02 [0.95, 1.11] | 0.73 [0.60, 0.89] | 1.04 [0.93, 1.16] | 0.47 / -8.55 | NEITHER
+  strong   | 1.01 [0.96, 1.10] | 0.85 [0.76, 0.94] | 1.15 [1.06, 1.25] | 0.10 / -1.15 | NEITHER
+
+W 50: class | O-drag / E2 v2 | O-state / E2 v2 | O-init / E2 v2 | shares drag / state | label
+  light    | 1.09 [1.00, 1.20] | 0.56 [0.44, 0.70] | 1.27 [1.13, 1.47] | 0.36 / -2.43 | NEITHER
+  moderate | 1.21 [1.07, 1.40] | 0.72 [0.57, 0.91] | 1.14 [0.94, 1.40] | 1.41 / -2.47 | DRAG
+  strong   | 1.31 [1.14, 1.54] | 0.89 [0.77, 0.99] | 1.38 [1.21, 1.59] | 0.84 / -0.36 | DRAG
+
+W 100: class | O-drag / E2 v2 | O-state / E2 v2 | O-init / E2 v2 | shares drag / state | label
+  light    | 1.14 [1.03, 1.28] | 0.65 [0.50, 0.84] | 1.44 [1.27, 1.67] | 0.36 / -1.17 | NEITHER
+  moderate | 1.21 [1.08, 1.37] | 0.71 [0.55, 0.89] | 1.15 [0.98, 1.38] | 1.33 / -2.46 | DRAG
+  strong   | 1.58 [1.29, 1.90] | 0.92 [0.82, 1.03] | 1.57 [1.36, 1.85] | 1.01 / -0.18 | DRAG
+
+W 200: class | O-drag / E2 v2 | O-state / E2 v2 | O-init / E2 v2 | shares drag / state | label
+  light    | 1.16 [1.05, 1.30] | 0.69 [0.55, 0.86] | 1.37 [1.23, 1.58] | 0.48 / -1.18 | NEITHER
+  moderate | 1.18 [1.01, 1.33] | 0.70 [0.57, 0.86] | 1.20 [0.98, 1.40] | 0.91 / -1.95 | NEITHER
+  strong   | 1.44 [1.22, 1.73] | 0.83 [0.71, 0.97] | 1.44 [1.26, 1.66] | 1.01 / -0.51 | DRAG
+
+Strong wind at W 100 / 200 (the room that matters, OS_criteria.md): ['DRAG', 'DRAG']

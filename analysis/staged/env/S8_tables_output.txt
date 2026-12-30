@@ -1,0 +1,51 @@
+S8 MECHANICS PASS
+S8 secondary tables (S78_criteria.md Section 20 item 6): descriptive, no claim
+T1 by wind source, W 20, frozen scales: e2cm5 / other, 90 % day interval; lost e2cm5 asit 10/276; e2cm5 motus 0/48; e2cm5 wfip2 5/276
+   IAE (iaer1005): asit 1.197 [1.162, 1.232] lost 7; motus 1.264 [1.235, 1.299] lost 0; wfip2 1.182 [1.145, 1.222] lost 6
+   VB (vb5): asit 1.191 [1.155, 1.228] lost 5; motus 1.264 [1.235, 1.300] lost 0; wfip2 1.181 [1.145, 1.222] lost 6
+   PX4 (e0p_def_cm): asit 1.123 [1.081, 1.170] lost 13; motus 1.212 [1.176, 1.263] lost 0; wfip2 1.100 [1.064, 1.139] lost 4
+   LAW (e0cm5_pool): asit 1.089 [1.062, 1.118] lost 9; motus 1.137 [1.112, 1.167] lost 0; wfip2 1.069 [1.047, 1.093] lost 7
+T1 by wind source, W 50, frozen scales: e2cm5 / other, 90 % day interval; lost e2cm5 asit 7/276; e2cm5 motus 2/48; e2cm5 wfip2 6/276
+   IAE (iaer1005): asit 1.519 [1.431, 1.614] lost 13; motus 1.583 [1.462, 1.669] lost 0; wfip2 1.381 [1.316, 1.453] lost 9
+   VB (vb5): asit 1.500 [1.416, 1.587] lost 9; motus 1.585 [1.464, 1.671] lost 0; wfip2 1.371 [1.307, 1.443] lost 7
+   PX4 (e0p_def_cm): asit 1.394 [1.309, 1.489] lost 13; motus 1.501 [1.382, 1.611] lost 1; wfip2 1.276 [1.215, 1.338] lost 5
+   LAW (e0cm5_pool): asit 1.307 [1.241, 1.376] lost 8; motus 1.359 [1.264, 1.433] lost 0; wfip2 1.192 [1.141, 1.243] lost 8
+T2 NEES 60 s after the entry (2-DoF; honest: mean / 2 = 1, 95 % of the flights below 5.991)
+   e2cm5: mean / 2 1.25, median 1.37, inside 90.8 % of 596; no value 4
+   e0cm5: mean / 2 1.39, median 1.70, inside 88.4 % of 597; no value 3
+   e0cm5_pool: mean / 2 1.26, median 1.11, inside 93.5 % of 597; no value 3
+   iaer1005: mean / 2 6.13, median 6.91, inside 44.6 % of 596; no value 4
+   iaer1005_q10: mean / 2 2.62, median 2.30, inside 78.1 % of 597; no value 3
+   vb5: mean / 2 5.70, median 6.67, inside 47.6 % of 597; no value 3
+   vb5_q05: mean / 2 2.87, median 2.52, inside 74.5 % of 596; no value 4
+   e0p_def_cm: mean / 2 0.87, median 0.53, inside 93.5 % of 597; no value 3
+   e0p_def: mean / 2 1.83, median 1.26, inside 86.0 % of 594; no value 6
+   e0p_def_hd: mean / 2 3.91, median 4.64, inside 57.4 % of 594; no value 6
+T3 median true distance until the error leaves the corridor, no stop rule (no entry = 0 m): W 20 all | light | moderate | strong || W 50 the same
+   e2cm5: 156 | 208 | 154 | 128 || 305 | 418 | 293 | 236 m
+   e0cm5: 129 | 144 | 129 | 119 || 214 | 245 | 208 | 194 m
+   e0cm5_pool: 146 | 176 | 147 | 128 || 288 | 353 | 274 | 239 m
+   iaer1005: 114 | 128 | 111 | 104 || 169 | 195 | 162 | 159 m
+   iaer1005_q10: 123 | 131 | 122 | 113 || 189 | 196 | 186 | 180 m
+   vb5: 115 | 129 | 115 | 106 || 174 | 196 | 164 | 163 m
+   vb5_q05: 123 | 132 | 124 | 113 || 191 | 200 | 184 | 179 m
+   e0p_def_cm: 130 | 136 | 130 | 128 || 169 | 172 | 167 | 169 m
+   e0p_def: 126 | 129 | 127 | 122 || 169 | 171 | 169 | 164 m
+   e0p_def_hd: 107 | 108 | 112 | 104 || 145 | 148 | 142 | 145 m
+T4 mean S e2cm5 / other at W 20: on S7 (in-sample) -> on S8
+   IAE (iaer1005): 1.208 -> 1.195 [1.171, 1.219]
+   VB (vb5): 1.210 -> 1.192 [1.167, 1.216]
+   PX4 (e0p_def_cm): 1.118 -> 1.120 [1.092, 1.148]
+   LAW (e0cm5_pool): 1.088 -> 1.084 [1.067, 1.100]
+T5 make-up, S7 | S8: segments per class and source; quartiles
+   light: asit 76 | 76, motus 48 | 48, wfip2 76 | 76
+   moderate: asit 100 | 100, motus 0 | 0, wfip2 100 | 100
+   strong: asit 100 | 100, motus 0 | 0, wfip2 100 | 100
+   u_mean_20m [m/s] 25 / 50 / 75 %: 5.21 / 8.48 / 13.02 | 5.17 / 8.93 / 12.91
+   sigma_u [m/s] 25 / 50 / 75 %: 0.64 / 0.98 / 1.37 | 0.63 / 1.00 / 1.41
+T6 advantage against tolerance: e2cm5 / other, scales cross-fitted over 5 folds of whole S8 days (the frozen-scale result at W 20 is P1); lost in brackets
+   +-5 m: e2cm5 55.5 m (17); IAE 1.081 [1.069, 1.093] (16); VB 1.078 [1.065, 1.091] (14); PX4 2.638 [2.480, 2.803] (20, no feasible scale); LAW 1.011 [1.001, 1.020] (15)
+   +-10 m: e2cm5 86.3 m (17); IAE 1.188 [1.163, 1.212] (16); VB 1.176 [1.151, 1.199] (14); PX4 1.159 [1.128, 1.189] (15); LAW 1.108 [1.088, 1.126] (14)
+   +-15 m: e2cm5 113.1 m (14); IAE 1.306 [1.268, 1.342] (16); VB 1.270 [1.231, 1.306] (15); PX4 1.259 [1.218, 1.300] (14); LAW 1.173 [1.143, 1.205] (12)
+   +-20 m: e2cm5 131.7 m (14); IAE 1.365 [1.319, 1.410] (13); VB 1.346 [1.301, 1.389] (16); PX4 1.310 [1.265, 1.357] (10); LAW 1.184 [1.150, 1.220] (14)
+   +-25 m: e2cm5 153.4 m (15); IAE 1.463 [1.412, 1.512] (11); VB 1.444 [1.390, 1.493] (14); PX4 1.385 [1.334, 1.437] (11); LAW 1.262 [1.221, 1.301] (14)

@@ -1,0 +1,52 @@
+287 outages 103 vehicles
+port against the table: base median ratio 0.996 10-90 % [0.84, 1.21] corr 0.96
+port against the table: base_e0cm5_pool median ratio 0.999 10-90 % [0.97, 1.02] corr 0.996
+case       real: geo m, median m, ratio to base [90 %] | sim (40, strong wind): geo m, ratio
+base        24.8  23.1  1.00 [1.00, 1.00] |  11.4  1.00
+heading     23.8  22.9  0.96 [0.93, 0.98] |  10.6  0.93
+tilt        13.5  12.5  0.54 [0.50, 0.59] |  10.7  0.94
+attitude    12.3  11.6  0.49 [0.45, 0.54] |  10.7  0.94
+bias        25.4  24.2  1.02 [1.01, 1.04] |  11.7  1.02
+gyro        21.2  19.9  0.85 [0.80, 0.90] |  12.4  1.08
+att_bias     8.1   7.4  0.33 [0.29, 0.36] |   9.5  0.83
+wind         9.5   9.4  0.38 [0.35, 0.42] |   3.8  0.33
+wind_head    8.3   8.2  0.33 [0.30, 0.37] |   3.1  0.27
+nodrag      47.9  41.5  1.93 [1.72, 2.17] |  28.5  2.50
+R0          25.0  23.8  1.01 [0.99, 1.02] |  11.5  1.01
+R10         25.1  24.2  1.01 [0.99, 1.04] |  14.1  1.23
+R01         26.9  24.3  1.08 [1.04, 1.13] |  11.5  1.00
+observed wind moved, median m: real 22.6 sim 26.8 | error at the cut m 0.09 1.01 | velocity error at the cut m/s 0.026 0.034 | vibration var x,y real 2.96 3.71 sim 0.27 0.72
+       w_move  base  wind  attitude  heading
+q                                           
+small    10.2  14.9   7.9       8.8     15.1
+mid      22.6  22.4   9.5      11.9     21.1
+large    51.5  36.9  10.8      14.4     36.5
+rank corr base with w_move 0.51 dnx 0.08 v_cut 0.17
+all                                          n 287 veh 103 | E2  24.8 m | tilt known  13.5, ratio 0.54 [0.50,0.59] | wind known   9.5, ratio 0.38
+straight and steady (yaw < 15 deg, dv < 1.5) n  60 veh  42 | E2  20.3 m | tilt known  12.1, ratio 0.60 [0.51,0.69] | wind known   7.9, ratio 0.39
+yaw < 15 deg, speed changes                  n  36 veh  32 | E2  26.9 m | tilt known  15.2, ratio 0.57 [0.49,0.68] | wind known  10.9, ratio 0.41
+yaw > 15 deg, dv < 3                         n  23 veh  20 | E2  18.2 m | tilt known   8.2, ratio 0.45 [0.37,0.55] | wind known   8.2, ratio 0.45
+yaw > 90 deg and dv > 3                      n 121 veh  73 | E2  28.7 m | tilt known  13.7, ratio 0.48 [0.42,0.54] | wind known  10.5, ratio 0.37
+vibration, lowest third                      n  96 veh  46 | E2  21.6 m | tilt known  11.0, ratio 0.51 [0.42,0.61] | wind known   7.3, ratio 0.34
+vibration, highest third                     n  96 veh  37 | E2  24.6 m | tilt known  13.6, ratio 0.55 [0.49,0.62] | wind known  11.8, ratio 0.48
+learned sigma 0-0.73                         n  94 veh  43 | E2  19.3 m | tilt known  11.0, ratio 0.57 [0.50,0.65] | wind known   9.7, ratio 0.50
+learned sigma 0.73-1.03                      n  94 veh  51 | E2  23.5 m | tilt known  12.8, ratio 0.55 [0.48,0.62] | wind known   8.1, ratio 0.34
+learned sigma 1.03-9                         n  98 veh  47 | E2  30.0 m | tilt known  15.2, ratio 0.51 [0.43,0.60] | wind known   9.8, ratio 0.33
+simulation, straight, strong wind: E2 11.4 | tilt known 10.7 | wind known 3.8
+th0 rank corr with {'rotlp': np.float64(0.45), 'rotz': np.float64(0.29), 'gyvib': np.float64(0.12), 'dv': np.float64(0.48), 'vsd': np.float64(0.43), 'tiltmax': np.float64(0.51), 'e40': np.float64(0.39)}
+rate40 rank corr with {'rotlp': np.float64(0.41), 'rotz': np.float64(0.36), 'gyvib': np.float64(0.15), 'dv': np.float64(0.37), 'vsd': np.float64(0.33), 'tiltmax': np.float64(0.44), 'e40': np.float64(0.43)}
+rest rank corr with {'rotlp': np.float64(0.6), 'rotz': np.float64(0.52), 'gyvib': np.float64(0.1), 'dv': np.float64(0.6), 'vsd': np.float64(0.56), 'tiltmax': np.float64(0.67), 'e40': np.float64(0.36)}
+1.0        geo error 25.6 m, ratio 40 s 1.00 [1.00,1.00], 20 s 1.00 | inside own 95 % 76 % | own radius 16.7 m | score +0.00
+a30        geo error 25.6 m, ratio 40 s 1.00 [0.94,1.06], 20 s 1.03 | inside own 95 % 82 % | own radius 18.4 m | score +0.59
+e1         geo error 24.6 m, ratio 40 s 0.96 [0.89,1.03], 20 s 0.94 | inside own 95 % 75 % | own radius 15.5 m | score -0.39
+e2         geo error 24.5 m, ratio 40 s 0.96 [0.89,1.04], 20 s 0.84 | inside own 95 % 76 % | own radius 15.2 m | score -0.36
+e2+v27     geo error 25.1 m, ratio 40 s 0.98 [0.89,1.08], 20 s 0.93 | inside own 95 % 76 % | own radius 16.4 m | score -0.02
+e2+v27+a30 geo error 25.7 m, ratio 40 s 1.00 [0.92,1.10], 20 s 0.97 | inside own 95 % 83 % | own radius 18.0 m | score +0.66
+v100       geo error 25.7 m, ratio 40 s 1.00 [0.93,1.09], 20 s 1.09 | inside own 95 % 81 % | own radius 18.2 m | score +0.57
+v27        geo error 25.7 m, ratio 40 s 1.01 [0.94,1.08], 20 s 1.06 | inside own 95 % 81 % | own radius 17.8 m | score +0.55
+v27+g10    geo error 26.7 m, ratio 40 s 1.05 [0.97,1.13], 20 s 1.09 | inside own 95 % 82 % | own radius 19.2 m | score +0.58
+learned against constant law (stage6.py, 103 outages, one per vehicle):
+base     learned 25.5 m, constant 25.2 m, constant / learned 0.989 [0.913, 1.072] | score learned - constant -0.46 [-1.01, 0.00]
+tilt     learned 13.5 m, constant 12.8 m, 0.953 [0.885, 1.025] | -0.29 [-0.84, 0.23]
+att      learned 12.4 m, constant 11.7 m, 0.942 [0.872, 1.021] | -0.32 [-0.86, 0.23]
+attbias  learned 8.3 m, constant 7.6 m, 0.916 [0.868, 0.963] | +0.03 [-0.28, 0.43]

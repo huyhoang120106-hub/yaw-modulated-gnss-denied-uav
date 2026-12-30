@@ -42,7 +42,7 @@ assert(isequal(g.decide, {'G1', 'G2', 'G3'}));
 
 %% Gust-averaged drag: no gust gives the drag at the mean; otherwise the sample mean
 [f0, R0] = wpg_drag_ut(vr, zeros(2), dm);
-assert(norm(f0 - p2d_drag(vr, dm)) < 1e-12*norm(f0) && norm(R0) == 0);
+assert(norm(f0 - p2d_drag(vr, dm)) < 1e-12*norm(f0) && norm(R0) <= 1e-24*norm(f0)^2);   % 0 to rounding (MATLAB: eps^2-level)
 Sig = [0.8 0.2; 0.2 0.5];
 [fb, Rg] = wpg_drag_ut(vr, Sig, dm);
 rs = rand_stream(7);

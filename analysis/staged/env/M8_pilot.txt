@@ -1,0 +1,28 @@
+M8 pilot (Octave 8.4, dev seed 92401, light wind, low vibration; t_loss 314.4 s; both legs from the same regain)
+
+E1hd:
+  return (nose held): back 9.4 s after the loss, largest error 5.99 m (as the MR pilot)
+  cruise leg: 61 s, re-entered 156.7 s after the loss; L*2 107 / 224 m (W 20 / 50)   = the MR pilot (reproduced)
+              errors at the entry: wind 0.92 m/s, b_a 0.165 m/s^2, tilt 15.9 mrad, velocity 0.35 m/s
+              at the 2nd loss: 12 rehearsals (4 after the regain) + 1 real outage, f 0.77
+  figure-eight: 3 loops (135 s), re-entered 164.8 s after the loss; L*2 249 / 382 m
+              errors at the entry: wind 0.72 m/s, b_a 0.166 m/s^2, tilt 18.3 mrad, velocity 0.16 m/s
+              at the 2nd loss: 8 rehearsals (none started after the regain) + 1 real outage, f 1.00
+IAE-R(s):
+  return: back 9.6 s, largest error 4.54 m
+  cruise leg: 61 s; L*2 182 / 371 m (= the MR pilot)
+              errors at the entry: wind 1.02 m/s, b_a 0.189 m/s^2, tilt 14.9 mrad, velocity 0.35 m/s
+  figure-eight: 4 loops (180 s, the cap), re-entered 208.8 s after the loss; L*2 76 / 147 m
+              errors at the entry: wind 0.93 m/s, b_a 0.188 m/s^2, tilt 17.6 mrad, velocity 0.32 m/s
+
+- Both legs run from the same regain; the cruise leg reproduces the MR pilot exactly (check 0 holds on this flight).
+- The figure-eight stops by its rule (3 and 4 loops) and stays in the GNSS zone (one real outage only at the 2nd loss).
+- No E1hd rehearsal starts during it.
+- In this flight the figure-eight did NOT lower the bias error (0.165 -> 0.166, 0.189 -> 0.188); the wind and
+  velocity errors are lower. The two legs re-enter at different times, so the second-pass wind differs.
+- One flight: no reading (E1hd 107 -> 249 m, IAE-R(s) 182 -> 76 m at W 20).
+- Run time 1327 s (E1hd) / 1081 s (IAE-R(s)) per flight, about x1.6 the MR pilot.
+
+Summary test (seed 92401, E1hd only, branch shortened to 60 s after the entry; sets m8t / mrt, deleted after):
+- m8_summary runs; check 0: 1 flight compared, 0 mismatched (the cruise leg of M8 equals the MR flight).
+- The entry errors and L*2 (W 20) equal the pilot's above.

@@ -1,0 +1,18 @@
+import sys,json,glob,os,collections,concurrent.futures as cf,urllib.request
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); import rp_any as T
+B=sys.argv[1]
+def go(f):
+    r=json.load(open(f)); t=f'{B}/one/{r["log_id"]}.ulg'
+    try:
+        open(t,'wb').write(urllib.request.urlopen(f'https://cdn.logs.px4.io/{r["log_id"]}.ulg',timeout=100).read()); n=T.assess(T.read(t),fit=r['half']=='dev')
+    except Exception as e: n=dict(fail=['U0'],note=type(e).__name__)
+    finally:
+        if os.path.exists(t): os.remove(t)
+    n.update({k:r[k] for k in('log_id','half','vehicle','ver','dur')}); return n
+if __name__=='__main__':
+    for d,pool in (('logs',496),('logs6',792)):
+        F=glob.glob(f'{B}/{d}/*.json'); A={f:json.load(open(f)) for f in F}
+        todo=[f for f,r in A.items() if 'missing' in r and 'gnss' not in r['missing']]
+        with cf.ProcessPoolExecutor(6) as ex: N=dict(zip(todo,ex.map(go,todo)))
+        print('=====',d,'re-read',len(todo),collections.Counter('+'.join(n['fail'])+('/'+'+'.join(n['missing']) if 'missing' in n else '') or 'ok' for n in N.values()))
+        A.update(N); print('\n'.join(T.report(list(A.values()),pool)[1]))

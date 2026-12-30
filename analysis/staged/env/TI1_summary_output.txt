@@ -1,0 +1,14 @@
+TI-1: turbulence intensity from the GNSS-phase accelerometer (E0 flying, dev seeds 92101-92108)
+missing files 0; flights diverged before the loss 0
+cell      | I_hat / I_true (median)    | r1 median [IQR]            | s_hat / s_true [m/s]; r2 median [IQR] | U_hat / U_true; I_y/I_x
+calm      |   0.069 /   0.071          |  0.99 [ 0.99,  0.99]      |  0.18 /  0.18;  1.01 [ 0.99,  1.06] |  5.21 /  5.00;  0.41
+steady5   |   0.052 /   0.061          |  0.79 [ 0.63,  0.98]      |  0.18 /  0.23;  0.80 [ 0.63,  1.00] |  7.49 /  7.36;  0.64
+dry05     |   0.157 /   0.166          |  0.93 [ 0.90,  0.96]      |  0.50 /  0.52;  0.97 [ 0.90,  0.99] |  6.30 /  6.09;  0.44
+dry10     |   0.276 /   0.302          |  0.91 [ 0.88,  0.95]      |  0.88 /  0.95;  0.96 [ 0.88,  0.97] |  6.45 /  6.21;  0.46
+vk05      |   0.158 /   0.168          |  0.93 [ 0.89,  0.96]      |  0.51 /  0.52;  0.97 [ 0.89,  0.99] |  6.29 /  6.08;  0.42
+light     |   0.199 /   0.199          |  0.97 [ 0.89,  0.99]      |  0.52 /  0.52;  0.98 [ 0.94,  1.02] |  5.24 /  5.28;  0.47
+moderate  |   0.304 /   0.460          |  0.62 [ 0.61,  0.65]      |  0.54 /  0.87;  0.63 [ 0.61,  0.65] |  4.76 /  4.68;  1.06
+T1 I_hat / I_true within [0.77, 1.30] in every turbulent cell: FAIL (0.93 0.91 0.93 0.97 0.62 )
+T2 s_hat / s_true within [0.77, 1.30] in every turbulent cell: FAIL (0.97 0.96 0.97 0.98 0.63 )
+D  calm median I_hat 0.069 <= 0.25 x dry05 0.157: FAIL
+DECISION: NOT FEASIBLE

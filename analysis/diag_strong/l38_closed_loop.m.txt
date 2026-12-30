@@ -1,0 +1,10 @@
+% short closed-loop test stretch (unit-test seeds, synthetic wind, GNSS on): attitude error of the PX4 port, 5 Hz
+root='/home/user/yaw-modulated-gnss-denied-uav'; addpath([root '/checks']); add_project_paths(); for d={'wpr','wpn','p3d','p2'} addpath(fullfile(root,'experiments',d{1})); end
+if ~isempty(getenv('SHADOW')) addpath(getenv('SHADOW')); end
+p=params_default(); c=sk8_px4_params(p); pw=wpn_sk8px4(p,wpr_params(p),c,'WORST'); p3=p3_sk8px4(p3_params(pw),c); mp=p3_mission_params(pw,p3); n3=p3n_params(pw,p3);
+w=str2num(getenv('WIND')); T=str2double(getenv('T')); wm=w(1)*[cosd(w(3));sind(w(3));0];
+cfg=struct('mode','flyer','c',c,'T_draw',T+5,'wind',struct('mean',wm,'sigma_u',w(2)),'wind_nom',struct('mean',wm,'sigma',w(2)),'truth_drag','mp','pre_fig8',true,'t_loss',T+3);
+sd=str2double(getenv('SEED')); [S,C]=p3n_setup(pw,p3,mp,n3,sd,getenv('FLY'),[],cfg); ix=S.F.em.ix; L=zeros(0,11); t0=tic;
+for k=40:40:T*200 S=p3n_advance(S,k,C); Rt=quat2rot_hamilton(S.x(7:10)); Re=quat2rot_hamilton(S.F.x(ix.nq)); D=Rt*Re.'; e=0.5*[D(3,2)-D(2,3);D(1,3)-D(3,1);D(2,1)-D(1,2)]*180/pi; h=[0 0 0]; if isfield(S.F.s,'hd') h=[S.F.s.hd.n_fused S.F.s.hd.n_rej S.F.s.hd.n_reset]; end; L(end+1,:)=[k/200 acosd(Rt(3,3)) asind(-Rt(3,1)) e.' norm(S.x(4:6)) h norm(S.F.x(ix.np)-S.x(1:3))]; end
+f=sprintf('%s_%s_%s%s.csv',getenv('FLY'),getenv('SEED'),strrep(getenv('WIND'),' ','_'),getenv('TAG')); dlmwrite(f,L,'precision','%.4f');
+printf('%s: %.0f s wall | tilt max %.0f deg | tilt error max %.1f, yaw error max %.1f deg | rejected %d resets %d | position error max %.1f m\n',f,toc(t0),max(L(:,2)),max(sqrt(sum(L(:,4:5).^2,2))),max(abs(L(:,6))),L(end,9),L(end,10),max(L(:,11)));

@@ -57,6 +57,7 @@ assert(abs(eb.gust_sigma/ea.gust_sigma - 5) < 1e-12 && ea.gust_tau == eb.gust_ta
 assert(abs(pa.proto2d.gust.tau - p.proto2d.gust.tau) < 1e-12);
 
 %% G0: Gaussian turn-on biases from the same draws, no scale / cross-axis / thermal, own estimator model
+D1 = wpr_simulate(ps, ws, seed);    % the default flight (each section sees only the preamble)
 [p0, w0, c30] = wpt_cell(ps, ws, ts, ts.cells(cname('G0', 1.5)));
 g0 = ts.s.imu(1);
 assert(strcmp(g0.name, 'G0'));

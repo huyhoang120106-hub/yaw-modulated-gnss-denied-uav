@@ -1,0 +1,19 @@
+{
+ "purpose": "RF stage B (RF_criteria.md Sections 4-6, 14): the test half once, all ten filters, frozen code and scales (RF_freeze.json)",
+ "half": "test",
+ "nparts": 40,
+ "first": 0,
+ "sets": [],
+ "flyers": [
+  "e2cm5",
+  "iaer1005",
+  "iaer1005_q10",
+  "vb5",
+  "vb5_q05",
+  "e0p_def",
+  "e0p_def_hd",
+  "crc5x_pool",
+  "e0cm5_pool",
+  "e0cm5_dev"
+ ]
+}

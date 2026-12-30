@@ -1,0 +1,26 @@
+median distance at 5 m/s [m] | to a 10 m error: all, light, moderate, strong | to a 25 m error: all
+drag only (now)                  |  154  192  150  138 |  302
+forward only, noise 0.5 m/s      |  154  194  150  138 |  302
+both axes,    noise 0.5 m/s      |  154  194  149  138 |  301
+forward only, noise 0.1 m/s      |  154  192  149  138 |  301
+both axes,    noise 0.1 m/s      |  154  193  149  138 |  300
+forward only, noise 0.01 m/s     |  152  191  148  138 |  299
+both axes,    noise 0.01 m/s     |  152  192  149  138 |  298
+drag 1 sensor noise 0 | air-speed error 10-40 s after the loss 0.334 m/s | median to 10 m 154, to 25 m 302
+drag 1 sensor noise 0.1 | air-speed error 10-40 s after the loss 0.253 m/s | median to 10 m 154, to 25 m 300
+drag 1 sensor noise 0.01 | air-speed error 10-40 s after the loss 0.263 m/s | median to 10 m 152, to 25 m 298
+drag 0 sensor noise 0 | air-speed error 10-40 s after the loss 6.571 m/s | median to 10 m 125, to 25 m 188
+drag 0 sensor noise 0.1 | air-speed error 10-40 s after the loss 0.513 m/s | median to 10 m 151, to 25 m 292
+drag 0 sensor noise 0.01 | air-speed error 10-40 s after the loss 0.521 m/s | median to 10 m 149, to 25 m 288
+drag scale error sd   0 %, sensor noise no sensor | median to 10 m 154 (light 192 moderate 150 strong 138), to 25 m 302
+drag scale error sd   0 %, sensor noise 0.5 | median to 10 m 154 (light 194 moderate 149 strong 138), to 25 m 301
+drag scale error sd   0 %, sensor noise 0.1 | median to 10 m 154 (light 193 moderate 149 strong 138), to 25 m 300
+drag scale error sd   5 %, sensor noise no sensor | median to 10 m 138 (light 152 moderate 134 strong 133), to 25 m 229
+drag scale error sd   5 %, sensor noise 0.5 | median to 10 m 139 (light 154 moderate 135 strong 134), to 25 m 231
+drag scale error sd   5 %, sensor noise 0.1 | median to 10 m 146 (light 172 moderate 141 strong 136), to 25 m 265
+drag scale error sd  10 %, sensor noise no sensor | median to 10 m 122 (light 126 moderate 122 strong 121), to 25 m 194
+drag scale error sd  10 %, sensor noise 0.5 | median to 10 m 124 (light 129 moderate 124 strong 121), to 25 m 196
+drag scale error sd  10 %, sensor noise 0.1 | median to 10 m 134 (light 150 moderate 131 strong 128), to 25 m 224
+drag scale error sd  20 %, sensor noise no sensor | median to 10 m 108 (light 102 moderate 108 strong 111), to 25 m 161
+drag scale error sd  20 %, sensor noise 0.5 | median to 10 m 108 (light 104 moderate 108 strong 112), to 25 m 162
+drag scale error sd  20 %, sensor noise 0.1 | median to 10 m 119 (light 121 moderate 118 strong 116), to 25 m 188

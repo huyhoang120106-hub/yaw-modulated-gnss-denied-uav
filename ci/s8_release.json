@@ -1,0 +1,8 @@
+{
+  "released_by": "user",
+  "user_words": "Bay S8",
+  "released_on": "2026-12-23",
+  "question": "Anh có cho bay S8 (6000 chuyến trên GitHub, khoảng 6 giờ, chỉ một lần) khi bộ thử trên commit cuối xanh không?",
+  "criteria_commit": "5f12404824826bbc30657314781939769d9af699",
+  "flight_commit": "b15d1158becc3d1f6edda1f7e6341c432a7bedca"
+}
