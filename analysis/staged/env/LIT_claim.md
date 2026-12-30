@@ -38,3 +38,9 @@ Calibrating a bound on data (conformal prediction, integrity overbounding) is kn
 ## Own bound used as it is (development half, exploratory, `../../diag_rf/gap/own_bound_asis.py`)
 At +-10 m the filters that trust their own 95 % bound pass the tolerance before stopping in 9.8 % (PX4, heading) to 28.9 % (IAE) of the outages, E2 18.5 %, Crocoll 21.3 %, VB 25.4 %. Scaled on real drones: 4.0 to 4.6 % on 115 other vehicles for E2, IAE, VB and Crocoll, PX4 6.5 % (`RF.md` F4), at the price of stopping earlier.
 At equal safety E2 is only 3 to 4.5 % ahead of IAE, VB and Crocoll: "our filter is better" is a weak claim, "no filter's own bound can be trusted on real drones, and this repairs any of them" is the stronger one.
+
+## Speed sensors on drones: how much is published (user's question, 2026-12-30; OpenAlex, words in title or abstract, 2010 on)
+- "Radar(-)inertial odometry": 83 works, e.g. Doer and Trommer 2020 (10.1109/MFI49285.2020.9235254, 179 citations), 4D iRIOM RA-L 2023 (10.1109/LRA.2023.3266669). On aerial vehicles: IEEE Sensors J. 2022 (10.1109/JSEN.2022.3229421), ICRA 2025 (10.1109/ICRA55743.2025.11128496).
+- Optical flow with GNSS-denied or outage on drones: 119 works. It needs a camera: outside this topic.
+- Radar with wind and dead reckoning or inertial (8 hits), radar with drag or aerodynamic model (8 hits), on drones: by title none joins a speed radar with a wind or drag model to bridge radar gaps. Titles only; not a proof that nobody did it.
+- Reading: a speed sensor alone is no contribution. The open part (bridging its gaps) rests on learning the wind, which gave no gain on real recordings (`SS.md`), and there is no such data at hand.
