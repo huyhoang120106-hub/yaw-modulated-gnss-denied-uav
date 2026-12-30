@@ -24,7 +24,7 @@ E2 is the better one on exactly 18 of 36 vehicles at 40 s (constant law from dev
 
 ## Alternative contribution: first quick look at the literature (2026-12-29, 6 OpenAlex queries, titles and three abstracts only; not a review)
 Question of the alternative: how far can a multirotor go without GNSS and camera, what limits it, and can its self-reported error be trusted, on recorded flights of many real drones. Nothing found that answers it at this scale. Nearest:
-- GateIO (Zenodo 2026, 10.5281/zenodo.22853977, not peer reviewed): learned dead reckoning, 11.2 m mean drift after 10 s, five flights of one platform; its authors state that it gives no uncertainty.
+- GateIO (Zenodo 2026, 10.5281/zenodo.22853977, not peer reviewed): learned dead reckoning, 11.2 m mean drift after 10 s, five flights of one platform; its author states that it gives no uncertainty. Read on 2026-12-30 (public code and preprint, read only, not run): no wind, no drag, no stopping rule. Its own error figure (11.2 m) may be cited; its ratio to the classical baselines (7.5 x) should not be, because the published per-sequence table holds errors for holding the last velocity of up to 1135 m in 10 s, and in the code the baselines scale a velocity that is already in m/s.
 - LACT (arXiv 2612.24805): many flight logs, but for sorting faulty logs, not for navigation.
 - Dynamic-model-aided navigation of a multirotor (IEEE Access 2019, 10.1109/access.2019.2955756): one vehicle, propeller speeds.
 A proper review is still needed before this becomes the claim of the paper.
