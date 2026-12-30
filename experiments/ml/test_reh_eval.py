@@ -47,6 +47,9 @@ def main():
     o = R.out_of_sample(D); ok += [o[1, 1] > o[0, 1], 0 <= o[1, 0] < .12]
     again = t.copy(); again['log_id'] = again.log_id; ck = lambda *a: [k for k, g, _ in R.checks(*a) if not g]
     ok += [ck(t, h, again, t) == [], ck(t, h, again.assign(e40=2.1), t) == ['C1'], ck(t, h.assign(gnss_after=1), again, t) == ['C2'], 'C3' in ck(t, h.iloc[1:], again, t), 'C3' in ck(t, h[h.cut >= 510.], again, t), ck(t, h, again.iloc[:0], t) == ['C1']]
+    ex = lambda c, f: ck(t, h, again.assign(**{c: f(again[c])}), t); late = lambda x: x.where(x.index != x.index[-1], x.str.replace(r'^\d+', lambda q: str(int(q.group()) + 1), regex=True))      # REH_criteria.md Section 9
+    ok += [ex('e40', lambda x: x + .02) == [], ex('e20', lambda x: x - .02) == [], ex('e40', lambda x: x + .10) == ['C1'], ex('e20', lambda x: x*np.nan) == ['C1'], ex('g20', late) == ['C1'], ex('g50', late) == ['C1']]
+    ok += [ex(c, lambda x: x + .1) == ['C1'] for c in ('tout20', 'tout50')] + [ex(c, lambda x: x + 1e-3) == ['C1'] for c in ('pre95', 'mag_sd')]
     tb = R.table(D, np.zeros(60)); lost = tb[0].sum(0); ok += [np.all(np.diff(lost) <= 0), R.smallest(lost, 1., 60) == 0, lost[R.smallest(lost, .05, 60)] <= 3 < lost[R.smallest(lost, .05, 60) - 1]]
     ok += [any(x.startswith('+-25 m E2, only the last 1') for x in L), sum('no covariance' in x for x in L) == 2, sum(' / ' in x and 'both with rehearsals' in x for x in L) == 10]
     print('test_reh_eval: ' + (f'ALL PASS ({len(ok)})' if all(ok) else f'FAIL {[i for i, x in enumerate(ok) if not x]}')); print('\n'.join(L[:3]))

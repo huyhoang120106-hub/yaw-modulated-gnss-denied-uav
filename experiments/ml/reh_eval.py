@@ -16,6 +16,7 @@ NAME = dict(zip(FLYERS, ('E2', 'constant law', 'IAE', 'VB', 'PX4', 'Crocoll')))
 T_OUT, STEP, N_REH, EP = 60.0, 30.0, 8, 0.2           # CHECK: Section 2; [s] GNSS epoch
 KS, LEVELS, P_CV, FOLDS, REPS_CV = 1.4, (.02, .03, .04, .05), .03, 10, 20             # CHECK: Sections 3 and 4
 GO, LOST_MAX, LEAK, BOOT, SEED, MIN_REH = 1.15, .05, 1.05, 400, 20261230, 3            # CHECK: Sections 4 to 6
+EXACT, NEAR, TOL_E = ['g20', 'g50', 'tout20', 'tout50', 'pre95', 'mag_sd'], ['e20', 'e40'], .05     # CHECK: Section 9; [m]
 CS = np.exp(np.arange(np.log(.05), np.log(30), .02))  # NUMERIC: values of c tried, 2 % apart
 
 
@@ -94,8 +95,10 @@ def permuted(D, reps=20):
 
 def checks(tg, rh, again, full):
     out = []; m = again.merge(full, on=['log_id', 'cut', 'flyer'], suffixes=('', '_rf'), how='left')
-    same = len(m) > 0 and all(np.allclose(m[c].astype(float), m[c + '_rf'].astype(float), rtol=0, atol=1e-9, equal_nan=True) for c in ('e20', 'e40')) and all((m[c].astype(str) == m[c + '_rf'].astype(str)).all() for c in ('g20', 'g50'))
-    out.append(('C1', bool(same), f'{len(m)} rows of {again.log_id.nunique()} logs replayed again, {"equal to" if same else "NOT equal to"} the RF table'))
+    a, b = (m[[c + x for c in EXACT[2:] + NEAR]].to_numpy(float) for x in ('', '_rf')); n = len(EXACT) - 2                   # Section 9: what is judged is identical, the position error within TOL_E
+    text = [bool((m[c].astype(str) == m[c + '_rf'].astype(str)).all()) for c in EXACT[:2]]; e = float(np.nanmax(np.abs(a[:, n:] - b[:, n:]))) if len(m) else np.inf
+    same = len(m) > 0 and all(text) and np.array_equal(a[:, :n], b[:, :n], equal_nan=True) and np.array_equal(np.isnan(a), np.isnan(b)) and e <= TOL_E
+    out.append(('C1', bool(same), f'{len(m)} rows of {again.log_id.nunique()} logs replayed again: ' + (f'{", ".join(EXACT)} identical, position error within {e:.3f} m' if same else 'NOT as in the RF table')))
     out.append(('C2', bool((pd.concat([rh, again]).gnss_after == 0).all()), 'no GNSS sample reached a filter after a cut'))
     n = rh.groupby(['log_id', 'cut']).flyer.agg(lambda s: sorted(s) == sorted(FLYERS)); D = prepare(tg, rh, 20, FLYERS[0]); k = np.array([len(x) for x in D['R']])
     out.append(('C3', bool(n.all() and (k >= MIN_REH).mean() >= .95), f'{int(n.sum())} of {len(n)} rehearsal cuts hold each of the {len(FLYERS)} filters once; usable rehearsals per target {k.min()} to {k.max()}, median {np.median(k):.0f}, at least {MIN_REH} in {100*(k >= MIN_REH).mean():.0f} %'))

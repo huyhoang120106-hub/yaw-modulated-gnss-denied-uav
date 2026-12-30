@@ -41,3 +41,9 @@ The filters are not changed. The rehearsals only set the scale of the stop rule.
 ## 8. Limits known now
 - In the recorded flights the autopilot still had GNSS, during the rehearsals and after the "loss".
 - Development vehicles: the result decides whether stage 2 is worth it. It is not a result of the paper.
+
+## 9. Amendment of check C1 (2026-12-30, user: "Sửa C1 rồi chấm"; written after C1 failed and before any G was computed)
+- Why: C1 asked for equality to 1e-9 m between replays on different GitHub machines. Another processor type moves the position error by millimetres (at most 0.017 m); every value used to judge was identical (`REH.md` Sections 2 and 3).
+- C1 now: `g20`, `g50`, `tout20`, `tout50`, `pre95`, `mag_sd` of the 78 rows are **identical** (new: before, only the first two were compared) and `e20`, `e40` agree within **0.05 m** (0.5 % of the 10 m tolerance).
+- Planted tests: 0.02 m passes; 0.10 m, a missing value, one stop time moved by one epoch, and any change of the other exact columns fail.
+- Nothing else changes: same table, same measure, same GO and STOP. It is judged once.
