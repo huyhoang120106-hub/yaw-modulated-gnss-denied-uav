@@ -1146,3 +1146,7 @@ Scripts and output: `analysis/diag_next/wind_preview_model.py`, `wind_forecast_s
 - Constant law / E2 at 40 s 0.983 [0.872, 1.090], 86 outages, 36 vehicles, 1.05 needed (`analysis/staged/env/SS.md`). By the rule written before the run: no stage T, no new log to a filter, no further search for a kind of flight in which it wins. It stays in the paper as a gain in simulation that real recordings did not show.
 - Same question from the user that day, "co nen doi huong sang theo kieu them cam bien do van toc hay bi ngat quang ko": advised no; a gap of such a sensor is the same situation, and SS says learning does not pay in it on real recordings.
 - Open for the user: the new main claim (how far, what limits it, can the self-report be trusted).
+
+## 2026-12-30 - REH: rehearsed outages set the stop (user: "Chạy tập mất GPS")
+- The user judged the paper not strong enough; the proposal: while GNSS is there, a copy of the filter practises outages, and the drone sets its stop from them. Stage 1 on the development half only, rules `staged/env/REH_criteria.md` written first. GO needs +15 % safe time for E2 at +-10 m at equal safety; otherwise it is dropped as a main contribution.
+- Filters, frozen RF code and the RF test half stay untouched.
