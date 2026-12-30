@@ -1,0 +1,20 @@
+287 outages 103 vehicles; base / official table, median ratio 1.005 ; field scatter 1.04 deg median, inflation 40 median
+
+head: error 20 s median 6.5 90 % 21.7 | 40 s 23.7 90 % 60.3 | tilt deg 10/20/40 s 0.25 (90 % 1.10) 0.38 (90 % 1.22) 0.48 (90 % 1.26) | inside own 95 % 80 %
+   +-10 m: time to the exit 5 % 10.1 10 % 12.5 median 24.2 s; safe time at equal safety 10.9 s, / heading only 1.000 [1.000, 1.000]
+   +-25 m: time to the exit 5 % 17.3 10 % 22.0 median 40.4 s; safe time at equal safety 17.7 s, / heading only 1.000 [1.000, 1.000]
+
+m3: error 20 s median 7.0 90 % 18.9 | 40 s 22.5 90 % 57.6 | tilt deg 10/20/40 s 0.27 (90 % 1.03) 0.42 (90 % 1.13) 0.49 (90 % 1.19) | inside own 95 % 74 %
+   error / heading only: 20 s 1.01 [0.96, 1.07]  40 s 0.96 [0.90, 1.02]  worst fifth at 20 s: median 21.6 -> 16.6 m
+   +-10 m: time to the exit 5 % 12.3 10 % 14.2 median 23.6 s; safe time at equal safety 11.7 s, / heading only 1.071 [1.028, 1.132]
+   +-25 m: time to the exit 5 % 19.5 10 % 23.8 median 41.6 s; safe time at equal safety 19.8 s, / heading only 1.121 [1.035, 1.186]
+
+m3_w: error 20 s median 6.6 90 % 19.3 | 40 s 22.4 90 % 56.4 | tilt deg 10/20/40 s 0.23 (90 % 1.04) 0.36 (90 % 1.09) 0.44 (90 % 1.18) | inside own 95 % 80 %
+   error / heading only: 20 s 0.93 [0.88, 0.98]  40 s 0.94 [0.90, 0.97]  worst fifth at 20 s: median 21.6 -> 19.1 m
+   +-10 m: time to the exit 5 % 12.1 10 % 13.6 median 24.2 s; safe time at equal safety 12.0 s, / heading only 1.094 [1.043, 1.151]
+   +-25 m: time to the exit 5 % 19.3 10 % 24.4 median 42.2 s; safe time at equal safety 20.0 s, / heading only 1.134 [1.068, 1.199]
+
+m3_s: error 20 s median 8.8 90 % 22.0 | 40 s 25.4 90 % 71.1 | tilt deg 10/20/40 s 0.35 (90 % 1.11) 0.55 (90 % 1.31) 0.59 (90 % 1.58) | inside own 95 % 67 %
+   error / heading only: 20 s 1.18 [1.09, 1.28]  40 s 1.09 [1.01, 1.18]  worst fifth at 20 s: median 21.6 -> 16.2 m
+   +-10 m: time to the exit 5 % 11.3 10 % 13.3 median 21.2 s; safe time at equal safety 11.0 s, / heading only 1.002 [0.938, 1.067]
+   +-25 m: time to the exit 5 % 19.4 10 % 21.5 median 38.2 s; safe time at equal safety 18.4 s, / heading only 1.041 [0.934, 1.099]
