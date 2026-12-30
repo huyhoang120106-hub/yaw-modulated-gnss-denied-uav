@@ -44,3 +44,7 @@ At equal safety E2 is only 3 to 4.5 % ahead of IAE, VB and Crocoll: "our filter 
 - Optical flow with GNSS-denied or outage on drones: 119 works. It needs a camera: outside this topic.
 - Radar with wind and dead reckoning or inertial (8 hits), radar with drag or aerodynamic model (8 hits), on drones: by title none joins a speed radar with a wind or drag model to bridge radar gaps. Titles only; not a proof that nobody did it.
 - Reading: a speed sensor alone is no contribution. The open part (bridging its gaps) rests on learning the wind, which gave no gain on real recordings (`SS.md`), and there is no such data at hand.
+
+## What published work uses when a drone has no GNSS (user's question, 2026-12-30; OpenAlex, words in title or abstract, 2010 on; the groups overlap)
+All 2579: camera 1487 (58 %), lidar or laser 375, UWB or beacons 207, radar 99, vehicle or aerodynamic model 78 (3 %, ours), signals of opportunity 38, magnetic map 23; "wind" in 84.
+Review: Satellite Navigation 2025, 10.1186/s43020-025-00162-z (abstract): vision is named the most effective, no single sensor is enough.
