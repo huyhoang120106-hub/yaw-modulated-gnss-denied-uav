@@ -164,7 +164,7 @@ danh sách predatory, hội nghị khu vực / chưa rõ hạng, preprint chưa 
 
 | Mã | Tài liệu | Trạng thái | Ghi chú |
 |---|---|---|---|
-| YO19 | Yoon (2019) | Nhắc tên | `PLAN_v3.md`: "đã kiểm 21 bài trích dẫn Yoon 2019"; tên bài chưa ghi |
+| YO19 | Yoon, Wan, Kim, Hovakimyan, Sha, Voulgaris, "Towards Resilient UAV: Escape Time in GPS Denied Environment with Sensor Drift", IFAC-PapersOnLine (2019), doi:10.1016/j.ifacol.2019.11.280, arXiv 1906.05348 | Toàn văn (arXiv v1, 2026-12-30) | thời gian an toàn sau khi mất GPS tính từ hiệp phương sai của bộ lọc; chỉ mô phỏng 2D, 10 quỹ đạo, không gió, không lực cản, không lệch cảm biến; `analysis/staged/env/LIT_claim.md` |
 | CE25 | Cellini et al. (2025) | Nhắc tên | `PLAN.md`: cần camera và cảm biến luồng khí |
 | WU26 | Wu et al., Ocean Engineering (2026) | Nhắc tên | `PLAN.md`: RTS ~0,03 ms mỗi bước |
 | BL26 | BLENDS (2026) | Nhắc tên | `PLAN.md`: sửa quá khứ khi có phép đo ngoài |

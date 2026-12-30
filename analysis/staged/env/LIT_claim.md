@@ -23,3 +23,10 @@ Limits that go with it: +-25 m NOT SAFE by one flight; mean safe time 9.7 s only
 Calibrating a bound on data (conformal prediction, integrity overbounding) is known in general; nothing found that does it for a drone's dead reckoning across vehicles.
 
 **So the paper may not say** "first to ask how long a drone can fly without GNSS" (Yoon 2019 asked). **It may say, if the full texts agree:** first check on many real drones that a stop rule keeps its promise, and first evidence that calibrating it in simulation does not.
+
+## Yoon et al. 2019, full text read (arXiv v1, 8 pages, 2026-12-30)
+- **Problem:** GPS spoofing. A chi-square CUSUM test finds the attack, the filter drops GPS and runs on the IMU alone; "escape time" = the time in which the error stays in a tolerable region with a chosen probability, computed from the filter's covariance (Algorithm 1), with a closed lower bound (Theorem 4.3).
+- **Shown on:** one 2D double-integrator simulation, step 0.01 s, white Gaussian noise that the filter knows exactly, 10 sample paths; threshold 2, 99 %: 290 steps (2.9 s), lower bound 257. No wind, no drag, no sensor bias, no attitude, no recorded flight.
+- **What it takes for granted and we tested:** that the filter's covariance is right. In its simulation the filter's model is the simulated one, so it must be. On 115 real drones E2's own 95 % bound held 78 %, and no filter reached 95 % (`RF.md`).
+- Later works of the same group that use escape time: 10.1109/cdc42340.2020.9304304, 10.1007/978-3-031-39767-7_7, 10.2514/6.2021-2463 (abstracts: control and path planning; no real flight mentioned). 20 works cite it in OpenAlex; by title none checks the time on recorded flights.
+- **Must be cited** as the origin of the question; use its word ("escape time") beside "safe time".
