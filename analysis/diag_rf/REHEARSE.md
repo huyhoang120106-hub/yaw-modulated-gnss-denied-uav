@@ -23,3 +23,5 @@ User: "nhung da du manh chua, neu nop chua du manh thi cung vay". **Exploratory,
 **Helps every filter**, so the method, not E2, would be the new part.
 **Prior art to respect:** Goodall uses simulated outages to tune the filter (`../staged/env/LIT_goodall.md`; that is why PLAN_v5 kept away from them). Two web searches found nobody who uses them to set a stop rule; not conclusive.
 **Not known:** what more rehearsals give (one or two here), and whether it holds on new drones. Needs a run on development logs with many cuts per flight, rules first, then new blind vehicles.
+
+**The project has used rehearsals before** (2D simulation, November; `../staged/env/NM.md`): used inside the filter to choose the gust model and remove a learned drift, they made the final pass 15-26 % longer in 7 of 12 cells and shorter in none. They were left when the user asked for one mechanism instead of an assembly of blocks, and because learning the filter noise from simulated outages is Goodall's published method; not because they failed. The use proposed here is another one: the filter stays as it is, the rehearsals only set when to stop.
